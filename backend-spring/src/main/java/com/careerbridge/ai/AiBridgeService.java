@@ -77,10 +77,13 @@ public class AiBridgeService {
     public Map<String, Object> careerAdvice(Map<String, Object> payload) {
         Map<String, Object> resp = postAiJson("/api/v1/assistant/advice", payload);
         if (resp != null) return resp;
+        String fallbackAdvice = "Focus on turning your break experiences into concrete leadership/project narratives in your Career Gap Passport, refresh 2 high-demand skills for your target role, and apply to Verified Returnships with flexible onboarding.";
         return Map.of(
-                "advice", "Focus on turning your break experiences into concrete leadership/project narratives in your Career Gap Passport, refresh 2 high-demand skills for your target role, and apply to Verified Returnships with flexible onboarding.",
+                "response", fallbackAdvice,
+                "advice", fallbackAdvice,
+                "provider", "spring-fallback-advisor",
                 "source", "spring-fallback-advisor",
-                "actionItems", List.of(
+                "suggestions", List.of(
                         "Add 2 transferable project or caregiving milestones in Career Gap Passport",
                         "Refresh core technical/domain tools in Learning Hub",
                         "Apply to high-match returnship openings with your passport attached"

@@ -357,6 +357,18 @@ class CareerBridgeHybridApiTests {
                         .header("Authorization", "Bearer " + retToken))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.patient").exists());
+
+        mockMvc.perform(get("/api/profile")
+                        .header("Authorization", "Bearer " + retToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.profile.userId").value(retId));
+
+        mockMvc.perform(post("/api/ai/chat")
+                        .header("Authorization", "Bearer " + retToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"message\":\"How do I explain my career gap?\",\"history\":[]}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.response").isNotEmpty());
     }
 }
 

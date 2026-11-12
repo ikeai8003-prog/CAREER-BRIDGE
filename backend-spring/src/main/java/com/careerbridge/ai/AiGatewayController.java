@@ -249,7 +249,7 @@ public class AiGatewayController {
         return aiBridgeService.rankCandidates(Map.of("job", jobMap, "candidates", candidatePayloads));
     }
 
-    @PostMapping("/career-advice")
+    @PostMapping({"/career-advice", "/chat"})
     public Map<String, Object> careerAdvice(@RequestBody Map<String, Object> body) {
         AuthenticatedUser current = SecurityUtils.requireCurrentUser();
         Profile profile = profileRepository.findByUserId(current.getId()).orElse(null);

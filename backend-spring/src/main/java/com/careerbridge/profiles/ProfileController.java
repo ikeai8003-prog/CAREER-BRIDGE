@@ -43,10 +43,11 @@ public class ProfileController {
     }
 
     @GetMapping
+    @Transactional
     public Map<String, Object> getProfile() {
         AuthenticatedUser user = SecurityUtils.requireCurrentUser();
         Profile profile = profileRepository.findByUserId(user.getId())
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Profile not found."));
+                .orElseGet(() -> createDefaultProfile(user));
         return Map.of("profile", ResponseMapper.profileMap(profile));
     }
 
@@ -55,7 +56,7 @@ public class ProfileController {
     public Map<String, Object> updateProfile(@RequestBody Map<String, Object> body) {
         AuthenticatedUser user = SecurityUtils.requireCurrentUser();
         Profile existing = profileRepository.findByUserId(user.getId())
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Profile not found."));
+                .orElseGet(() -> createDefaultProfile(user));
 
         Object requestedSituation = body.get("lifeSituation");
         if (requestedSituation != null
@@ -178,6 +179,21 @@ public class ProfileController {
                 return Instant.now();
             }
         }
+    }
+
+    private Profile createDefaultProfile(AuthenticatedUser user) {
+        Profile p = new Profile();
+        p.setUserId(user.getId());
+        String localPart = user.getEmail() != null && user.getEmail().contains("@")
+                ? user.getEmail().substring(0, user.getEmail().indexOf('@')).replace('.', ' ')
+                : "Career Bridge Member";
+        p.setFullName(localPart);
+        p.setLifeSituation("EMPLOYER".equalsIgnoreCase(user.getRole()) ? "EMPLOYER" : "CAREER_BREAK_RETURN");
+        p.setReadinessScore(65);
+        p.setProfileVisibility("EMPLOYERS_ONLY");
+        p.setConsentAccepted(true);
+        p.setConsentDate(Instant.now());
+        return profileRepository.save(p);
     }
 
     private String asNullableStr(Object val) {
