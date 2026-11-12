@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Career Bridge</string>
+    <string name="title_activity_main">Career Bridge</string>
+    <string name="package_name">io.careerbridge.app</string>
+    <string name="custom_url_scheme">io.careerbridge.app</string>
+</resources>

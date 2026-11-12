@@ -1,0 +1,15 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+scrape_configs:
+  - job_name: 'careerbridge-spring-core'
+    metrics_path: '/actuator/prometheus'
+    static_configs:
+      - targets: ['backend-spring:8080']
+
+  - job_name: 'careerbridge-python-ai'
+    metrics_path: '/metrics'
+    static_configs:
+      - targets: ['ai-service-python:8000']
+

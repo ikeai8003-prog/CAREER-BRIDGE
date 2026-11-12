@@ -1,0 +1,250 @@
+import { UserRole } from '../types';
+
+/**
+ * Route mapping table for Career Bridge application
+ * Maps internal activeTab IDs to clean browser URLs and vice-versa
+ */
+export const TAB_TO_PATH: Record<string, string> = {
+  // Public
+  'landing': '/',
+  'admin-login': '/admin/login',
+
+  // Returning Professional - Core
+  'dashboard': '/dashboard',
+  'passport': '/passport',
+  'resume-builder': '/resume-builder',
+  'ai': '/ai',
+  'skills-assessment': '/skills-assessment',
+  'interview-prep': '/interview-prep',
+  'jobs': '/jobs',
+  'returnships': '/returnships',
+  'jobs-flexible': '/jobs-flexible',
+  'gap-employers': '/gap-employers',
+  'applications': '/applications',
+  'learning': '/learning',
+  'learning-all': '/learning/all',
+  'learning-catalog': '/learning/catalog',
+  'learning-enrolled': '/learning/enrolled',
+  'learning-saved': '/learning/saved',
+  'schemes': '/schemes',
+  'resources': '/resources',
+  'childcare-creche': '/childcare-creche',
+  'finance': '/finance',
+  'community': '/community',
+  'tickets': '/tickets',
+  'profile': '/profile',
+  'settings': '/settings',
+
+  // Returning Professional - Placed
+  'placed-refer-candidate': '/referrals/new',
+  'placed-my-referrals': '/referrals',
+
+  // Returning Professional - Maternal & Life Situation sub-routes
+  'pregnancy-tracker': '/pregnancy/tracker',
+  'pregnancy-wellness': '/pregnancy/wellness',
+  'pregnancy-rights': '/pregnancy/rights',
+  'pregnancy-mental-health': '/pregnancy/mental-health',
+  'pregnancy-hospitals': '/pregnancy/hospitals',
+  'pregnancy-leave-planner': '/pregnancy/leave-planner',
+  'pregnancy-childcare-planning': '/pregnancy/childcare',
+  'pregnancy-postpartum-prep': '/pregnancy/postpartum',
+  'maternity-leave-planner': '/maternity/leave-planner',
+  'maternity-postpartum': '/maternity/postpartum',
+  'maternity-breastfeeding': '/maternity/infant-care',
+  'maternity-childcare': '/maternity/childcare',
+  'maternity-mental-health': '/maternity/mental-health',
+  'maternity-family': '/maternity/family-support',
+  'maternity-return-planner': '/maternity/return-planner',
+
+  // Employer / Recruiter Portal
+  'employer': '/employer',
+  'employer-company': '/employer/company',
+  'employer-post-job': '/employer/post-job',
+  'employer-jobs': '/employer/jobs',
+  'employer-candidates': '/employer/candidates',
+  'employer-passport': '/employer/passport',
+  'employer-applications': '/employer/applications',
+  'employer-shortlist': '/employer/shortlist',
+  'employer-interviews': '/employer/interviews',
+  'employer-messages': '/employer/messages',
+  'employer-analytics': '/employer/analytics',
+  'employer-settings': '/employer/settings',
+
+  // Administrator Portal
+  'admin': '/admin',
+  'admin-users': '/admin/users',
+  'admin-recruiters': '/admin/recruiters',
+  'admin-jobs': '/admin/jobs',
+  'admin-learning': '/admin/learning',
+  'admin-schemes': '/admin/schemes',
+  'admin-facilities': '/admin/healthcare',
+  'admin-tickets': '/admin/tickets',
+  'admin-referrals': '/admin/referrals',
+  'admin-journeys': '/admin/journeys',
+  'admin-community': '/admin/community',
+  'admin-analytics': '/admin/analytics',
+  'admin-feedback': '/admin/feedback',
+  'admin-settings': '/admin/settings',
+  'admin-profile': '/admin/profile',
+};
+
+// Reverse lookup map built from TAB_TO_PATH
+const PATH_TO_TAB: Record<string, string> = {};
+Object.entries(TAB_TO_PATH).forEach(([tab, path]) => {
+  PATH_TO_TAB[path] = tab;
+});
+
+// Additional path aliases for robust deep linking
+PATH_TO_TAB['/admin/overview'] = 'admin';
+PATH_TO_TAB['/admin/dashboard'] = 'admin';
+PATH_TO_TAB['/admin/facilities'] = 'admin-facilities';
+PATH_TO_TAB['/admin/healthcare'] = 'admin-facilities';
+PATH_TO_TAB['/admin/placement'] = 'admin-referrals';
+PATH_TO_TAB['/admin/placement-verification'] = 'admin-referrals';
+PATH_TO_TAB['/admin/reports'] = 'admin-analytics';
+PATH_TO_TAB['/employer/overview'] = 'employer';
+PATH_TO_TAB['/employer/dashboard'] = 'employer';
+PATH_TO_TAB['/employer/manage-jobs'] = 'employer-jobs';
+PATH_TO_TAB['/employer/browse-candidates'] = 'employer-candidates';
+PATH_TO_TAB['/employer/shortlisted'] = 'employer-shortlist';
+PATH_TO_TAB['/my-applications'] = 'applications';
+PATH_TO_TAB['/support-tickets'] = 'tickets';
+
+/**
+ * Normalizes a URL pathname or hash to clean path representation
+ */
+export const normalizePath = (rawPath: string): string => {
+  if (!rawPath) return '/';
+  let path = rawPath.trim();
+
+  // Strip hash prefix if present (e.g., "#/admin/jobs" -> "/admin/jobs")
+  if (path.startsWith('#/')) {
+    path = path.slice(1);
+  } else if (path.startsWith('#')) {
+    path = '/' + path.slice(1);
+  }
+
+  // Remove query string if attached to pathname
+  const queryIdx = path.indexOf('?');
+  if (queryIdx !== -1) {
+    path = path.slice(0, queryIdx);
+  }
+
+  // Remove trailing slash if length > 1
+  if (path.length > 1 && path.endsWith('/')) {
+    path = path.slice(0, -1);
+  }
+
+  return path || '/';
+};
+
+/**
+ * Extracts activeTab ID from window location (pathname or hash)
+ */
+export const getTabFromLocation = (): string => {
+  if (typeof window === 'undefined') return 'landing';
+
+  // Check hash first (if app was opened via hash link), otherwise pathname
+  const hash = window.location.hash;
+  const path = hash && hash.length > 1 ? normalizePath(hash) : normalizePath(window.location.pathname);
+
+  // Exact lookup
+  if (PATH_TO_TAB[path]) {
+    return PATH_TO_TAB[path];
+  }
+
+  // Check admin subpaths (e.g. /admin/whatever -> admin-whatever)
+  if (path.startsWith('/admin/')) {
+    const sub = path.replace('/admin/', '');
+    const tab = `admin-${sub}`;
+    if (TAB_TO_PATH[tab]) return tab;
+    return 'admin';
+  }
+
+  // Check employer subpaths (e.g. /employer/whatever -> employer-whatever)
+  if (path.startsWith('/employer/')) {
+    const sub = path.replace('/employer/', '');
+    const tab = `employer-${sub}`;
+    if (TAB_TO_PATH[tab]) return tab;
+    return 'employer';
+  }
+
+  // Fallback direct tab name match (e.g. /jobs -> jobs)
+  const directTab = path.replace('/', '');
+  if (directTab && TAB_TO_PATH[directTab]) {
+    return directTab;
+  }
+
+  return 'landing';
+};
+
+/**
+ * Converts a tab ID to a clean URL path
+ */
+export const getPathForTab = (tab: string): string => {
+  if (TAB_TO_PATH[tab]) {
+    return TAB_TO_PATH[tab];
+  }
+  if (tab.startsWith('admin-')) {
+    return `/admin/${tab.replace('admin-', '')}`;
+  }
+  if (tab.startsWith('employer-')) {
+    return `/employer/${tab.replace('employer-', '')}`;
+  }
+  return `/${tab}`;
+};
+
+/**
+ * Push new route to browser history and dispatch popstate event
+ */
+export const navigateTo = (tab: string, replace = false): void => {
+  if (typeof window === 'undefined') return;
+
+  const targetPath = getPathForTab(tab);
+  const currentPath = normalizePath(window.location.pathname);
+
+  if (currentPath !== targetPath) {
+    if (replace) {
+      window.history.replaceState({ tab }, '', targetPath);
+    } else {
+      window.history.pushState({ tab }, '', targetPath);
+    }
+  }
+
+  // Dispatch custom event for synchronized listening
+  window.dispatchEvent(new CustomEvent('careerbridge:navigate', { detail: { tab, path: targetPath } }));
+};
+
+/**
+ * Validates whether a user role is permitted to access a given tab
+ */
+export const canRoleAccessTab = (role: UserRole | undefined, tab: string): boolean => {
+  // Public tabs
+  if (tab === 'landing' || tab === 'admin-login') return true;
+
+  // Unauthenticated user cannot access internal tabs
+  if (!role) return false;
+
+  // Admin tabs
+  if (tab.startsWith('admin')) {
+    return role === 'ADMIN';
+  }
+
+  // Employer tabs
+  if (tab.startsWith('employer')) {
+    return role === 'EMPLOYER' || role === 'ADMIN';
+  }
+
+  // Returner tabs - accessible to returners and admins
+  return true;
+};
+
+/**
+ * Returns default tab for a role
+ */
+export const getDefaultTabForRole = (role?: UserRole): string => {
+  if (!role) return 'landing';
+  if (role === 'ADMIN') return 'admin';
+  if (role === 'EMPLOYER') return 'employer';
+  return 'dashboard';
+};

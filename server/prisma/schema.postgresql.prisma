@@ -1,0 +1,269 @@
+// PostgreSQL alternative schema for production or cloud deployment
+// To use PostgreSQL:
+// 1. In server/.env, set DATABASE_URL="postgresql://username:password@localhost:5432/careerbridge?schema=public"
+// 2. Replace schema.prisma with this file, or run: npx prisma db push --schema=prisma/schema.postgresql.prisma
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model User {
+  id               String                 @id @default(uuid())
+  email            String                 @unique
+  password         String
+  role             String                 @default("RETURNER")
+  status           String                 @default("ACTIVE") // ACTIVE, SUSPENDED, DEACTIVATED, DELETED
+  supabaseAuthId   String?
+  createdAt        DateTime               @default(now())
+  updatedAt        DateTime               @updatedAt
+
+  profile          Profile?
+  passportEntries  CareerGapPassportEntry[]
+  applications     JobApplication[]
+  savedJobs        SavedJob[]
+  learningProgress LearningProgress[]
+  budgetPlans      BudgetPlan[]
+  savingsGoals     SavingsGoal[]
+  posts            CommunityPost[]
+  comments         PostComment[]
+  employerJobs     Job[]                  @relation("EmployerJobs")
+  reportsFiled     PostReport[]           @relation("UserReports")
+  auditLogs        AuditLog[]
+}
+
+model Profile {
+  id                 String    @id @default(uuid())
+  userId             String    @unique
+  user               User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  fullName           String
+  phone              String?
+  headline           String?
+  bio                String?
+  previousRole       String?
+  previousCompany    String?
+  previousCTC        String?
+  previousIndustry   String?
+  yearsExperience    Int?      @default(0)
+  breakDuration      String?
+  breakReason        String?
+  skills             String?
+  careerGoals        String?
+  targetRole         String?
+  preferredLocation  String?
+  workPreference     String?   @default("HYBRID")
+  availability       String?   @default("Flexible hours")
+  preferredLearning  String?
+  readinessScore     Int       @default(65)
+  profileVisibility  String    @default("EMPLOYERS_ONLY")
+  consentAccepted    Boolean   @default(true)
+  consentDate        DateTime? @default(now())
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+}
+
+model CareerGapPassportEntry {
+  id                 String    @id @default(uuid())
+  userId             String
+  user               User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  category           String
+  title              String
+  organization       String?
+  startDate          String?
+  endDate            String?
+  isOngoing          Boolean   @default(false)
+  description        String
+  skillsDemonstrated String?
+  evidenceUrl        String?
+  sortOrder          Int       @default(0)
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+}
+
+model Course {
+  id               String             @id @default(uuid())
+  title            String
+  description      String
+  category         String
+  difficulty       String
+  duration         String
+  provider         String
+  isFree           Boolean            @default(true)
+  url              String?
+  targetRoles      String?
+  tags             String?
+  createdAt        DateTime           @default(now())
+  updatedAt        DateTime           @updatedAt
+  learningProgress LearningProgress[]
+}
+
+model LearningProgress {
+  id               String    @id @default(uuid())
+  userId           String
+  user             User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  courseId         String
+  course           Course    @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  status           String    @default("IN_PROGRESS")
+  progressPercent  Int       @default(0)
+  completedLessons Int       @default(0)
+  totalLessons     Int       @default(8)
+  completedAt      DateTime?
+  notes            String?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  @@unique([userId, courseId])
+}
+
+model Job {
+  id                  String           @id @default(uuid())
+  employerId          String
+  employer            User             @relation("EmployerJobs", fields: [employerId], references: [id], onDelete: Cascade)
+  title               String
+  companyName         String
+  companyLogo         String?
+  description         String
+  responsibilities    String?
+  requirements        String?
+  requiredSkills      String
+  location            String
+  workMode            String           @default("HYBRID")
+  employmentType      String           @default("RETURNERSHIP")
+  isReturnship        Boolean          @default(true)
+  minExperienceYears  Int              @default(2)
+  salaryRange         String?
+  applicationDeadline DateTime?
+  status              String           @default("ACTIVE")
+  createdAt           DateTime         @default(now())
+  updatedAt           DateTime         @updatedAt
+  applications        JobApplication[]
+  savedBy             SavedJob[]
+}
+
+model JobApplication {
+  id              String    @id @default(uuid())
+  jobId           String
+  job             Job       @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  userId          String
+  user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  status          String    @default("APPLIED")
+  coverLetter     String?
+  includePassport Boolean   @default(true)
+  resumeUrl       String?
+  employerNotes   String?
+  appliedAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@unique([jobId, userId])
+}
+
+model SavedJob {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  jobId     String
+  job       Job      @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  savedAt   DateTime @default(now())
+
+  @@unique([userId, jobId])
+}
+
+model SupportResource {
+  id          String   @id @default(uuid())
+  title       String
+  category    String
+  description String
+  providerName String
+  location    String
+  contactInfo String?
+  externalUrl String?
+  isVerified  Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model BudgetPlan {
+  id                   String   @id @default(uuid())
+  userId               String
+  user                 User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  monthYear            String
+  expectedReturnSalary Float    @default(6500)
+  otherIncome          Float    @default(0)
+  childcareExpense     Float    @default(1400)
+  housingExpense       Float    @default(1800)
+  transportExpense     Float    @default(300)
+  healthcareExpense    Float    @default(350)
+  otherExpenses        Float    @default(650)
+  targetSavings        Float    @default(2000)
+  notes                String?
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+
+  @@unique([userId, monthYear])
+}
+
+model SavingsGoal {
+  id            String    @id @default(uuid())
+  userId        String
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title         String
+  targetAmount  Float
+  currentAmount Float     @default(0)
+  targetDate    DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+}
+
+model CommunityPost {
+  id           String        @id @default(uuid())
+  userId       String
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  category     String
+  title        String
+  content      String
+  likesCount   Int           @default(0)
+  isReported   Boolean       @default(false)
+  reportReason String?
+  isModerated  Boolean       @default(false)
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  comments     PostComment[]
+  reports      PostReport[]
+}
+
+model PostComment {
+  id        String        @id @default(uuid())
+  postId    String
+  post      CommunityPost @relation(fields: [postId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  content   String
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+}
+
+model PostReport {
+  id          String        @id @default(uuid())
+  postId      String
+  post        CommunityPost @relation(fields: [postId], references: [id], onDelete: Cascade)
+  reporterId  String
+  reporter    User          @relation("UserReports", fields: [reporterId], references: [id], onDelete: Cascade)
+  reason      String
+  status      String        @default("PENDING")
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+}
+
+model AuditLog {
+  id        String   @id @default(uuid())
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  action    String
+  details   String
+  ipAddress String?
+  timestamp DateTime @default(now())
+}

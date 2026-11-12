@@ -1,0 +1,28 @@
+{
+  "name": "career-bridge",
+  "version": "1.0.0",
+  "description": "Career Bridge — From Career Break to Career Comeback. AI-powered integrated return-to-work ecosystem.",
+  "private": true,
+  "workspaces": [
+    "server",
+    "client"
+  ],
+  "scripts": {
+    "setup": "npm run install:all && npm run db:setup",
+    "install:all": "npm install && npm --prefix server install && npm --prefix client install",
+    "dev": "concurrently -n \"SERVER,CLIENT\" -c \"magenta,cyan\" \"npm run dev:server\" \"npm run dev:client\"",
+    "dev:server": "npm --prefix server run dev",
+    "dev:client": "npm --prefix client run dev",
+    "build": "npm --prefix server run build && npm --prefix client run build",
+    "start": "npm --prefix server run start",
+    "test": "npm --prefix server run test && npm --prefix client run test",
+    "db:setup": "npm --prefix server run db:generate && npm --prefix server run db:push && npm --prefix server run db:seed",
+    "db:seed": "npm --prefix server run db:seed",
+    "android:sync": "npm --prefix client run android:sync",
+    "android:open": "npm --prefix client run android:open",
+    "android:build": "npm --prefix client run android:build"
+  },
+  "devDependencies": {
+    "concurrently": "^8.2.2"
+  }
+}

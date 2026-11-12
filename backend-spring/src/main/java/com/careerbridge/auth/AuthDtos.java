@@ -1,0 +1,164 @@
+package com.careerbridge.auth;
+
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
+
+public final class AuthDtos {
+
+    private AuthDtos() {
+    }
+
+    public static class RegisterRequest {
+        @NotBlank(message = "Valid email is required.")
+        @Email(message = "Valid email is required.")
+        private String email;
+
+        @NotBlank(message = "Password must be at least 6 characters.")
+        @Size(min = 6, message = "Password must be at least 6 characters.")
+        private String password;
+
+        @NotBlank(message = "Full name must be at least 2 characters.")
+        @Size(min = 2, message = "Full name must be at least 2 characters.")
+        private String fullName;
+
+        private String phone;
+        private String role = "RETURNER";
+        private String lifeSituation = "CAREER_BREAK_RETURN";
+        private String targetRole;
+        private String previousRole;
+        private String previousCompany;
+        private String previousCTC;
+        private String previousIndustry;
+        private String previousEmploymentDetails;
+        private Integer yearsExperience = 0;
+        private String breakDuration;
+        private String breakReason;
+        private String breakReasonOther;
+        private String pregnancyStage;
+        private String expectedDeliveryDate;
+        private String healthcareSupportPreferences;
+        private String postpartumSupportPreferences;
+        private String additionalSupportRequirements;
+        private String leaveStartDate;
+        private String expectedReturnDate;
+        private String childcarePreference;
+        private String preferredHospitalId;
+        private String preferredHospitalName;
+        private String companyName;
+        private String skills = "Communication, Problem Solving";
+        private Boolean consentAccepted = true;
+
+        public String getEmail() { return email; }
+        public void setEmail(String email) { this.email = email; }
+        public String getPassword() { return password; }
+        public void setPassword(String password) { this.password = password; }
+        public String getFullName() { return fullName; }
+        public void setFullName(String fullName) { this.fullName = fullName; }
+        public String getPhone() { return phone; }
+        public void setPhone(String phone) { this.phone = phone; }
+        public String getRole() { return role; }
+        public void setRole(String role) { this.role = role; }
+        public String getLifeSituation() { return lifeSituation; }
+        public void setLifeSituation(String lifeSituation) { this.lifeSituation = lifeSituation; }
+        public String getTargetRole() { return targetRole; }
+        public void setTargetRole(String targetRole) { this.targetRole = targetRole; }
+        public String getPreviousRole() { return previousRole; }
+        public void setPreviousRole(String previousRole) { this.previousRole = previousRole; }
+        public String getPreviousCompany() { return previousCompany; }
+        public void setPreviousCompany(String previousCompany) { this.previousCompany = previousCompany; }
+        public String getPreviousCTC() { return previousCTC; }
+        public void setPreviousCTC(String previousCTC) { this.previousCTC = previousCTC; }
+        public String getPreviousIndustry() { return previousIndustry; }
+        public void setPreviousIndustry(String previousIndustry) { this.previousIndustry = previousIndustry; }
+        public String getPreviousEmploymentDetails() { return previousEmploymentDetails; }
+        public void setPreviousEmploymentDetails(String previousEmploymentDetails) { this.previousEmploymentDetails = previousEmploymentDetails; }
+        public Integer getYearsExperience() { return yearsExperience; }
+        public void setYearsExperience(Integer yearsExperience) { this.yearsExperience = yearsExperience; }
+        public String getBreakDuration() { return breakDuration; }
+        public void setBreakDuration(String breakDuration) { this.breakDuration = breakDuration; }
+        public String getBreakReason() { return breakReason; }
+        public void setBreakReason(String breakReason) { this.breakReason = breakReason; }
+        public String getBreakReasonOther() { return breakReasonOther; }
+        public void setBreakReasonOther(String breakReasonOther) { this.breakReasonOther = breakReasonOther; }
+        public String getPregnancyStage() { return pregnancyStage; }
+        public void setPregnancyStage(String pregnancyStage) { this.pregnancyStage = pregnancyStage; }
+        public String getExpectedDeliveryDate() { return expectedDeliveryDate; }
+        public void setExpectedDeliveryDate(String expectedDeliveryDate) { this.expectedDeliveryDate = expectedDeliveryDate; }
+        public String getHealthcareSupportPreferences() { return healthcareSupportPreferences; }
+        public void setHealthcareSupportPreferences(String healthcareSupportPreferences) { this.healthcareSupportPreferences = healthcareSupportPreferences; }
+        public String getPostpartumSupportPreferences() { return postpartumSupportPreferences; }
+        public void setPostpartumSupportPreferences(String postpartumSupportPreferences) { this.postpartumSupportPreferences = postpartumSupportPreferences; }
+        public String getAdditionalSupportRequirements() { return additionalSupportRequirements; }
+        public void setAdditionalSupportRequirements(String additionalSupportRequirements) { this.additionalSupportRequirements = additionalSupportRequirements; }
+        public String getLeaveStartDate() { return leaveStartDate; }
+        public void setLeaveStartDate(String leaveStartDate) { this.leaveStartDate = leaveStartDate; }
+        public String getExpectedReturnDate() { return expectedReturnDate; }
+        public void setExpectedReturnDate(String expectedReturnDate) { this.expectedReturnDate = expectedReturnDate; }
+        public String getChildcarePreference() { return childcarePreference; }
+        public void setChildcarePreference(String childcarePreference) { this.childcarePreference = childcarePreference; }
+        public String getPreferredHospitalId() { return preferredHospitalId; }
+        public void setPreferredHospitalId(String preferredHospitalId) { this.preferredHospitalId = preferredHospitalId; }
+        public String getPreferredHospitalName() { return preferredHospitalName; }
+        public void setPreferredHospitalName(String preferredHospitalName) { this.preferredHospitalName = preferredHospitalName; }
+        public String getCompanyName() { return companyName; }
+        public void setCompanyName(String companyName) { this.companyName = companyName; }
+        public String getSkills() { return skills; }
+        public void setSkills(String skills) { this.skills = skills; }
+        public Boolean getConsentAccepted() { return consentAccepted; }
+        public void setConsentAccepted(Boolean consentAccepted) { this.consentAccepted = consentAccepted; }
+    }
+
+    public static class LoginRequest {
+        @NotBlank(message = "Email or identifier is required.")
+        private String email;
+
+        @NotBlank(message = "Password is required.")
+        private String password;
+
+        public String getEmail() { return email; }
+        public void setEmail(String email) { this.email = email; }
+        public String getPassword() { return password; }
+        public void setPassword(String password) { this.password = password; }
+    }
+
+    public static class DemoLoginRequest {
+        private String role;
+        private String journey;
+        private String roleKey;
+        private String persona;
+
+        public String getRole() { return role; }
+        public void setRole(String role) { this.role = role; }
+        public String getJourney() { return journey; }
+        public void setJourney(String journey) { this.journey = journey; }
+        public String getRoleKey() { return roleKey; }
+        public void setRoleKey(String roleKey) { this.roleKey = roleKey; }
+        public String getPersona() { return persona; }
+        public void setPersona(String persona) { this.persona = persona; }
+    }
+
+    public static class ForgotPasswordRequest {
+        @NotBlank
+        @Email
+        private String email;
+
+        public String getEmail() { return email; }
+        public void setEmail(String email) { this.email = email; }
+    }
+
+    public static class ResetPasswordRequest {
+        @NotBlank
+        private String token;
+
+        @NotBlank
+        @Size(min = 6, message = "New password must be at least 6 characters.")
+        private String newPassword;
+
+        public String getToken() { return token; }
+        public void setToken(String token) { this.token = token; }
+        public String getNewPassword() { return newPassword; }
+        public void setNewPassword(String newPassword) { this.newPassword = newPassword; }
+    }
+}
+

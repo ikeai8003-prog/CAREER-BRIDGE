@@ -1,0 +1,291 @@
+package com.careerbridge;
+
+import com.careerbridge.profiles.ProfileRepository;
+import com.careerbridge.users.User;
+import com.careerbridge.users.UserRepository;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+
+import java.nio.charset.StandardCharsets;
+import java.util.Map;
+
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.greaterThanOrEqualTo;
+import static org.hamcrest.Matchers.not;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+@SpringBootTest
+@AutoConfigureMockMvc
+@ActiveProfiles("test")
+class CareerBridgeHybridApiTests {
+
+    @Autowired
+    private MockMvc mockMvc;
+
+    @Autowired
+    private ObjectMapper objectMapper;
+
+    @Autowired
+    private UserRepository userRepository;
+
+    @Autowired
+    private ProfileRepository profileRepository;
+
+    @Autowired
+    private PasswordEncoder passwordEncoder;
+
+    @Test
+    void healthAndActuatorShouldRespondOk() throws Exception {
+        mockMvc.perform(get("/api/health"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("ok"));
+    }
+
+    @Test
+    void protectedRoutesShouldRejectUnauthenticatedRequests() throws Exception {
+        mockMvc.perform(get("/api/profile")).andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/healthcare/patient")).andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/jobs/my/applications")).andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/admin/metrics")).andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/employer/metrics")).andExpect(status().isUnauthorized());
+        mockMvc.perform(post("/api/ai/career-advice")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"query\":\"career plan\"}"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void registrationValidationEnforcesCategoryRequirements() throws Exception {
+        Map<String, Object> missingPregnancyFields = Map.of(
+                "email", "invalid.preg@test.com",
+                "password", "Secret123!",
+                "fullName", "Test Expectant",
+                "role", "RETURNER",
+                "lifeSituation", "PREGNANT"
+        );
+        mockMvc.perform(post("/api/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(missingPregnancyFields)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").value(containsString("Pregnancy stage/trimester")));
+    }
+
+    @Test
+    void endToEndHybridWorkflowAndRbacChecks() throws Exception {
+        // 1. Register Returner
+        Map<String, Object> regReturner = Map.of(
+                "email", "anita.returner@test.com",
+                "password", "Password123!",
+                "fullName", "Anita Returner",
+                "role", "RETURNER",
+                "lifeSituation", "CAREER_BREAK_RETURN",
+                "previousRole", "Java Backend Engineer",
+                "breakDuration", "2 years",
+                "breakReason", "CHILDCARE",
+                "targetRole", "Senior Java Spring Developer",
+                "skills", "Java, Spring Boot, MySQL, REST API"
+        );
+
+        MvcResult retRes = mockMvc.perform(post("/api/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(regReturner)))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.token").isNotEmpty())
+                .andExpect(content().string(not(containsString("Password123!"))))
+                .andReturn();
+
+        JsonNode retJson = objectMapper.readTree(retRes.getResponse().getContentAsString());
+        String returnerToken = retJson.get("token").asText();
+        String returnerId = retJson.get("user").get("id").asText();
+
+        // 2. Verify Returner cannot access Admin or Employer endpoints or mutate lifeSituation directly
+        mockMvc.perform(get("/api/admin/metrics")
+                        .header("Authorization", "Bearer " + returnerToken))
+                .andExpect(status().isForbidden());
+
+        mockMvc.perform(get("/api/employer/metrics")
+                        .header("Authorization", "Bearer " + returnerToken))
+                .andExpect(status().isForbidden());
+
+        mockMvc.perform(put("/api/profile")
+                        .header("Authorization", "Bearer " + returnerToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"lifeSituation\":\"EMPLOYER\"}"))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.error").value(containsString("Support & Change Request Ticket")));
+
+        // 3. Register Employer & Post Returnship Job
+        Map<String, Object> regEmployer = Map.of(
+                "email", "hr@acme-return.com",
+                "password", "Employer123!",
+                "fullName", "HR Lead",
+                "role", "EMPLOYER",
+                "lifeSituation", "EMPLOYER",
+                "companyName", "Acme Returnships Ltd"
+        );
+        MvcResult empRes = mockMvc.perform(post("/api/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(regEmployer)))
+                .andExpect(status().isCreated())
+                .andReturn();
+        JsonNode empJson = objectMapper.readTree(empRes.getResponse().getContentAsString());
+        String employerToken = empJson.get("token").asText();
+        String employerId = empJson.get("user").get("id").asText();
+
+        Map<String, Object> newJob = Map.of(
+                "title", "Spring Boot Returnship Engineer",
+                "companyName", "Acme Returnships Ltd",
+                "description", "Build scalable Java Spring Boot and Python FastAPI hybrid microservices.",
+                "requiredSkills", "Java, Spring Boot, MySQL, Python",
+                "location", "Bengaluru (Hybrid)",
+                "workMode", "HYBRID"
+        );
+        MvcResult jobRes = mockMvc.perform(post("/api/employer/jobs")
+                        .header("Authorization", "Bearer " + employerToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(newJob)))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.job.title").value("Spring Boot Returnship Engineer"))
+                .andReturn();
+        String jobId = objectMapper.readTree(jobRes.getResponse().getContentAsString()).get("job").get("id").asText();
+
+        // 4. Returner uploads Resume, invokes AI Parse & AI Job Recommendations, then applies
+        MockMultipartFile resumeFile = new MockMultipartFile(
+                "file",
+                "anita_resume.txt",
+                "text/plain",
+                "Anita Returner Senior Java Spring Boot MySQL Docker Kubernetes REST API Developer with 5 years experience"
+                        .getBytes(StandardCharsets.UTF_8)
+        );
+        MvcResult uploadRes = mockMvc.perform(multipart("/api/uploads")
+                        .file(resumeFile)
+                        .param("category", "resume")
+                        .header("Authorization", "Bearer " + returnerToken))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.document.id").isNotEmpty())
+                .andReturn();
+        String resumeDocId = objectMapper.readTree(uploadRes.getResponse().getContentAsString()).get("document").get("id").asText();
+
+        mockMvc.perform(post("/api/ai/parse-resume")
+                        .header("Authorization", "Bearer " + returnerToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"resumeDocumentId\":\"" + resumeDocId + "\",\"mergeSkills\":true}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.extractedSkills.length()").value(greaterThanOrEqualTo(1)));
+
+        mockMvc.perform(get("/api/ai/recommended-jobs")
+                        .header("Authorization", "Bearer " + returnerToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.recommendations[0].jobId").value(jobId));
+
+        mockMvc.perform(post("/api/jobs/" + jobId + "/apply")
+                        .header("Authorization", "Bearer " + returnerToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"coverLetter\":\"Excited to rejoin tech!\",\"includePassport\":true}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.application.status").value("APPLIED"));
+
+        // 5. Employer ranks applicants via AI endpoint
+        mockMvc.perform(get("/api/ai/jobs/" + jobId + "/rank-candidates")
+                        .header("Authorization", "Bearer " + employerToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.rankedCandidates[0].userId").value(returnerId));
+
+        // 6. Maternal Healthcare authenticated workflow
+        mockMvc.perform(post("/api/healthcare/enroll")
+                        .header("Authorization", "Bearer " + returnerToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"gestationalWeeks\":22,\"bloodGroup\":\"O+\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.patient.isEnrolled").value(true))
+                .andExpect(jsonPath("$.patient.trimester").value("Second Trimester"));
+
+        // 7. Create Admin directly & test Admin login + Ticket Approval workflow
+        User admin = new User();
+        admin.setEmail("admin.test@careerbridge.com");
+        admin.setPassword(passwordEncoder.encode("AdminPass123!"));
+        admin.setRole("ADMIN");
+        admin.setStatus("ACTIVE");
+        userRepository.save(admin);
+
+        MvcResult adminLoginRes = mockMvc.perform(post("/api/auth/admin-login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"admin.test@careerbridge.com\",\"password\":\"AdminPass123!\"}"))
+                .andExpect(status().isOk())
+                .andReturn();
+        String adminToken = objectMapper.readTree(adminLoginRes.getResponse().getContentAsString()).get("token").asText();
+
+        MvcResult ticketRes = mockMvc.perform(post("/api/tickets")
+                        .header("Authorization", "Bearer " + returnerToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"category\":\"CHANGE_JOURNEY_STAGE\",\"requestedValue\":\"MATERNITY_LEAVE\",\"reason\":\"Transitioning stage for verification.\"}"))
+                .andExpect(status().isCreated())
+                .andReturn();
+        String ticketId = objectMapper.readTree(ticketRes.getResponse().getContentAsString()).get("ticket").get("id").asText();
+
+        mockMvc.perform(patch("/api/admin/tickets/" + ticketId)
+                        .header("Authorization", "Bearer " + adminToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"status\":\"APPROVED\",\"adminResponse\":\"Verified and updated.\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.ticket.status").value("APPROVED"));
+
+        mockMvc.perform(post("/api/admin/users/" + employerId + "/verify-recruiter")
+                        .header("Authorization", "Bearer " + adminToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"action\":\"APPROVE\",\"remarks\":\"Verified domain\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.company.verificationStatus").value("VERIFIED"));
+
+        mockMvc.perform(get("/api/admin/metrics")
+                        .header("Authorization", "Bearer " + adminToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.metrics.totalUsers").value(greaterThanOrEqualTo(3)));
+    }
+
+    @Test
+    void demoLoginShouldAuthenticateFrontendPayloads() throws Exception {
+        mockMvc.perform(post("/api/auth/demo-login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"role\":\"RETURNER\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.token").isNotEmpty())
+                .andExpect(jsonPath("$.user.email").value("priya.sharma@example.com"));
+
+        mockMvc.perform(post("/api/auth/demo-login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"role\":\"RETURNER\",\"journey\":\"PREGNANT\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.user.email").value("ananya.rao@example.com"));
+
+        mockMvc.perform(post("/api/auth/demo-login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"role\":\"EMPLOYER\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.user.email").value("recruiter.sarah@innovatetech.com"));
+
+        mockMvc.perform(post("/api/auth/demo-login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"role\":\"ADMIN\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.user.email").value("admin.elena@careerbridge.org"));
+    }
+}
+

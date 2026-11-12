@@ -1,0 +1,617 @@
+export type UserRole = 'RETURNER' | 'EMPLOYER' | 'ADMIN';
+
+export type AccountStatus = 'ACTIVE' | 'SUSPENDED' | 'DEACTIVATED' | 'DELETED';
+
+export type LifeSituation =
+  | 'PREGNANT'
+  | 'MATERNITY_LEAVE'
+  | 'CAREER_BREAK_RETURN'
+  | 'MATERNITY_RETURN'
+  | 'CAREGIVER_BREAK'
+  | 'CAREER_BREAK';
+
+export interface User {
+  id: string;
+  email: string;
+  role: UserRole;
+  status?: AccountStatus;
+  profile?: Profile;
+}
+
+export interface Profile {
+  id: string;
+  userId: string;
+  fullName: string;
+  phone?: string | null;
+  headline?: string | null;
+  bio?: string | null;
+  lifeSituation?: LifeSituation | null;
+  // Pregnancy specific optional fields
+  pregnancyStage?: string | null;
+  expectedDeliveryDate?: string | null;
+  healthcareSupportPreferences?: string | null;
+  hospitalPreference?: string | null;
+  // Maternity leave specific optional fields
+  leaveStartDate?: string | null;
+  expectedReturnDate?: string | null;
+  childcarePreference?: string | null;
+  postpartumSupportPreferences?: string | null;
+  additionalSupportRequirements?: string | null;
+  // Employment & Returner specific fields
+  previousRole?: string | null;
+  previousCompany?: string | null;
+  previousCTC?: string | null;
+  previousIndustry?: string | null;
+  previousEmploymentDetails?: string | null;
+  yearsExperience?: number | null;
+  breakStartDate?: string | null;
+  breakDuration?: string | null;
+  breakReason?: string | null;
+  breakReasonOther?: string | null;
+  isPlaced?: boolean | null;
+  placementEmployer?: string | null;
+  placementJobTitle?: string | null;
+  placementDate?: string | null;
+  placementVerified?: boolean | null;
+  placementStatus?: 'PENDING' | 'VERIFIED' | null;
+  skills?: string | null;
+  careerGoals?: string | null;
+  targetRole?: string | null;
+  preferredLocation?: string | null;
+  workPreference?: 'REMOTE' | 'HYBRID' | 'ONSITE' | 'FLEXIBLE';
+  availability?: string | null;
+  preferredLearning?: string | null;
+  readinessScore: number;
+  profileVisibility: 'PUBLIC' | 'EMPLOYERS_ONLY' | 'PRIVATE';
+  consentAccepted: boolean;
+  uan?: string | null;
+  preferredHospitalId?: string | null;
+  preferredHospitalName?: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type TicketCategory =
+  | 'CHANGE_TO_MATERNITY'
+  | 'CHANGE_TO_TRYING_JOB'
+  | 'JOB_JOINED'
+  | 'PROFILE_CORRECTION'
+  | 'CHANGE_JOURNEY'
+  | 'PREGNANT_TO_MATERNITY'
+  | 'MATERNITY_TO_RETURN'
+  | 'PERSONAL_INFO'
+  | 'PROFESSIONAL_INFO'
+  | 'EMPLOYMENT_DETAILS'
+  | 'CONFIRM_PLACEMENT'
+  | 'RESTRICTED_PROFILE_UPDATE'
+  | 'OTHER';
+
+export type TicketStatus =
+  | 'PENDING'
+  | 'UNDER_REVIEW'
+  | 'APPROVED'
+  | 'REJECTED'
+  | 'COMPLETED';
+
+export interface SupportTicket {
+  id: string;
+  ticketNumber: string;
+  userId: string;
+  category: TicketCategory;
+  currentValue?: string | null;
+  requestedValue: string;
+  reason: string;
+  attachmentUrl?: string | null;
+  attachmentName?: string | null;
+  status: TicketStatus;
+  adminNote?: string | null;
+  adminResponse?: string | null;
+  reviewedByAdminId?: string | null;
+  reviewedAt?: string | null;
+  createdAt: string;
+  updatedAt: string;
+  user?: {
+    id: string;
+    email: string;
+    profile?: {
+      fullName: string;
+      lifeSituation?: LifeSituation | null;
+      targetRole?: string | null;
+      previousCompany?: string | null;
+    };
+  };
+}
+
+export interface JourneyAuditRecord {
+  id: string;
+  userId: string;
+  previousJourney?: string | null;
+  newJourney: string;
+  adminId: string;
+  adminEmail: string;
+  reason: string;
+  ticketId?: string | null;
+  createdAt: string;
+  user?: {
+    id: string;
+    email: string;
+    profile?: {
+      fullName: string;
+    };
+  };
+}
+
+export interface HealthcareFacility {
+  id: string;
+  name: string;
+  facilityType: string;
+  location: string;
+  city: string;
+  specialties: string;
+  phone: string;
+  emergencyPhone?: string | null;
+  websiteUrl?: string | null;
+  appointmentUrl?: string | null;
+  distanceEstimate?: string | null;
+  rating: number;
+  isVerified: boolean;
+  isActive: boolean;
+  createdAt: string;
+}
+
+export type PassportCategory =
+  | 'PREVIOUS_EXPERIENCE'
+  | 'TRANSFERABLE_SKILL'
+  | 'BREAK_LEARNING'
+  | 'CERTIFICATION'
+  | 'PRACTICE_PROJECT'
+  | 'VOLUNTEERING'
+  | 'CAREER_GOAL';
+
+export interface PassportEntry {
+  id: string;
+  userId: string;
+  category: PassportCategory;
+  title: string;
+  organization?: string | null;
+  startDate?: string | null;
+  endDate?: string | null;
+  isOngoing: boolean;
+  description: string;
+  skillsDemonstrated?: string | null;
+  evidenceUrl?: string | null;
+  sortOrder: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface LearningResource {
+  id: number | string;
+  title: string;
+  skill: string;
+  category: string;
+  platform: string;
+  description: string;
+  resource_type: string;
+  difficulty: string;
+  resource_url: string;
+  is_free: boolean;
+  created_at?: string;
+}
+
+export interface Course {
+  id: string;
+  title: string;
+  description: string;
+  category: string;
+  difficulty: string;
+  duration: string;
+  provider: string;
+  isFree: boolean;
+  url?: string | null;
+  targetRoles?: string | null;
+  tags?: string | null;
+}
+
+export interface LearningProgress {
+  id: string;
+  userId: string;
+  courseId: string;
+  course: Course;
+  status: 'NOT_STARTED' | 'IN_PROGRESS' | 'COMPLETED';
+  progressPercent: number;
+  completedLessons: number;
+  totalLessons: number;
+  completedAt?: string | null;
+  notes?: string | null;
+}
+
+export interface Job {
+  id: string;
+  employerId: string;
+  title: string;
+  companyName: string;
+  companyLogo?: string | null;
+  description: string;
+  responsibilities?: string | null;
+  requirements?: string | null;
+  requiredSkills: string;
+  location: string;
+  workMode: 'REMOTE' | 'HYBRID' | 'ONSITE';
+  employmentType: 'RETURNERSHIP' | 'FULL_TIME' | 'PART_TIME' | 'CONTRACT';
+  isReturnship: boolean;
+  minExperienceYears: number;
+  salaryRange?: string | null;
+  applicationDeadline?: string | null;
+  status: 'ACTIVE' | 'PENDING_APPROVAL' | 'PAUSED' | 'CLOSED' | 'DRAFT' | 'REJECTED';
+  adminRemarks?: string | null;
+  employer?: {
+    id: string;
+    email: string;
+    profile?: {
+      fullName?: string;
+    };
+  } | null;
+  createdAt: string;
+  _count?: {
+    applications: number;
+  };
+}
+
+export interface JobApplication {
+  id: string;
+  jobId: string;
+  userId: string;
+  job: Job;
+  user?: User;
+  status: 'APPLIED' | 'UNDER_REVIEW' | 'SHORTLISTED' | 'INTERVIEW_SCHEDULED' | 'SELECTED' | 'OFFERED' | 'REJECTED';
+  coverLetter?: string | null;
+  includePassport: boolean;
+  employerNotes?: string | null;
+  interviewDate?: string | null;
+  interviewLink?: string | null;
+  appliedAt: string;
+}
+
+export interface SupportResource {
+  id: string;
+  title: string;
+  category: 'HEALTHCARE' | 'CHILDCARE' | 'MENTAL_WELLBEING' | 'WORK_LIFE_BALANCE' | 'ELDERCARE';
+  description: string;
+  providerName: string;
+  location: string;
+  contactInfo?: string | null;
+  externalUrl?: string | null;
+  isVerified: boolean;
+}
+
+export interface BudgetPlan {
+  id: string;
+  userId: string;
+  monthYear: string;
+  expectedReturnSalary: number;
+  otherIncome: number;
+  childcareExpense: number;
+  housingExpense: number;
+  transportExpense: number;
+  healthcareExpense: number;
+  otherExpenses: number;
+  targetSavings: number;
+  notes?: string | null;
+}
+
+export interface SavingsGoal {
+  id: string;
+  userId: string;
+  title: string;
+  targetAmount: number;
+  currentAmount: number;
+  targetDate?: string | null;
+  createdAt: string;
+}
+
+export interface CommunityPost {
+  id: string;
+  userId: string;
+  user: {
+    id: string;
+    role: string;
+    profile?: {
+      fullName: string;
+      headline?: string | null;
+      targetRole?: string | null;
+      breakDuration?: string | null;
+    };
+  };
+  category: 'COMEBACK_STORY' | 'ADVICE_SEEKING' | 'TECH_RETURN' | 'INTERVIEW_TIPS' | 'PEER_SUPPORT';
+  title: string;
+  content: string;
+  likesCount: number;
+  isReported: boolean;
+  reportReason?: string | null;
+  createdAt: string;
+  comments: Array<{
+    id: string;
+    content: string;
+    createdAt: string;
+    user: {
+      id: string;
+      profile?: {
+        fullName: string;
+        headline?: string | null;
+      };
+    };
+  }>;
+}
+
+export type GovernmentSchemeCategory =
+  | 'ALL'
+  | 'RESKILLING'
+  | 'MATERNITY_BENEFITS'
+  | 'ENTREPRENEURSHIP'
+  | 'CHILDCARE'
+  | 'LEGAL_RIGHTS';
+
+export interface GovernmentScheme {
+  id: string;
+  name: string;
+  shortName: string;
+  ministry: string;
+  category: 'RESKILLING' | 'MATERNITY_BENEFITS' | 'ENTREPRENEURSHIP' | 'CHILDCARE' | 'LEGAL_RIGHTS';
+  level: 'CENTRAL' | 'STATE' | 'GLOBAL';
+  benefitAmount: string;
+  benefitType: 'Grant / Fellowship' | 'Direct Benefit Transfer' | 'Subsidized Loan' | 'Free Training & Certification' | 'Statutory Mandate';
+  targetAudience: string;
+  breakDurationAllowed: string;
+  ageCriteria?: string;
+  description: string;
+  keyBenefits: string[];
+  eligibilityCriteria: string[];
+  requiredDocuments: string[];
+  applicationSteps: string[];
+  officialUrl: string;
+  helplinePhone?: string;
+  tags: string[];
+}
+
+export interface SchemeEligibilityMatch {
+  scheme: GovernmentScheme;
+  matchPercent: number;
+  matchedReasons: string[];
+  isHighMatch: boolean;
+}
+
+// Maternal Healthcare, Hospital, Diet & Medication Notification Types
+export interface MaternityDoctor {
+  name: string;
+  designation: string;
+  experience: string;
+  qualification: string;
+  avatar?: string;
+}
+
+export interface MaternityPackage {
+  name: string;
+  price: string;
+  type: 'Normal Delivery' | 'Cesarean (C-Section)' | 'Comprehensive Care';
+  features: string[];
+}
+
+export interface MaternityHospital {
+  id: string;
+  name: string;
+  network: string;
+  tagline: string;
+  department: string;
+  rating: number;
+  reviewsCount: number;
+  location: string;
+  distance: string;
+  phone: string;
+  emergencyPhone: string;
+  ambulanceContact: string;
+  leadDoctors: MaternityDoctor[];
+  facilities: string[];
+  packages: MaternityPackage[];
+  accreditations: string[];
+  bedCapacity: string;
+  nicuLevel: string;
+  coverImage: string;
+}
+
+export interface DietMeal {
+  time: string;
+  mealType: string;
+  title: string;
+  menu: string[];
+  nutritionalFocus: string;
+  completedToday: boolean;
+}
+
+export interface PrescribedDietPlan {
+  trimesterTarget: string;
+  caloricTarget: string;
+  proteinTarget: string;
+  ironTarget: string;
+  calciumTarget: string;
+  hydrationTarget: string;
+  hydrationLogged: number;
+  meals: DietMeal[];
+  restrictedFoods: string[];
+  dietaryTips: string[];
+}
+
+export interface PrescribedMedication {
+  id: string;
+  medicineName: string;
+  dosage: string;
+  frequency: string;
+  scheduledTime: string;
+  category: 'IRON_FOLATE' | 'CALCIUM' | 'VITAMIN' | 'OMEGA3' | 'THYROID';
+  instructions: string;
+  prescribedBy: string;
+  startDate: string;
+  endDate: string;
+  isTakenToday: boolean;
+  takenAt?: string;
+}
+
+export interface HealthNotification {
+  id: string;
+  userId: string;
+  type: 'MEDICATION' | 'DIET' | 'APPOINTMENT' | 'VITALS';
+  title: string;
+  message: string;
+  scheduledTime: string;
+  medicineId?: string;
+  isRead: boolean;
+  isActioned: boolean;
+  actionedAt?: string;
+  createdAt: string;
+}
+
+export interface MaternalPatientRecord {
+  userId: string;
+  patientName: string;
+  isEnrolled: boolean;
+  enrolledAt?: string;
+  gestationalWeeks: number;
+  trimester: 'First Trimester' | 'Second Trimester' | 'Third Trimester';
+  expectedDueDate: string;
+  bloodGroup: string;
+  emergencyContact: {
+    name: string;
+    relationship: string;
+    phone: string;
+  };
+  allergies: string;
+  medicalHistory: string;
+  hospitalRegistration: {
+    isRegistered: boolean;
+    hospitalId?: string;
+    hospitalName?: string;
+    hospitalUHID?: string;
+    assignedDoctor?: string;
+    department?: string;
+    registeredAt?: string;
+    nextAppointment?: {
+      date: string;
+      time: string;
+      purpose: string;
+      room: string;
+    };
+  };
+  clinicalVitals: {
+    bloodPressure: string;
+    hemoglobin: string;
+    fetalHeartRate: string;
+    maternalWeight: string;
+    weightGain: string;
+    fundalHeight: string;
+    glucoseScreening: string;
+    ultrasoundSummary: string;
+    lastChecked: string;
+  };
+  dietPlan: PrescribedDietPlan;
+  medicationSchedule: PrescribedMedication[];
+  adherenceScore: number;
+  scanReports?: ClinicalScanReport[];
+}
+
+export interface BiometricMeasurement {
+  parameter: string;
+  value: string;
+  gestationalAgeEquivalent?: string;
+  percentile?: string;
+  normalRange: string;
+  status: 'OPTIMAL' | 'NORMAL' | 'EVALUATED' | string;
+}
+
+export interface OrganSystemCheck {
+  system: string;
+  status: 'NORMAL' | 'VISUALIZED_CLEAR' | string;
+  findings: string;
+}
+
+export interface ClinicalScanReport {
+  id: string;
+  scanType: string;
+  title: string;
+  gestationalWeek: number;
+  scanDate: string;
+  hospitalId?: string;
+  hospitalName: string;
+  department?: string;
+  radiologistName: string;
+  machineModel?: string;
+  indication: string;
+  fetalCount?: string;
+  presentation?: string;
+  fetalPresentation?: string;
+  placentaLocation: string;
+  amnioticFluidAFI: string;
+  biometrics: BiometricMeasurement[];
+  organSystems?: OrganSystemCheck[];
+  organSystemEvaluations?: OrganSystemCheck[];
+  impression: string;
+  recommendations: string[] | string;
+  scanStatus: string;
+  sampleImages?: string[];
+}
+
+export type SignupCategory = 'PREGNANT' | 'MATERNITY_LEAVE' | 'CAREER_BREAK';
+
+export type CareerBreakReason =
+  | 'Childcare'
+  | 'Family responsibilities'
+  | 'Caregiving'
+  | 'Health or personal reasons'
+  | 'Relocation'
+  | 'Higher education'
+  | 'Looking for suitable opportunities'
+  | 'Other';
+
+export const CAREER_BREAK_REASONS: CareerBreakReason[] = [
+  'Childcare',
+  'Family responsibilities',
+  'Caregiving',
+  'Health or personal reasons',
+  'Relocation',
+  'Higher education',
+  'Looking for suitable opportunities',
+  'Other',
+];
+
+export type ReferralStatus = 'PENDING' | 'UNDER_REVIEW' | 'VERIFIED' | 'REJECTED';
+
+export interface JobReferral {
+  id: string;
+  referrerId: string;
+  candidateName: string;
+  candidateEmail: string;
+  candidatePhone?: string | null;
+  companyName: string;
+  jobTitle: string;
+  jobLocation?: string | null;
+  jobDescription: string;
+  referralLink?: string | null;
+  additionalNotes?: string | null;
+  status: ReferralStatus;
+  adminRemarks?: string | null;
+  reviewedByAdminId?: string | null;
+  reviewedAt?: string | null;
+  createdAt: string;
+  updatedAt: string;
+  referrer?: {
+    id: string;
+    email: string;
+    role: UserRole;
+    profile?: {
+      fullName: string;
+      isPlaced?: boolean | null;
+      placementEmployer?: string | null;
+      placementJobTitle?: string | null;
+    };
+  };
+}
+

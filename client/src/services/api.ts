@@ -1,0 +1,1115 @@
+import { LearningResource } from '../types';
+
+const API_BASE = '/api';
+
+class ApiClient {
+  private getHeaders(): HeadersInit {
+    const token = localStorage.getItem('careerbridge_token');
+    const userEmail = localStorage.getItem('careerbridge_user_email');
+    const userName = localStorage.getItem('careerbridge_user_name');
+    const headers: Record<string, string> = {
+      'Content-Type': 'application/json',
+    };
+    if (token) {
+      headers['Authorization'] = `Bearer ${token}`;
+    }
+    if (userEmail) {
+      headers['x-user-email'] = userEmail;
+    }
+    if (userName) {
+      headers['x-user-name'] = userName;
+    }
+    return headers;
+  }
+
+  private async request<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
+    const url = `${API_BASE}${endpoint}`;
+    let response: Response;
+    try {
+      response = await fetch(url, {
+        ...options,
+        headers: {
+          ...this.getHeaders(),
+          ...options.headers,
+        },
+      });
+    } catch (networkErr: any) {
+      throw new Error(networkErr.message || 'Network request failed. Please check your connection.');
+    }
+
+    const text = await response.text();
+    let data: any = null;
+    if (text && text.trim().length > 0) {
+      try {
+        data = JSON.parse(text);
+      } catch {
+        data = null;
+      }
+    }
+
+    if (!response.ok) {
+      const errorMsg =
+        data?.error ||
+        data?.message ||
+        (typeof data === 'string' ? data : null) ||
+        (text && text.length < 250 && !text.includes('<!DOCTYPE') ? text.trim() : null) ||
+        `HTTP ${response.status}: ${response.statusText || 'Request failed'}`;
+      throw new Error(errorMsg);
+    }
+
+    if (data === null) {
+      return {} as T;
+    }
+
+    return data as T;
+  }
+
+  private persistSession(token?: string, user?: any) {
+    if (token) {
+      localStorage.setItem('careerbridge_token', token);
+    }
+    if (user?.id) {
+      localStorage.setItem('careerbridge_user_id', user.id);
+    }
+    if (user?.email) {
+      localStorage.setItem('careerbridge_user_email', user.email);
+    }
+    const displayName = user?.profile?.fullName || user?.fullName || '';
+    if (displayName) {
+      localStorage.setItem('careerbridge_user_name', displayName);
+    }
+  }
+
+  private clearSession() {
+    localStorage.removeItem('careerbridge_token');
+    localStorage.removeItem('careerbridge_user_id');
+    localStorage.removeItem('careerbridge_user_email');
+    localStorage.removeItem('careerbridge_user_name');
+  }
+
+  // ============================================================================
+  // 1. AUTHENTICATION & PROFILE
+  // ============================================================================
+
+  async register(body: any) {
+    const res = await this.request<{ message: string; token: string; user: any }>('/auth/register', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+    this.persistSession(res.token, res.user);
+    return res;
+  }
+
+  async login(body: any) {
+    const res = await this.request<{ message: string; token: string; user: any }>('/auth/login', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+    if (res?.user?.status && res.user.status !== 'ACTIVE') {
+      this.clearSession();
+      throw new Error(`Account is ${res.user.status.toLowerCase()}. Please contact support.`);
+    }
+    this.persistSession(res.token, res.user);
+    return res;
+  }
+
+  async adminLogin(body: { username: string; password: string }) {
+    const res = await this.request<{ message: string; token: string; user: any }>('/auth/admin-login', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+    this.persistSession(res.token, res.user);
+    return res;
+  }
+
+  async forgotPassword(email: string) {
+    return this.request<{ message: string; resetTokenHint?: string }>('/auth/forgot-password', {
+      method: 'POST',
+      body: JSON.stringify({ email }),
+    });
+  }
+
+  async resetPassword(data: { email: string; token?: string; newPassword: string }) {
+    return this.request<{ message: string }>('/auth/reset-password', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  }
+
+  async demoLogin(
+    role: 'RETURNER' | 'EMPLOYER' | 'ADMIN',
+    journey?: 'PREGNANT' | 'MATERNITY_LEAVE' | 'CAREER_BREAK' | 'MATERNITY_RETURN'
+  ) {
+    const res = await this.request<{ message: string; token: string; user: any }>('/auth/demo-login', {
+      method: 'POST',
+      body: JSON.stringify({ role, journey }),
+    });
+    this.persistSession(res.token, res.user);
+    return res;
+  }
+
+  async getMe() {
+    try {
+      const res = await this.request<{ user: any }>('/auth/me');
+      if (res?.user?.status && res.user.status !== 'ACTIVE') {
+        this.clearSession();
+        throw new Error(`Account is ${res.user.status.toLowerCase()}.`);
+      }
+      return res;
+    } catch (err: any) {
+      const msg = (err?.message || '').toLowerCase();
+      if (
+        msg.includes('401') ||
+        msg.includes('403') ||
+        msg.includes('unauthorized') ||
+        msg.includes('invalid') ||
+        msg.includes('expired') ||
+        msg.includes('token') ||
+        msg.includes('authentication') ||
+        msg.includes('deleted') ||
+        msg.includes('inactive') ||
+        msg.includes('suspended')
+      ) {
+        this.clearSession();
+      }
+      throw err;
+    }
+  }
+
+  async adminDeleteUser(userId: string) {
+    return this.request<{ message: string }>(`/admin/users/${userId}`, {
+      method: 'DELETE',
+    });
+  }
+
+  async adminUpdateUserStatus(userId: string, status: string) {
+    return this.request<{ message: string; user: any }>(`/admin/users/${userId}/status`, {
+      method: 'PUT',
+      body: JSON.stringify({ status }),
+    });
+  }
+
+  async getProfile() {
+    return this.request<{ profile: any }>('/profile');
+  }
+
+  async updateProfile(profileData: any) {
+    return this.request<{ profile: any }>('/profile', {
+      method: 'PUT',
+      body: JSON.stringify(profileData),
+    });
+  }
+
+  async submitPlacementRequest(data: { employer: string; jobTitle: string; placementDate?: string; notes?: string }) {
+    return this.request<{ message: string; profile: any }>('/profile/placement-request', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  }
+
+  // ============================================================================
+  // 2. CAREER GAP PASSPORT
+  // ============================================================================
+
+  async getPassport() {
+    return this.request<{ entries: any[] }>('/passport');
+  }
+
+  async addPassportEntry(entry: any) {
+    return this.request<{ entry: any }>('/passport', {
+      method: 'POST',
+      body: JSON.stringify(entry),
+    });
+  }
+
+  async updatePassportEntry(id: string, entry: any) {
+    return this.request<{ entry: any }>(`/passport/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(entry),
+    });
+  }
+
+  async deletePassportEntry(id: string) {
+    return this.request<{ message: string }>(`/passport/${id}`, {
+      method: 'DELETE',
+    });
+  }
+
+  async generatePassportSummary() {
+    return this.request<{ summary: string; entryCount: number }>('/passport/generate-summary', {
+      method: 'POST',
+    });
+  }
+
+  // ============================================================================
+  // 3. RETURNSHIP JOBS & APPLICATIONS
+  // ============================================================================
+
+  async getJobs(params?: { q?: string; workMode?: string; isReturnship?: boolean; employmentType?: string }) {
+    const query = new URLSearchParams();
+    if (params?.q) query.set('q', params.q);
+    if (params?.workMode) query.set('workMode', params.workMode);
+    if (params?.isReturnship !== undefined) query.set('isReturnship', String(params.isReturnship));
+    if (params?.employmentType) query.set('employmentType', params.employmentType);
+    const qs = query.toString() ? `?${query.toString()}` : '';
+    return this.request<{ jobs: any[] }>(`/jobs${qs}`);
+  }
+
+  async getJob(id: string) {
+    return this.request<{ job: any }>(`/jobs/${id}`);
+  }
+
+  async applyToJob(id: string, coverLetter?: string, includePassport: boolean = true, resumeUrl?: string) {
+    return this.request<{ message: string; application: any }>(`/jobs/${id}/apply`, {
+      method: 'POST',
+      body: JSON.stringify({ coverLetter, includePassport, resumeUrl }),
+    });
+  }
+
+  async toggleSaveJob(id: string) {
+    return this.request<{ saved: boolean; message: string }>(`/jobs/${id}/save`, {
+      method: 'POST',
+    });
+  }
+
+  async getMyApplications() {
+    return this.request<{ applications: any[] }>('/jobs/my/applications');
+  }
+
+  async getMySavedJobs() {
+    return this.request<{ savedJobs: any[] }>('/jobs/my/saved');
+  }
+
+  // ============================================================================
+  // 4. SKILL REBUILD & LEARNING HUB
+  // ============================================================================
+
+  async getLearningResources(filters?: {
+    category?: string;
+    platform?: string;
+    difficulty?: string;
+    resourceType?: string;
+    isFreeOnly?: boolean;
+    searchQuery?: string;
+  }): Promise<{ resources: LearningResource[]; error?: string }> {
+    const queryParams = new URLSearchParams();
+    if (filters?.category && filters.category !== 'ALL') queryParams.append('category', filters.category);
+    if (filters?.platform && filters.platform !== 'ALL') queryParams.append('platform', filters.platform);
+    if (filters?.difficulty && filters.difficulty !== 'ALL') queryParams.append('difficulty', filters.difficulty);
+    if (filters?.resourceType && filters.resourceType !== 'ALL') queryParams.append('resourceType', filters.resourceType);
+    if (filters?.isFreeOnly) queryParams.append('isFreeOnly', 'true');
+    if (filters?.searchQuery) queryParams.append('q', filters.searchQuery);
+    const qs = queryParams.toString() ? `?${queryParams.toString()}` : '';
+    return this.request<{ resources: LearningResource[] }>(`/learning/resources${qs}`);
+  }
+
+  async getCourses(category?: string, difficulty?: string, q?: string) {
+    const query = new URLSearchParams();
+    if (category) query.set('category', category);
+    if (difficulty) query.set('difficulty', difficulty);
+    if (q) query.set('q', q);
+    const qs = query.toString() ? `?${query.toString()}` : '';
+    return this.request<{ courses: any[] }>(`/learning/courses${qs}`);
+  }
+
+  async getMyLearningProgress() {
+    return this.request<{ enrollments: any[] }>('/learning/my-progress');
+  }
+
+  async enrollCourse(courseId: string) {
+    return this.request<{ message: string; progress: any }>(`/learning/enroll/${courseId}`, {
+      method: 'POST',
+    });
+  }
+
+  async updateLearningProgress(courseId: string, completedLessons: number, notes?: string) {
+    return this.request<{ progress: any }>(`/learning/progress/${courseId}`, {
+      method: 'PUT',
+      body: JSON.stringify({ completedLessons, notes }),
+    });
+  }
+
+  async getRecommendedCourses() {
+    return this.request<{ courses: any[] }>('/learning/recommendations');
+  }
+
+  // ============================================================================
+  // 5. SUPPORT & LEGAL RESOURCES
+  // ============================================================================
+
+  async getResources(category?: string, q?: string) {
+    const query = new URLSearchParams();
+    if (category) query.set('category', category);
+    if (q) query.set('q', q);
+    const qs = query.toString() ? `?${query.toString()}` : '';
+    return this.request<{ resources: any[] }>(`/resources${qs}`);
+  }
+
+  // ============================================================================
+  // 6. FINANCIAL & INDEPENDENCE PLANNING
+  // ============================================================================
+
+  async getBudget() {
+    return this.request<{ budget: any }>('/finance/budget');
+  }
+
+  async saveBudget(budgetData: any) {
+    return this.request<{ budget: any }>('/finance/budget', {
+      method: 'POST',
+      body: JSON.stringify(budgetData),
+    });
+  }
+
+  async getSavingsGoals() {
+    return this.request<{ goals: any[] }>('/finance/savings');
+  }
+
+  async addSavingsGoal(goalData: any) {
+    return this.request<{ goal: any }>('/finance/savings', {
+      method: 'POST',
+      body: JSON.stringify(goalData),
+    });
+  }
+
+  async updateSavingsGoal(id: string, currentAmount: number) {
+    return this.request<{ goal: any }>(`/finance/savings/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify({ currentAmount }),
+    });
+  }
+
+  async deleteSavingsGoal(id: string) {
+    return this.request<{ message: string }>(`/finance/savings/${id}`, {
+      method: 'DELETE',
+    });
+  }
+
+  async calculateReturnProjection(data: { annualSalary: number; monthlyChildcare: number; monthlyCommute: number }) {
+    try {
+      const res = await this.request<{ projection: any }>('/finance/calculate-return', {
+        method: 'POST',
+        body: JSON.stringify(data),
+      });
+      if (res?.projection) return res;
+    } catch {
+      // Fallback to local pure-math calculation when server is unreachable in tests
+    }
+
+    const monthlyGross = Math.round(data.annualSalary / 12);
+    const estimatedTaxes = Math.round(monthlyGross * 0.2);
+    const netAfterTax = monthlyGross - estimatedTaxes;
+    const workExpenses = data.monthlyChildcare + data.monthlyCommute;
+    const netTakeHome = Math.max(0, netAfterTax - workExpenses);
+
+    return {
+      projection: {
+        monthlyGross,
+        estimatedTaxes,
+        netAfterTax,
+        workExpenses,
+        netTakeHome,
+        annualNetAdvantage: netTakeHome * 12,
+      },
+    };
+  }
+
+  // ============================================================================
+  // 7. PEER COMMUNITY
+  // ============================================================================
+
+  async getCommunityPosts(category?: string, q?: string) {
+    const query = new URLSearchParams();
+    if (category) query.set('category', category);
+    if (q) query.set('q', q);
+    const qs = query.toString() ? `?${query.toString()}` : '';
+    return this.request<{ posts: any[] }>(`/community/posts${qs}`);
+  }
+
+  async createPost(title: string, content: string, category: string) {
+    return this.request<{ post: any }>('/community/posts', {
+      method: 'POST',
+      body: JSON.stringify({ title, content, category }),
+    });
+  }
+
+  async likePost(id: string) {
+    return this.request<{ likesCount: number }>(`/community/posts/${id}/like`, {
+      method: 'POST',
+    });
+  }
+
+  async addComment(id: string, content: string) {
+    return this.request<{ comment: any }>(`/community/posts/${id}/comments`, {
+      method: 'POST',
+      body: JSON.stringify({ content }),
+    });
+  }
+
+  async reportPost(id: string, reason: string) {
+    return this.request<{ message: string }>(`/community/posts/${id}/report`, {
+      method: 'POST',
+      body: JSON.stringify({ reason }),
+    });
+  }
+
+  // ============================================================================
+  // 8. AI CAREER COACH
+  // ============================================================================
+
+  async sendChatMessage(message: string, history: Array<{ role: 'user' | 'assistant'; content: string }>) {
+    return this.request<{
+      response: string;
+      suggestions?: string[];
+      provider?: string;
+      disclaimer?: string;
+    }>('/ai/chat', {
+      method: 'POST',
+      body: JSON.stringify({ message, history }),
+    });
+  }
+
+  async getSkillGapAnalysis(targetRole?: string) {
+    return this.request<{ analysis: any }>('/ai/skill-gap', {
+      method: 'POST',
+      body: JSON.stringify({ targetRole }),
+    });
+  }
+
+  async getInterviewPrep() {
+    return this.request<{ questions: any[] }>('/ai/interview-prep', {
+      method: 'POST',
+    });
+  }
+
+  // ============================================================================
+  // 9. EMPLOYER PORTAL
+  // ============================================================================
+
+  async getEmployerJobs() {
+    return this.request<{ jobs: any[] }>('/employer/jobs');
+  }
+
+  async createEmployerJob(rawJobData: any) {
+    return this.request<{ message: string; job: any }>('/employer/jobs', {
+      method: 'POST',
+      body: JSON.stringify(rawJobData),
+    });
+  }
+
+  async updateEmployerJobStatus(jobId: string, status: 'ACTIVE' | 'PAUSED' | 'CLOSED') {
+    return this.request<{ message: string; job: any }>(`/employer/jobs/${jobId}/status`, {
+      method: 'PUT',
+      body: JSON.stringify({ status }),
+    });
+  }
+
+  async getJobApplicants(jobId: string) {
+    return this.request<{ job: any; applicants: any[] }>(`/employer/jobs/${jobId}/applicants`);
+  }
+
+  async updateApplicantStatus(applicationId: string, status: string, employerNotes?: string) {
+    return this.request<{ application: any }>(`/employer/applications/${applicationId}/status`, {
+      method: 'PUT',
+      body: JSON.stringify({ status, employerNotes }),
+    });
+  }
+
+  async getEmployerMetrics() {
+    return this.request<{ metrics: any }>('/employer/metrics');
+  }
+
+  async getAuthorizedCandidates(filters?: { skill?: string; role?: string; location?: string; workMode?: string }) {
+    const query = new URLSearchParams();
+    if (filters?.skill) query.set('skill', filters.skill);
+    if (filters?.role) query.set('role', filters.role);
+    if (filters?.location) query.set('location', filters.location);
+    if (filters?.workMode) query.set('workMode', filters.workMode);
+    const qs = query.toString() ? `?${query.toString()}` : '';
+    return this.request<{ candidates: any[] }>(`/employer/candidates${qs}`);
+  }
+
+  async getCandidatePassport(userId: string) {
+    return this.request<{ candidate: any }>(`/employer/candidates/${userId}/passport`);
+  }
+
+  async scheduleInterview(interviewData: any) {
+    return this.request<{ message: string; interview: any }>('/employer/interviews', {
+      method: 'POST',
+      body: JSON.stringify(interviewData),
+    });
+  }
+
+  async getCompanyProfile() {
+    return this.request<{ company?: any; profile?: any }>('/employer/company');
+  }
+
+  // ============================================================================
+  // 10. ADMIN DASHBOARD
+  // ============================================================================
+
+  async getAdminMetrics() {
+    return this.request<{ metrics: any }>('/admin/metrics');
+  }
+
+  async getAdminRecruiters() {
+    return this.request<{ recruiters: any[] }>('/admin/recruiters');
+  }
+
+  async verifyRecruiter(recruiterId: string, status: 'VERIFIED' | 'REJECTED' | 'SUSPENDED', reason?: string) {
+    return this.request<{ message: string; recruiter: any }>(`/admin/recruiters/${recruiterId}/verify`, {
+      method: 'PUT',
+      body: JSON.stringify({ status, reason }),
+    });
+  }
+
+  async getAdminJobs() {
+    return this.request<{ jobs: any[] }>('/admin/jobs');
+  }
+
+  async updateAdminJobStatus(jobId: string, status: string, remarks?: string) {
+    return this.request<{ message: string; job: any }>(`/admin/jobs/${jobId}/status`, {
+      method: 'PUT',
+      body: JSON.stringify({ status, remarks }),
+    });
+  }
+
+  async deleteAdminJob(jobId: string) {
+    return this.request<{ message: string }>(`/admin/jobs/${jobId}`, {
+      method: 'DELETE',
+    });
+  }
+
+  async createLearningResource(resourceData: any) {
+    return this.request<{ message: string; resource: any }>('/admin/learning/resources', {
+      method: 'POST',
+      body: JSON.stringify(resourceData),
+    });
+  }
+
+  async updateLearningResource(id: number | string, resourceData: any) {
+    return this.request<{ message: string; resource: any }>(`/admin/learning/resources/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(resourceData),
+    });
+  }
+
+  async deleteLearningResource(id: number | string) {
+    return this.request<{ message: string }>(`/admin/learning/resources/${id}`, {
+      method: 'DELETE',
+    });
+  }
+
+  async getAdminUsers(params?: { category?: string; role?: string; q?: string }) {
+    const query = new URLSearchParams();
+    if (params?.category) query.set('category', params.category);
+    if (params?.role) query.set('role', params.role);
+    if (params?.q) query.set('q', params.q);
+    const qs = query.toString() ? `?${query.toString()}` : '';
+    return this.request<{ users: any[] }>(`/admin/users${qs}`);
+  }
+
+  async updateUserPlacement(
+    userId: string,
+    data: {
+      isPlaced: boolean;
+      placementEmployer?: string;
+      placementJobTitle?: string;
+      placementDate?: string;
+      placementStatus?: 'PENDING' | 'VERIFIED';
+    }
+  ) {
+    return this.request<any>(`/admin/users/${userId}/placement`, {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    });
+  }
+
+  async submitReferral(data: {
+    candidateName: string;
+    candidateEmail: string;
+    candidatePhone?: string;
+    companyName: string;
+    jobTitle: string;
+    jobLocation?: string;
+    jobDescription: string;
+    referralLink?: string;
+    additionalNotes?: string;
+  }) {
+    return this.request<any>('/referrals', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  }
+
+  async getMyReferrals() {
+    return this.request<any>('/referrals/my-referrals');
+  }
+
+  async getAdminReferrals(params?: { status?: string; q?: string }) {
+    const query = new URLSearchParams();
+    if (params?.status) query.set('status', params.status);
+    if (params?.q) query.set('q', params.q);
+    const qs = query.toString() ? `?${query.toString()}` : '';
+    return this.request<any>(`/admin/referrals${qs}`);
+  }
+
+  async verifyReferral(
+    referralId: string,
+    data: { status: 'PENDING' | 'UNDER_REVIEW' | 'VERIFIED' | 'REJECTED'; adminRemarks?: string }
+  ) {
+    return this.request<any>(`/admin/referrals/${referralId}/verify`, {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    });
+  }
+
+  async updateAdminUserRole(userId: string, role: string) {
+    return this.request<{ message: string; user: any }>(`/admin/users/${userId}/role`, {
+      method: 'PUT',
+      body: JSON.stringify({ role }),
+    });
+  }
+
+  async getAdminReports() {
+    return this.request<{ reports: any[] }>('/admin/reports');
+  }
+
+  async resolveAdminReport(reportId: string, action: 'DELETE_POST' | 'DISMISS') {
+    return this.request<{ message: string }>(`/admin/reports/${reportId}/resolve`, {
+      method: 'PUT',
+      body: JSON.stringify({ action }),
+    });
+  }
+
+  // ============================================================================
+  // 11. GOVERNMENT SCHEMES & RETURNSHIP ASSISTANCE
+  // ============================================================================
+
+  async getSchemes(params?: { category?: string; level?: string; q?: string }) {
+    const query = new URLSearchParams();
+    if (params?.category) query.set('category', params.category);
+    if (params?.level) query.set('level', params.level);
+    if (params?.q) query.set('q', params.q);
+    const qs = query.toString() ? `?${query.toString()}` : '';
+    return this.request<{ schemes: any[]; categories: string[]; total: number }>(`/schemes${qs}`);
+  }
+
+  async getSchemeById(id: string) {
+    return this.request<{ scheme: any }>(`/schemes/${id}`);
+  }
+
+  async getSchemeCategories() {
+    return this.request<{ categories: string[] }>('/schemes/categories');
+  }
+
+  async checkSchemeEligibility(data: {
+    breakReason?: string;
+    breakDurationYears?: number;
+    targetGoal?: string;
+    hasChildrenUnder6?: boolean;
+    qualifications?: string;
+  }) {
+    return this.request<{
+      matches: any[];
+      topRecommendation: any;
+      totalEvaluated: number;
+    }>('/schemes/check-eligibility', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  }
+
+  // ============================================================================
+  // 12. MATERNAL HEALTHCARE & CLINICAL TIMELINE
+  // ============================================================================
+
+  private normalizeMaternalPatient(patient: any) {
+    if (!patient) return null;
+    return {
+      ...patient,
+      gestationalWeeks: patient.gestationalWeeks ?? 0,
+      trimester: patient.trimester || 'First Trimester',
+      expectedDueDate: patient.expectedDueDate || '',
+      bloodGroup: patient.bloodGroup || '',
+      adherenceScore: patient.adherenceScore ?? 0,
+      medicationSchedule: Array.isArray(patient.medicationSchedule) ? patient.medicationSchedule : [],
+      scanReports: Array.isArray(patient.scanReports) ? patient.scanReports : [],
+      dietPlan:
+        patient.dietPlan && typeof patient.dietPlan === 'object'
+          ? {
+              ...patient.dietPlan,
+              meals: Array.isArray(patient.dietPlan.meals) ? patient.dietPlan.meals : [],
+              restrictedFoods: Array.isArray(patient.dietPlan.restrictedFoods)
+                ? patient.dietPlan.restrictedFoods
+                : [],
+              dietaryTips: Array.isArray(patient.dietPlan.dietaryTips) ? patient.dietPlan.dietaryTips : [],
+              caloricTarget: patient.dietPlan.caloricTarget || 'Pending assessment',
+              proteinTarget: patient.dietPlan.proteinTarget || 'Pending assessment',
+              ironTarget: patient.dietPlan.ironTarget || 'Pending assessment',
+              calciumTarget: patient.dietPlan.calciumTarget || 'Pending assessment',
+              hydrationTarget: patient.dietPlan.hydrationTarget || '3.0 Liters daily',
+              hydrationLogged: patient.dietPlan.hydrationLogged ?? 0,
+              trimesterTarget: patient.dietPlan.trimesterTarget || patient.trimester || 'First Trimester',
+            }
+          : {
+              trimesterTarget: patient.trimester || 'First Trimester',
+              caloricTarget: 'Pending assessment',
+              proteinTarget: 'Pending assessment',
+              ironTarget: 'Pending assessment',
+              calciumTarget: 'Pending assessment',
+              hydrationTarget: '3.0 Liters daily',
+              hydrationLogged: 0,
+              meals: [],
+              restrictedFoods: [],
+              dietaryTips: [],
+            },
+      clinicalVitals: patient.clinicalVitals || {
+        bloodPressure: '--/--',
+        hemoglobin: '--',
+        fetalHeartRate: '--',
+        maternalWeight: '--',
+        fundalHeight: '--',
+        glucoseScreening: '--',
+        ultrasoundSummary: 'Awaiting clinical examination.',
+        lastChecked: 'Pending',
+      },
+      hospitalRegistration: patient.hospitalRegistration || { isRegistered: false },
+    };
+  }
+
+  async getHealthcareStatus() {
+    const res = await this.request<{
+      email?: string;
+      patient: any;
+      notifications: any[];
+      hospitalsCount: number;
+    }>('/healthcare/status');
+    return {
+      ...res,
+      patient: this.normalizeMaternalPatient(res.patient),
+      notifications: Array.isArray(res.notifications) ? res.notifications : [],
+    };
+  }
+
+  async getMaternityHospitals(q?: string) {
+    const qs = q ? `?q=${encodeURIComponent(q)}` : '';
+    return this.request<{ hospitals: any[]; total: number }>(`/healthcare/hospitals${qs}`);
+  }
+
+  async getMaternityHospitalById(id: string) {
+    return this.request<{ hospital: any }>(`/healthcare/hospitals/${id}`);
+  }
+
+  async enrollMaternalPatient(data: {
+    patientName: string;
+    gestationalWeeks: number;
+    trimester?: string;
+    expectedDueDate?: string;
+    bloodGroup?: string;
+    emergencyContactName?: string;
+    emergencyContactPhone?: string;
+    allergies?: string;
+    medicalHistory?: string;
+  }) {
+    const res = await this.request<{
+      message: string;
+      patient: any;
+      notification: any;
+    }>('/healthcare/enroll', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+    return {
+      ...res,
+      patient: this.normalizeMaternalPatient(res.patient),
+    };
+  }
+
+  async registerHospital(hospitalId: string) {
+    const res = await this.request<{
+      message: string;
+      patient: any;
+      hospital: any;
+    }>('/healthcare/register-hospital', {
+      method: 'POST',
+      body: JSON.stringify({ hospitalId }),
+    });
+    return {
+      ...res,
+      patient: this.normalizeMaternalPatient(res.patient),
+    };
+  }
+
+  async logHydration(glasses?: number) {
+    return this.request<{
+      message: string;
+      hydrationLogged: number;
+      hydrationTarget: string;
+    }>('/healthcare/log-hydration', {
+      method: 'POST',
+      body: JSON.stringify({ glasses }),
+    });
+  }
+
+  async markMealEaten(mealTime: string) {
+    return this.request<{ message: string; dietPlan: any }>('/healthcare/mark-meal-eaten', {
+      method: 'POST',
+      body: JSON.stringify({ mealTime }),
+    });
+  }
+
+  async markMedicationTaken(medicineId: string) {
+    return this.request<{
+      message: string;
+      medication: any;
+      adherenceScore: number;
+    }>('/healthcare/mark-medication-taken', {
+      method: 'POST',
+      body: JSON.stringify({ medicineId }),
+    });
+  }
+
+  async getHealthNotifications() {
+    return this.request<{
+      notifications: any[];
+      unreadCount: number;
+    }>('/healthcare/notifications');
+  }
+
+  async sendHealthNotification(data: {
+    type: 'MEDICATION' | 'DIET' | 'APPOINTMENT';
+    customTitle?: string;
+    customMessage?: string;
+    scheduledTime?: string;
+    medicineId?: string;
+  }) {
+    return this.request<{
+      message: string;
+      notification: any;
+    }>('/healthcare/notifications/send', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  }
+
+  async markNotificationRead(id: string) {
+    return this.request<{ success: boolean; notification: any }>(`/healthcare/notifications/${id}/read`, {
+      method: 'PATCH',
+    });
+  }
+
+  async resetHealthcareDemo() {
+    const res = await this.request<{ message: string; patient: any }>('/healthcare/reset-demo', {
+      method: 'POST',
+    });
+    return {
+      ...res,
+      patient: this.normalizeMaternalPatient(res.patient),
+    };
+  }
+
+  async getScanReports() {
+    return this.request<{
+      patientName: string;
+      totalScans: number;
+      scanReports: any[];
+    }>('/healthcare/scan-reports');
+  }
+
+  async getScanReportById(id: string) {
+    return this.request<{ scanReport: any }>(`/healthcare/scan-reports/${id}`);
+  }
+
+  async addScanReport(data: any) {
+    return this.request<{
+      message: string;
+      scanReport: any;
+      notification: any;
+    }>('/healthcare/scan-reports', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  }
+
+  // =========================================================================
+  // SUPPORT TICKETS (USER-FACING)
+  // =========================================================================
+
+  async createSupportTicket(data: {
+    category: string;
+    currentValue?: string;
+    requestedValue: string;
+    reason: string;
+    attachmentUrl?: string;
+    attachmentName?: string;
+    employerName?: string;
+    jobTitle?: string;
+    joiningDate?: string;
+    referenceDetails?: string;
+  }) {
+    return this.request<{ message: string; ticket: any }>('/tickets', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  }
+
+  async getMyTickets() {
+    return this.request<{ tickets: any[] }>('/tickets/my-tickets');
+  }
+
+  async getTicketById(id: string) {
+    return this.request<{ ticket: any }>(`/tickets/${id}`);
+  }
+
+  // =========================================================================
+  // ADMIN JOURNEY & TICKET CONTROLS
+  // =========================================================================
+
+  async adminUpdateUserJourney(userId: string, data: { newJourney: string; reason: string; ticketId?: string }) {
+    return this.request<{ message: string; profile: any; audit: any }>(`/admin/users/${userId}/journey`, {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    });
+  }
+
+  async adminGetJourneyAudit(userId?: string) {
+    const q = userId ? `?userId=${userId}` : '';
+    return this.request<{ history: any[] }>(`/admin/journey-audit${q}`);
+  }
+
+  async adminGetTickets(params?: { status?: string; category?: string; q?: string }) {
+    const query = new URLSearchParams();
+    if (params?.status) query.set('status', params.status);
+    if (params?.category) query.set('category', params.category);
+    if (params?.q) query.set('q', params.q);
+    const qs = query.toString() ? `?${query.toString()}` : '';
+    return this.request<{ tickets: any[] }>(`/admin/tickets${qs}`);
+  }
+
+  async adminGetTicketById(id: string) {
+    return this.request<{ ticket: any }>(`/admin/tickets/${id}`);
+  }
+
+  async adminUpdateTicketStatus(
+    id: string,
+    data: { status: string; adminNote?: string; adminResponse?: string }
+  ) {
+    return this.request<{ message: string; ticket: any }>(`/admin/tickets/${id}/status`, {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    });
+  }
+
+  // =========================================================================
+  // HEALTHCARE FACILITIES DIRECTORY & PREFERENCES
+  // =========================================================================
+
+  async getHealthcareFacilities(params?: { q?: string; city?: string; facilityType?: string }) {
+    const query = new URLSearchParams();
+    if (params?.q) query.set('q', params.q);
+    if (params?.city) query.set('city', params.city);
+    if (params?.facilityType) query.set('facilityType', params.facilityType);
+    const qs = query.toString() ? `?${query.toString()}` : '';
+    return this.request<{ facilities: any[]; total: number }>(`/healthcare/facilities${qs}`);
+  }
+
+  async setPreferredHospital(facilityId: string | null, facilityName: string | null) {
+    return this.request<{ message: string; preference: any }>('/healthcare/preferred-facility', {
+      method: 'POST',
+      body: JSON.stringify({ facilityId, facilityName }),
+    });
+  }
+
+  async adminGetHealthcareFacilities() {
+    return this.request<{ facilities: any[] }>('/admin/healthcare/facilities');
+  }
+
+  async adminAddHealthcareFacility(data: any) {
+    return this.request<{ message: string; facility: any }>('/admin/healthcare/facilities', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  }
+
+  async adminUpdateHealthcareFacility(id: string, data: any) {
+    return this.request<{ message: string; facility: any }>(`/admin/healthcare/facilities/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    });
+  }
+
+  async adminDeleteHealthcareFacility(id: string) {
+    return this.request<{ message: string }>(`/admin/healthcare/facilities/${id}`, {
+      method: 'DELETE',
+    });
+  }
+
+  // =========================================================================
+  // HYBRID AI & RESUME INTELLIGENCE (Spring Boot -> FastAPI AI Engine)
+  // =========================================================================
+
+  async getMyResumes() {
+    return this.request<{ resumes: any[] }>('/resumes/my');
+  }
+
+  async deleteResume(id: string) {
+    return this.request<{ message: string }>(`/resumes/${id}`, {
+      method: 'DELETE',
+    });
+  }
+
+  async parseResume(payload: { resumeDocumentId?: string; resumeText?: string; mergeSkills?: boolean }) {
+    return this.request<{
+      message: string;
+      analysis?: any;
+      extractedSkills: string[];
+      parsed?: any;
+      document?: any;
+    }>('/ai/parse-resume', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  async getAiRecommendedJobs() {
+    return this.request<{
+      recommendations: Array<{
+        jobId: string;
+        title?: string;
+        companyName?: string;
+        matchScore: number;
+        semanticSimilarity?: number;
+        skillOverlapScore?: number;
+        matchedSkills: string[];
+        missingSkills: string[];
+        reasons?: string[];
+      }>;
+      engine?: string;
+    }>('/ai/recommended-jobs');
+  }
+
+  async rankJobCandidates(jobId: string) {
+    return this.request<{
+      jobId: string;
+      jobTitle?: string;
+      rankedCandidates: Array<{
+        userId: string;
+        applicationId?: string;
+        fullName?: string;
+        rank: number;
+        matchScore: number;
+        overallScore?: number;
+        skillScore?: number;
+        semanticScore?: number;
+        experienceScore?: number;
+        readinessScore?: number;
+        matchedSkills: string[];
+        missingSkills: string[];
+        explanation?: string;
+      }>;
+    }>(`/ai/jobs/${jobId}/rank-candidates`);
+  }
+}
+
+export const api = new ApiClient();
+export default api;
