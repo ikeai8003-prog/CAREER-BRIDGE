@@ -48,6 +48,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
@@ -64,7 +65,7 @@ import java.util.Set;
 public class AdminController {
 
     private static final Set<String> VALID_JOURNEY_STAGES = Set.of(
-            "PREGNANT", "MATERNITY_LEAVE", "CAREER_BREAK_RETURN", "EMPLOYER"
+            "PREGNANT", "MATERNITY_LEAVE", "CAREER_BREAK_RETURN", "MATERNITY_RETURN", "CAREGIVER_BREAK", "EMPLOYER"
     );
 
     private final UserRepository userRepository;
@@ -162,41 +163,59 @@ public class AdminController {
         long activeUsers = allUsers.stream().filter(u -> "ACTIVE".equalsIgnoreCase(u.getStatus())).count();
         long employersCount = allUsers.stream().filter(u -> "EMPLOYER".equalsIgnoreCase(u.getRole())).count();
         long returnersCount = allUsers.stream().filter(u -> "RETURNER".equalsIgnoreCase(u.getRole())).count();
+        long totalJobsCount = jobRepository.count();
         long activeJobsCount = jobRepository.countByStatus("ACTIVE");
         long pausedJobsCount = jobRepository.countByStatus("PAUSED");
+        long pendingJobApprovals = jobRepository.countByStatus("PENDING_APPROVAL");
         long totalApplications = jobApplicationRepository.count();
-        long offersCount = jobApplicationRepository.countByStatus("OFFER");
+        long offersCount = jobApplicationRepository.countByStatus("OFFER") + jobApplicationRepository.countByStatus("OFFERED");
         long pendingReports = postReportRepository.countByStatus("PENDING");
         long openTickets = supportTicketRepository.countByStatus("PENDING") + supportTicketRepository.countByStatus("IN_REVIEW");
+        long totalReferrals = jobReferralRepository.count();
         long pendingReferrals = jobReferralRepository.countByStatus("PENDING");
+        long totalLearningResources = learningResourceRepository.count();
 
-        long pregnantCount = allProfiles.stream().filter(p -> "PREGNANT".equalsIgnoreCase(p.getLifeSituation())).count();
-        long maternityLeaveCount = allProfiles.stream().filter(p -> "MATERNITY_LEAVE".equalsIgnoreCase(p.getLifeSituation())).count();
-        long careerBreakCount = allProfiles.stream().filter(p -> "CAREER_BREAK_RETURN".equalsIgnoreCase(p.getLifeSituation())).count();
+        long pregnantCount = allProfiles.stream().filter(p -> "PREGNANT".equalsIgnoreCase(p.getLifeSituation()) && !Boolean.TRUE.equals(p.getIsPlaced())).count();
+        long maternityLeaveCount = allProfiles.stream().filter(p -> "MATERNITY_LEAVE".equalsIgnoreCase(p.getLifeSituation()) && !Boolean.TRUE.equals(p.getIsPlaced())).count();
+        long careerBreakCount = allProfiles.stream().filter(p -> !Boolean.TRUE.equals(p.getIsPlaced())
+                && !"PREGNANT".equalsIgnoreCase(p.getLifeSituation())
+                && !"MATERNITY_LEAVE".equalsIgnoreCase(p.getLifeSituation())).count();
         long placedCount = allProfiles.stream().filter(p -> Boolean.TRUE.equals(p.getIsPlaced())).count();
         long verifiedPlacedCount = allProfiles.stream().filter(p -> Boolean.TRUE.equals(p.getIsPlaced()) && Boolean.TRUE.equals(p.getPlacementVerified())).count();
+
+        Map<String, Object> categoryCounts = new LinkedHashMap<>();
+        categoryCounts.put("PREGNANT", pregnantCount);
+        categoryCounts.put("MATERNITY_LEAVE", maternityLeaveCount);
+        categoryCounts.put("CAREER_BREAK_RETURN", careerBreakCount);
+        categoryCounts.put("EMPLOYER", employersCount);
+        categoryCounts.put("PLACED", placedCount);
+        categoryCounts.put("pregnantWomen", pregnantCount);
+        categoryCounts.put("maternityLeaveWomen", maternityLeaveCount);
+        categoryCounts.put("careerBreakWomen", careerBreakCount);
+        categoryCounts.put("placedEmployees", placedCount);
 
         Map<String, Object> metrics = new LinkedHashMap<>();
         metrics.put("totalUsers", totalUsers);
         metrics.put("activeUsers", activeUsers);
         metrics.put("employersCount", employersCount);
+        metrics.put("totalEmployers", employersCount);
         metrics.put("returnersCount", returnersCount);
+        metrics.put("totalReturners", returnersCount);
+        metrics.put("totalJobs", totalJobsCount);
         metrics.put("activeJobsCount", activeJobsCount);
         metrics.put("pausedJobsCount", pausedJobsCount);
+        metrics.put("pendingJobApprovals", pendingJobApprovals);
         metrics.put("totalApplications", totalApplications);
         metrics.put("offersCount", offersCount);
+        metrics.put("totalSuccessfulHires", offersCount);
         metrics.put("pendingReports", pendingReports);
         metrics.put("openTickets", openTickets);
+        metrics.put("totalReferrals", totalReferrals);
         metrics.put("pendingReferrals", pendingReferrals);
+        metrics.put("totalLearningResources", totalLearningResources);
+        metrics.put("categoryCounts", categoryCounts);
         metrics.put("placedCount", placedCount);
         metrics.put("verifiedPlacedCount", verifiedPlacedCount);
-        metrics.put("categoryCounts", Map.of(
-                "PREGNANT", pregnantCount,
-                "MATERNITY_LEAVE", maternityLeaveCount,
-                "CAREER_BREAK_RETURN", careerBreakCount,
-                "EMPLOYER", employersCount,
-                "PLACED", placedCount
-        ));
         return Map.of("metrics", metrics);
     }
 
@@ -207,11 +226,13 @@ public class AdminController {
             @RequestParam(required = false) String status,
             @RequestParam(required = false) String placed,
             @RequestParam(required = false) String search,
+            @RequestParam(required = false) String q,
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "50") int limit
     ) {
         List<User> users = userRepository.findAll();
-        String q = search != null ? search.trim().toLowerCase() : "";
+        String effectiveQuery = search != null && !search.isBlank() ? search : q;
+        String needle = effectiveQuery != null ? effectiveQuery.trim().toLowerCase() : "";
 
         List<Map<String, Object>> combined = new ArrayList<>();
         for (User u : users) {
@@ -223,17 +244,27 @@ public class AdminController {
             }
             Profile p = profileRepository.findByUserId(u.getId()).orElse(null);
             if (category != null && !category.isBlank() && !"ALL".equalsIgnoreCase(category)) {
-                if (p == null || !category.equalsIgnoreCase(p.getLifeSituation())) continue;
+                if ("PLACED".equalsIgnoreCase(category)) {
+                    if (p == null || !Boolean.TRUE.equals(p.getIsPlaced())) continue;
+                } else if ("CAREER_BREAK".equalsIgnoreCase(category)) {
+                    if (p == null || Boolean.TRUE.equals(p.getIsPlaced())
+                            || "PREGNANT".equalsIgnoreCase(p.getLifeSituation())
+                            || "MATERNITY_LEAVE".equalsIgnoreCase(p.getLifeSituation())) continue;
+                } else {
+                    if (p == null || !category.equalsIgnoreCase(p.getLifeSituation())) continue;
+                }
             }
             if ("true".equalsIgnoreCase(placed) && (p == null || !Boolean.TRUE.equals(p.getIsPlaced()))) continue;
             if ("false".equalsIgnoreCase(placed) && p != null && Boolean.TRUE.equals(p.getIsPlaced())) continue;
 
-            if (!q.isEmpty()) {
-                boolean match = contains(u.getEmail(), q)
-                        || (p != null && (contains(p.getFullName(), q)
-                        || contains(p.getPreviousRole(), q)
-                        || contains(p.getPreviousCompany(), q)
-                        || contains(p.getPlacementEmployer(), q)));
+            if (!needle.isEmpty()) {
+                boolean match = contains(u.getEmail(), needle)
+                        || (p != null && (contains(p.getFullName(), needle)
+                        || contains(p.getPreviousRole(), needle)
+                        || contains(p.getPreviousCompany(), needle)
+                        || contains(p.getBreakReason(), needle)
+                        || contains(p.getPlacementEmployer(), needle)
+                        || contains(p.getPlacementJobTitle(), needle)));
                 if (!match) continue;
             }
 
@@ -260,7 +291,7 @@ public class AdminController {
         );
     }
 
-    @PatchMapping("/users/{id}/placement")
+    @RequestMapping(value = "/users/{id}/placement", method = {RequestMethod.PUT, RequestMethod.PATCH})
     @Transactional
     public Map<String, Object> updatePlacement(@PathVariable String id, @RequestBody Map<String, Object> body) {
         AuthenticatedUser admin = SecurityUtils.requireCurrentUser();
@@ -292,7 +323,7 @@ public class AdminController {
         return Map.of("message", "Placement updated", "profile", ResponseMapper.profileMap(profile));
     }
 
-    @PatchMapping("/users/{id}/role")
+    @RequestMapping(value = "/users/{id}/role", method = {RequestMethod.PUT, RequestMethod.PATCH})
     @Transactional
     public Map<String, Object> updateUserRole(@PathVariable String id, @RequestBody Map<String, Object> body) {
         AuthenticatedUser admin = SecurityUtils.requireCurrentUser();
@@ -312,12 +343,12 @@ public class AdminController {
         return Map.of("message", "User role updated", "user", ResponseMapper.userWithProfile(user, profile));
     }
 
-    @PatchMapping("/users/{id}/status")
+    @RequestMapping(value = "/users/{id}/status", method = {RequestMethod.PUT, RequestMethod.PATCH})
     @Transactional
     public Map<String, Object> updateUserStatus(@PathVariable String id, @RequestBody Map<String, Object> body) {
         AuthenticatedUser admin = SecurityUtils.requireCurrentUser();
         String newStatus = str(body.get("status"));
-        if (newStatus == null || !Set.of("ACTIVE", "SUSPENDED", "DEACTIVATED").contains(newStatus.toUpperCase())) {
+        if (newStatus == null || !Set.of("ACTIVE", "SUSPENDED", "DEACTIVATED", "DELETED").contains(newStatus.toUpperCase())) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Invalid user status.");
         }
         User user = userRepository.findById(id)
@@ -328,9 +359,10 @@ public class AdminController {
         auditService.log(admin.getId(), "USER_STATUS_CHANGED",
                 "Changed status for " + user.getEmail() + " to " + user.getStatus());
 
-        return Map.of("message", "User status updated", "user", Map.of(
+        return Map.of("message", "Account status updated to " + user.getStatus(), "user", Map.of(
                 "id", user.getId(),
                 "email", user.getEmail(),
+                "role", user.getRole(),
                 "status", user.getStatus()
         ));
     }
@@ -375,49 +407,87 @@ public class AdminController {
         return Map.of("message", "User and associated records deleted.");
     }
 
-    @PostMapping("/users/{id}/verify-recruiter")
+    @RequestMapping(
+            value = {"/recruiters/{id}/verify", "/users/{id}/verify-recruiter"},
+            method = {RequestMethod.POST, RequestMethod.PUT, RequestMethod.PATCH}
+    )
     @Transactional
     public Map<String, Object> verifyRecruiter(@PathVariable String id, @RequestBody Map<String, Object> body) {
         AuthenticatedUser admin = SecurityUtils.requireCurrentUser();
         User recruiter = userRepository.findById(id)
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Recruiter not found."));
-        String action = str(body.get("action"));
-        String remarks = str(body.get("remarks"));
-        boolean verified = !"REJECT".equalsIgnoreCase(action) && !"SUSPEND".equalsIgnoreCase(action);
+                .or(() -> userRepository.findByEmailIgnoreCase(id))
+                .orElseGet(() -> profileRepository.findById(id)
+                        .flatMap(pr -> userRepository.findById(pr.getUserId()))
+                        .orElse(null));
+        if (recruiter == null) {
+            throw new ApiException(HttpStatus.NOT_FOUND, "Recruiter not found.");
+        }
 
-        Company company = companyRepository.findByOwnerUserId(id).orElseGet(() -> {
+        String rawStatus = str(body.get("status"));
+        String action = str(body.get("action"));
+        String reason = str(body.get("reason")) != null ? str(body.get("reason")) : str(body.get("remarks"));
+
+        String resolvedStatus;
+        if (rawStatus != null && Set.of("VERIFIED", "REJECTED", "SUSPENDED").contains(rawStatus.toUpperCase())) {
+            resolvedStatus = rawStatus.toUpperCase();
+        } else if ("SUSPEND".equalsIgnoreCase(action) || "SUSPENDED".equalsIgnoreCase(action)) {
+            resolvedStatus = "SUSPENDED";
+        } else if ("REJECT".equalsIgnoreCase(action) || "REJECTED".equalsIgnoreCase(action)) {
+            resolvedStatus = "REJECTED";
+        } else {
+            resolvedStatus = "VERIFIED";
+        }
+        boolean verified = "VERIFIED".equals(resolvedStatus);
+
+        String recruiterUserId = recruiter.getId();
+        Company company = companyRepository.findByOwnerUserId(recruiterUserId).orElseGet(() -> {
             Company c = new Company();
-            c.setOwnerUserId(id);
+            c.setOwnerUserId(recruiterUserId);
             c.setName(recruiter.getEmail());
             return c;
         });
-        company.setVerificationStatus(verified ? "VERIFIED" : "REJECTED");
-        company.setVerificationRemarks(remarks);
+        company.setVerificationStatus(resolvedStatus);
+        company.setVerificationRemarks(reason);
         company.setVerifiedByAdminId(admin.getId());
         company.setVerifiedAt(Instant.now());
         companyRepository.save(company);
 
-        Profile profile = profileRepository.findByUserId(id).orElse(null);
-        if (profile != null) {
-            String baseHeadline = (profile.getHeadline() == null ? "Hiring Partner" : profile.getHeadline())
-                    .replace(" [Verified Recruiter]", "")
-                    .replace(" [Unverified]", "")
-                    .trim();
-            profile.setHeadline(baseHeadline + (verified ? " [Verified Recruiter]" : " [Unverified]"));
-            profileRepository.save(profile);
-        }
+        Profile profile = profileRepository.findByUserId(recruiterUserId).orElseGet(() -> {
+            Profile np = new Profile();
+            np.setUserId(recruiterUserId);
+            np.setFullName("Partner Recruiter");
+            return np;
+        });
+        String baseHeadline = (profile.getHeadline() == null ? "Hiring Partner" : profile.getHeadline())
+                .replaceAll("(?i)\\s*\\[(Verified Recruiter|Unverified|Application Rejected|Suspended)[^\\]]*\\]", "")
+                .trim();
+        String badge = verified ? "[Verified Recruiter]"
+                : ("REJECTED".equals(resolvedStatus)
+                        ? "[Application Rejected: " + (reason != null ? reason : "Details unverified") + "]"
+                        : "[Suspended]");
+        String updatedHeadline = (baseHeadline + " " + badge).trim();
+        profile.setHeadline(updatedHeadline);
+        profileRepository.save(profile);
 
-        notificationService.notifyUser(
-                id,
-                verified ? "Employer Account Verified" : "Employer Verification Update",
-                verified ? "Your recruiter account has been verified by Platform Administration."
-                        : "Your recruiter verification requires updates: " + (remarks != null ? remarks : "Contact admin."),
-                "SYSTEM"
-        );
-        auditService.log(admin.getId(), "RECRUITER_VERIFICATION",
-                "Recruiter " + recruiter.getEmail() + " verification set to " + company.getVerificationStatus());
+        String notifTitle = verified ? "Recruiter Verification Approved"
+                : ("REJECTED".equals(resolvedStatus) ? "Recruiter Verification Declined" : "Account Notice: Recruiter Status Suspended");
+        String notifBody = verified
+                ? "Your recruiter account has been verified by Platform Administration."
+                : "Your recruiter verification status is " + resolvedStatus + (reason != null ? ". Remarks: " + reason : ".");
+        notificationService.notifyUser(recruiterUserId, notifTitle, notifBody, "SYSTEM");
+        auditService.log(admin.getId(), "RECRUITER_VERIFICATION_" + resolvedStatus,
+                "Recruiter " + recruiter.getEmail() + " verification set to " + resolvedStatus);
 
-        return Map.of("message", "Recruiter verification updated", "company", company);
+        Map<String, Object> response = new LinkedHashMap<>();
+        response.put("success", true);
+        response.put("message", "Recruiter status successfully updated to " + resolvedStatus);
+        response.put("status", resolvedStatus);
+        response.put("recruiterId", recruiterUserId);
+        response.put("headline", updatedHeadline);
+        response.put("reason", reason);
+        response.put("company", company);
+        response.put("recruiter", ResponseMapper.userWithProfile(recruiter, profile));
+        return response;
     }
 
     @GetMapping("/recruiters")
@@ -428,9 +498,20 @@ public class AdminController {
             Profile p = profileRepository.findByUserId(u.getId()).orElse(null);
             Company company = companyRepository.findByOwnerUserId(u.getId()).orElse(null);
             List<Job> jobs = jobRepository.findByEmployerIdOrderByCreatedAtDesc(u.getId());
+            List<Map<String, Object>> employerJobs = new ArrayList<>();
+            for (Job j : jobs) {
+                Map<String, Object> jm = new LinkedHashMap<>();
+                jm.put("id", j.getId());
+                jm.put("title", j.getTitle());
+                jm.put("status", j.getStatus());
+                jm.put("createdAt", j.getCreatedAt());
+                jm.put("_count", Map.of("applications", jobApplicationRepository.countByJobId(j.getId())));
+                employerJobs.add(jm);
+            }
 
             Map<String, Object> item = new LinkedHashMap<>(ResponseMapper.userWithProfile(u, p));
             item.put("company", company);
+            item.put("employerJobs", employerJobs);
             item.put("jobsCount", jobs.size());
             item.put("activeJobsCount", jobs.stream().filter(j -> "ACTIVE".equalsIgnoreCase(j.getStatus())).count());
             result.add(item);
@@ -465,7 +546,7 @@ public class AdminController {
         return Map.of("jobs", result);
     }
 
-    @PatchMapping("/jobs/{id}/status")
+    @RequestMapping(value = "/jobs/{id}/status", method = {RequestMethod.PUT, RequestMethod.PATCH})
     @Transactional
     public Map<String, Object> moderateJob(@PathVariable String id, @RequestBody Map<String, Object> body) {
         AuthenticatedUser admin = SecurityUtils.requireCurrentUser();
@@ -477,6 +558,7 @@ public class AdminController {
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Job not found."));
         job.setStatus(status.toUpperCase());
         if (body.containsKey("adminRemarks")) job.setAdminRemarks(str(body.get("adminRemarks")));
+        else if (body.containsKey("remarks")) job.setAdminRemarks(str(body.get("remarks")));
         jobRepository.save(job);
 
         auditService.log(admin.getId(), "ADMIN_JOB_MODERATION",
@@ -484,26 +566,41 @@ public class AdminController {
         return Map.of("message", "Job status updated", "job", job);
     }
 
-    @GetMapping("/learning-resources")
+    @DeleteMapping("/jobs/{id}")
+    @Transactional
+    public Map<String, Object> deleteJob(@PathVariable String id) {
+        AuthenticatedUser admin = SecurityUtils.requireCurrentUser();
+        Job job = jobRepository.findById(id)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Job not found."));
+        jobMatchScoreRepository.deleteByJobId(id);
+        savedJobRepository.deleteByJobId(id);
+        jobApplicationRepository.deleteByJobId(id);
+        jobRepository.delete(job);
+        auditService.log(admin.getId(), "ADMIN_JOB_DELETED", "Deleted job '" + job.getTitle() + "' (" + id + ").");
+        return Map.of("message", "Job listing deleted successfully");
+    }
+
+    @GetMapping({"/learning-resources", "/learning/resources"})
     public Map<String, Object> listLearningResources() {
         return Map.of("resources", learningResourceRepository.findAllByOrderByCreatedAtDesc());
     }
 
-    @PostMapping("/learning-resources")
+    @PostMapping({"/learning-resources", "/learning/resources"})
     @ResponseStatus(HttpStatus.CREATED)
     @Transactional
     public Map<String, Object> createLearningResource(@RequestBody Map<String, Object> body) {
         String title = str(body.get("title"));
         String skill = str(body.get("skill"));
-        String category = str(body.get("category"));
-        String platform = str(body.get("platform"));
-        String description = str(body.get("description"));
-        String resourceType = str(body.get("resource_type")) != null ? str(body.get("resource_type")) : str(body.get("resourceType"));
-        String difficulty = str(body.get("difficulty"));
+        String category = str(body.get("category")) != null ? str(body.get("category")) : "Technology";
+        String platform = str(body.get("platform")) != null ? str(body.get("platform")) : "Web Resource";
+        String description = str(body.get("description")) != null ? str(body.get("description")) : "";
+        String resourceType = str(body.get("resource_type")) != null ? str(body.get("resource_type"))
+                : (str(body.get("resourceType")) != null ? str(body.get("resourceType")) : "course");
+        String difficulty = str(body.get("difficulty")) != null ? str(body.get("difficulty")) : "Beginner";
         String resourceUrl = str(body.get("resource_url")) != null ? str(body.get("resource_url")) : str(body.get("resourceUrl"));
 
-        if (title == null || skill == null || category == null || platform == null || description == null || resourceType == null || difficulty == null || resourceUrl == null) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "All learning resource fields are required.");
+        if (title == null || skill == null || resourceUrl == null) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Title, skill, and resource_url are required.");
         }
 
         LearningResource lr = new LearningResource();
@@ -512,7 +609,7 @@ public class AdminController {
         lr.setCategory(category);
         lr.setPlatform(platform);
         lr.setDescription(description);
-        lr.setResourceType(resourceType);
+        lr.setResourceType(resourceType.toLowerCase());
         lr.setDifficulty(difficulty);
         lr.setResourceUrl(resourceUrl);
         lr.setIsFree(body.get("is_free") != null ? Boolean.TRUE.equals(body.get("is_free"))
@@ -522,7 +619,7 @@ public class AdminController {
         return Map.of("message", "Learning resource created", "resource", lr);
     }
 
-    @PutMapping("/learning-resources/{id}")
+    @PutMapping({"/learning-resources/{id}", "/learning/resources/{id}"})
     @Transactional
     public Map<String, Object> updateLearningResource(@PathVariable Integer id, @RequestBody Map<String, Object> body) {
         LearningResource lr = learningResourceRepository.findById(id)
@@ -532,15 +629,18 @@ public class AdminController {
         if (str(body.get("category")) != null) lr.setCategory(str(body.get("category")));
         if (str(body.get("platform")) != null) lr.setPlatform(str(body.get("platform")));
         if (str(body.get("description")) != null) lr.setDescription(str(body.get("description")));
-        if (str(body.get("resource_type")) != null) lr.setResourceType(str(body.get("resource_type")));
+        String rt = str(body.get("resource_type")) != null ? str(body.get("resource_type")) : str(body.get("resourceType"));
+        if (rt != null) lr.setResourceType(rt);
         if (str(body.get("difficulty")) != null) lr.setDifficulty(str(body.get("difficulty")));
-        if (str(body.get("resource_url")) != null) lr.setResourceUrl(str(body.get("resource_url")));
+        String ru = str(body.get("resource_url")) != null ? str(body.get("resource_url")) : str(body.get("resourceUrl"));
+        if (ru != null) lr.setResourceUrl(ru);
         if (body.containsKey("is_free")) lr.setIsFree(Boolean.TRUE.equals(body.get("is_free")));
+        else if (body.containsKey("isFree")) lr.setIsFree(Boolean.TRUE.equals(body.get("isFree")));
         learningResourceRepository.save(lr);
         return Map.of("message", "Learning resource updated", "resource", lr);
     }
 
-    @DeleteMapping("/learning-resources/{id}")
+    @DeleteMapping({"/learning-resources/{id}", "/learning/resources/{id}"})
     @Transactional
     public Map<String, Object> deleteLearningResource(@PathVariable Integer id) {
         if (!learningResourceRepository.existsById(id)) {
@@ -571,19 +671,32 @@ public class AdminController {
         return Map.of("reports", result);
     }
 
-    @PatchMapping("/reports/{id}/resolve")
+    @RequestMapping(value = "/reports/{id}/resolve", method = {RequestMethod.PUT, RequestMethod.PATCH})
     @Transactional
     public Map<String, Object> resolveReport(@PathVariable String id, @RequestBody Map<String, Object> body) {
         AuthenticatedUser admin = SecurityUtils.requireCurrentUser();
         PostReport report = postReportRepository.findById(id)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Report not found."));
         String action = str(body.get("action"));
-        report.setStatus("HIDE_POST".equalsIgnoreCase(action) ? "RESOLVED_HIDDEN" : "DISMISSED");
-        postReportRepository.save(report);
-
-        if ("HIDE_POST".equalsIgnoreCase(action)) {
+        if ("DELETE_POST".equalsIgnoreCase(action)) {
+            String postId = report.getPostId();
+            report.setStatus("RESOLVED");
+            postReportRepository.save(report);
+            postCommentRepository.deleteByPostId(postId);
+            postReportRepository.deleteByPostId(postId);
+            communityPostRepository.deleteById(postId);
+        } else if ("HIDE_POST".equalsIgnoreCase(action)) {
+            report.setStatus("RESOLVED_HIDDEN");
+            postReportRepository.save(report);
             communityPostRepository.findById(report.getPostId()).ifPresent(post -> {
                 post.setIsModerated(true);
+                communityPostRepository.save(post);
+            });
+        } else {
+            report.setStatus("DISMISSED");
+            postReportRepository.save(report);
+            communityPostRepository.findById(report.getPostId()).ifPresent(post -> {
+                post.setIsModerated(false);
                 communityPostRepository.save(post);
             });
         }
@@ -591,18 +704,28 @@ public class AdminController {
         return Map.of("message", "Report resolved", "report", report);
     }
 
-    @PatchMapping("/users/{id}/journey")
+    @RequestMapping(value = "/users/{id}/journey", method = {RequestMethod.PUT, RequestMethod.PATCH, RequestMethod.POST})
     @Transactional
     public Map<String, Object> updateUserJourney(@PathVariable String id, @RequestBody Map<String, Object> body) {
         AuthenticatedUser admin = SecurityUtils.requireCurrentUser();
-        String newJourney = str(body.get("lifeSituation"));
-        String reason = str(body.get("reason"));
-        if (newJourney == null || !VALID_JOURNEY_STAGES.contains(newJourney.toUpperCase())) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "Valid lifeSituation is required.");
+        String newJourney = str(body.get("newJourney")) != null ? str(body.get("newJourney")) : str(body.get("lifeSituation"));
+        if ("CAREER_BREAK".equalsIgnoreCase(newJourney)) {
+            newJourney = "CAREER_BREAK_RETURN";
         }
-        Profile profile = profileRepository.findByUserId(id)
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Profile not found."));
-        String prev = profile.getLifeSituation();
+        String reason = str(body.get("reason"));
+        String ticketId = str(body.get("ticketId"));
+        if (newJourney == null || !VALID_JOURNEY_STAGES.contains(newJourney.toUpperCase())) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Valid newJourney or lifeSituation is required.");
+        }
+        Profile profile = profileRepository.findByUserId(id).orElseGet(() -> {
+            userRepository.findById(id).orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "User not found."));
+            Profile np = new Profile();
+            np.setUserId(id);
+            np.setFullName("Member");
+            np.setLifeSituation("CAREER_BREAK_RETURN");
+            return np;
+        });
+        String prev = profile.getLifeSituation() != null ? profile.getLifeSituation() : "CAREER_BREAK_RETURN";
         profile.setLifeSituation(newJourney.toUpperCase());
         profileRepository.save(profile);
 
@@ -613,6 +736,7 @@ public class AdminController {
         hist.setAdminId(admin.getId());
         hist.setAdminEmail(admin.getEmail());
         hist.setReason(reason != null ? reason : "Administrative lifecycle update.");
+        hist.setTicketId(ticketId);
         journeyAuditHistoryRepository.save(hist);
 
         notificationService.notifyUser(
@@ -621,19 +745,71 @@ public class AdminController {
                 "Your lifecycle stage has been updated from " + prev + " to " + profile.getLifeSituation() + ".",
                 "SYSTEM"
         );
-        return Map.of("message", "Journey updated", "profile", ResponseMapper.profileMap(profile));
+        Map<String, Object> resp = new LinkedHashMap<>();
+        resp.put("success", true);
+        resp.put("message", "Journey updated from " + prev + " to " + profile.getLifeSituation());
+        resp.put("previousJourney", prev);
+        resp.put("newJourney", profile.getLifeSituation());
+        resp.put("profile", ResponseMapper.profileMap(profile));
+        resp.put("audit", hist);
+        return resp;
+    }
+
+    @GetMapping("/journey-audit")
+    public Map<String, Object> listJourneyAudit(@RequestParam(required = false) String userId) {
+        List<JourneyAuditHistory> rows = (userId != null && !userId.isBlank())
+                ? journeyAuditHistoryRepository.findByUserIdOrderByCreatedAtDesc(userId)
+                : journeyAuditHistoryRepository.findAllByOrderByCreatedAtDesc();
+
+        List<Map<String, Object>> history = new ArrayList<>();
+        for (JourneyAuditHistory h : rows) {
+            User u = userRepository.findById(h.getUserId()).orElse(null);
+            Profile p = profileRepository.findByUserId(h.getUserId()).orElse(null);
+            Map<String, Object> item = new LinkedHashMap<>();
+            item.put("id", h.getId());
+            item.put("userId", h.getUserId());
+            item.put("previousJourney", h.getPreviousJourney());
+            item.put("newJourney", h.getNewJourney());
+            item.put("adminId", h.getAdminId());
+            item.put("adminEmail", h.getAdminEmail());
+            item.put("reason", h.getReason());
+            item.put("ticketId", h.getTicketId());
+            item.put("createdAt", h.getCreatedAt());
+            if (u != null) {
+                item.put("user", ResponseMapper.userWithProfile(u, p));
+            }
+            history.add(item);
+        }
+        return Map.of("history", history);
     }
 
     @GetMapping("/tickets")
-    public Map<String, Object> listTickets(@RequestParam(required = false) String status) {
+    public Map<String, Object> listTickets(
+            @RequestParam(required = false) String status,
+            @RequestParam(required = false) String category,
+            @RequestParam(required = false) String q
+    ) {
         List<SupportTicket> tickets = status != null && !status.isBlank() && !"ALL".equalsIgnoreCase(status)
                 ? supportTicketRepository.findByStatusOrderByCreatedAtDesc(status)
                 : supportTicketRepository.findAllByOrderByCreatedAtDesc();
+        String needle = q != null ? q.trim().toLowerCase() : "";
 
         List<Map<String, Object>> result = new ArrayList<>();
         for (SupportTicket t : tickets) {
+            if (category != null && !category.isBlank() && !"ALL".equalsIgnoreCase(category)
+                    && !category.equalsIgnoreCase(t.getCategory())) {
+                continue;
+            }
             User u = userRepository.findById(t.getUserId()).orElse(null);
             Profile p = profileRepository.findByUserId(t.getUserId()).orElse(null);
+            if (!needle.isEmpty()) {
+                boolean match = contains(t.getTicketNumber(), needle)
+                        || contains(t.getReason(), needle)
+                        || contains(t.getRequestedValue(), needle)
+                        || (u != null && contains(u.getEmail(), needle))
+                        || (p != null && contains(p.getFullName(), needle));
+                if (!match) continue;
+            }
             Map<String, Object> item = new LinkedHashMap<>();
             item.put("id", t.getId());
             item.put("ticketNumber", t.getTicketNumber());
@@ -673,7 +849,7 @@ public class AdminController {
         );
     }
 
-    @PatchMapping("/tickets/{id}")
+    @RequestMapping(value = {"/tickets/{id}/status", "/tickets/{id}"}, method = {RequestMethod.PUT, RequestMethod.PATCH})
     @Transactional
     public Map<String, Object> reviewTicket(@PathVariable String id, @RequestBody Map<String, Object> body) {
         AuthenticatedUser admin = SecurityUtils.requireCurrentUser();
@@ -694,18 +870,26 @@ public class AdminController {
         if ("APPROVED".equals(normalizedStatus)) {
             profileRepository.findByUserId(ticket.getUserId()).ifPresent(profile -> {
                 String cat = ticket.getCategory();
-                if ("CHANGE_JOURNEY_STAGE".equals(cat) && VALID_JOURNEY_STAGES.contains(ticket.getRequestedValue().toUpperCase())) {
-                    String prev = profile.getLifeSituation();
-                    profile.setLifeSituation(ticket.getRequestedValue().toUpperCase());
-                    JourneyAuditHistory h = new JourneyAuditHistory();
-                    h.setUserId(ticket.getUserId());
-                    h.setPreviousJourney(prev);
-                    h.setNewJourney(profile.getLifeSituation());
-                    h.setAdminId(admin.getId());
-                    h.setAdminEmail(admin.getEmail());
-                    h.setReason("Approved Ticket " + ticket.getTicketNumber());
-                    h.setTicketId(ticket.getId());
-                    journeyAuditHistoryRepository.save(h);
+                if ("CHANGE_JOURNEY_STAGE".equals(cat) || "CHANGE_TO_MATERNITY".equals(cat)
+                        || "CHANGE_TO_TRYING_JOB".equals(cat) || "CHANGE_JOURNEY".equals(cat)
+                        || "PREGNANT_TO_MATERNITY".equals(cat) || "MATERNITY_TO_RETURN".equals(cat)) {
+                    String target = ticket.getRequestedValue() != null ? ticket.getRequestedValue().toUpperCase() : "CAREER_BREAK_RETURN";
+                    if ("CHANGE_TO_MATERNITY".equals(cat) || "PREGNANT_TO_MATERNITY".equals(cat)) target = "MATERNITY_LEAVE";
+                    else if ("CHANGE_TO_TRYING_JOB".equals(cat)) target = "CAREER_BREAK_RETURN";
+                    else if ("MATERNITY_TO_RETURN".equals(cat)) target = "MATERNITY_RETURN";
+                    if (VALID_JOURNEY_STAGES.contains(target)) {
+                        String prev = profile.getLifeSituation();
+                        profile.setLifeSituation(target);
+                        JourneyAuditHistory h = new JourneyAuditHistory();
+                        h.setUserId(ticket.getUserId());
+                        h.setPreviousJourney(prev);
+                        h.setNewJourney(target);
+                        h.setAdminId(admin.getId());
+                        h.setAdminEmail(admin.getEmail());
+                        h.setReason("Approved Ticket " + ticket.getTicketNumber());
+                        h.setTicketId(ticket.getId());
+                        journeyAuditHistoryRepository.save(h);
+                    }
                 } else if ("CHANGE_BREAK_REASON".equals(cat)) {
                     profile.setBreakReason(ticket.getRequestedValue());
                 } else if ("CHANGE_PREGNANCY_STAGE".equals(cat)) {
@@ -735,12 +919,29 @@ public class AdminController {
     }
 
     @GetMapping("/referrals")
-    public Map<String, Object> listReferrals() {
+    public Map<String, Object> listReferrals(
+            @RequestParam(required = false) String status,
+            @RequestParam(required = false) String q
+    ) {
         List<JobReferral> all = jobReferralRepository.findAllByOrderByCreatedAtDesc();
+        String needle = q != null ? q.trim().toLowerCase() : "";
         List<Map<String, Object>> result = new ArrayList<>();
         for (JobReferral r : all) {
+            if (status != null && !status.isBlank() && !"ALL".equalsIgnoreCase(status)
+                    && !status.equalsIgnoreCase(r.getStatus())) {
+                continue;
+            }
             User u = userRepository.findById(r.getReferrerId()).orElse(null);
             Profile p = profileRepository.findByUserId(r.getReferrerId()).orElse(null);
+            if (!needle.isEmpty()) {
+                boolean match = contains(r.getCandidateName(), needle)
+                        || contains(r.getCandidateEmail(), needle)
+                        || contains(r.getCompanyName(), needle)
+                        || contains(r.getJobTitle(), needle)
+                        || (u != null && contains(u.getEmail(), needle))
+                        || (p != null && contains(p.getFullName(), needle));
+                if (!match) continue;
+            }
             Map<String, Object> row = new LinkedHashMap<>();
             row.put("id", r.getId());
             row.put("referrerId", r.getReferrerId());
@@ -763,7 +964,7 @@ public class AdminController {
         return Map.of("referrals", result);
     }
 
-    @PatchMapping("/referrals/{id}")
+    @RequestMapping(value = {"/referrals/{id}/verify", "/referrals/{id}"}, method = {RequestMethod.PUT, RequestMethod.PATCH})
     @Transactional
     public Map<String, Object> reviewReferral(@PathVariable String id, @RequestBody Map<String, Object> body) {
         AuthenticatedUser admin = SecurityUtils.requireCurrentUser();
@@ -788,21 +989,21 @@ public class AdminController {
         return Map.of("message", "Referral updated", "referral", referral);
     }
 
-    @GetMapping("/facilities")
+    @GetMapping({"/facilities", "/healthcare/facilities"})
     public Map<String, Object> listFacilities() {
         return Map.of("facilities", facilityRepository.findAllByOrderByCreatedAtDesc());
     }
 
-    @PostMapping("/facilities")
+    @PostMapping({"/facilities", "/healthcare/facilities"})
     @ResponseStatus(HttpStatus.CREATED)
     @Transactional
     public Map<String, Object> createFacility(@RequestBody Map<String, Object> body) {
         String name = str(body.get("name"));
         String location = str(body.get("location"));
-        String specialties = str(body.get("specialties"));
+        String specialties = str(body.get("specialties")) != null ? str(body.get("specialties")) : "Maternity & Obstetrics Care";
         String phone = str(body.get("phone"));
-        if (name == null || location == null || specialties == null || phone == null) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "name, location, specialties, and phone are required.");
+        if (name == null || location == null || phone == null) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "name, location, and phone are required.");
         }
         HealthcareFacility f = new HealthcareFacility();
         f.setName(name);
@@ -822,7 +1023,7 @@ public class AdminController {
         return Map.of("message", "Facility created", "facility", f);
     }
 
-    @PutMapping("/facilities/{id}")
+    @PutMapping({"/facilities/{id}", "/healthcare/facilities/{id}"})
     @Transactional
     public Map<String, Object> updateFacility(@PathVariable String id, @RequestBody Map<String, Object> body) {
         HealthcareFacility f = facilityRepository.findById(id)
@@ -838,7 +1039,7 @@ public class AdminController {
         return Map.of("message", "Facility updated", "facility", f);
     }
 
-    @DeleteMapping("/facilities/{id}")
+    @DeleteMapping({"/facilities/{id}", "/healthcare/facilities/{id}"})
     @Transactional
     public Map<String, Object> deleteFacility(@PathVariable String id) {
         if (!facilityRepository.existsById(id)) {

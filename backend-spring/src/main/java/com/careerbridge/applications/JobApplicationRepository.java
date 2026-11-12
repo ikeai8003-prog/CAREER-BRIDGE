@@ -13,6 +13,7 @@ public interface JobApplicationRepository extends JpaRepository<JobApplication, 
     long countByJobIdIn(List<String> jobIds);
     long countByJobIdInAndStatus(List<String> jobIds, String status);
     long countByStatus(String status);
+    void deleteByJobId(String jobId);
     void deleteByUserId(String userId);
 }
 

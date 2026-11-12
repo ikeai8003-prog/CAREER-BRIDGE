@@ -84,7 +84,7 @@ public class ReferralsController {
         return Map.of("message", "Job referral submitted for admin verification.", "referral", referral);
     }
 
-    @GetMapping("/my")
+    @GetMapping({"/my", "/my-referrals"})
     public Map<String, Object> myReferrals() {
         AuthenticatedUser current = SecurityUtils.requireCurrentUser();
         List<JobReferral> referrals = jobReferralRepository.findByReferrerIdOrderByCreatedAtDesc(current.getId());

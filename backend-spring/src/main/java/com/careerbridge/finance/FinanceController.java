@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -36,33 +37,51 @@ public class FinanceController {
         this.savingsGoalRepository = savingsGoalRepository;
     }
 
-    @GetMapping("/summary")
+    @GetMapping({"/summary", "/budget"})
+    @Transactional
     public Map<String, Object> summary() {
         AuthenticatedUser current = SecurityUtils.requireCurrentUser();
         List<BudgetPlan> plans = budgetPlanRepository.findByUserIdOrderByMonthYearDesc(current.getId());
         BudgetPlan activePlan = plans.isEmpty() ? null : plans.get(0);
+        if (activePlan == null) {
+            BudgetPlan def = new BudgetPlan();
+            def.setUserId(current.getId());
+            def.setMonthYear(YearMonth.now().toString());
+            def.setExpectedReturnSalary(6800.0);
+            def.setOtherIncome(0.0);
+            def.setChildcareExpense(1450.0);
+            def.setHousingExpense(1900.0);
+            def.setTransportExpense(250.0);
+            def.setHealthcareExpense(320.0);
+            def.setOtherExpenses(680.0);
+            def.setTargetSavings(2200.0);
+            activePlan = budgetPlanRepository.save(def);
+            plans = List.of(activePlan);
+        }
         List<SavingsGoal> goals = savingsGoalRepository.findByUserIdOrderByCreatedAtDesc(current.getId());
 
-        double totalIncome = activePlan != null ? activePlan.getExpectedReturnSalary() + activePlan.getOtherIncome() : 6500.0;
-        double totalExpenses = activePlan != null
-                ? activePlan.getChildcareExpense() + activePlan.getHousingExpense()
-                  + activePlan.getTransportExpense() + activePlan.getHealthcareExpense() + activePlan.getOtherExpenses()
-                : 4500.0;
+        double totalIncome = activePlan.getExpectedReturnSalary() + activePlan.getOtherIncome();
+        double totalExpenses = activePlan.getChildcareExpense() + activePlan.getHousingExpense()
+                + activePlan.getTransportExpense() + activePlan.getHealthcareExpense() + activePlan.getOtherExpenses();
         double monthlySurplus = totalIncome - totalExpenses;
 
         Map<String, Object> metrics = new LinkedHashMap<>();
         metrics.put("totalIncome", totalIncome);
         metrics.put("totalExpenses", totalExpenses);
         metrics.put("monthlySurplus", monthlySurplus);
+        metrics.put("netSavings", monthlySurplus);
+        metrics.put("savingsRate", totalIncome > 0 ? Math.round((monthlySurplus / totalIncome) * 100) : 0);
         metrics.put("totalGoalSaved", goals.stream().mapToDouble(SavingsGoal::getCurrentAmount).sum());
         metrics.put("totalGoalTarget", goals.stream().mapToDouble(SavingsGoal::getTargetAmount).sum());
 
-        return Map.of(
-                "budgetPlan", activePlan == null ? Map.of() : activePlan,
-                "plans", plans,
-                "goals", goals,
-                "metrics", metrics
-        );
+        Map<String, Object> resp = new LinkedHashMap<>();
+        resp.put("budget", activePlan);
+        resp.put("budgetPlan", activePlan);
+        resp.put("plans", plans);
+        resp.put("goals", goals);
+        resp.put("summary", metrics);
+        resp.put("metrics", metrics);
+        return resp;
     }
 
     @PostMapping("/budget")
@@ -92,10 +111,16 @@ public class FinanceController {
         if (body.containsKey("notes")) plan.setNotes(body.get("notes") != null ? body.get("notes").toString() : null);
 
         budgetPlanRepository.save(plan);
-        return Map.of("message", "Budget plan saved", "budgetPlan", plan);
+        return Map.of("message", "Budget plan saved", "budget", plan, "budgetPlan", plan);
     }
 
-    @PostMapping("/goals")
+    @GetMapping({"/goals", "/savings"})
+    public Map<String, Object> listGoals() {
+        AuthenticatedUser current = SecurityUtils.requireCurrentUser();
+        return Map.of("goals", savingsGoalRepository.findByUserIdOrderByCreatedAtDesc(current.getId()));
+    }
+
+    @PostMapping({"/goals", "/savings"})
     @ResponseStatus(HttpStatus.CREATED)
     @Transactional
     public Map<String, Object> createGoal(@RequestBody Map<String, Object> body) {
@@ -120,7 +145,7 @@ public class FinanceController {
         return Map.of("message", "Savings goal created", "goal", goal);
     }
 
-    @PatchMapping("/goals/{id}")
+    @RequestMapping(value = {"/goals/{id}", "/savings/{id}"}, method = {RequestMethod.PUT, RequestMethod.PATCH})
     @Transactional
     public Map<String, Object> updateGoal(@PathVariable String id, @RequestBody Map<String, Object> body) {
         AuthenticatedUser current = SecurityUtils.requireCurrentUser();
@@ -136,7 +161,7 @@ public class FinanceController {
         return Map.of("message", "Goal updated", "goal", goal);
     }
 
-    @DeleteMapping("/goals/{id}")
+    @DeleteMapping({"/goals/{id}", "/savings/{id}"})
     @Transactional
     public Map<String, Object> deleteGoal(@PathVariable String id) {
         AuthenticatedUser current = SecurityUtils.requireCurrentUser();

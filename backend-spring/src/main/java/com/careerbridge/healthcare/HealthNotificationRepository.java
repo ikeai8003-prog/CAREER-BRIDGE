@@ -8,5 +8,6 @@ public interface HealthNotificationRepository extends JpaRepository<HealthNotifi
     List<HealthNotification> findByUserEmailOrderByCreatedAtDesc(String userEmail);
     List<HealthNotification> findByUserIdOrderByCreatedAtDesc(String userId);
     void deleteByUserId(String userId);
+    void deleteByUserEmail(String userEmail);
 }
 

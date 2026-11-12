@@ -14,6 +14,8 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestMethod;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -52,8 +54,16 @@ public class HealthcareController {
     }
 
     @GetMapping("/hospitals")
-    public Map<String, Object> listHospitals() {
-        return Map.of("hospitals", MaternalDefaults.hospitals());
+    public Map<String, Object> listHospitals(@RequestParam(required = false) String q) {
+        List<Map<String, Object>> hospitals = MaternalDefaults.hospitals();
+        if (q != null && !q.isBlank()) {
+            String term = q.trim().toLowerCase();
+            hospitals = hospitals.stream().filter(h ->
+                    String.valueOf(h.get("name")).toLowerCase().contains(term)
+                            || String.valueOf(h.get("location")).toLowerCase().contains(term)
+            ).toList();
+        }
+        return Map.of("hospitals", hospitals, "total", hospitals.size());
     }
 
     @GetMapping("/hospitals/{id}")
@@ -66,17 +76,64 @@ public class HealthcareController {
     }
 
     @GetMapping("/facilities")
-    public Map<String, Object> listFacilities() {
-        List<HealthcareFacility> facilities = facilityRepository.findByIsActiveTrueOrderByRatingDesc();
-        return Map.of("facilities", facilities);
+    public Map<String, Object> listFacilities(
+            @RequestParam(required = false) String q,
+            @RequestParam(required = false) String city,
+            @RequestParam(required = false) String facilityType
+    ) {
+        List<HealthcareFacility> facilities = facilityRepository.findByIsActiveTrueOrderByRatingDesc().stream().filter(f -> {
+            if (city != null && !city.isBlank() && !"ALL".equalsIgnoreCase(city)
+                    && (f.getCity() == null || !f.getCity().equalsIgnoreCase(city.trim()))) return false;
+            if (facilityType != null && !facilityType.isBlank() && !"ALL".equalsIgnoreCase(facilityType)
+                    && (f.getFacilityType() == null || !f.getFacilityType().equalsIgnoreCase(facilityType.trim()))) return false;
+            if (q != null && !q.isBlank()) {
+                String term = q.trim().toLowerCase();
+                return (f.getName() != null && f.getName().toLowerCase().contains(term))
+                        || (f.getLocation() != null && f.getLocation().toLowerCase().contains(term))
+                        || (f.getSpecialties() != null && f.getSpecialties().toLowerCase().contains(term));
+            }
+            return true;
+        }).toList();
+        return Map.of("facilities", facilities, "total", facilities.size());
     }
 
-    @GetMapping("/patient")
+    @PostMapping("/preferred-facility")
+    @Transactional
+    public Map<String, Object> setPreferredFacility(@RequestBody Map<String, Object> body) {
+        AuthenticatedUser current = SecurityUtils.requireCurrentUser();
+        String facilityId = str(body.get("facilityId"));
+        String facilityName = str(body.get("facilityName"));
+        Profile profile = profileRepository.findByUserId(current.getId())
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Profile not found."));
+        profile.setPreferredHospitalId(facilityId);
+        profile.setPreferredHospitalName(facilityName);
+        profileRepository.save(profile);
+        Map<String, Object> pref = new LinkedHashMap<>();
+        pref.put("id", profile.getId());
+        pref.put("userId", profile.getUserId());
+        pref.put("preferredHospitalId", profile.getPreferredHospitalId());
+        pref.put("preferredHospitalName", profile.getPreferredHospitalName());
+        return Map.of(
+                "message", facilityName != null
+                        ? "Preferred hospital set to " + facilityName + ". You can update or skip this anytime."
+                        : "Hospital preference cleared.",
+                "preference", pref
+        );
+    }
+
+    @GetMapping({"/patient", "/status"})
     @Transactional
     public Map<String, Object> getPatientRecord() {
         AuthenticatedUser current = SecurityUtils.requireCurrentUser();
         MaternalPatient patient = getOrCreatePatient(current);
-        return Map.of("patient", toPatientDto(patient));
+        List<HealthNotification> notifications = healthNotificationRepository.findByUserEmailOrderByCreatedAtDesc(current.getEmail().toLowerCase());
+        long hospitalsCount = facilityRepository.count();
+        return Map.of(
+                "email", current.getEmail().toLowerCase(),
+                "patient", toPatientDto(patient),
+                "notifications", notifications,
+                "hospitalsCount", hospitalsCount > 0 ? hospitalsCount : MaternalDefaults.hospitals().size()
+        );
     }
 
     @PostMapping("/enroll")
@@ -119,7 +176,7 @@ public class HealthcareController {
         return Map.of("message", "Enrolled in Maternal Healthcare Portal", "patient", toPatientDto(patient));
     }
 
-    @PostMapping("/hospital-register")
+    @PostMapping({"/hospital-register", "/register-hospital"})
     @Transactional
     public Map<String, Object> registerHospital(@RequestBody Map<String, Object> body) {
         AuthenticatedUser current = SecurityUtils.requireCurrentUser();
@@ -163,10 +220,10 @@ public class HealthcareController {
         notif.setScheduledTime("Confirmed");
         healthNotificationRepository.save(notif);
 
-        return Map.of("message", "Registered with maternity hospital", "patient", toPatientDto(patient));
+        return Map.of("message", "Registered with maternity hospital", "patient", toPatientDto(patient), "hospital", hospital);
     }
 
-    @PatchMapping("/diet/meal-complete")
+    @RequestMapping(value = {"/diet/meal-complete", "/mark-meal-eaten"}, method = {RequestMethod.PATCH, RequestMethod.POST})
     @Transactional
     @SuppressWarnings("unchecked")
     public Map<String, Object> toggleMealComplete(@RequestBody Map<String, Object> body) {
@@ -178,10 +235,13 @@ public class HealthcareController {
             List<Map<String, Object>> meals = new ArrayList<>();
             int targetIndex = body.get("mealIndex") instanceof Number n ? n.intValue() : -1;
             String targetType = str(body.get("mealType"));
+            String targetTime = str(body.get("mealTime"));
             for (int i = 0; i < rawMeals.size(); i++) {
                 if (rawMeals.get(i) instanceof Map<?, ?> mRaw) {
                     Map<String, Object> m = new LinkedHashMap<>((Map<String, Object>) mRaw);
-                    boolean match = (i == targetIndex) || (targetType != null && targetType.equalsIgnoreCase(String.valueOf(m.get("mealType"))));
+                    boolean match = (i == targetIndex)
+                            || (targetType != null && targetType.equalsIgnoreCase(String.valueOf(m.get("mealType"))))
+                            || (targetTime != null && targetTime.equalsIgnoreCase(String.valueOf(m.get("time"))));
                     if (match) {
                         boolean currently = Boolean.TRUE.equals(m.get("completedToday"));
                         m.put("completedToday", body.get("completed") instanceof Boolean b ? b : !currently);
@@ -193,10 +253,10 @@ public class HealthcareController {
             patient.setDietPlanJson(jsonUtils.toJson(diet));
             patientRepository.save(patient);
         }
-        return Map.of("message", "Meal status updated", "patient", toPatientDto(patient));
+        return Map.of("message", "Meal status updated", "dietPlan", jsonUtils.parseMap(patient.getDietPlanJson()), "patient", toPatientDto(patient));
     }
 
-    @PostMapping("/diet/water-log")
+    @PostMapping({"/diet/water-log", "/log-hydration"})
     @Transactional
     public Map<String, Object> logWater(@RequestBody(required = false) Map<String, Object> body) {
         AuthenticatedUser current = SecurityUtils.requireCurrentUser();
@@ -206,10 +266,16 @@ public class HealthcareController {
         int glasses = (body != null && body.get("glasses") instanceof Number n)
                 ? n.intValue()
                 : Math.min(12, currentLogged + 1);
-        diet.put("hydrationLogged", Math.max(0, Math.min(12, glasses)));
+        int bounded = Math.max(0, Math.min(12, glasses));
+        diet.put("hydrationLogged", bounded);
         patient.setDietPlanJson(jsonUtils.toJson(diet));
         patientRepository.save(patient);
-        return Map.of("message", "Hydration updated", "patient", toPatientDto(patient));
+        return Map.of(
+                "message", "Hydration updated",
+                "hydrationLogged", bounded,
+                "hydrationTarget", String.valueOf(diet.getOrDefault("hydrationTarget", "3.0 Liters daily")),
+                "patient", toPatientDto(patient)
+        );
     }
 
     @PostMapping("/medications")
@@ -244,22 +310,28 @@ public class HealthcareController {
         return Map.of("message", "Medication added", "patient", toPatientDto(patient), "medication", newMed);
     }
 
-    @PostMapping("/medications/{id}/take")
+    @PostMapping({"/medications/{id}/take", "/mark-medication-taken"})
     @Transactional
     @SuppressWarnings("unchecked")
-    public Map<String, Object> takeMedication(@PathVariable String id) {
+    public Map<String, Object> takeMedication(@PathVariable(required = false) String id, @RequestBody(required = false) Map<String, Object> body) {
         AuthenticatedUser current = SecurityUtils.requireCurrentUser();
+        String targetId = id != null ? id : (body != null ? str(body.get("medicineId")) : null);
+        if (targetId == null) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "medicineId is required.");
+        }
         MaternalPatient patient = getOrCreatePatient(current);
         List<Object> rawMeds = jsonUtils.parseList(patient.getMedicationScheduleJson());
         List<Map<String, Object>> updated = new ArrayList<>();
+        Map<String, Object> matchedMed = null;
         int takenCount = 0;
 
         for (Object item : rawMeds) {
             if (item instanceof Map<?, ?> mRaw) {
                 Map<String, Object> m = new LinkedHashMap<>((Map<String, Object>) mRaw);
-                if (id.equals(m.get("id"))) {
+                if (targetId.equals(m.get("id"))) {
                     m.put("isTakenToday", true);
                     m.put("takenAt", Instant.now().toString());
+                    matchedMed = m;
                 }
                 if (Boolean.TRUE.equals(m.get("isTakenToday"))) takenCount++;
                 updated.add(m);
@@ -270,20 +342,41 @@ public class HealthcareController {
         patient.setAdherenceScore(Math.max(patient.getAdherenceScore(), adherence));
         patientRepository.save(patient);
 
-        return Map.of("message", "Medication marked taken", "patient", toPatientDto(patient));
+        Map<String, Object> resp = new LinkedHashMap<>();
+        resp.put("message", "Medication marked taken");
+        resp.put("medication", matchedMed != null ? matchedMed : Map.of());
+        resp.put("adherenceScore", patient.getAdherenceScore());
+        resp.put("patient", toPatientDto(patient));
+        return resp;
     }
 
-    @GetMapping("/scans")
+    @GetMapping({"/scans", "/scan-reports"})
     @Transactional
     public Map<String, Object> listScans() {
         AuthenticatedUser current = SecurityUtils.requireCurrentUser();
         MaternalPatient patient = getOrCreatePatient(current);
         List<Map<String, Object>> scans = scanReportRepository.findByPatientIdOrderByGestationalWeekAsc(patient.getId())
                 .stream().map(this::toScanDto).toList();
-        return Map.of("scans", scans);
+        return Map.of(
+                "patientName", patient.getPatientName(),
+                "totalScans", scans.size(),
+                "scans", scans,
+                "scanReports", scans
+        );
     }
 
-    @PostMapping("/scans")
+    @GetMapping("/scan-reports/{id}")
+    @Transactional
+    public Map<String, Object> getScanReport(@PathVariable String id) {
+        AuthenticatedUser current = SecurityUtils.requireCurrentUser();
+        MaternalPatient patient = getOrCreatePatient(current);
+        ClinicalScanReport report = scanReportRepository.findById(id)
+                .filter(s -> patient.getId().equals(s.getPatientId()))
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Clinical scan report not found."));
+        return Map.of("scanReport", toScanDto(report));
+    }
+
+    @PostMapping({"/scans", "/scan-reports"})
     @ResponseStatus(HttpStatus.CREATED)
     @Transactional
     public Map<String, Object> addScan(@RequestBody Map<String, Object> body) {
@@ -318,7 +411,8 @@ public class HealthcareController {
         report.setScanStatus(str(body.get("scanStatus")) != null ? str(body.get("scanStatus")) : "CLEARED_NORMAL");
         scanReportRepository.save(report);
 
-        return Map.of("message", "Scan report added", "scan", toScanDto(report));
+        Map<String, Object> dto = toScanDto(report);
+        return Map.of("message", "Scan report added", "scan", dto, "scanReport", dto);
     }
 
     @GetMapping("/notifications")
@@ -327,6 +421,33 @@ public class HealthcareController {
         List<HealthNotification> list = healthNotificationRepository.findByUserEmailOrderByCreatedAtDesc(current.getEmail().toLowerCase());
         long unreadCount = list.stream().filter(n -> Boolean.FALSE.equals(n.getIsRead())).count();
         return Map.of("notifications", list, "unreadCount", unreadCount);
+    }
+
+    @PostMapping("/notifications/send")
+    @Transactional
+    public Map<String, Object> sendHealthNotification(@RequestBody Map<String, Object> body) {
+        AuthenticatedUser current = SecurityUtils.requireCurrentUser();
+        MaternalPatient patient = getOrCreatePatient(current);
+        String type = str(body.get("type")) != null ? str(body.get("type")) : "MEDICATION";
+        String title = str(body.get("customTitle")) != null ? str(body.get("customTitle"))
+                : ("MEDICATION".equalsIgnoreCase(type)
+                        ? "Medication Time for " + patient.getPatientName()
+                        : ("DIET".equalsIgnoreCase(type)
+                                ? "Diet Alert for " + patient.getPatientName()
+                                : "Antenatal Health Alert for " + patient.getPatientName()));
+        String message = str(body.get("customMessage")) != null ? str(body.get("customMessage"))
+                : "Please check your maternal care schedule and log today's intake.";
+
+        HealthNotification notif = new HealthNotification();
+        notif.setUserId(current.getId());
+        notif.setUserEmail(current.getEmail().toLowerCase());
+        notif.setType(type);
+        notif.setTitle(title);
+        notif.setMessage(message);
+        notif.setScheduledTime(str(body.get("scheduledTime")) != null ? str(body.get("scheduledTime")) : "Now");
+        notif.setMedicineId(str(body.get("medicineId")));
+        healthNotificationRepository.save(notif);
+        return Map.of("message", "Notification dispatched successfully", "notification", notif);
     }
 
     @PatchMapping("/notifications/read-all")
@@ -339,7 +460,7 @@ public class HealthcareController {
         return Map.of("message", "All health notifications marked read.");
     }
 
-    @PatchMapping("/notifications/{id}/action")
+    @PatchMapping({"/notifications/{id}/action", "/notifications/{id}/read"})
     @Transactional
     public Map<String, Object> actionHealthNotification(@PathVariable String id) {
         AuthenticatedUser current = SecurityUtils.requireCurrentUser();
@@ -352,7 +473,21 @@ public class HealthcareController {
         notif.setIsActioned(true);
         notif.setActionedAt(Instant.now());
         healthNotificationRepository.save(notif);
-        return Map.of("notification", notif);
+        return Map.of("success", true, "notification", notif);
+    }
+
+    @PostMapping("/reset-demo")
+    @Transactional
+    public Map<String, Object> resetDemo() {
+        AuthenticatedUser current = SecurityUtils.requireCurrentUser();
+        String email = current.getEmail().toLowerCase();
+        healthNotificationRepository.deleteByUserEmail(email);
+        patientRepository.findByUserEmail(email).ifPresent(p -> {
+            scanReportRepository.deleteByPatientId(p.getId());
+            patientRepository.delete(p);
+        });
+        MaternalPatient fresh = getOrCreatePatient(current);
+        return Map.of("message", "Healthcare data reset to baseline for " + email, "patient", toPatientDto(fresh));
     }
 
     private MaternalPatient getOrCreatePatient(AuthenticatedUser current) {

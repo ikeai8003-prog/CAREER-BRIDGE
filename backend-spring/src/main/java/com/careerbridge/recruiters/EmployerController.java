@@ -27,6 +27,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
@@ -43,7 +44,7 @@ import java.util.stream.Collectors;
 public class EmployerController {
 
     private static final Set<String> VALID_APP_STATUSES = Set.of(
-            "APPLIED", "SHORTLISTED", "INTERVIEW", "OFFER", "REJECTED", "WITHDRAWN"
+            "APPLIED", "SHORTLISTED", "INTERVIEW", "INTERVIEW_SCHEDULED", "OFFER", "OFFERED", "REJECTED", "WITHDRAWN"
     );
 
     private final JobRepository jobRepository;
@@ -197,6 +198,22 @@ public class EmployerController {
         return Map.of("message", "Job updated", "job", job);
     }
 
+    @RequestMapping(value = "/jobs/{id}/status", method = {RequestMethod.PUT, RequestMethod.PATCH})
+    @Transactional
+    public Map<String, Object> updateJobStatus(@PathVariable String id, @RequestBody Map<String, Object> body) {
+        AuthenticatedUser current = SecurityUtils.requireCurrentUser();
+        Job job = jobRepository.findById(id)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Job not found."));
+        ensureOwnsJobOrAdmin(current, job);
+        String status = str(body.get("status"));
+        if (status == null) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "status is required.");
+        }
+        job.setStatus(status.toUpperCase());
+        jobRepository.save(job);
+        return Map.of("message", "Job status updated", "job", job);
+    }
+
     @DeleteMapping("/jobs/{id}")
     @Transactional
     public Map<String, Object> deleteJob(@PathVariable String id) {
@@ -251,7 +268,7 @@ public class EmployerController {
         return Map.of("job", job, "applicants", applicants);
     }
 
-    @PatchMapping("/applications/{id}/status")
+    @RequestMapping(value = "/applications/{id}/status", method = {RequestMethod.PUT, RequestMethod.PATCH})
     @Transactional
     public Map<String, Object> updateApplicationStatus(@PathVariable String id, @RequestBody Map<String, Object> body) {
         AuthenticatedUser current = SecurityUtils.requireCurrentUser();
@@ -321,6 +338,68 @@ public class EmployerController {
             }
         }
         return Map.of("interviews", interviews);
+    }
+
+    @PostMapping("/interviews")
+    @Transactional
+    public Map<String, Object> scheduleInterview(@RequestBody Map<String, Object> body) {
+        AuthenticatedUser current = SecurityUtils.requireCurrentUser();
+        String applicationId = str(body.get("applicationId"));
+        String interviewDate = str(body.get("interviewDate"));
+        String interviewTime = str(body.get("interviewTime"));
+        if (applicationId == null || interviewDate == null || interviewTime == null) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Application ID, date, and time are required.");
+        }
+        JobApplication app = jobApplicationRepository.findById(applicationId)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Application not found."));
+        Job job = jobRepository.findById(app.getJobId())
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Job not found."));
+        ensureOwnsJobOrAdmin(current, job);
+
+        String interviewType = str(body.get("interviewType")) != null ? str(body.get("interviewType")) : "Video";
+        String meetingLink = str(body.get("meetingLink")) != null ? str(body.get("meetingLink")) : "https://meet.google.com/crb-interview";
+        String notes = str(body.get("notes"));
+        app.setStatus("INTERVIEW_SCHEDULED");
+        app.setEmployerNotes("Interview: " + interviewType + " on " + interviewDate + " at " + interviewTime
+                + ". Link: " + meetingLink + ". Notes: " + (notes != null ? notes : ""));
+        jobApplicationRepository.save(app);
+
+        notificationService.notifyUser(
+                app.getUserId(),
+                "Interview Scheduled: " + job.getTitle(),
+                interviewType + " interview scheduled on " + interviewDate + " at " + interviewTime + ".",
+                "INTERVIEW"
+        );
+
+        Map<String, Object> interview = new LinkedHashMap<>();
+        interview.put("applicationId", applicationId);
+        interview.put("date", interviewDate);
+        interview.put("time", interviewTime);
+        interview.put("type", interviewType);
+        interview.put("meetingLink", meetingLink);
+        interview.put("notes", notes);
+        interview.put("application", app);
+        return Map.of(
+                "message", "Interview scheduled successfully and invitation dispatched to candidate.",
+                "interview", interview
+        );
+    }
+
+    @GetMapping("/candidates/{userId}/passport")
+    public Map<String, Object> getCandidatePassport(@PathVariable String userId) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new ApiException(HttpStatus.FORBIDDEN, "Candidate profile is private or not found."));
+        Profile p = profileRepository.findByUserId(userId).orElse(null);
+        if (p != null && "PRIVATE".equalsIgnoreCase(p.getProfileVisibility())) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "Candidate profile is private or not found.");
+        }
+        List<CareerGapPassportEntry> entries = passportRepository.findByUserIdOrderBySortOrderAscCreatedAtDesc(userId);
+        Map<String, Object> candidate = new LinkedHashMap<>();
+        candidate.put("id", user.getId());
+        candidate.put("email", user.getEmail());
+        candidate.put("profile", ResponseMapper.profileMap(p));
+        candidate.put("passportEntries", entries);
+        return Map.of("candidate", candidate);
     }
 
     @GetMapping("/candidates")

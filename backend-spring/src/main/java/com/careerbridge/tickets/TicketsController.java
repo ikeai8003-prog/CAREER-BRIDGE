@@ -64,11 +64,22 @@ public class TicketsController {
         this.notificationService = notificationService;
     }
 
-    @GetMapping("/my")
+    @GetMapping({"/my", "/my-tickets"})
     public Map<String, Object> myTickets() {
         AuthenticatedUser current = SecurityUtils.requireCurrentUser();
         List<SupportTicket> tickets = supportTicketRepository.findByUserIdOrderByCreatedAtDesc(current.getId());
         return Map.of("tickets", tickets);
+    }
+
+    @GetMapping("/{id}")
+    public Map<String, Object> getTicket(@PathVariable String id) {
+        AuthenticatedUser current = SecurityUtils.requireCurrentUser();
+        SupportTicket ticket = supportTicketRepository.findById(id)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Ticket not found."));
+        if (!current.getId().equals(ticket.getUserId()) && !"ADMIN".equalsIgnoreCase(current.getRole())) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "Not authorized to view this ticket.");
+        }
+        return Map.of("ticket", ticket);
     }
 
     @PostMapping

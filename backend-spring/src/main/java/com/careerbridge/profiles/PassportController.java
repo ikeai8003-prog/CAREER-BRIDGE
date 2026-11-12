@@ -78,7 +78,7 @@ public class PassportController {
         return result;
     }
 
-    @PostMapping("/entries")
+    @PostMapping({"", "/entries"})
     @ResponseStatus(HttpStatus.CREATED)
     @Transactional
     public Map<String, Object> createEntry(@RequestBody Map<String, Object> body) {
@@ -110,7 +110,7 @@ public class PassportController {
         return Map.of("message", "Passport entry added", "entry", entry);
     }
 
-    @PutMapping("/entries/{id}")
+    @PutMapping({"/{id}", "/entries/{id}"})
     @Transactional
     public Map<String, Object> updateEntry(@PathVariable String id, @RequestBody Map<String, Object> body) {
         AuthenticatedUser current = SecurityUtils.requireCurrentUser();
@@ -134,7 +134,7 @@ public class PassportController {
         return Map.of("message", "Passport entry updated", "entry", existing);
     }
 
-    @DeleteMapping("/entries/{id}")
+    @DeleteMapping({"/{id}", "/entries/{id}"})
     @Transactional
     public Map<String, Object> deleteEntry(@PathVariable String id) {
         AuthenticatedUser current = SecurityUtils.requireCurrentUser();
@@ -146,6 +146,15 @@ public class PassportController {
         passportRepository.delete(existing);
         refreshReadiness(current.getId());
         return Map.of("message", "Entry deleted");
+    }
+
+    @PostMapping("/generate-summary")
+    public Map<String, Object> generateSummary() {
+        AuthenticatedUser current = SecurityUtils.requireCurrentUser();
+        Profile profile = profileRepository.findByUserId(current.getId()).orElse(null);
+        List<CareerGapPassportEntry> entries = passportRepository.findByUserIdOrderBySortOrderAscCreatedAtDesc(current.getId());
+        String summary = buildNarrative(profile, entries.size());
+        return Map.of("summary", summary, "entryCount", entries.size());
     }
 
     private void refreshReadiness(String userId) {

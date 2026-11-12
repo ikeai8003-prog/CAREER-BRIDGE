@@ -8,10 +8,13 @@ import com.careerbridge.security.SecurityUtils;
 import org.springframework.http.HttpStatus;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.time.Instant;
@@ -19,6 +22,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 @RestController
@@ -130,20 +134,91 @@ public class LearningController {
         return Map.of("resources", filtered);
     }
 
-    @GetMapping("/progress")
+    @GetMapping({"/progress", "/my-progress"})
     public Map<String, Object> getProgress() {
         AuthenticatedUser current = SecurityUtils.requireCurrentUser();
         List<LearningProgress> items = learningProgressRepository.findByUserId(current.getId());
+        Map<String, Course> courseMap = courseRepository.findAllByOrderByCreatedAtDesc()
+                .stream().collect(Collectors.toMap(Course::getId, c -> c, (a, b) -> a));
+
+        List<Map<String, Object>> enrollments = new ArrayList<>();
+        for (LearningProgress lp : items) {
+            Map<String, Object> row = new LinkedHashMap<>();
+            row.put("id", lp.getId());
+            row.put("userId", lp.getUserId());
+            row.put("courseId", lp.getCourseId());
+            row.put("status", lp.getStatus());
+            row.put("progressPercent", lp.getProgressPercent());
+            row.put("completedLessons", lp.getCompletedLessons());
+            row.put("totalLessons", lp.getTotalLessons());
+            row.put("notes", lp.getNotes());
+            row.put("completedAt", lp.getCompletedAt());
+            row.put("updatedAt", lp.getUpdatedAt());
+            row.put("course", courseMap.get(lp.getCourseId()));
+            enrollments.add(row);
+        }
+
         long completed = items.stream().filter(i -> "COMPLETED".equalsIgnoreCase(i.getStatus())).count();
         long inProgress = items.stream().filter(i -> "IN_PROGRESS".equalsIgnoreCase(i.getStatus())).count();
+        Map<String, Object> stats = new LinkedHashMap<>();
+        stats.put("total", items.size());
+        stats.put("totalEnrolled", items.size());
+        stats.put("completed", completed);
+        stats.put("completedCount", completed);
+        stats.put("inProgress", inProgress);
+        stats.put("inProgressCount", inProgress);
+
         return Map.of(
-                "progress", items,
-                "stats", Map.of(
-                        "total", items.size(),
-                        "completed", completed,
-                        "inProgress", inProgress
-                )
+                "progress", enrollments,
+                "enrollments", enrollments,
+                "stats", stats
         );
+    }
+
+    @PostMapping("/enroll/{courseId}")
+    @ResponseStatus(HttpStatus.CREATED)
+    @Transactional
+    public Map<String, Object> enrollInCourse(@PathVariable String courseId) {
+        AuthenticatedUser current = SecurityUtils.requireCurrentUser();
+        Course course = courseRepository.findById(courseId)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Course not found."));
+        LearningProgress progress = learningProgressRepository.findByUserIdAndCourseId(current.getId(), courseId)
+                .orElseGet(() -> {
+                    LearningProgress p = new LearningProgress();
+                    p.setUserId(current.getId());
+                    p.setCourseId(courseId);
+                    p.setStatus("IN_PROGRESS");
+                    p.setProgressPercent(0);
+                    p.setCompletedLessons(0);
+                    p.setTotalLessons(8);
+                    return learningProgressRepository.save(p);
+                });
+        Map<String, Object> resp = new LinkedHashMap<>();
+        resp.put("message", "Successfully enrolled!");
+        resp.put("progress", progress);
+        resp.put("course", course);
+        return resp;
+    }
+
+    @RequestMapping(value = "/progress/{courseId}", method = {RequestMethod.PUT, RequestMethod.PATCH})
+    @Transactional
+    public Map<String, Object> updateCourseProgress(@PathVariable String courseId, @RequestBody Map<String, Object> body) {
+        Map<String, Object> merged = new LinkedHashMap<>(body);
+        merged.put("courseId", courseId);
+        return upsertProgress(merged);
+    }
+
+    @GetMapping("/recommendations")
+    public Map<String, Object> getRecommendations() {
+        AuthenticatedUser current = SecurityUtils.getOptionalCurrentUser();
+        Set<String> enrolledIds = current == null ? Set.of()
+                : learningProgressRepository.findByUserId(current.getId())
+                .stream().map(LearningProgress::getCourseId).collect(Collectors.toSet());
+        List<Course> recs = courseRepository.findAllByOrderByCreatedAtDesc().stream()
+                .filter(c -> !enrolledIds.contains(c.getId()))
+                .limit(4)
+                .toList();
+        return Map.of("courses", recs, "recommendations", recs);
     }
 
     @PostMapping("/progress")

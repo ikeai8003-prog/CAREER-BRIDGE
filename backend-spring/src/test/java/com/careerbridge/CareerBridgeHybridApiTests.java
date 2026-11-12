@@ -287,5 +287,76 @@ class CareerBridgeHybridApiTests {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.user.email").value("admin.elena@careerbridge.org"));
     }
+
+    @Test
+    void frontendRouteAliasesShouldWorkAcrossPortals() throws Exception {
+        MvcResult adminRes = mockMvc.perform(post("/api/auth/demo-login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"role\":\"ADMIN\"}"))
+                .andExpect(status().isOk())
+                .andReturn();
+        String adminToken = objectMapper.readTree(adminRes.getResponse().getContentAsString()).get("token").asText();
+
+        MvcResult empRes = mockMvc.perform(post("/api/auth/demo-login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"role\":\"EMPLOYER\"}"))
+                .andExpect(status().isOk())
+                .andReturn();
+        var empJson = objectMapper.readTree(empRes.getResponse().getContentAsString());
+        String empToken = empJson.get("token").asText();
+        String empId = empJson.get("user").get("id").asText();
+
+        MvcResult retRes = mockMvc.perform(post("/api/auth/demo-login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"role\":\"RETURNER\"}"))
+                .andExpect(status().isOk())
+                .andReturn();
+        var retJson = objectMapper.readTree(retRes.getResponse().getContentAsString());
+        String retToken = retJson.get("token").asText();
+        String retId = retJson.get("user").get("id").asText();
+
+        mockMvc.perform(put("/api/admin/recruiters/" + empId + "/verify")
+                        .header("Authorization", "Bearer " + adminToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"status\":\"VERIFIED\",\"reason\":\"Verified corporate registration\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("VERIFIED"))
+                .andExpect(jsonPath("$.recruiter.id").value(empId));
+
+        mockMvc.perform(get("/api/admin/journey-audit")
+                        .header("Authorization", "Bearer " + adminToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.history").isArray());
+
+        mockMvc.perform(get("/api/admin/healthcare/facilities")
+                        .header("Authorization", "Bearer " + adminToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.facilities").isArray());
+
+        mockMvc.perform(get("/api/employer/candidates/" + retId + "/passport")
+                        .header("Authorization", "Bearer " + empToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.candidate.id").value(retId));
+
+        mockMvc.perform(get("/api/referrals/my-referrals")
+                        .header("Authorization", "Bearer " + retToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.referrals").isArray());
+
+        mockMvc.perform(get("/api/tickets/my-tickets")
+                        .header("Authorization", "Bearer " + retToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.tickets").isArray());
+
+        mockMvc.perform(get("/api/finance/savings")
+                        .header("Authorization", "Bearer " + retToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.goals").isArray());
+
+        mockMvc.perform(get("/api/healthcare/status")
+                        .header("Authorization", "Bearer " + retToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.patient").exists());
+    }
 }
 
