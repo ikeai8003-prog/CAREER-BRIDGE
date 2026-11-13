@@ -19,6 +19,27 @@ import { EmployerPage } from './pages/EmployerPage';
 import { AdminPage } from './pages/AdminPage';
 import { AdminLoginPage } from './pages/AdminLoginPage';
 import { GovernmentSchemesPage } from './pages/GovernmentSchemesPage';
+import { PregnancyJourneyTrackerPage } from './pages/PregnancyJourneyTrackerPage';
+import { PregnancyWellnessPage } from './pages/PregnancyWellnessPage';
+import { MaternityRightsPage } from './pages/MaternityRightsPage';
+import { PregnancyHospitalsPage } from './pages/PregnancyHospitalsPage';
+import { MaternityLeavePlannerPage } from './pages/MaternityLeavePlannerPage';
+import { PostpartumPrepPage } from './pages/PostpartumPrepPage';
+import { ProfilePage } from './pages/ProfilePage';
+import { HospitalDashboardPage } from './pages/hospital/HospitalDashboardPage';
+import { HospitalProfilePage } from './pages/hospital/HospitalProfilePage';
+import { HospitalPatientsPage } from './pages/hospital/HospitalPatientsPage';
+import { HospitalAppointmentsPage } from './pages/hospital/HospitalAppointmentsPage';
+import { HospitalStaffPage } from './pages/hospital/HospitalStaffPage';
+import { HospitalMedicationsPage } from './pages/hospital/HospitalMedicationsPage';
+import { HospitalDietPlansPage } from './pages/hospital/HospitalDietPlansPage';
+import { HospitalCommunicationPage } from './pages/hospital/HospitalCommunicationPage';
+import { HospitalMedicalRecordsPage } from './pages/hospital/HospitalMedicalRecordsPage';
+import { HospitalServicesPage } from './pages/hospital/HospitalServicesPage';
+import { HospitalNotificationsPage } from './pages/hospital/HospitalNotificationsPage';
+import { HospitalAnalyticsPage } from './pages/hospital/HospitalAnalyticsPage';
+import { HospitalSettingsPage } from './pages/hospital/HospitalSettingsPage';
+import { isHospitalRole } from './types';
 import { InitialExperienceOnboardingModal } from './components/auth/InitialExperienceOnboardingModal';
 import { SettingsModal } from './components/layout/SettingsModal';
 import { UserRole } from './types';
@@ -193,6 +214,61 @@ const MainApp: React.FC = () => {
       return <EmployerPage initialSection={activeTab} onNavigate={handleNavigate} />;
     }
 
+    if (activeTab.startsWith('hospital')) {
+      if (!isHospitalRole(user?.role) && user?.role !== 'ADMIN') {
+        return (
+          <div className="p-8 sm:p-12 text-center bg-white rounded-3xl border border-[#E9E4E5] shadow-xs my-6 max-w-xl mx-auto">
+            <div className="w-16 h-16 rounded-2xl bg-[#E8F0F8] text-[#243B5A] flex items-center justify-center mx-auto mb-4 border border-[#7696B8]/30">
+              <Building2 className="w-8 h-8" />
+            </div>
+            <h3 className="font-playfair text-2xl font-bold text-[#243B5A]">Hospital Portal Restricted</h3>
+            <p className="text-sm text-[#777985] mt-2 leading-relaxed">
+              You must be signed in as verified hospital staff to access clinical records, appointments, and maternity care workflows.
+            </p>
+            <div className="mt-6 flex flex-col sm:flex-row items-center justify-center gap-3">
+              <button
+                onClick={() => handleNavigate(user ? getDefaultTabForRole(user.role) : 'landing')}
+                className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-[#243B5A] text-white text-xs font-bold hover:bg-[#1B2E46] transition-colors"
+              >
+                Return to Accessible Area
+              </button>
+            </div>
+          </div>
+        );
+      }
+
+      switch (activeTab) {
+        case 'hospital':
+          return <HospitalDashboardPage onNavigate={handleNavigate} />;
+        case 'hospital-profile':
+          return <HospitalProfilePage />;
+        case 'hospital-patients':
+          return <HospitalPatientsPage />;
+        case 'hospital-appointments':
+          return <HospitalAppointmentsPage />;
+        case 'hospital-staff':
+          return <HospitalStaffPage />;
+        case 'hospital-medications':
+          return <HospitalMedicationsPage />;
+        case 'hospital-diet-plans':
+          return <HospitalDietPlansPage />;
+        case 'hospital-communication':
+          return <HospitalCommunicationPage />;
+        case 'hospital-records':
+          return <HospitalMedicalRecordsPage />;
+        case 'hospital-services':
+          return <HospitalServicesPage />;
+        case 'hospital-notifications':
+          return <HospitalNotificationsPage onNavigate={handleNavigate} />;
+        case 'hospital-analytics':
+          return <HospitalAnalyticsPage />;
+        case 'hospital-settings':
+          return <HospitalSettingsPage />;
+        default:
+          return <HospitalDashboardPage onNavigate={handleNavigate} />;
+      }
+    }
+
     switch (activeTab) {
       case 'landing':
         return (
@@ -217,6 +293,9 @@ const MainApp: React.FC = () => {
         if (user?.role === 'EMPLOYER') {
           return <EmployerPage initialSection="employer" onNavigate={handleNavigate} />;
         }
+        if (isHospitalRole(user?.role)) {
+          return <HospitalDashboardPage onNavigate={handleNavigate} />;
+        }
         return (
           <DashboardPage
             activeSection="overview"
@@ -231,13 +310,7 @@ const MainApp: React.FC = () => {
         if (user?.role === 'EMPLOYER') {
           return <EmployerPage initialSection="employer-company" onNavigate={handleNavigate} />;
         }
-        return (
-          <DashboardPage
-            activeSection="profile"
-            onNavigate={handleNavigate}
-            onOpenOnboarding={() => setIsOnboardingModalOpen(true)}
-          />
-        );
+        return <ProfilePage onNavigate={handleNavigate} />;
       case 'tickets':
         if (user?.role === 'ADMIN') {
           return <AdminPage initialSection="admin-tickets" onNavigate={handleNavigate} />;
@@ -252,14 +325,20 @@ const MainApp: React.FC = () => {
             onOpenOnboarding={() => setIsOnboardingModalOpen(true)}
           />
         );
+      case 'pregnancy-tracker':
+        return <PregnancyJourneyTrackerPage onNavigate={handleNavigate} />;
+      case 'pregnancy-wellness':
+        return <PregnancyWellnessPage onNavigate={handleNavigate} />;
+      case 'pregnancy-rights':
+        return <MaternityRightsPage onNavigate={handleNavigate} />;
       case 'pregnancy-hospitals':
+        return <PregnancyHospitalsPage onNavigate={handleNavigate} />;
+      case 'pregnancy-leave-planner':
+        return <MaternityLeavePlannerPage onNavigate={handleNavigate} />;
+      case 'pregnancy-postpartum-prep':
+        return <PostpartumPrepPage onNavigate={handleNavigate} />;
       case 'placed-refer-candidate':
       case 'placed-my-referrals':
-      case 'pregnancy-tracker':
-      case 'pregnancy-wellness':
-      case 'pregnancy-rights':
-      case 'pregnancy-leave-planner':
-      case 'pregnancy-postpartum-prep':
       case 'maternity-leave-planner':
       case 'maternity-postpartum':
       case 'maternity-return-planner':

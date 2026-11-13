@@ -20,7 +20,9 @@ import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
 import java.util.Arrays;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 
 @Configuration
 @EnableMethodSecurity
@@ -42,11 +44,19 @@ public class SecurityConfig {
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration config = new CorsConfiguration();
-        List<String> origins = Arrays.stream(appProperties.getCors().getAllowedOrigins().split(","))
+        Set<String> originPatterns = new LinkedHashSet<>();
+        Arrays.stream(appProperties.getCors().getAllowedOrigins().split(","))
                 .map(String::trim)
                 .filter(s -> !s.isEmpty())
-                .toList();
-        config.setAllowedOriginPatterns(origins.isEmpty() ? List.of("http://localhost:*") : origins);
+                .forEach(originPatterns::add);
+        // Always permit loopback & private LAN dev origins when Vite proxies Origin headers
+        originPatterns.add("http://localhost:*");
+        originPatterns.add("http://127.0.0.1:*");
+        originPatterns.add("http://[::1]:*");
+        originPatterns.add("http://192.168.*:*");
+        originPatterns.add("http://172.*:*");
+        originPatterns.add("http://10.*:*");
+        config.setAllowedOriginPatterns(List.copyOf(originPatterns));
         config.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
         config.setAllowedHeaders(List.of("Authorization", "Content-Type", "X-Requested-With", "x-user-email", "x-user-name"));
         config.setAllowCredentials(true);
@@ -82,7 +92,8 @@ public class SecurityConfig {
                                 "/api/auth/admin-login",
                                 "/api/auth/demo-login",
                                 "/api/auth/forgot-password",
-                                "/api/auth/reset-password"
+                                "/api/auth/reset-password",
+                                "/api/hospital/register"
                         ).permitAll()
                         .requestMatchers("/api/jobs/my/**").authenticated()
                         .requestMatchers(HttpMethod.GET, "/api/jobs", "/api/jobs/*").permitAll()
@@ -96,6 +107,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/uploads/**").permitAll()
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
                         .requestMatchers("/api/employer/**").hasAnyRole("EMPLOYER", "ADMIN")
+                        .requestMatchers("/api/hospital/**").hasAnyRole("HOSPITAL_ADMIN", "DOCTOR", "RECEPTIONIST", "NURSE", "NUTRITIONIST", "ADMIN")
                         .anyRequest().authenticated()
                 )
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);

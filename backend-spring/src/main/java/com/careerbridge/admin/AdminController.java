@@ -1034,9 +1034,28 @@ public class AdminController {
         if (str(body.get("specialties")) != null) f.setSpecialties(str(body.get("specialties")));
         if (str(body.get("phone")) != null) f.setPhone(str(body.get("phone")));
         if (body.containsKey("isActive")) f.setIsActive(Boolean.TRUE.equals(body.get("isActive")));
-        if (body.containsKey("isVerified")) f.setIsVerified(Boolean.TRUE.equals(body.get("isVerified")));
+        if (body.containsKey("isVerified")) {
+            boolean verified = Boolean.TRUE.equals(body.get("isVerified"));
+            f.setIsVerified(verified);
+            f.setVerificationStatus(verified ? "VERIFIED" : "PENDING");
+        }
         facilityRepository.save(f);
         return Map.of("message", "Facility updated", "facility", f);
+    }
+
+    @PutMapping({"/facilities/{id}/verify", "/healthcare/facilities/{id}/verify"})
+    @Transactional
+    public Map<String, Object> verifyFacility(@PathVariable String id, @RequestBody Map<String, Object> body) {
+        HealthcareFacility f = facilityRepository.findById(id)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Facility not found."));
+        String status = str(body.get("verificationStatus"));
+        boolean verified = body.containsKey("isVerified")
+                ? Boolean.TRUE.equals(body.get("isVerified"))
+                : !"REJECTED".equalsIgnoreCase(status);
+        f.setIsVerified(verified);
+        f.setVerificationStatus(status != null ? status.toUpperCase() : (verified ? "VERIFIED" : "REJECTED"));
+        facilityRepository.save(f);
+        return Map.of("message", "Hospital verification updated", "facility", f);
     }
 
     @DeleteMapping({"/facilities/{id}", "/healthcare/facilities/{id}"})

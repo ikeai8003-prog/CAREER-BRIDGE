@@ -565,6 +565,14 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                   </button>
                   <button
                     type="button"
+                    onClick={() => handleDemo('HOSPITAL_ADMIN')}
+                    className="px-2.5 py-1 rounded-lg border border-teal-500/40 bg-white hover:bg-teal-50 text-[#243B5A] text-[10px] font-bold transition-colors flex items-center gap-1 shadow-2xs"
+                  >
+                    <Building2 className="w-3 h-3 text-teal-600" />
+                    <span>Hospital Demo</span>
+                  </button>
+                  <button
+                    type="button"
                     onClick={() => handleDemo('ADMIN')}
                     className="px-2.5 py-1 rounded-lg border border-[#A84F70]/40 bg-white hover:bg-[#F8E8ED] text-[#243B5A] text-[10px] font-bold transition-colors flex items-center gap-1 shadow-2xs"
                   >

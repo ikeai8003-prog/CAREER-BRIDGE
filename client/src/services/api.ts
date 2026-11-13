@@ -1,4 +1,4 @@
-import { LearningResource } from '../types';
+import { LearningResource, UserRole } from '../types';
 
 const API_BASE = '/api';
 
@@ -137,7 +137,7 @@ class ApiClient {
   }
 
   async demoLogin(
-    role: 'RETURNER' | 'EMPLOYER' | 'ADMIN',
+    role: UserRole,
     journey?: 'PREGNANT' | 'MATERNITY_LEAVE' | 'CAREER_BREAK' | 'MATERNITY_RETURN'
   ) {
     const res = await this.request<{ message: string; token: string; user: any }>('/auth/demo-login', {
@@ -1108,6 +1108,456 @@ class ApiClient {
         explanation?: string;
       }>;
     }>(`/ai/jobs/${jobId}/rank-candidates`);
+  }
+
+  // HOSPITAL PORTAL API (PHASE 1)
+  async registerHospitalAccount(payload: {
+    email: string;
+    password: string;
+    fullName: string;
+    hospitalName: string;
+    phone?: string;
+    emergencyPhone?: string;
+    city?: string;
+    location?: string;
+    registrationNumber?: string;
+    specialties?: string;
+    facilityType?: string;
+  }) {
+    const res = await this.request<{
+      message: string;
+      token: string;
+      user: any;
+      hospital: any;
+      staff: any;
+    }>('/hospital/register', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+    if (res.token) {
+      this.persistSession(res.token, res.user);
+    }
+    return res;
+  }
+
+  async getHospitalProfile() {
+    return this.request<{ hospital: any; staff: any }>('/hospital/profile');
+  }
+
+  async updateHospitalProfile(payload: any) {
+    return this.request<{ message: string; hospital: any }>('/hospital/profile', {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  async getHospitalDashboard() {
+    return this.request<{
+      hospital: any;
+      staff: any;
+      stats: {
+        authorizedPatients: number;
+        todaysAppointments: number;
+        pendingAppointments: number;
+        confirmedAppointments: number;
+        activeMedicationPlans: number;
+        activeDietPlans: number;
+        unreadMessages: number;
+        staffCount: number;
+      };
+    }>('/hospital/dashboard');
+  }
+
+  async getHospitalPatients(params?: { search?: string; trimester?: string }) {
+    const query = new URLSearchParams();
+    if (params?.search) query.set('search', params.search);
+    if (params?.trimester && params.trimester !== 'ALL') query.set('trimester', params.trimester);
+    const qs = query.toString();
+    return this.request<{
+      hospitalId: string;
+      totalAuthorized: number;
+      patients: any[];
+    }>(`/hospital/patients${qs ? `?${qs}` : ''}`);
+  }
+
+  async getHospitalPatientDetail(patientUserId: string) {
+    return this.request<{
+      access: any;
+      patient: any;
+      appointmentHistory: any[];
+      medicalDocuments: any[];
+      documentsRestricted: boolean;
+    }>(`/hospital/patients/${encodeURIComponent(patientUserId)}`);
+  }
+
+  async getPatientHospitalAccess() {
+    return this.request<{ accessGrants: any[] }>('/healthcare/patient/hospital-access');
+  }
+
+  async updatePatientHospitalAccess(payload: {
+    hospitalId: string;
+    consentStatus: 'GRANTED' | 'REVOKED';
+    shareMedicalRecords?: boolean;
+    sharePregnancyTimeline?: boolean;
+  }) {
+    return this.request<{ message: string; access: any }>('/healthcare/patient/hospital-access', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  async getHospitalAppointments(params?: { status?: string; date?: string; search?: string }) {
+    const query = new URLSearchParams();
+    if (params?.status && params.status !== 'ALL') query.set('status', params.status);
+    if (params?.date) query.set('date', params.date);
+    if (params?.search) query.set('search', params.search);
+    const qs = query.toString();
+    return this.request<{ appointments: any[]; total: number }>(`/hospital/appointments${qs ? `?${qs}` : ''}`);
+  }
+
+  async createHospitalAppointment(payload: {
+    patientUserId: string;
+    appointmentDate: string;
+    appointmentTime: string;
+    visitType?: string;
+    purpose?: string;
+    doctorName?: string;
+    roomNumber?: string;
+    notes?: string;
+  }) {
+    return this.request<{ message: string; appointment: any }>('/hospital/appointments', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  async updateHospitalAppointmentStatus(
+    id: string,
+    payload: {
+      status?: string;
+      appointmentDate?: string;
+      appointmentTime?: string;
+      doctorStaffId?: string;
+      doctorName?: string;
+      roomNumber?: string;
+      notes?: string;
+    }
+  ) {
+    return this.request<{ message: string; appointment: any }>(`/hospital/appointments/${encodeURIComponent(id)}/status`, {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  async getHospitalPendingAppointments() {
+    return this.request<{ appointments: any[]; total: number }>('/hospital/appointments/pending');
+  }
+
+  async getHospitalTodayAppointments() {
+    return this.request<{ appointments: any[]; total: number }>('/hospital/appointments/today');
+  }
+
+  async rescheduleHospitalAppointment(
+    id: string,
+    payload: {
+      appointmentDate: string;
+      appointmentTime: string;
+      doctorStaffId?: string;
+      doctorName?: string;
+      roomNumber?: string;
+      notes?: string;
+    }
+  ) {
+    return this.request<{ message: string; appointment: any }>(`/hospital/appointments/${encodeURIComponent(id)}/reschedule`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  async getFacilityDoctors(hospitalId: string) {
+    return this.request<{ doctors: any[]; total: number }>(`/healthcare/facilities/${encodeURIComponent(hospitalId)}/doctors`);
+  }
+
+  async getFacilitySlots(hospitalId: string, date: string, doctorStaffId?: string) {
+    const query = new URLSearchParams({ date });
+    if (doctorStaffId) query.set('doctorStaffId', doctorStaffId);
+    return this.request<{ hospitalId: string; hospitalName: string; date: string; doctorStaffId?: string; slots: any[] }>(
+      `/healthcare/facilities/${encodeURIComponent(hospitalId)}/slots?${query.toString()}`
+    );
+  }
+
+  async getPatientAppointments() {
+    return this.request<{ appointments: any[]; total?: number }>('/appointments/my');
+  }
+
+  async bookPatientAppointment(payload: {
+    hospitalId: string;
+    doctorStaffId?: string;
+    doctorName?: string;
+    appointmentDate: string;
+    appointmentTime: string;
+    visitType?: string;
+    purpose?: string;
+    notes?: string;
+  }) {
+    return this.request<{ message: string; appointmentId?: string; appointment: any }>('/appointments', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  async cancelPatientAppointment(appointmentId: string, reason?: string) {
+    return this.request<{ message: string; appointment: any }>(`/appointments/${encodeURIComponent(appointmentId)}/cancel`, {
+      method: 'PATCH',
+      body: JSON.stringify({ reason }),
+    });
+  }
+
+  async requestReschedulePatientAppointment(
+    appointmentId: string,
+    payload: { appointmentDate: string; appointmentTime: string; notes?: string }
+  ) {
+    return this.request<{ message: string; appointment: any }>(`/appointments/${encodeURIComponent(appointmentId)}/reschedule`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  async getHospitalStaff(role?: string) {
+    const qs = role && role !== 'ALL' ? `?role=${encodeURIComponent(role)}` : '';
+    return this.request<{ staff: any[]; total: number }>(`/hospital/staff${qs}`);
+  }
+
+  async createHospitalStaff(payload: {
+    fullName: string;
+    email: string;
+    password?: string;
+    staffRole: string;
+    department?: string;
+    specialization?: string;
+    licenseNumber?: string;
+    phone?: string;
+    availability?: string;
+  }) {
+    return this.request<{ message: string; staff: any }>('/hospital/staff', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  async updateHospitalStaff(
+    id: string,
+    payload: {
+      fullName?: string;
+      staffRole?: string;
+      department?: string;
+      specialization?: string;
+      licenseNumber?: string;
+      phone?: string;
+      availability?: string;
+      isActive?: boolean;
+    }
+  ) {
+    return this.request<{ message: string; staff: any }>(`/hospital/staff/${encodeURIComponent(id)}`, {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  async getHospitalMedications(params?: { patientUserId?: string; status?: string }) {
+    const query = new URLSearchParams();
+    if (params?.patientUserId) query.set('patientUserId', params.patientUserId);
+    if (params?.status && params.status !== 'ALL') query.set('status', params.status);
+    const qs = query.toString();
+    return this.request<{ medications: any[]; total: number }>(`/hospital/medications${qs ? `?${qs}` : ''}`);
+  }
+
+  async createHospitalMedication(payload: {
+    patientUserId: string;
+    medicationName: string;
+    dosage: string;
+    frequency: string;
+    timingSlot?: string;
+    startDate: string;
+    endDate?: string;
+    instructions?: string;
+  }) {
+    return this.request<{ message: string; medication: any }>('/hospital/medications', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  async updateHospitalMedication(
+    id: string,
+    payload: {
+      dosage?: string;
+      frequency?: string;
+      timingSlot?: string;
+      endDate?: string;
+      instructions?: string;
+      status?: string;
+    }
+  ) {
+    return this.request<{ message: string; medication: any }>(`/hospital/medications/${encodeURIComponent(id)}`, {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  async getPatientHospitalMedications() {
+    return this.request<{ medications: any[] }>('/healthcare/patient/hospital-medications');
+  }
+
+  async getHospitalDietPlans(params?: { patientUserId?: string; status?: string }) {
+    const query = new URLSearchParams();
+    if (params?.patientUserId) query.set('patientUserId', params.patientUserId);
+    if (params?.status && params.status !== 'ALL') query.set('status', params.status);
+    const qs = query.toString();
+    return this.request<{ dietPlans: any[]; total: number }>(`/hospital/diet-plans${qs ? `?${qs}` : ''}`);
+  }
+
+  async createHospitalDietPlan(payload: {
+    patientUserId: string;
+    planTitle: string;
+    trimesterFocus?: string;
+    dailyCaloriesTarget?: number;
+    hydrationGoalMl?: number;
+    restrictions?: string;
+    meals?: Array<{ slot: string; items: string; time?: string }>;
+    notes?: string;
+  }) {
+    return this.request<{ message: string; dietPlan: any }>('/hospital/diet-plans', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  async updateHospitalDietPlan(
+    id: string,
+    payload: {
+      planTitle?: string;
+      trimesterFocus?: string;
+      hydrationGoalMl?: number;
+      restrictions?: string;
+      notes?: string;
+      meals?: Array<{ slot: string; items: string; time?: string }>;
+      status?: string;
+    }
+  ) {
+    return this.request<{ message: string; dietPlan: any }>(`/hospital/diet-plans/${encodeURIComponent(id)}`, {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  async getPatientHospitalDietPlans() {
+    return this.request<{ dietPlans: any[] }>('/healthcare/patient/hospital-diet-plans');
+  }
+
+  async getHospitalMessageThreads() {
+    return this.request<{ threads: any[] }>('/hospital/messages/threads');
+  }
+
+  async getHospitalPatientMessages(patientUserId: string) {
+    return this.request<{ messages: any[] }>(`/hospital/messages/${encodeURIComponent(patientUserId)}`);
+  }
+
+  async sendHospitalPatientMessage(patientUserId: string, messageText: string) {
+    return this.request<{ message: string; item: any }>(`/hospital/messages/${encodeURIComponent(patientUserId)}`, {
+      method: 'POST',
+      body: JSON.stringify({ messageText }),
+    });
+  }
+
+  async getPatientHospitalMessages(hospitalId: string) {
+    return this.request<{ messages: any[] }>(`/healthcare/patient/messages/${encodeURIComponent(hospitalId)}`);
+  }
+
+  async sendPatientHospitalMessage(hospitalId: string, messageText: string) {
+    return this.request<{ message: string; item: any }>(`/healthcare/patient/messages/${encodeURIComponent(hospitalId)}`, {
+      method: 'POST',
+      body: JSON.stringify({ messageText }),
+    });
+  }
+
+  async getHospitalMedicalRecords(params?: { patientUserId?: string; recordType?: string }) {
+    const query = new URLSearchParams();
+    if (params?.patientUserId) query.set('patientUserId', params.patientUserId);
+    if (params?.recordType && params.recordType !== 'ALL') query.set('recordType', params.recordType);
+    const qs = query.toString();
+    return this.request<{ clinicalNotes: any[]; scanReports: any[]; restricted: boolean }>(
+      `/hospital/records${qs ? `?${qs}` : ''}`
+    );
+  }
+
+  async createHospitalClinicalNote(payload: {
+    patientUserId: string;
+    recordType?: string;
+    title: string;
+    gestationalWeek?: number;
+    summary: string;
+    observations?: string;
+    recommendations?: string;
+    recordedDate?: string;
+  }) {
+    return this.request<{ message: string; note: any }>('/hospital/records', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  async getPatientClinicalNotes() {
+    return this.request<{ clinicalNotes: any[] }>('/healthcare/patient/clinical-notes');
+  }
+
+  async getHospitalServices() {
+    return this.request<{
+      hospitalName: string;
+      emergencySupport: boolean;
+      ambulanceSupport: boolean;
+      specialties: string;
+      services: any[];
+    }>('/hospital/services');
+  }
+
+  async updateHospitalServices(payload: {
+    services: any[];
+    emergencySupport: boolean;
+    ambulanceSupport: boolean;
+    specialties: string;
+  }) {
+    return this.request<{ message: string }>('/hospital/services', {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  async getHospitalNotifications() {
+    return this.request<{ notifications: any[]; total: number }>('/hospital/notifications');
+  }
+
+  async getHospitalAnalytics() {
+    return this.request<{
+      authorizedPatients: number;
+      activeStaff: number;
+      activeMedicationPlans: number;
+      activeDietPlans: number;
+      clinicalNotesCount: number;
+      trimesterBreakdown: Record<string, number>;
+      appointmentBreakdown: Record<string, number>;
+    }>('/hospital/analytics');
+  }
+
+  async getHospitalSettings() {
+    return this.request<{ settings: any; hospitalName: string }>('/hospital/settings');
+  }
+
+  async updateHospitalSettings(settings: any) {
+    return this.request<{ message: string; settings: any }>('/hospital/settings', {
+      method: 'PUT',
+      body: JSON.stringify(settings),
+    });
   }
 }
 

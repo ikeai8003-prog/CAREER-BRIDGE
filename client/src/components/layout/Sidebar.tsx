@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import api from '../../services/api';
-import { LifeSituation } from '../../types';
+import { LifeSituation, isHospitalRole } from '../../types';
 import { navigateTo } from '../../services/router';
 import {
   LayoutDashboard,
@@ -144,6 +144,29 @@ export const Sidebar: React.FC<SidebarProps> = ({
         { id: 'employer-messages', label: 'Notifications', icon: Bell },
         { id: 'employer-analytics', label: 'Hiring Analytics', icon: TrendingUp },
         { id: 'employer-settings', label: 'Settings', icon: Settings },
+        { id: 'logout', label: 'Logout', icon: LogOut, isDanger: true },
+      ],
+    },
+  ];
+
+  // 2B. HOSPITAL PORTAL SIDEBAR (13 dedicated pages)
+  const hospitalSections = [
+    {
+      title: 'Hospital Care Operations',
+      items: [
+        { id: 'hospital', label: 'Dashboard', icon: LayoutDashboard },
+        { id: 'hospital-profile', label: 'Hospital Profile', icon: Building2 },
+        { id: 'hospital-patients', label: 'Patient Management', icon: Users },
+        { id: 'hospital-appointments', label: 'Appointment Management', icon: Calendar },
+        { id: 'hospital-staff', label: 'Doctors & Staff', icon: ShieldCheck },
+        { id: 'hospital-medications', label: 'Medication Management', icon: Activity },
+        { id: 'hospital-diet-plans', label: 'Patient Diet Plans', icon: Utensils },
+        { id: 'hospital-communication', label: 'Patient Communication', icon: Send },
+        { id: 'hospital-records', label: 'Patient Medical Records', icon: FileText },
+        { id: 'hospital-services', label: 'Maternity Services', icon: Baby },
+        { id: 'hospital-notifications', label: 'Notifications', icon: Bell },
+        { id: 'hospital-analytics', label: 'Reports & Analytics', icon: TrendingUp },
+        { id: 'hospital-settings', label: 'Settings', icon: Settings },
         { id: 'logout', label: 'Logout', icon: LogOut, isDanger: true },
       ],
     },
@@ -319,6 +342,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
       ? adminSections
       : user?.role === 'EMPLOYER'
       ? recruiterSections
+      : isHospitalRole(user?.role)
+      ? hospitalSections
       : getReturnerSections();
 
   const currentSitInfo = situationLabels[activeSituation] || situationLabels.CAREER_BREAK_RETURN;
@@ -351,6 +376,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   ? 'Admin Portal'
                   : user?.role === 'EMPLOYER'
                   ? 'Recruiter Hub'
+                  : isHospitalRole(user?.role)
+                  ? 'Hospital Portal'
                   : 'Comeback Portal'}
               </span>
             )}

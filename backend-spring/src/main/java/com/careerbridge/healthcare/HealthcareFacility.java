@@ -57,6 +57,24 @@ public class HealthcareFacility {
     @Column(name = "isActive", nullable = false)
     private Boolean isActive = true;
 
+    @Column(name = "ownerUserId", length = 191)
+    private String ownerUserId;
+
+    @Column(name = "registrationNumber", length = 191)
+    private String registrationNumber;
+
+    @Column(name = "email", length = 191)
+    private String email;
+
+    @Column(name = "verificationStatus", length = 64, nullable = false)
+    private String verificationStatus = "VERIFIED";
+
+    @Column(name = "maternityServicesJson", columnDefinition = "TEXT")
+    private String maternityServicesJson;
+
+    @Column(name = "workingHoursJson", columnDefinition = "TEXT")
+    private String workingHoursJson;
+
     @Column(name = "createdAt", nullable = false, updatable = false)
     private Instant createdAt;
 
@@ -73,6 +91,7 @@ public class HealthcareFacility {
         if (this.rating == null) this.rating = 4.8;
         if (this.isVerified == null) this.isVerified = true;
         if (this.isActive == null) this.isActive = true;
+        if (this.verificationStatus == null) this.verificationStatus = Boolean.TRUE.equals(this.isVerified) ? "VERIFIED" : "PENDING";
         Instant now = Instant.now();
         if (this.createdAt == null) this.createdAt = now;
         this.updatedAt = now;
@@ -124,6 +143,24 @@ public class HealthcareFacility {
 
     public Boolean getIsActive() { return isActive; }
     public void setIsActive(Boolean isActive) { this.isActive = isActive; }
+
+    public String getOwnerUserId() { return ownerUserId; }
+    public void setOwnerUserId(String ownerUserId) { this.ownerUserId = ownerUserId; }
+
+    public String getRegistrationNumber() { return registrationNumber; }
+    public void setRegistrationNumber(String registrationNumber) { this.registrationNumber = registrationNumber; }
+
+    public String getEmail() { return email; }
+    public void setEmail(String email) { this.email = email; }
+
+    public String getVerificationStatus() { return verificationStatus; }
+    public void setVerificationStatus(String verificationStatus) { this.verificationStatus = verificationStatus; }
+
+    public String getMaternityServicesJson() { return maternityServicesJson; }
+    public void setMaternityServicesJson(String maternityServicesJson) { this.maternityServicesJson = maternityServicesJson; }
+
+    public String getWorkingHoursJson() { return workingHoursJson; }
+    public void setWorkingHoursJson(String workingHoursJson) { this.workingHoursJson = workingHoursJson; }
 
     public Instant getCreatedAt() { return createdAt; }
     public void setCreatedAt(Instant createdAt) { this.createdAt = createdAt; }

@@ -17,6 +17,11 @@ import {
   RefreshCw,
   Filter,
   Info,
+  Calendar,
+  Clock,
+  Stethoscope,
+  XCircle,
+  Loader2,
 } from 'lucide-react';
 
 interface HospitalSuggestionsSectionProps {
@@ -49,6 +54,146 @@ export const HospitalSuggestionsSection: React.FC<HospitalSuggestionsSectionProp
   // Modal for viewing full details
   const [selectedDetailFacility, setSelectedDetailFacility] = useState<HealthcareFacility | null>(null);
 
+  // Patient Appointments & Booking Modal State
+  const [myAppointments, setMyAppointments] = useState<any[]>([]);
+  const [loadingAppointments, setLoadingAppointments] = useState(false);
+  const [bookingFacility, setBookingFacility] = useState<HealthcareFacility | null>(null);
+  const [facilityDoctors, setFacilityDoctors] = useState<any[]>([]);
+  const [facilitySlots, setFacilitySlots] = useState<any[]>([]);
+  const [loadingSlots, setLoadingSlots] = useState(false);
+  const [bookingDoctorStaffId, setBookingDoctorStaffId] = useState('');
+  const [bookingDate, setBookingDate] = useState(new Date().toLocaleDateString('en-CA'));
+  const [bookingTime, setBookingTime] = useState('');
+  const [bookingVisitType, setBookingVisitType] = useState('ANTENATAL_CHECKUP');
+  const [bookingPurpose, setBookingPurpose] = useState('Antenatal Consultation');
+  const [bookingNotes, setBookingNotes] = useState('');
+  const [bookingSubmitting, setBookingSubmitting] = useState(false);
+  const [bookingError, setBookingError] = useState<string | null>(null);
+  const [bookingSuccessResult, setBookingSuccessResult] = useState<any | null>(null);
+  const [rescheduleTarget, setRescheduleTarget] = useState<any | null>(null);
+  const [rescheduleDate, setRescheduleDate] = useState('');
+  const [rescheduleTime, setRescheduleTime] = useState('');
+
+  const fetchMyAppointments = async () => {
+    try {
+      setLoadingAppointments(true);
+      const res = await api.getPatientAppointments();
+      setMyAppointments(res.appointments || []);
+    } catch {
+      // ignore when unauthenticated
+    } finally {
+      setLoadingAppointments(false);
+    }
+  };
+
+  const loadDoctorsAndSlots = async (hospitalId: string, date: string, doctorStaffId?: string) => {
+    try {
+      setLoadingSlots(true);
+      const [docRes, slotRes] = await Promise.all([
+        api.getFacilityDoctors(hospitalId),
+        api.getFacilitySlots(hospitalId, date, doctorStaffId || undefined),
+      ]);
+      setFacilityDoctors(docRes.doctors || []);
+      const slots = slotRes.slots || [];
+      setFacilitySlots(slots);
+      const firstOpen = slots.find((s: any) => s.available);
+      setBookingTime(firstOpen ? firstOpen.time : '');
+    } catch (err: any) {
+      setBookingError(err?.message || 'Unable to load doctor slots.');
+    } finally {
+      setLoadingSlots(false);
+    }
+  };
+
+  const openBookingModal = (facility: HealthcareFacility) => {
+    const today = new Date().toLocaleDateString('en-CA');
+    setBookingFacility(facility);
+    setBookingDoctorStaffId('');
+    setBookingDate(today);
+    setBookingTime('');
+    setBookingVisitType('ANTENATAL_CHECKUP');
+    setBookingPurpose('Antenatal Consultation');
+    setBookingNotes('');
+    setBookingError(null);
+    setBookingSuccessResult(null);
+    loadDoctorsAndSlots(facility.id, today);
+  };
+
+  const handleBookAppointment = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!bookingFacility || !bookingDate) {
+      setBookingError('Please select a facility and date.');
+      return;
+    }
+    if (!bookingTime) {
+      setBookingError('Please select an available time slot from the list above.');
+      return;
+    }
+    try {
+      setBookingSubmitting(true);
+      setBookingError(null);
+      const selectedDoc = facilityDoctors.find((d) => d.id === bookingDoctorStaffId);
+      const res = await api.bookPatientAppointment({
+        hospitalId: bookingFacility.id,
+        doctorStaffId: bookingDoctorStaffId || undefined,
+        doctorName: selectedDoc?.fullName || undefined,
+        appointmentDate: bookingDate,
+        appointmentTime: bookingTime,
+        visitType: bookingVisitType,
+        purpose: bookingPurpose,
+        notes: bookingNotes || undefined,
+      });
+      const apptId = res.appointmentId || res.appointment?.id;
+      setBookingSuccessResult({
+        id: apptId,
+        hospitalName: bookingFacility.name,
+        doctorName: res.appointment?.doctorName || selectedDoc?.fullName || 'Consultant Obstetrician',
+        date: bookingDate,
+        time: bookingTime,
+        visitType: bookingVisitType,
+        purpose: bookingPurpose,
+        status: res.appointment?.status || 'REQUESTED',
+      });
+      setSaveSuccessNotice(
+        `Appointment #${apptId} requested at ${bookingFacility.name} for ${bookingDate} at ${bookingTime}.`
+      );
+      await fetchMyAppointments();
+    } catch (err: any) {
+      setBookingError(err?.message || 'Failed to book appointment.');
+    } finally {
+      setBookingSubmitting(false);
+    }
+  };
+
+  const handleCancelAppointment = async (appointmentId: string) => {
+    try {
+      await api.cancelPatientAppointment(appointmentId, 'Cancelled by patient');
+      setSaveSuccessNotice('Appointment cancelled.');
+      await fetchMyAppointments();
+    } catch (err: any) {
+      setError(err?.message || 'Failed to cancel appointment.');
+    }
+  };
+
+  const handleRescheduleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!rescheduleTarget || !rescheduleDate || !rescheduleTime) return;
+    try {
+      setBookingSubmitting(true);
+      await api.requestReschedulePatientAppointment(rescheduleTarget.id, {
+        appointmentDate: rescheduleDate,
+        appointmentTime: rescheduleTime,
+      });
+      setSaveSuccessNotice(`Reschedule requested for ${rescheduleDate} at ${rescheduleTime}.`);
+      setRescheduleTarget(null);
+      await fetchMyAppointments();
+    } catch (err: any) {
+      setError(err?.message || 'Failed to request reschedule.');
+    } finally {
+      setBookingSubmitting(false);
+    }
+  };
+
   const fetchFacilities = async () => {
     try {
       setLoading(true);
@@ -69,6 +214,10 @@ export const HospitalSuggestionsSection: React.FC<HospitalSuggestionsSectionProp
   useEffect(() => {
     fetchFacilities();
   }, [selectedCity, facilityType]);
+
+  useEffect(() => {
+    fetchMyAppointments();
+  }, []);
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -223,6 +372,89 @@ export const HospitalSuggestionsSection: React.FC<HospitalSuggestionsSectionProp
         </div>
       </form>
 
+      {/* My Hospital Appointments (Synchronized with Hospital Portal) */}
+      <div id="my-appointments-section" className="bg-white rounded-3xl border border-[#E9E4E5] p-5 sm:p-6 shadow-xs space-y-4">
+        <div className="flex items-center justify-between gap-3">
+          <div>
+            <h3 className="font-serif text-lg font-bold text-[#243B5A]">My Hospital Appointments</h3>
+            <p className="text-xs text-[#777985]">
+              Live status synchronized directly with the hospital&apos;s care desk.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={fetchMyAppointments}
+            disabled={loadingAppointments}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-[#E9E4E5] bg-[#FFFCFA] text-xs font-bold text-[#243B5A] hover:bg-[#F8E8ED]"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${loadingAppointments ? 'animate-spin' : ''}`} />
+            <span>Refresh</span>
+          </button>
+        </div>
+
+        {myAppointments.length === 0 ? (
+          <p className="text-xs text-[#777985]">
+            No hospital appointments booked yet. Select any verified hospital below to book an appointment.
+          </p>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            {myAppointments.map((appt) => (
+              <div
+                key={appt.id}
+                className="p-4 rounded-2xl border border-[#E9E4E5] bg-[#FFFCFA] flex flex-col justify-between gap-2.5"
+              >
+                <div className="space-y-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-bold text-sm text-[#243B5A]">{appt.hospitalName}</span>
+                    <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#E8F0F8] text-[#243B5A] border border-[#7696B8]/30">
+                      {appt.status}
+                    </span>
+                  </div>
+                  <div className="text-xs text-[#777985] flex flex-wrap gap-x-3 gap-y-1">
+                    <span className="inline-flex items-center gap-1">
+                      <Calendar className="w-3 h-3 text-[#A84F70]" /> {appt.appointmentDate}
+                    </span>
+                    <span className="inline-flex items-center gap-1">
+                      <Clock className="w-3 h-3 text-[#A84F70]" /> {appt.appointmentTime}
+                    </span>
+                    {appt.doctorName && (
+                      <span className="inline-flex items-center gap-1">
+                        <Stethoscope className="w-3 h-3 text-teal-600" /> {appt.doctorName}
+                      </span>
+                    )}
+                  </div>
+                  <div className="text-[11px] text-[#777985]">
+                    {appt.purpose} • Ref #{String(appt.id).slice(0, 8)}
+                  </div>
+                </div>
+                {!['COMPLETED', 'CANCELLED', 'REJECTED', 'NO_SHOW'].includes(appt.status) && (
+                  <div className="flex items-center gap-2 pt-2 border-t border-[#E9E4E5]">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setRescheduleTarget(appt);
+                        setRescheduleDate(appt.appointmentDate || '');
+                        setRescheduleTime(appt.appointmentTime || '');
+                      }}
+                      className="px-2.5 py-1 rounded-lg border border-[#E9E4E5] bg-white text-[11px] font-bold text-[#243B5A] hover:bg-[#F8E8ED]"
+                    >
+                      Request Reschedule
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleCancelAppointment(appt.id)}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-rose-200 bg-rose-50 text-[11px] font-bold text-rose-700 hover:bg-rose-100"
+                    >
+                      <XCircle className="w-3 h-3" /> Cancel
+                    </button>
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
       {/* Hospital Cards Grid */}
       {loading ? (
         <div className="p-12 text-center bg-white rounded-3xl border border-[#E9E4E5] shadow-xs space-y-3">
@@ -256,9 +488,8 @@ export const HospitalSuggestionsSection: React.FC<HospitalSuggestionsSectionProp
             return (
               <div
                 key={facility.id}
-                className={`p-6 rounded-3xl bg-white border transition-all flex flex-col justify-between shadow-card hover:shadow-lg ${
-                  isPreferred ? 'border-[#D58AA0] ring-2 ring-[#D58AA0]/20' : 'border-[#E9E4E5]'
-                }`}
+                className={`p-6 rounded-3xl bg-white border transition-all flex flex-col justify-between shadow-card hover:shadow-lg ${isPreferred ? 'border-[#D58AA0] ring-2 ring-[#D58AA0]/20' : 'border-[#E9E4E5]'
+                  }`}
               >
                 <div className="space-y-3">
                   {/* Top Badges */}
@@ -339,17 +570,14 @@ export const HospitalSuggestionsSection: React.FC<HospitalSuggestionsSectionProp
                 {/* Card Actions */}
                 <div className="mt-5 pt-4 border-t border-[#E9E4E5] space-y-2">
                   <div className="flex items-center gap-2">
-                    {facility.appointmentUrl && (
-                      <a
-                        href={facility.appointmentUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="flex-1 py-2 px-3 rounded-xl bg-[#243B5A] hover:bg-[#1B2E46] text-white text-xs font-bold text-center flex items-center justify-center gap-1 transition-colors"
-                      >
-                        <span>Book Visit</span>
-                        <ExternalLink className="w-3 h-3 text-[#D58AA0]" />
-                      </a>
-                    )}
+                    <button
+                      type="button"
+                      onClick={() => openBookingModal(facility)}
+                      className="flex-1 py-2 px-3 rounded-xl bg-[#243B5A] hover:bg-[#1B2E46] text-white text-xs font-bold text-center flex items-center justify-center gap-1.5 transition-colors"
+                    >
+                      <Calendar className="w-3.5 h-3.5 text-[#D58AA0]" />
+                      <span>Book Appointment</span>
+                    </button>
                     <button
                       type="button"
                       onClick={() => setSelectedDetailFacility(facility)}
@@ -364,11 +592,10 @@ export const HospitalSuggestionsSection: React.FC<HospitalSuggestionsSectionProp
                     type="button"
                     disabled={savingPreference}
                     onClick={() => handleSelectPreferred(isPreferred ? null : facility)}
-                    className={`w-full py-2 px-3 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 ${
-                      isPreferred
+                    className={`w-full py-2 px-3 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 ${isPreferred
                         ? 'bg-emerald-50 text-emerald-800 border border-emerald-300'
                         : 'bg-white border border-[#E9E4E5] hover:border-[#D58AA0] text-[#777985] hover:text-[#A84F70]'
-                    }`}
+                      }`}
                   >
                     {isPreferred ? (
                       <>
@@ -472,6 +699,266 @@ export const HospitalSuggestionsSection: React.FC<HospitalSuggestionsSectionProp
               </button>
             </div>
           </div>
+        </div>
+      )}
+      {/* Book Appointment Modal */}
+      {bookingFacility && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm animate-fade-in">
+          <div className="w-full max-w-lg bg-white rounded-3xl p-6 sm:p-7 shadow-2xl border border-[#E9E4E5] space-y-4 max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between pb-3 border-b border-[#E9E4E5]">
+              <div>
+                <h3 className="font-serif text-lg font-bold text-[#243B5A]">
+                  {bookingSuccessResult ? 'Booking Confirmation' : 'Book Appointment'}
+                </h3>
+                <p className="text-xs text-[#777985]">{bookingFacility.name} • {bookingFacility.city}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setBookingFacility(null);
+                  setBookingSuccessResult(null);
+                }}
+                className="text-[#777985] hover:text-[#243B5A]"
+              >
+                ✕
+              </button>
+            </div>
+
+            {bookingSuccessResult ? (
+              <div className="space-y-4 py-2 animate-fade-in">
+                <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-center space-y-2">
+                  <div className="w-12 h-12 mx-auto rounded-full bg-emerald-100 flex items-center justify-center text-emerald-600">
+                    <CheckCircle2 className="w-6 h-6" />
+                  </div>
+                  <h4 className="font-serif text-base font-bold text-emerald-900">
+                    Appointment Request Submitted!
+                  </h4>
+                  <p className="text-xs text-emerald-700">
+                    Your appointment has been registered with the hospital and saved to the database.
+                  </p>
+                </div>
+
+                <div className="bg-[#FFFCFA] rounded-2xl border border-[#E9E4E5] p-4 text-xs space-y-2 text-[#243B5A]">
+                  <div className="flex justify-between border-b border-[#E9E4E5] pb-1.5">
+                    <span className="text-[#777985]">Appointment ID:</span>
+                    <span className="font-mono font-bold text-[#A84F70]">{bookingSuccessResult.id}</span>
+                  </div>
+                  <div className="flex justify-between border-b border-[#E9E4E5] pb-1.5">
+                    <span className="text-[#777985]">Hospital:</span>
+                    <span className="font-semibold">{bookingSuccessResult.hospitalName}</span>
+                  </div>
+                  <div className="flex justify-between border-b border-[#E9E4E5] pb-1.5">
+                    <span className="text-[#777985]">Doctor:</span>
+                    <span className="font-semibold">{bookingSuccessResult.doctorName}</span>
+                  </div>
+                  <div className="flex justify-between border-b border-[#E9E4E5] pb-1.5">
+                    <span className="text-[#777985]">Date & Time:</span>
+                    <span className="font-semibold">{bookingSuccessResult.date} at {bookingSuccessResult.time}</span>
+                  </div>
+                  <div className="flex justify-between border-b border-[#E9E4E5] pb-1.5">
+                    <span className="text-[#777985]">Reason:</span>
+                    <span className="font-semibold">{bookingSuccessResult.purpose}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-[#777985]">Initial Status:</span>
+                    <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200 font-bold text-[10px]">
+                      {bookingSuccessResult.status}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="pt-2 flex items-center justify-end gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setBookingFacility(null);
+                      setBookingSuccessResult(null);
+                      const myApptsEl = document.getElementById('my-appointments-section');
+                      if (myApptsEl) myApptsEl.scrollIntoView({ behavior: 'smooth' });
+                    }}
+                    className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-[#243B5A] hover:bg-[#1B2E46] text-white text-xs font-bold"
+                  >
+                    View My Appointments
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <form onSubmit={handleBookAppointment} className="space-y-4">
+                {bookingError && (
+                  <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-800 font-medium">
+                    {bookingError}
+                  </div>
+                )}
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-bold text-[#243B5A] mb-1">Doctor</label>
+                    <select
+                      value={bookingDoctorStaffId}
+                      onChange={(e) => {
+                        const docId = e.target.value;
+                        setBookingDoctorStaffId(docId);
+                        loadDoctorsAndSlots(bookingFacility.id, bookingDate, docId);
+                      }}
+                      className="w-full px-3 py-2 rounded-xl border border-[#E9E4E5] bg-[#FFFCFA] text-xs text-[#243B5A]"
+                    >
+                      <option value="">Any Available Obstetrician</option>
+                      {facilityDoctors.map((doc) => (
+                        <option key={doc.id} value={doc.id}>
+                          {doc.fullName}{doc.specialization ? ` (${doc.specialization})` : ''}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-[#243B5A] mb-1">Appointment Date</label>
+                    <input
+                      type="date"
+                      required
+                      value={bookingDate}
+                      min={new Date().toLocaleDateString('en-CA')}
+                      onChange={(e) => {
+                        const dt = e.target.value;
+                        setBookingDate(dt);
+                        loadDoctorsAndSlots(bookingFacility.id, dt, bookingDoctorStaffId);
+                      }}
+                      className="w-full px-3 py-2 rounded-xl border border-[#E9E4E5] bg-[#FFFCFA] text-xs text-[#243B5A]"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-[#243B5A] mb-1.5">
+                    Available Time Slots {loadingSlots && <Loader2 className="inline w-3 h-3 animate-spin ml-1" />}
+                  </label>
+                  <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
+                    {facilitySlots.map((slot) => (
+                      <button
+                        key={slot.time}
+                        type="button"
+                        disabled={!slot.available}
+                        onClick={() => setBookingTime(slot.time)}
+                        className={`py-2 px-2 rounded-xl text-[11px] font-bold border transition-all ${
+                          !slot.available
+                            ? 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed line-through'
+                            : bookingTime === slot.time
+                              ? 'bg-[#243B5A] text-white border-[#243B5A]'
+                              : 'bg-[#FFFCFA] text-[#243B5A] border-[#E9E4E5] hover:border-[#A84F70]'
+                        }`}
+                      >
+                        {slot.time}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-bold text-[#243B5A] mb-1">Visit Type</label>
+                    <select
+                      value={bookingVisitType}
+                      onChange={(e) => setBookingVisitType(e.target.value)}
+                      className="w-full px-3 py-2 rounded-xl border border-[#E9E4E5] bg-[#FFFCFA] text-xs text-[#243B5A]"
+                    >
+                      <option value="ANTENATAL_CHECKUP">Antenatal Checkup</option>
+                      <option value="ULTRASOUND_SCAN">Ultrasound Scan</option>
+                      <option value="NUTRITION_CONSULT">Nutrition Consultation</option>
+                      <option value="FOLLOW_UP">Follow-Up Visit</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-[#243B5A] mb-1">Reason / Purpose</label>
+                    <input
+                      type="text"
+                      required
+                      value={bookingPurpose}
+                      onChange={(e) => setBookingPurpose(e.target.value)}
+                      className="w-full px-3 py-2 rounded-xl border border-[#E9E4E5] bg-[#FFFCFA] text-xs text-[#243B5A]"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-[#243B5A] mb-1">Notes (Optional)</label>
+                  <textarea
+                    rows={2}
+                    value={bookingNotes}
+                    onChange={(e) => setBookingNotes(e.target.value)}
+                    placeholder="Any symptoms, trimester questions, or special requests..."
+                    className="w-full px-3 py-2 rounded-xl border border-[#E9E4E5] bg-[#FFFCFA] text-xs text-[#243B5A]"
+                  />
+                </div>
+
+                <div className="pt-2 border-t border-[#E9E4E5] flex items-center justify-end gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setBookingFacility(null)}
+                    className="px-4 py-2 text-xs font-bold text-[#777985]"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={bookingSubmitting}
+                    className="px-5 py-2.5 rounded-xl bg-[#A84F70] hover:bg-[#8E3F5C] text-white text-xs font-bold disabled:opacity-50"
+                  >
+                    {bookingSubmitting ? 'Booking Appointment...' : 'Book Appointment'}
+                  </button>
+                </div>
+              </form>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Patient Reschedule Modal */}
+      {rescheduleTarget && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm animate-fade-in">
+          <form
+            onSubmit={handleRescheduleSubmit}
+            className="w-full max-w-md bg-white rounded-3xl p-6 shadow-2xl border border-[#E9E4E5] space-y-4"
+          >
+            <h3 className="font-serif text-lg font-bold text-[#243B5A]">Request Reschedule</h3>
+            <p className="text-xs text-[#777985]">{rescheduleTarget.hospitalName}</p>
+            <div>
+              <label className="block text-xs font-bold text-[#243B5A] mb-1">New Date</label>
+              <input
+                type="date"
+                required
+                value={rescheduleDate}
+                min={new Date().toISOString().slice(0, 10)}
+                onChange={(e) => setRescheduleDate(e.target.value)}
+                className="w-full px-3 py-2 rounded-xl border border-[#E9E4E5] bg-[#FFFCFA] text-xs text-[#243B5A]"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-bold text-[#243B5A] mb-1">Preferred Time</label>
+              <input
+                type="text"
+                required
+                value={rescheduleTime}
+                onChange={(e) => setRescheduleTime(e.target.value)}
+                placeholder="e.g. 10:30 AM"
+                className="w-full px-3 py-2 rounded-xl border border-[#E9E4E5] bg-[#FFFCFA] text-xs text-[#243B5A]"
+              />
+            </div>
+            <div className="flex justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setRescheduleTarget(null)}
+                className="px-4 py-2 text-xs font-bold text-[#777985]"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={bookingSubmitting}
+                className="px-4 py-2 rounded-xl bg-[#243B5A] text-white text-xs font-bold disabled:opacity-50"
+              >
+                Submit Reschedule
+              </button>
+            </div>
+          </form>
         </div>
       )}
     </div>

@@ -1,4 +1,23 @@
-export type UserRole = 'RETURNER' | 'EMPLOYER' | 'ADMIN';
+export type UserRole =
+  | 'RETURNER'
+  | 'EMPLOYER'
+  | 'ADMIN'
+  | 'HOSPITAL_ADMIN'
+  | 'DOCTOR'
+  | 'RECEPTIONIST'
+  | 'NURSE'
+  | 'NUTRITIONIST';
+
+export const HOSPITAL_ROLES: UserRole[] = [
+  'HOSPITAL_ADMIN',
+  'DOCTOR',
+  'RECEPTIONIST',
+  'NURSE',
+  'NUTRITIONIST',
+];
+
+export const isHospitalRole = (role?: UserRole | string | null): boolean =>
+  Boolean(role && HOSPITAL_ROLES.includes(role as UserRole));
 
 export type AccountStatus = 'ACTIVE' | 'SUSPENDED' | 'DEACTIVATED' | 'DELETED';
 

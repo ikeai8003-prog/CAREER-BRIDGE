@@ -153,29 +153,6 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
     }
   }, [activeSection]);
 
-  // Profile Visibility
-  const [profileVisibility, setProfileVisibility] = useState<string>(
-    profile?.profileVisibility || 'EMPLOYERS_ONLY'
-  );
-  const [visibilitySaved, setVisibilitySaved] = useState(false);
-
-  useEffect(() => {
-    if (profile?.profileVisibility) {
-      setProfileVisibility(profile.profileVisibility);
-    }
-  }, [profile?.profileVisibility]);
-
-  const handleUpdateVisibility = async (val: string) => {
-    setProfileVisibility(val);
-    try {
-      await api.updateProfile({ profileVisibility: val });
-      setVisibilitySaved(true);
-      setTimeout(() => setVisibilitySaved(false), 3000);
-    } catch {
-      // non-blocking
-    }
-  };
-
   useEffect(() => {
     const fetchDashboardData = async () => {
       try {
@@ -318,7 +295,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
               <div>
                 <div className="flex items-center gap-2 flex-wrap">
                   <h3 className="text-xs font-black uppercase tracking-wider text-[#243B5A]">
-                    Active Career Journey
+                    {currentSituation === 'PREGNANT' ? 'Active Pregnancy Journey' : 'Active Career Journey'}
                   </h3>
                   <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-[#243B5A] border border-slate-200">
                     Admin Verified
@@ -328,26 +305,30 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
                   </span>
                 </div>
                 <p className="text-[11px] text-[#777985] mt-0.5 leading-relaxed">
-                  Your modules and comeback tools are personalized based on this verified stage. Need to transition your journey or update profile records? Raise a request to an administrator.
+                  {currentSituation === 'PREGNANT'
+                    ? 'Your maternal care, clinical reminders, and wellness support tools are personalized based on this verified stage. Need to update your stage or records? Raise a request to an administrator.'
+                    : 'Your modules and comeback tools are personalized based on this verified stage. Need to transition your journey or update profile records? Raise a request to an administrator.'}
                 </p>
               </div>
             </div>
 
             <div className="flex items-center gap-2 self-start lg:self-center flex-wrap">
-              {profile?.placementStatus === 'PENDING' ? (
-                <span className="px-3 py-1.5 rounded-xl border border-amber-300 bg-amber-50 text-amber-800 text-xs font-bold flex items-center gap-1.5 shadow-2xs">
-                  <Clock className="w-3.5 h-3.5 text-amber-600" />
-                  <span>Placement Under Review</span>
-                </span>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => setIsReportPlacementOpen(true)}
-                  className="px-3.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-emerald-800 text-xs font-bold transition-all shadow-xs flex items-center gap-1.5"
-                >
-                  <FileCheck2 className="w-3.5 h-3.5 text-emerald-700" />
-                  <span>Confirm Placement</span>
-                </button>
+              {currentSituation !== 'PREGNANT' && (
+                profile?.placementStatus === 'PENDING' ? (
+                  <span className="px-3 py-1.5 rounded-xl border border-amber-300 bg-amber-50 text-amber-800 text-xs font-bold flex items-center gap-1.5 shadow-2xs">
+                    <Clock className="w-3.5 h-3.5 text-amber-600" />
+                    <span>Placement Under Review</span>
+                  </span>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setIsReportPlacementOpen(true)}
+                    className="px-3.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-emerald-800 text-xs font-bold transition-all shadow-xs flex items-center gap-1.5"
+                  >
+                    <FileCheck2 className="w-3.5 h-3.5 text-emerald-700" />
+                    <span>Confirm Placement</span>
+                  </button>
+                )
               )}
               <button
                 type="button"
@@ -371,14 +352,10 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
               {currentSituation === 'PREGNANT' && (
                 <button
                   type="button"
-                  onClick={() => setSelectedDashboardTab(selectedDashboardTab === 'hospitals' ? 'overview' : 'hospitals')}
-                  className={`px-3 py-2 rounded-xl border text-xs font-bold transition-all ${
-                    selectedDashboardTab === 'hospitals'
-                      ? 'bg-[#E8F0F8] border-[#7696B8] text-[#243B5A]'
-                      : 'bg-white border-[#E9E4E5] text-[#243B5A] hover:bg-[#FFFCFA]'
-                  }`}
+                  onClick={() => onNavigate('pregnancy-hospitals')}
+                  className="px-3 py-2 rounded-xl border text-xs font-bold transition-all bg-white border-[#E9E4E5] text-[#243B5A] hover:bg-[#FFFCFA]"
                 >
-                  {selectedDashboardTab === 'hospitals' ? 'Back to Overview' : 'Find Hospitals'}
+                  Find Hospitals
                 </button>
               )}
             </div>
@@ -534,7 +511,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
 
               <div className="mt-5 flex flex-wrap items-center gap-2.5">
                 <button
-                  onClick={() => setSelectedDashboardTab('hospitals')}
+                  onClick={() => onNavigate('pregnancy-hospitals')}
                   className="px-4 py-2 rounded-xl bg-white text-[#243B5A] font-bold text-xs hover:bg-[#F8E8ED] transition-all shadow-xs flex items-center gap-1.5"
                 >
                   <Building2 className="w-3.5 h-3.5 text-[#D58AA0]" />
@@ -628,7 +605,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
                     <p className="font-bold text-[#243B5A]">No antenatal checkups or ultrasound scans logged yet</p>
                     <p>Register with an accredited maternity center to receive your clinical UHID and scan tracker.</p>
                     <button
-                      onClick={() => setSelectedDashboardTab('hospitals')}
+                      onClick={() => onNavigate('pregnancy-hospitals')}
                       className="mt-1 px-3.5 py-1.5 rounded-xl bg-[#F8E8ED] text-[#A84F70] font-bold text-xs hover:bg-[#D58AA0]/20 transition-colors"
                     >
                       Browse Maternity Hospitals
@@ -734,8 +711,8 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
 
                   <div className="p-3.5 rounded-2xl bg-[#FFFCFA] border border-[#E9E4E5] flex items-center justify-between">
                     <div>
-                      <div className="text-xs font-bold text-[#243B5A]">Monthly Comeback & Emergency Reserve</div>
-                      <div className="text-[11px] text-[#777985]">Target savings buffer for postpartum transition</div>
+                      <div className="text-xs font-bold text-[#243B5A]">Maternal & Emergency Reserve</div>
+                      <div className="text-[11px] text-[#777985]">Target savings buffer for delivery & postpartum care</div>
                     </div>
                     <div className="text-right">
                       <div className="text-sm font-extrabold text-[#243B5A]">
@@ -808,24 +785,6 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
             </div>
           </div>
 
-          {/* Section G: Optional Career Resources (If user wants to work) */}
-          <div className="p-5 rounded-3xl bg-[#FFFCFA] border border-[#E9E4E5] flex flex-col sm:flex-row items-center justify-between gap-4">
-            <div>
-              <h4 className="text-xs font-bold text-[#243B5A] flex items-center gap-1.5">
-                <Briefcase className="w-3.5 h-3.5 text-[#7696B8]" />
-                <span>Optional Career Resources During Pregnancy</span>
-              </h4>
-              <p className="text-[11px] text-[#777985] mt-0.5">
-                No job search pressure: browse remote and flexible work options only if you wish to maintain career continuity.
-              </p>
-            </div>
-            <button
-              onClick={() => onNavigate('jobs')}
-              className="px-4 py-2 rounded-xl bg-white border border-[#E9E4E5] hover:border-[#D58AA0] text-[#243B5A] text-xs font-bold transition-all shrink-0"
-            >
-              Browse Remote Projects (Optional)
-            </button>
-          </div>
         </div>
       )}
 
@@ -1424,116 +1383,6 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
         </div>
       )}
 
-      {/* ========================================================================= */}
-      {/* 7. PROFILE VISIBILITY MODE (SHARED FOR ALL SITUATIONS)                     */}
-      {/* ========================================================================= */}
-      <div className="p-6 rounded-3xl bg-white border border-[#E9E4E5] shadow-xs">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
-          <div>
-            <div className="flex items-center gap-2">
-              <Eye className="w-4 h-4 text-[#A84F70]" />
-              <h3 className="font-playfair text-base font-bold text-[#243B5A]">
-                Profile Visibility Mode
-              </h3>
-            </div>
-            <p className="text-xs text-[#777985] mt-0.5">
-              Control how verified employers discover your profile. View complete data protection policies in{' '}
-              <button
-                type="button"
-                onClick={() => setSelectedDashboardTab('profile')}
-                className="text-[#A84F70] font-bold hover:underline"
-              >
-                My Profile →
-              </button>
-            </p>
-          </div>
-          {visibilitySaved && (
-            <span className="text-xs font-bold px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center gap-1 self-start sm:self-center animate-fade-in">
-              <Check className="w-3.5 h-3.5" /> Preference Saved
-            </span>
-          )}
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-          <div
-            onClick={() => handleUpdateVisibility('PUBLIC')}
-            className={`p-4 rounded-2xl border transition-all cursor-pointer ${
-              profileVisibility === 'PUBLIC'
-                ? 'border-[#243B5A] bg-[#243B5A]/5 ring-1 ring-[#243B5A]'
-                : 'border-[#E9E4E5] bg-white hover:bg-[#FFFCFA]'
-            }`}
-          >
-            <div className="flex items-center justify-between mb-2">
-              <div className="flex items-center gap-2 text-xs font-bold text-[#243B5A]">
-                <Eye className="w-4 h-4 text-[#7696B8]" />
-                <span>Public to Verified Recruiters</span>
-              </div>
-              <input
-                type="radio"
-                name="visibility"
-                checked={profileVisibility === 'PUBLIC'}
-                onChange={() => handleUpdateVisibility('PUBLIC')}
-                className="w-4 h-4 text-[#243B5A] border-[#E9E4E5] focus:ring-[#D58AA0]"
-              />
-            </div>
-            <p className="text-[11px] text-[#777985] leading-relaxed">
-              Your verified resume baseline is discoverable by accredited corporate hiring partners seeking returner talent.
-            </p>
-          </div>
-
-          <div
-            onClick={() => handleUpdateVisibility('EMPLOYERS_ONLY')}
-            className={`p-4 rounded-2xl border transition-all cursor-pointer ${
-              profileVisibility === 'EMPLOYERS_ONLY'
-                ? 'border-[#243B5A] bg-[#243B5A]/5 ring-1 ring-[#243B5A]'
-                : 'border-[#E9E4E5] bg-white hover:bg-[#FFFCFA]'
-            }`}
-          >
-            <div className="flex items-center justify-between mb-2">
-              <div className="flex items-center gap-2 text-xs font-bold text-[#243B5A]">
-                <Briefcase className="w-4 h-4 text-[#D58AA0]" />
-                <span>Direct Applications Only</span>
-              </div>
-              <input
-                type="radio"
-                name="visibility"
-                checked={profileVisibility === 'EMPLOYERS_ONLY'}
-                onChange={() => handleUpdateVisibility('EMPLOYERS_ONLY')}
-                className="w-4 h-4 text-[#243B5A] border-[#E9E4E5] focus:ring-[#D58AA0]"
-              />
-            </div>
-            <p className="text-[11px] text-[#777985] leading-relaxed">
-              Your profile is visible strictly to employers when you submit a returnship application. Hidden from open searches.
-            </p>
-          </div>
-
-          <div
-            onClick={() => handleUpdateVisibility('PRIVATE')}
-            className={`p-4 rounded-2xl border transition-all cursor-pointer ${
-              profileVisibility === 'PRIVATE'
-                ? 'border-[#243B5A] bg-[#243B5A]/5 ring-1 ring-[#243B5A]'
-                : 'border-[#E9E4E5] bg-white hover:bg-[#FFFCFA]'
-            }`}
-          >
-            <div className="flex items-center justify-between mb-2">
-              <div className="flex items-center gap-2 text-xs font-bold text-[#243B5A]">
-                <Lock className="w-4 h-4 text-[#A84F70]" />
-                <span>Private / Incognito</span>
-              </div>
-              <input
-                type="radio"
-                name="visibility"
-                checked={profileVisibility === 'PRIVATE'}
-                onChange={() => handleUpdateVisibility('PRIVATE')}
-                className="w-4 h-4 text-[#243B5A] border-[#E9E4E5] focus:ring-[#D58AA0]"
-              />
-            </div>
-            <p className="text-[11px] text-[#777985] leading-relaxed">
-              Complete incognito mode. Only you and your AI Comeback Coach can access your career milestones.
-            </p>
-          </div>
-        </div>
-      </div>
       </>
       )}
       </>

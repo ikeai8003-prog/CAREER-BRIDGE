@@ -63,13 +63,17 @@ export const UserProfileView: React.FC<UserProfileViewProps> = ({
                   </span>
                 ) : (
                   <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#F8E8ED] text-[#A84F70] border border-[#D58AA0]/30 flex items-center gap-1">
-                    <Sparkles className="w-3.5 h-3.5" /> Active Candidate
+                    <Sparkles className="w-3.5 h-3.5" />{' '}
+                    {currentJourney === 'PREGNANT' ? 'Maternal Care Member' : 'Active Candidate'}
                   </span>
                 )}
               </div>
 
               <p className="text-xs sm:text-sm text-[#777985] font-medium leading-relaxed">
-                {profile?.headline || 'Returning Professional • Preparing Career Comeback'}
+                {profile?.headline ||
+                  (currentJourney === 'PREGNANT'
+                    ? 'Expecting Mother • Maternal Care & Wellness'
+                    : 'Returning Professional • Preparing Career Comeback')}
               </p>
 
               <div className="flex flex-wrap items-center gap-4 mt-3 text-xs text-[#777985]">
@@ -102,11 +106,11 @@ export const UserProfileView: React.FC<UserProfileViewProps> = ({
                 onClick={onOpenRaiseTicket}
                 className="px-4 py-2 rounded-xl bg-white border border-[#E9E4E5] hover:border-[#243B5A] text-[#243B5A] text-xs font-bold transition-colors shadow-2xs text-center"
               >
-                Request Journey Change
+                {currentJourney === 'PREGNANT' ? 'Request Stage Update' : 'Request Journey Change'}
               </button>
             )}
 
-            {!isPlaced && onOpenReportPlacement && (
+            {!isPlaced && currentJourney !== 'PREGNANT' && onOpenReportPlacement && (
               <button
                 type="button"
                 onClick={onOpenReportPlacement}
@@ -223,7 +227,7 @@ export const UserProfileView: React.FC<UserProfileViewProps> = ({
         </div>
 
         {/* Skills & Additional Support */}
-        {profile?.skills && (
+        {currentJourney !== 'PREGNANT' && profile?.skills && (
           <div className="mt-4 pt-4 border-t border-[#E9E4E5]">
             <span className="text-[10px] font-bold uppercase tracking-wider text-[#777985] block mb-2">
               Verified Skills & Core Strengths

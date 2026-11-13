@@ -1,4 +1,4 @@
-import { UserRole } from '../types';
+import { UserRole, isHospitalRole } from '../types';
 
 /**
  * Route mapping table for Career Bridge application
@@ -86,6 +86,21 @@ export const TAB_TO_PATH: Record<string, string> = {
   'admin-feedback': '/admin/feedback',
   'admin-settings': '/admin/settings',
   'admin-profile': '/admin/profile',
+
+  // Hospital Portal (13 dedicated sidebar pages)
+  'hospital': '/hospital',
+  'hospital-profile': '/hospital/profile',
+  'hospital-patients': '/hospital/patients',
+  'hospital-appointments': '/hospital/appointments',
+  'hospital-staff': '/hospital/staff',
+  'hospital-medications': '/hospital/medications',
+  'hospital-diet-plans': '/hospital/diet-plans',
+  'hospital-communication': '/hospital/messages',
+  'hospital-records': '/hospital/records',
+  'hospital-services': '/hospital/services',
+  'hospital-notifications': '/hospital/notifications',
+  'hospital-analytics': '/hospital/analytics',
+  'hospital-settings': '/hospital/settings',
 };
 
 // Reverse lookup map built from TAB_TO_PATH
@@ -169,6 +184,14 @@ export const getTabFromLocation = (): string => {
     return 'employer';
   }
 
+  // Check hospital subpaths
+  if (path.startsWith('/hospital/')) {
+    const sub = path.replace('/hospital/', '');
+    const tab = `hospital-${sub}`;
+    if (TAB_TO_PATH[tab]) return tab;
+    return 'hospital';
+  }
+
   // Fallback direct tab name match (e.g. /jobs -> jobs)
   const directTab = path.replace('/', '');
   if (directTab && TAB_TO_PATH[directTab]) {
@@ -190,6 +213,9 @@ export const getPathForTab = (tab: string): string => {
   }
   if (tab.startsWith('employer-')) {
     return `/employer/${tab.replace('employer-', '')}`;
+  }
+  if (tab.startsWith('hospital-')) {
+    return `/hospital/${tab.replace('hospital-', '')}`;
   }
   return `/${tab}`;
 };
@@ -235,6 +261,11 @@ export const canRoleAccessTab = (role: UserRole | undefined, tab: string): boole
     return role === 'EMPLOYER' || role === 'ADMIN';
   }
 
+  // Hospital tabs
+  if (tab.startsWith('hospital')) {
+    return isHospitalRole(role) || role === 'ADMIN';
+  }
+
   // Returner tabs - accessible to returners and admins
   return true;
 };
@@ -246,5 +277,6 @@ export const getDefaultTabForRole = (role?: UserRole): string => {
   if (!role) return 'landing';
   if (role === 'ADMIN') return 'admin';
   if (role === 'EMPLOYER') return 'employer';
+  if (isHospitalRole(role)) return 'hospital';
   return 'dashboard';
 };

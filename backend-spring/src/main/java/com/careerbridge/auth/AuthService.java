@@ -5,6 +5,10 @@ import com.careerbridge.common.ResponseMapper;
 import com.careerbridge.companies.Company;
 import com.careerbridge.companies.CompanyRepository;
 import com.careerbridge.config.ApiException;
+import com.careerbridge.healthcare.HealthcareFacility;
+import com.careerbridge.healthcare.HealthcareFacilityRepository;
+import com.careerbridge.healthcare.HospitalStaff;
+import com.careerbridge.healthcare.HospitalStaffRepository;
 import com.careerbridge.notifications.NotificationService;
 import com.careerbridge.profiles.Profile;
 import com.careerbridge.profiles.ProfileRepository;
@@ -35,12 +39,15 @@ public class AuthService {
             "placed_returner", "priya.sharma@example.com",
             "returner", "priya.sharma@example.com",
             "employer", "recruiter.sarah@innovatetech.com",
-            "admin", "admin.elena@careerbridge.org"
+            "admin", "admin.elena@careerbridge.org",
+            "hospital", "hospital.care@careerbridge.org"
     );
 
     private final UserRepository userRepository;
     private final ProfileRepository profileRepository;
     private final CompanyRepository companyRepository;
+    private final HealthcareFacilityRepository facilityRepository;
+    private final HospitalStaffRepository hospitalStaffRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
     private final NotificationService notificationService;
@@ -50,6 +57,8 @@ public class AuthService {
             UserRepository userRepository,
             ProfileRepository profileRepository,
             CompanyRepository companyRepository,
+            HealthcareFacilityRepository facilityRepository,
+            HospitalStaffRepository hospitalStaffRepository,
             PasswordEncoder passwordEncoder,
             JwtService jwtService,
             NotificationService notificationService,
@@ -58,6 +67,8 @@ public class AuthService {
         this.userRepository = userRepository;
         this.profileRepository = profileRepository;
         this.companyRepository = companyRepository;
+        this.facilityRepository = facilityRepository;
+        this.hospitalStaffRepository = hospitalStaffRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
         this.notificationService = notificationService;
@@ -212,6 +223,8 @@ public class AuthService {
         if (rawRole != null) {
             if ("RETURNER".equals(rawRole) && rawJourney != null && DEMO_EMAILS.containsKey(rawJourney.toLowerCase())) {
                 key = rawJourney.toLowerCase();
+            } else if ("HOSPITAL_ADMIN".equalsIgnoreCase(rawRole) || "HOSPITAL".equalsIgnoreCase(rawRole)) {
+                key = "hospital";
             } else {
                 key = rawRole.toLowerCase();
             }
@@ -244,7 +257,8 @@ public class AuthService {
 
     private User createFallbackDemoUser(String normalizedKey, String email) {
         String role = "employer".equals(normalizedKey) ? "EMPLOYER"
-                : ("admin".equals(normalizedKey) ? "ADMIN" : "RETURNER");
+                : ("admin".equals(normalizedKey) ? "ADMIN"
+                : ("hospital".equals(normalizedKey) ? "HOSPITAL_ADMIN" : "RETURNER"));
         User user = new User();
         user.setEmail(email);
         user.setPassword(passwordEncoder.encode("Password123!"));
@@ -260,6 +274,7 @@ public class AuthService {
             case "maternity_return" -> "Ritu Sharma";
             case "employer" -> "Sarah Jenkins";
             case "admin" -> "Elena Rostova";
+            case "hospital" -> "Dr. Kavya Nair";
             default -> "Priya Sharma";
         });
         profile.setLifeSituation(switch (normalizedKey) {
@@ -267,13 +282,42 @@ public class AuthService {
             case "maternity_leave" -> "MATERNITY_LEAVE";
             case "maternity_return" -> "MATERNITY_RETURN";
             case "employer" -> "EMPLOYER";
+            case "hospital" -> "HOSPITAL";
             default -> "CAREER_BREAK_RETURN";
         });
-        profile.setTargetRole("RETURNER".equals(role) ? "Full Stack Developer" : "Technical Recruiter");
-        profile.setSkills("EMPLOYER".equals(role) ? "Talent Acquisition" : "React, TypeScript, Spring Boot, SQL");
+        profile.setTargetRole("RETURNER".equals(role) ? "Full Stack Developer" : ("HOSPITAL_ADMIN".equals(role) ? "Hospital Administrator" : "Technical Recruiter"));
+        profile.setSkills("EMPLOYER".equals(role) ? "Talent Acquisition" : ("HOSPITAL_ADMIN".equals(role) ? "Maternal Healthcare, Clinical Operations" : "React, TypeScript, Spring Boot, SQL"));
         profile.setConsentAccepted(true);
-        profile.setReadinessScore("EMPLOYER".equals(role) ? 100 : 75);
+        profile.setReadinessScore("RETURNER".equals(role) ? 75 : 100);
         profileRepository.save(profile);
+
+        if ("HOSPITAL_ADMIN".equals(role)) {
+            HealthcareFacility facility = new HealthcareFacility();
+            facility.setOwnerUserId(user.getId());
+            facility.setName("Cloudnine Care Maternity Center");
+            facility.setFacilityType("HOSPITAL");
+            facility.setCity("Bengaluru");
+            facility.setLocation("Jayanagar, Bengaluru");
+            facility.setSpecialties("Obstetrics, Gynecology, High-Risk Pregnancy, NICU, Lactation");
+            facility.setPhone("+91 80 4020 2222");
+            facility.setEmergencyPhone("108");
+            facility.setEmail(email);
+            facility.setRegistrationNumber("KA-BLR-MAT-2026-01");
+            facility.setVerificationStatus("VERIFIED");
+            facility.setIsVerified(true);
+            facility.setIsActive(true);
+            facility = facilityRepository.save(facility);
+
+            HospitalStaff staff = new HospitalStaff();
+            staff.setHospitalId(facility.getId());
+            staff.setUserId(user.getId());
+            staff.setStaffRole("HOSPITAL_ADMIN");
+            staff.setFullName("Dr. Kavya Nair");
+            staff.setDepartment("Maternal Care Administration");
+            staff.setLicenseNumber("KA-BLR-MAT-2026-01");
+            staff.setIsActive(true);
+            hospitalStaffRepository.save(staff);
+        }
         return user;
     }
 

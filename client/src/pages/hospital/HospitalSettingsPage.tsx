@@ -1,0 +1,155 @@
+import React, { useEffect, useState } from 'react';
+import {
+  Settings,
+  Save,
+  CheckCircle2,
+  AlertCircle,
+  Loader2,
+} from 'lucide-react';
+import api from '../../services/api';
+import { useAuth } from '../../context/AuthContext';
+
+export const HospitalSettingsPage: React.FC = () => {
+  const { user } = useAuth();
+  const isAdmin = user?.role === 'HOSPITAL_ADMIN' || user?.role === 'ADMIN';
+
+  const [settings, setSettings] = useState({
+    workingHours: 'Mon-Sat, 08:30 AM - 08:00 PM',
+    defaultConsultationDurationMins: 20,
+    autoConfirmBookings: false,
+    notifyOnNewBooking: true,
+    notifyOnPatientMessage: true,
+    requireConsentForRecords: true,
+  });
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [success, setSuccess] = useState<string | null>(null);
+
+  useEffect(() => {
+    (async () => {
+      try {
+        const res = await api.getHospitalSettings();
+        if (res.settings) setSettings((prev) => ({ ...prev, ...res.settings }));
+      } catch (err: any) {
+        setError(err?.message || 'Unable to load settings.');
+      } finally {
+        setLoading(false);
+      }
+    })();
+  }, []);
+
+  const handleSave = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSaving(true);
+    setError(null);
+    setSuccess(null);
+    try {
+      const res = await api.updateHospitalSettings(settings);
+      setSuccess(res.message || 'Settings saved.');
+    } catch (err: any) {
+      setError(err?.message || 'Failed to save settings.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="bg-white rounded-3xl border border-[#E9E4E5] p-12 text-center">
+        <Loader2 className="w-7 h-7 animate-spin text-[#243B5A] mx-auto mb-3" />
+        <p className="text-sm text-[#777985]">Loading hospital settings...</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6 max-w-3xl">
+      <div className="bg-white rounded-3xl border border-[#E9E4E5] p-6 sm:p-7 shadow-xs">
+        <div className="flex items-center gap-2 text-xs font-bold text-[#777985] mb-1">
+          <Settings className="w-4 h-4 text-[#243B5A]" />
+          <span>Hospital Portal Configuration</span>
+        </div>
+        <h1 className="font-playfair text-2xl sm:text-3xl font-bold text-[#243B5A]">Settings</h1>
+        <p className="text-sm text-[#777985] mt-1">
+          Manage OPD hours, consultation defaults, notification rules, and patient consent enforcement.
+        </p>
+      </div>
+
+      {error && (
+        <div className="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 text-sm flex items-center gap-2">
+          <AlertCircle className="w-4 h-4 shrink-0" />
+          <span>{error}</span>
+        </div>
+      )}
+      {success && (
+        <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm flex items-center gap-2">
+          <CheckCircle2 className="w-4 h-4 shrink-0" />
+          <span>{success}</span>
+        </div>
+      )}
+
+      <form onSubmit={handleSave} className="bg-white rounded-3xl border border-[#E9E4E5] p-6 shadow-xs space-y-4 text-sm">
+        <div>
+          <label className="block text-xs font-bold text-[#243B5A] mb-1">OPD Working Hours</label>
+          <input
+            type="text"
+            disabled={!isAdmin}
+            value={settings.workingHours}
+            onChange={(e) => setSettings({ ...settings, workingHours: e.target.value })}
+            className="w-full px-4 py-2.5 rounded-xl border border-[#E9E4E5] bg-[#FFFCFA]"
+          />
+        </div>
+        <div>
+          <label className="block text-xs font-bold text-[#243B5A] mb-1">Default Consultation Duration (minutes)</label>
+          <input
+            type="number"
+            min={10}
+            max={90}
+            disabled={!isAdmin}
+            value={settings.defaultConsultationDurationMins}
+            onChange={(e) => setSettings({ ...settings, defaultConsultationDurationMins: Number(e.target.value) })}
+            className="w-full px-4 py-2.5 rounded-xl border border-[#E9E4E5] bg-[#FFFCFA]"
+          />
+        </div>
+
+        <div className="space-y-2 pt-2">
+          {[
+            { key: 'autoConfirmBookings', label: 'Auto-confirm new antenatal appointment requests' },
+            { key: 'notifyOnNewBooking', label: 'Notify staff on new patient bookings' },
+            { key: 'notifyOnPatientMessage', label: 'Notify clinicians on new patient messages' },
+            { key: 'requireConsentForRecords', label: 'Enforce strict patient consent for medical records' },
+          ].map((item) => (
+            <label
+              key={item.key}
+              className="flex items-center justify-between p-3.5 rounded-2xl bg-[#FFFCFA] border border-[#E9E4E5] cursor-pointer"
+            >
+              <span className="text-xs font-semibold text-[#243B5A]">{item.label}</span>
+              <input
+                type="checkbox"
+                disabled={!isAdmin}
+                checked={Boolean((settings as any)[item.key])}
+                onChange={(e) => setSettings({ ...settings, [item.key]: e.target.checked })}
+                className="w-4 h-4 accent-[#243B5A]"
+              />
+            </label>
+          ))}
+        </div>
+
+        {isAdmin && (
+          <div className="pt-2 flex justify-end">
+            <button
+              type="submit"
+              disabled={saving}
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#243B5A] text-white text-xs font-bold hover:bg-[#1B2E46] disabled:opacity-50"
+            >
+              <Save className="w-4 h-4" />
+              <span>{saving ? 'Saving...' : 'Save Settings'}</span>
+            </button>
+          </div>
+        )}
+      </form>
+    </div>
+  );
+};
+

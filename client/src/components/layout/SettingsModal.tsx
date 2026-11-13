@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
-import { X, Settings, Shield, Bell, Eye, CheckCircle2, User, Sparkles, Baby, HeartHandshake, Briefcase, Compass, ShieldCheck, Lock } from 'lucide-react';
+import { X, Settings, Shield, Bell, Eye, CheckCircle2, User, Sparkles, Baby, HeartHandshake, Briefcase, Compass, ShieldCheck, Lock, LogOut } from 'lucide-react';
 import { LifeSituation } from '../../types';
 import api from '../../services/api';
 
@@ -11,7 +11,7 @@ interface SettingsModalProps {
 }
 
 export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose, onOpenRaiseTicket }) => {
-  const { user, updateProfileState } = useAuth();
+  const { user, logout, updateProfileState } = useAuth();
   const [maternalAlerts, setMaternalAlerts] = useState(true);
   const [applicationAlerts, setApplicationAlerts] = useState(true);
   const [profileVisibility, setProfileVisibility] = useState<'PUBLIC' | 'EMPLOYERS_ONLY' | 'PRIVATE'>(
@@ -19,6 +19,12 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose, o
   );
   const [savedSuccess, setSavedSuccess] = useState(false);
   const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    if (isOpen && user?.profile?.profileVisibility) {
+      setProfileVisibility(user.profile.profileVisibility);
+    }
+  }, [isOpen, user?.profile?.profileVisibility]);
 
   if (!isOpen) return null;
 
@@ -303,6 +309,29 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose, o
             </div>
           </div>
 
+          {/* Password & Security */}
+          <div className="p-3.5 rounded-2xl bg-[#FFFCFA] border border-[#E9E4E5] flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5">
+              <Lock className="w-4 h-4 text-[#A84F70] shrink-0" />
+              <div>
+                <div className="text-xs font-bold text-[#243B5A]">Password & Security</div>
+                <div className="text-[11px] text-[#777985]">JWT session active • Bcrypt credential protection</div>
+              </div>
+            </div>
+            {onOpenRaiseTicket && (
+              <button
+                type="button"
+                onClick={() => {
+                  onClose();
+                  onOpenRaiseTicket();
+                }}
+                className="px-3 py-1.5 rounded-xl border border-[#E9E4E5] bg-white text-[11px] font-bold text-[#243B5A] hover:border-[#A84F70] shrink-0"
+              >
+                Security Support
+              </button>
+            )}
+          </div>
+
           {/* Brand Palette Theme Info */}
           <div className="p-3.5 rounded-2xl bg-[#E8F0F8]/50 border border-[#7696B8]/30 flex items-center justify-between">
             <div className="flex items-center gap-2">
@@ -320,19 +349,33 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose, o
         </div>
 
         {/* Footer actions */}
-        <div className="p-4 bg-white border-t border-[#E9E4E5] flex items-center justify-end gap-2.5">
+        <div className="p-4 bg-white border-t border-[#E9E4E5] flex items-center justify-between gap-2.5">
           <button
-            onClick={onClose}
-            className="px-4 py-2 rounded-xl text-xs font-bold text-[#777985] hover:bg-[#F8E8ED] transition-colors"
+            type="button"
+            onClick={() => {
+              onClose();
+              logout();
+            }}
+            className="px-3.5 py-2 rounded-xl text-xs font-bold text-rose-600 hover:bg-rose-50 transition-colors flex items-center gap-1.5"
           >
-            Cancel
+            <LogOut className="w-3.5 h-3.5" />
+            <span>Logout</span>
           </button>
-          <button
-            onClick={handleSave}
-            className="px-5 py-2 rounded-xl text-xs font-bold bg-[#243B5A] hover:bg-[#1B2E46] text-white shadow-xs transition-colors"
-          >
-            Save Changes
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={onClose}
+              className="px-4 py-2 rounded-xl text-xs font-bold text-[#777985] hover:bg-[#F8E8ED] transition-colors"
+            >
+              Cancel
+            </button>
+            <button
+              onClick={handleSave}
+              disabled={saving}
+              className="px-5 py-2 rounded-xl text-xs font-bold bg-[#243B5A] hover:bg-[#1B2E46] text-white shadow-xs transition-colors disabled:opacity-60"
+            >
+              {saving ? 'Saving...' : 'Save Changes'}
+            </button>
+          </div>
         </div>
       </div>
     </div>
