@@ -57,6 +57,39 @@ public class MaternalPatient {
     @Column(name = "hospitalRegistrationJson", columnDefinition = "TEXT")
     private String hospitalRegistrationJson;
 
+    @Column(name = "assignedHospitalId", length = 191)
+    private String assignedHospitalId;
+
+    @Column(name = "assignedHospitalName", length = 191)
+    private String assignedHospitalName;
+
+    @Column(name = "assignedDoctorName", length = 191)
+    private String assignedDoctorName;
+
+    @Column(name = "hospitalUhid", length = 191)
+    private String hospitalUhid;
+
+    @Column(name = "hospitalAssignedAt")
+    private Instant hospitalAssignedAt;
+
+    @Column(name = "hospitalRegistrationStatus", length = 64, nullable = false)
+    private String hospitalRegistrationStatus = "UNREGISTERED";
+
+    @Column(name = "hospitalRegistrationNotes", columnDefinition = "TEXT")
+    private String hospitalRegistrationNotes;
+
+    @Column(name = "hospitalRejectionReason", length = 255)
+    private String hospitalRejectionReason;
+
+    @Column(name = "hospitalApprovedAt")
+    private Instant hospitalApprovedAt;
+
+    @Column(name = "hospitalApprovedByStaffId", length = 191)
+    private String hospitalApprovedByStaffId;
+
+    @Column(name = "hospitalApprovedByName", length = 191)
+    private String hospitalApprovedByName;
+
     @Column(name = "clinicalVitalsJson", columnDefinition = "TEXT")
     private String clinicalVitalsJson;
 
@@ -84,6 +117,9 @@ public class MaternalPatient {
         if (this.gestationalWeeks == null) this.gestationalWeeks = 20;
         if (this.trimester == null) this.trimester = "Second Trimester";
         if (this.adherenceScore == null) this.adherenceScore = 100;
+        if (this.hospitalRegistrationStatus == null || this.hospitalRegistrationStatus.isBlank()) {
+            this.hospitalRegistrationStatus = "UNREGISTERED";
+        }
         Instant now = Instant.now();
         if (this.createdAt == null) this.createdAt = now;
         this.updatedAt = now;
@@ -135,6 +171,39 @@ public class MaternalPatient {
 
     public String getHospitalRegistrationJson() { return hospitalRegistrationJson; }
     public void setHospitalRegistrationJson(String hospitalRegistrationJson) { this.hospitalRegistrationJson = hospitalRegistrationJson; }
+
+    public String getAssignedHospitalId() { return assignedHospitalId; }
+    public void setAssignedHospitalId(String assignedHospitalId) { this.assignedHospitalId = assignedHospitalId; }
+
+    public String getAssignedHospitalName() { return assignedHospitalName; }
+    public void setAssignedHospitalName(String assignedHospitalName) { this.assignedHospitalName = assignedHospitalName; }
+
+    public String getAssignedDoctorName() { return assignedDoctorName; }
+    public void setAssignedDoctorName(String assignedDoctorName) { this.assignedDoctorName = assignedDoctorName; }
+
+    public String getHospitalUhid() { return hospitalUhid; }
+    public void setHospitalUhid(String hospitalUhid) { this.hospitalUhid = hospitalUhid; }
+
+    public Instant getHospitalAssignedAt() { return hospitalAssignedAt; }
+    public void setHospitalAssignedAt(Instant hospitalAssignedAt) { this.hospitalAssignedAt = hospitalAssignedAt; }
+
+    public String getHospitalRegistrationStatus() { return hospitalRegistrationStatus; }
+    public void setHospitalRegistrationStatus(String hospitalRegistrationStatus) { this.hospitalRegistrationStatus = hospitalRegistrationStatus; }
+
+    public String getHospitalRegistrationNotes() { return hospitalRegistrationNotes; }
+    public void setHospitalRegistrationNotes(String hospitalRegistrationNotes) { this.hospitalRegistrationNotes = hospitalRegistrationNotes; }
+
+    public String getHospitalRejectionReason() { return hospitalRejectionReason; }
+    public void setHospitalRejectionReason(String hospitalRejectionReason) { this.hospitalRejectionReason = hospitalRejectionReason; }
+
+    public Instant getHospitalApprovedAt() { return hospitalApprovedAt; }
+    public void setHospitalApprovedAt(Instant hospitalApprovedAt) { this.hospitalApprovedAt = hospitalApprovedAt; }
+
+    public String getHospitalApprovedByStaffId() { return hospitalApprovedByStaffId; }
+    public void setHospitalApprovedByStaffId(String hospitalApprovedByStaffId) { this.hospitalApprovedByStaffId = hospitalApprovedByStaffId; }
+
+    public String getHospitalApprovedByName() { return hospitalApprovedByName; }
+    public void setHospitalApprovedByName(String hospitalApprovedByName) { this.hospitalApprovedByName = hospitalApprovedByName; }
 
     public String getClinicalVitalsJson() { return clinicalVitalsJson; }
     public void setClinicalVitalsJson(String clinicalVitalsJson) { this.clinicalVitalsJson = clinicalVitalsJson; }

@@ -39,11 +39,32 @@ public class HospitalStaff {
     @Column(name = "specialization", length = 191)
     private String specialization;
 
+    @Column(name = "qualifications", length = 255)
+    private String qualifications;
+
+    @Column(name = "experienceYears")
+    private Integer experienceYears;
+
     @Column(name = "phone", length = 50)
     private String phone;
 
     @Column(name = "availability", length = 191)
     private String availability;
+
+    @Column(name = "consultationDays", length = 191)
+    private String consultationDays;
+
+    @Column(name = "consultationTimings", length = 191)
+    private String consultationTimings;
+
+    @Column(name = "consultationFee", length = 64)
+    private String consultationFee;
+
+    @Column(name = "languages", length = 255)
+    private String languages;
+
+    @Column(name = "photoUrl", length = 512)
+    private String photoUrl;
 
     @Column(name = "isActive", nullable = false)
     private Boolean isActive = true;
@@ -101,11 +122,32 @@ public class HospitalStaff {
     public String getSpecialization() { return specialization; }
     public void setSpecialization(String specialization) { this.specialization = specialization; }
 
+    public String getQualifications() { return qualifications; }
+    public void setQualifications(String qualifications) { this.qualifications = qualifications; }
+
+    public Integer getExperienceYears() { return experienceYears; }
+    public void setExperienceYears(Integer experienceYears) { this.experienceYears = experienceYears; }
+
     public String getPhone() { return phone; }
     public void setPhone(String phone) { this.phone = phone; }
 
     public String getAvailability() { return availability; }
     public void setAvailability(String availability) { this.availability = availability; }
+
+    public String getConsultationDays() { return consultationDays; }
+    public void setConsultationDays(String consultationDays) { this.consultationDays = consultationDays; }
+
+    public String getConsultationTimings() { return consultationTimings; }
+    public void setConsultationTimings(String consultationTimings) { this.consultationTimings = consultationTimings; }
+
+    public String getConsultationFee() { return consultationFee; }
+    public void setConsultationFee(String consultationFee) { this.consultationFee = consultationFee; }
+
+    public String getLanguages() { return languages; }
+    public void setLanguages(String languages) { this.languages = languages; }
+
+    public String getPhotoUrl() { return photoUrl; }
+    public void setPhotoUrl(String photoUrl) { this.photoUrl = photoUrl; }
 
     public Boolean getIsActive() { return isActive; }
     public void setIsActive(Boolean isActive) { this.isActive = isActive; }

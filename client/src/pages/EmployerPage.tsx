@@ -153,9 +153,44 @@ export const EmployerPage: React.FC<EmployerPageProps> = ({
     }
   };
 
+  // Heartbeat check for recruiter account verification status
+  useEffect(() => {
+    let isMounted = true;
+    const checkVerificationStatus = async () => {
+      try {
+        await api.getEmployerVerificationStatus();
+      } catch (err: any) {
+        // If rejected, api.ts automatically clears session and dispatches 'careerbridge:recruiter-rejected'
+      }
+    };
+
+    checkVerificationStatus();
+    const interval = setInterval(() => {
+      if (isMounted) {
+        checkVerificationStatus();
+      }
+    }, 5000);
+
+    const onFocus = () => {
+      checkVerificationStatus();
+    };
+    window.addEventListener('focus', onFocus);
+
+    return () => {
+      isMounted = false;
+      clearInterval(interval);
+      window.removeEventListener('focus', onFocus);
+    };
+  }, []);
+
   const fetchEmployerData = async () => {
     try {
       setLoading(true);
+      // Pre-check verification status
+      await api.getEmployerVerificationStatus().catch((err) => {
+        // Handled by api.ts if rejected
+      });
+
       const [jobsRes, metricsRes, candRes, compRes] = await Promise.all([
         api.getEmployerJobs().catch(() => ({ jobs: [] })),
         api.getEmployerMetrics().catch(() => ({

@@ -8,5 +8,6 @@ public interface HospitalClinicalNoteRepository extends JpaRepository<HospitalCl
     List<HospitalClinicalNote> findByHospitalIdOrderByCreatedAtDesc(String hospitalId);
     List<HospitalClinicalNote> findByHospitalIdAndPatientUserIdOrderByCreatedAtDesc(String hospitalId, String patientUserId);
     List<HospitalClinicalNote> findByPatientUserIdOrderByCreatedAtDesc(String patientUserId);
+    List<HospitalClinicalNote> findByPatientUserIdAndHospitalIdOrderByCreatedAtDesc(String patientUserId, String hospitalId);
 }
 
