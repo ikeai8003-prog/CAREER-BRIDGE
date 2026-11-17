@@ -22,6 +22,7 @@ const AdminPage = lazy(() => import('./pages/AdminPage').then((m) => ({ default:
 const AdminLoginPage = lazy(() => import('./pages/AdminLoginPage').then((m) => ({ default: m.AdminLoginPage })));
 const GovernmentSchemesPage = lazy(() => import('./pages/GovernmentSchemesPage').then((m) => ({ default: m.GovernmentSchemesPage })));
 const PregnancyDashboardPage = lazy(() => import('./pages/PregnancyDashboardPage').then((m) => ({ default: m.PregnancyDashboardPage })));
+const MaternityLeaveDashboardPage = lazy(() => import('./pages/MaternityLeaveDashboardPage').then((m) => ({ default: m.MaternityLeaveDashboardPage })));
 const PregnancyJourneyTrackerPage = lazy(() => import('./pages/PregnancyJourneyTrackerPage').then((m) => ({ default: m.PregnancyJourneyTrackerPage })));
 const PregnancyHealthcareVisitsPage = lazy(() => import('./pages/PregnancyHealthcareVisitsPage').then((m) => ({ default: m.PregnancyHealthcareVisitsPage })));
 const PregnancyWellnessPage = lazy(() => import('./pages/PregnancyWellnessPage').then((m) => ({ default: m.PregnancyWellnessPage })));
@@ -352,6 +353,9 @@ const MainApp: React.FC = () => {
         if (user?.profile?.lifeSituation === 'PREGNANT') {
           return <PregnancyDashboardPage onNavigate={handleNavigate} />;
         }
+        if (user?.profile?.lifeSituation === 'MATERNITY_LEAVE') {
+          return <MaternityLeaveDashboardPage onNavigate={handleNavigate} />;
+        }
         return (
           <DashboardPage
             activeSection="overview"
@@ -359,6 +363,8 @@ const MainApp: React.FC = () => {
             onOpenOnboarding={() => setIsOnboardingModalOpen(true)}
           />
         );
+      case 'maternity-dashboard':
+        return <MaternityLeaveDashboardPage onNavigate={handleNavigate} />;
       case 'profile':
         if (user?.role === 'ADMIN') {
           return <AdminPage initialSection="admin-profile" onNavigate={handleNavigate} />;

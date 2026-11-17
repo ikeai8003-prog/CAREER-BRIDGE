@@ -48,6 +48,7 @@ export const TAB_TO_PATH: Record<string, string> = {
   'pregnancy-leave-planner': '/pregnancy/leave-planner',
   'pregnancy-childcare-planning': '/pregnancy/childcare',
   'pregnancy-postpartum-prep': '/pregnancy/postpartum',
+  'maternity-dashboard': '/maternity/dashboard',
   'maternity-leave-planner': '/maternity/leave-planner',
   'maternity-postpartum': '/maternity/postpartum',
   'maternity-breastfeeding': '/maternity/infant-care',
@@ -137,6 +138,10 @@ PATH_TO_TAB['/pregnancy/schemes'] = 'schemes';
 PATH_TO_TAB['/pregnancy/maternity-rights'] = 'pregnancy-rights';
 PATH_TO_TAB['/pregnancy/childcare-planning'] = 'pregnancy-childcare-planning';
 PATH_TO_TAB['/pregnancy/postpartum-prep'] = 'pregnancy-postpartum-prep';
+
+// Maternity Portal aliases for direct deep-linking
+PATH_TO_TAB['/maternity'] = 'dashboard';
+PATH_TO_TAB['/maternity/dashboard'] = 'dashboard';
 
 /**
  * Normalizes a URL pathname or hash to clean path representation
