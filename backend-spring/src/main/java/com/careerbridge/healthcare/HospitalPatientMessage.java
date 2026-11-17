@@ -35,11 +35,29 @@ public class HospitalPatientMessage {
     @Column(name = "messageText", columnDefinition = "TEXT", nullable = false)
     private String messageText;
 
+    @Column(name = "replyToMessageId", length = 191)
+    private String replyToMessageId;
+
+    @Column(name = "status", length = 32, nullable = false)
+    private String status = "SENT";
+
+    @Column(name = "deliveredAt")
+    private Instant deliveredAt;
+
     @Column(name = "isReadByHospital", nullable = false)
     private Boolean isReadByHospital = false;
 
     @Column(name = "isReadByPatient", nullable = false)
     private Boolean isReadByPatient = false;
+
+    @Column(name = "isAcknowledged", nullable = false)
+    private Boolean isAcknowledged = false;
+
+    @Column(name = "acknowledgedAt")
+    private Instant acknowledgedAt;
+
+    @Column(name = "readAt")
+    private Instant readAt;
 
     @Column(name = "createdAt", nullable = false, updatable = false)
     private Instant createdAt;
@@ -51,6 +69,9 @@ public class HospitalPatientMessage {
         }
         if (this.createdAt == null) {
             this.createdAt = Instant.now();
+        }
+        if (this.status == null || this.status.isBlank()) {
+            this.status = "SENT";
         }
     }
 
@@ -75,13 +96,30 @@ public class HospitalPatientMessage {
     public String getMessageText() { return messageText; }
     public void setMessageText(String messageText) { this.messageText = messageText; }
 
+    public String getReplyToMessageId() { return replyToMessageId; }
+    public void setReplyToMessageId(String replyToMessageId) { this.replyToMessageId = replyToMessageId; }
+
+    public String getStatus() { return status; }
+    public void setStatus(String status) { this.status = status; }
+
+    public Instant getDeliveredAt() { return deliveredAt; }
+    public void setDeliveredAt(Instant deliveredAt) { this.deliveredAt = deliveredAt; }
+
     public Boolean getIsReadByHospital() { return isReadByHospital; }
     public void setIsReadByHospital(Boolean isReadByHospital) { this.isReadByHospital = isReadByHospital; }
 
     public Boolean getIsReadByPatient() { return isReadByPatient; }
     public void setIsReadByPatient(Boolean isReadByPatient) { this.isReadByPatient = isReadByPatient; }
 
+    public Boolean getIsAcknowledged() { return isAcknowledged; }
+    public void setIsAcknowledged(Boolean isAcknowledged) { this.isAcknowledged = isAcknowledged; }
+
+    public Instant getAcknowledgedAt() { return acknowledgedAt; }
+    public void setAcknowledgedAt(Instant acknowledgedAt) { this.acknowledgedAt = acknowledgedAt; }
+
+    public Instant getReadAt() { return readAt; }
+    public void setReadAt(Instant readAt) { this.readAt = readAt; }
+
     public Instant getCreatedAt() { return createdAt; }
     public void setCreatedAt(Instant createdAt) { this.createdAt = createdAt; }
 }
-

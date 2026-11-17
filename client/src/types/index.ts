@@ -176,6 +176,95 @@ export interface HealthcareFacility {
   isVerified: boolean;
   isActive: boolean;
   createdAt: string;
+  adminUserId?: string | null;
+  adminUsername?: string | null;
+  adminName?: string | null;
+  adminStatus?: string | null;
+  mustChangePassword?: boolean;
+  credentialStatus?: string;
+  email?: string | null;
+}
+
+export interface DoctorSummary {
+  id: string;
+  fullName: string;
+  department?: string | null;
+  specialization?: string | null;
+  availability?: string | null;
+  licenseNumber?: string | null;
+  qualifications?: string | null;
+  experienceYears?: number | null;
+  consultationDays?: string | null;
+  consultationTimings?: string | null;
+  languages?: string | null;
+  photoUrl?: string | null;
+  consultationFee?: string | null;
+}
+
+export interface HospitalPatientMessage {
+  id: string;
+  hospitalId: string;
+  patientUserId: string;
+  senderUserId: string;
+  senderType: 'PATIENT' | 'HOSPITAL';
+  senderName: string;
+  messageText: string;
+  replyToMessageId?: string | null;
+  status: 'SENT' | 'DELIVERED' | 'READ' | 'ACKNOWLEDGED' | 'REPLIED' | string;
+  deliveredAt?: string | null;
+  isReadByHospital: boolean;
+  isReadByPatient: boolean;
+  isAcknowledged: boolean;
+  acknowledgedAt?: string | null;
+  readAt?: string | null;
+  createdAt: string;
+}
+
+export interface HospitalMessageAcknowledgement {
+  id: string;
+  messageId: string;
+  hospitalId: string;
+  patientUserId: string;
+  acknowledgedByUserId: string;
+  acknowledgedByName: string;
+  acknowledgedAt: string;
+  note?: string | null;
+}
+
+export interface HospitalMedicationPlan {
+  id: string;
+  hospitalId: string;
+  hospitalName?: string;
+  patientUserId: string;
+  prescribedByStaffId?: string | null;
+  prescribedByName?: string | null;
+  medicationName: string;
+  dosage: string;
+  frequency: string;
+  timingSlot: string;
+  startDate: string;
+  endDate?: string | null;
+  instructions?: string | null;
+  status: 'ACTIVE' | 'COMPLETED' | 'DISCONTINUED';
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface HospitalClinicalNote {
+  id: string;
+  hospitalId: string;
+  hospitalName?: string;
+  patientUserId: string;
+  authorStaffId?: string | null;
+  authorName: string;
+  recordType: string;
+  title: string;
+  gestationalWeek?: number | null;
+  summary: string;
+  observations?: string | null;
+  recommendations?: string | null;
+  recordedDate: string;
+  createdAt?: string;
 }
 
 export type PassportCategory =

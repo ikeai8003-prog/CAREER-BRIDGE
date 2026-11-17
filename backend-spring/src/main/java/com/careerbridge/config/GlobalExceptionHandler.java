@@ -22,7 +22,13 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(ApiException.class)
     public ResponseEntity<Map<String, Object>> handleApiException(ApiException ex) {
-        return ResponseEntity.status(ex.getStatus()).body(Map.of("error", ex.getMessage()));
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("error", ex.getMessage());
+        body.put("message", ex.getMessage());
+        if (ex.getDetails() != null && !ex.getDetails().isEmpty()) {
+            body.putAll(ex.getDetails());
+        }
+        return ResponseEntity.status(ex.getStatus()).body(body);
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)

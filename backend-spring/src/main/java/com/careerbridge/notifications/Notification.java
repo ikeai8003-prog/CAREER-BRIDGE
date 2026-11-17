@@ -32,6 +32,12 @@ public class Notification {
     @Column(name = "isRead", nullable = false)
     private Boolean isRead = false;
 
+    @Column(name = "isDeleted", nullable = false)
+    private Boolean isDeleted = false;
+
+    @Column(name = "deletedAt")
+    private Instant deletedAt;
+
     @Column(name = "createdAt", nullable = false, updatable = false)
     private Instant createdAt;
 
@@ -45,6 +51,9 @@ public class Notification {
         }
         if (this.isRead == null) {
             this.isRead = false;
+        }
+        if (this.isDeleted == null) {
+            this.isDeleted = false;
         }
         if (this.createdAt == null) {
             this.createdAt = Instant.now();
@@ -68,6 +77,12 @@ public class Notification {
 
     public Boolean getIsRead() { return isRead; }
     public void setIsRead(Boolean isRead) { this.isRead = isRead; }
+
+    public Boolean getIsDeleted() { return isDeleted; }
+    public void setIsDeleted(Boolean isDeleted) { this.isDeleted = isDeleted; }
+
+    public Instant getDeletedAt() { return deletedAt; }
+    public void setDeletedAt(Instant deletedAt) { this.deletedAt = deletedAt; }
 
     public Instant getCreatedAt() { return createdAt; }
     public void setCreatedAt(Instant createdAt) { this.createdAt = createdAt; }

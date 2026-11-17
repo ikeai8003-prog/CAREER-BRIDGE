@@ -4,6 +4,8 @@ import com.careerbridge.admin.AuditService;
 import com.careerbridge.common.JsonUtils;
 import com.careerbridge.common.ResponseMapper;
 import com.careerbridge.config.ApiException;
+import com.careerbridge.notifications.NotificationDismissal;
+import com.careerbridge.notifications.NotificationDismissalRepository;
 import com.careerbridge.profiles.Profile;
 import com.careerbridge.profiles.ProfileRepository;
 import com.careerbridge.security.AuthenticatedUser;
@@ -14,6 +16,7 @@ import com.careerbridge.users.UserRepository;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -29,8 +32,10 @@ import org.springframework.web.bind.annotation.RestController;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 @RestController
 @RequestMapping("/api/hospital")
@@ -43,6 +48,7 @@ public class HospitalController {
     private final HospitalMedicationPlanRepository medicationPlanRepository;
     private final HospitalDietPlanRepository dietPlanRepository;
     private final HospitalPatientMessageRepository messageRepository;
+    private final HospitalMessageAcknowledgementRepository acknowledgementRepository;
     private final HospitalClinicalNoteRepository clinicalNoteRepository;
     private final HealthNotificationRepository healthNotificationRepository;
     private final MaternalPatientRepository maternalPatientRepository;
@@ -54,6 +60,7 @@ public class HospitalController {
     private final AuditService auditService;
     private final JsonUtils jsonUtils;
     private final HospitalAppointmentService hospitalAppointmentService;
+    private final NotificationDismissalRepository dismissalRepository;
 
     public HospitalController(
             HealthcareFacilityRepository facilityRepository,
@@ -63,6 +70,7 @@ public class HospitalController {
             HospitalMedicationPlanRepository medicationPlanRepository,
             HospitalDietPlanRepository dietPlanRepository,
             HospitalPatientMessageRepository messageRepository,
+            HospitalMessageAcknowledgementRepository acknowledgementRepository,
             HospitalClinicalNoteRepository clinicalNoteRepository,
             HealthNotificationRepository healthNotificationRepository,
             MaternalPatientRepository maternalPatientRepository,
@@ -73,7 +81,8 @@ public class HospitalController {
             JwtService jwtService,
             AuditService auditService,
             JsonUtils jsonUtils,
-            HospitalAppointmentService hospitalAppointmentService
+            HospitalAppointmentService hospitalAppointmentService,
+            NotificationDismissalRepository dismissalRepository
     ) {
         this.facilityRepository = facilityRepository;
         this.staffRepository = staffRepository;
@@ -82,6 +91,7 @@ public class HospitalController {
         this.medicationPlanRepository = medicationPlanRepository;
         this.dietPlanRepository = dietPlanRepository;
         this.messageRepository = messageRepository;
+        this.acknowledgementRepository = acknowledgementRepository;
         this.clinicalNoteRepository = clinicalNoteRepository;
         this.healthNotificationRepository = healthNotificationRepository;
         this.maternalPatientRepository = maternalPatientRepository;
@@ -93,95 +103,115 @@ public class HospitalController {
         this.auditService = auditService;
         this.jsonUtils = jsonUtils;
         this.hospitalAppointmentService = hospitalAppointmentService;
+        this.dismissalRepository = dismissalRepository;
     }
 
     @PostMapping("/register")
-    @ResponseStatus(HttpStatus.CREATED)
-    @Transactional
-    public Map<String, Object> registerHospital(@RequestBody Map<String, Object> body) {
-        String email = str(body.get("email"));
+    @ResponseStatus(HttpStatus.FORBIDDEN)
+    public Map<String, Object> registerHospital(@RequestBody(required = false) Map<String, Object> body) {
+        throw new ApiException(HttpStatus.FORBIDDEN,
+                "Public hospital self-registration is disabled. Hospital accounts can only be provisioned by CareerBridge Platform Administrators.");
+    }
+
+    @PostMapping("/login")
+    public Map<String, Object> hospitalLogin(@RequestBody Map<String, Object> body) {
+        String input = str(body.get("username"));
+        if (input == null || input.isBlank()) {
+            input = str(body.get("email"));
+        }
         String password = str(body.get("password"));
-        String fullName = str(body.get("fullName"));
-        String hospitalName = str(body.get("hospitalName"));
-        String phone = str(body.get("phone"));
-        String city = str(body.get("city"));
-        String location = str(body.get("location"));
-        String registrationNumber = str(body.get("registrationNumber"));
-        String specialties = str(body.get("specialties"));
 
-        if (email == null || !email.contains("@")) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "Valid hospital email is required.");
-        }
-        if (password == null || password.length() < 6) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "Password must be at least 6 characters.");
-        }
-        if (fullName == null || fullName.length() < 2) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "Administrator full name is required.");
-        }
-        if (hospitalName == null || hospitalName.length() < 2) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "Hospital name is required.");
+        if (input == null || input.isBlank() || password == null || password.isBlank()) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Username and password are required.");
         }
 
-        String normalizedEmail = email.toLowerCase();
-        if (userRepository.findByEmailIgnoreCase(normalizedEmail).isPresent()) {
-            throw new ApiException(HttpStatus.CONFLICT, "An account with this email already exists.");
+        String normalized = input.trim().toLowerCase();
+        User user = userRepository.findByEmailIgnoreCase(normalized)
+                .orElseThrow(() -> new ApiException(HttpStatus.UNAUTHORIZED, "Invalid hospital credentials. Please verify your username and password."));
+
+        if (!passwordEncoder.matches(password, user.getPassword())) {
+            throw new ApiException(HttpStatus.UNAUTHORIZED, "Invalid hospital credentials. Please verify your username and password.");
         }
 
-        User user = new User();
-        user.setEmail(normalizedEmail);
-        user.setPassword(passwordEncoder.encode(password));
-        user.setRole("HOSPITAL_ADMIN");
-        user.setStatus("ACTIVE");
-        user = userRepository.save(user);
+        String role = user.getRole();
+        if (!List.of("HOSPITAL_ADMIN", "DOCTOR", "RECEPTIONIST", "NURSE", "NUTRITIONIST").contains(role) && !"ADMIN".equalsIgnoreCase(role)) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "Access Denied: This portal is exclusively for authorized Hospital Personnel.");
+        }
 
-        Profile profile = new Profile();
-        profile.setUserId(user.getId());
-        profile.setFullName(fullName);
-        profile.setPhone(phone);
-        profile.setLifeSituation("HOSPITAL");
-        profile.setHeadline("Hospital Administrator @ " + hospitalName);
-        profile.setSkills("Hospital Administration, Maternal Care Coordination");
-        profile.setConsentAccepted(true);
-        profile.setConsentDate(Instant.now());
-        profile.setReadinessScore(100);
-        profile = profileRepository.save(profile);
+        if (!"ACTIVE".equalsIgnoreCase(user.getStatus())) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "This hospital account has been deactivated. Please contact CareerBridge platform administration.");
+        }
 
-        HealthcareFacility facility = new HealthcareFacility();
-        facility.setOwnerUserId(user.getId());
-        facility.setName(hospitalName);
-        facility.setFacilityType(strOrDefault(body.get("facilityType"), "HOSPITAL"));
-        facility.setCity(city != null ? city : "Bengaluru");
-        facility.setLocation(location != null ? location : facility.getCity());
-        facility.setSpecialties(specialties != null ? specialties : "Obstetrics, Gynecology, Maternity & NICU");
-        facility.setPhone(phone != null ? phone : "+91 80 0000 0000");
-        facility.setEmergencyPhone(str(body.get("emergencyPhone")));
-        facility.setEmail(normalizedEmail);
-        facility.setRegistrationNumber(registrationNumber);
-        facility.setVerificationStatus("PENDING");
-        facility.setIsVerified(false);
-        facility.setIsActive(true);
-        facility = facilityRepository.save(facility);
+        HospitalStaff staff = staffRepository.findFirstByUserId(user.getId()).orElse(null);
+        HealthcareFacility facility = null;
+        if (staff != null) {
+            facility = facilityRepository.findById(staff.getHospitalId()).orElse(null);
+        }
+        if (facility == null) {
+            facility = facilityRepository.findByOwnerUserId(user.getId()).orElse(null);
+        }
+        if (facility == null) {
+            facility = facilityRepository.findByEmailIgnoreCase(user.getEmail()).orElse(null);
+        }
 
-        HospitalStaff staff = new HospitalStaff();
-        staff.setHospitalId(facility.getId());
-        staff.setUserId(user.getId());
-        staff.setStaffRole("HOSPITAL_ADMIN");
-        staff.setFullName(fullName);
-        staff.setDepartment("Administration");
-        staff.setLicenseNumber(registrationNumber);
-        staff.setIsActive(true);
-        staff = staffRepository.save(staff);
+        if (facility == null && !"ADMIN".equalsIgnoreCase(user.getRole())) {
+            throw new ApiException(HttpStatus.NOT_FOUND, "No hospital facility assignment found for this account. Please contact Administration.");
+        }
 
-        auditService.log(user.getId(), "HOSPITAL_REGISTERED", "Hospital registered: " + hospitalName + " (PENDING verification)");
+        if (facility != null && !Boolean.TRUE.equals(facility.getIsActive())) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "This hospital facility is currently deactivated. Please contact CareerBridge platform administration.");
+        }
+
+        Profile profile = profileRepository.findByUserId(user.getId()).orElse(null);
+        boolean mustChangePassword = profile != null && profile.getAdditionalSupportRequirements() != null
+                && profile.getAdditionalSupportRequirements().contains("MUST_CHANGE_PASSWORD");
 
         String token = jwtService.generateToken(user.getId(), user.getEmail(), user.getRole(), user.getStatus());
-        return Map.of(
-                "message", "Hospital registered and submitted for platform verification.",
-                "token", token,
-                "user", ResponseMapper.userWithProfile(user, profile),
-                "hospital", facility,
-                "staff", staff
-        );
+        auditService.log(user.getId(), "HOSPITAL_STAFF_LOGIN", "Hospital login successful: " + user.getEmail() + " (" + (facility != null ? facility.getName() : "Admin") + ")");
+
+        Map<String, Object> res = new LinkedHashMap<>();
+        res.put("message", "Hospital authentication successful.");
+        res.put("token", token);
+        res.put("user", ResponseMapper.userWithProfile(user, profile));
+        res.put("hospital", facility);
+        res.put("staff", staff != null ? staff : Map.of("staffRole", user.getRole(), "fullName", profile != null ? profile.getFullName() : "Hospital Staff"));
+        res.put("mustChangePassword", mustChangePassword);
+        return res;
+    }
+
+    @PostMapping("/change-password")
+    @Transactional
+    public Map<String, Object> changeHospitalPassword(@RequestBody Map<String, Object> body) {
+        AuthenticatedUser current = SecurityUtils.requireCurrentUser();
+        String currentPassword = str(body.get("currentPassword"));
+        String newPassword = str(body.get("newPassword"));
+
+        if (newPassword == null || newPassword.length() < 6) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "New password must be at least 6 characters.");
+        }
+
+        User user = userRepository.findById(current.getId())
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "User account not found."));
+
+        if (currentPassword != null && !currentPassword.isBlank()) {
+            if (!passwordEncoder.matches(currentPassword, user.getPassword())) {
+                throw new ApiException(HttpStatus.BAD_REQUEST, "Current password does not match.");
+            }
+        }
+
+        user.setPassword(passwordEncoder.encode(newPassword));
+        userRepository.save(user);
+
+        profileRepository.findByUserId(user.getId()).ifPresent(p -> {
+            if (p.getAdditionalSupportRequirements() != null && p.getAdditionalSupportRequirements().contains("MUST_CHANGE_PASSWORD")) {
+                String reqs = p.getAdditionalSupportRequirements().replace("MUST_CHANGE_PASSWORD", "").trim();
+                p.setAdditionalSupportRequirements(reqs.isEmpty() ? null : reqs);
+                profileRepository.save(p);
+            }
+        });
+
+        auditService.log(user.getId(), "HOSPITAL_PASSWORD_CHANGED", "Hospital password changed successfully for " + user.getEmail());
+        return Map.of("message", "Hospital password updated successfully.", "mustChangePassword", false);
     }
 
     @GetMapping("/profile")
@@ -229,7 +259,8 @@ public class HospitalController {
     public Map<String, Object> getDashboard() {
         HospitalContext ctx = requireHospitalContext();
         long staffCount = staffRepository.countByHospitalIdAndIsActiveTrue(ctx.facility().getId());
-        long authorizedPatients = patientAccessRepository.countByHospitalIdAndConsentStatus(ctx.facility().getId(), "GRANTED");
+        long authorizedPatients = maternalPatientRepository.countByAssignedHospitalIdAndHospitalRegistrationStatus(ctx.facility().getId(), "APPROVED");
+        long pendingRegistrations = maternalPatientRepository.countByAssignedHospitalIdAndHospitalRegistrationStatus(ctx.facility().getId(), "PENDING_APPROVAL");
         String today = java.time.LocalDate.now().toString();
         long todaysAppointments = appointmentRepository.countByHospitalIdAndAppointmentDate(ctx.facility().getId(), today);
         long pendingAppointments = appointmentRepository.countByHospitalIdAndStatus(ctx.facility().getId(), "REQUESTED")
@@ -241,6 +272,7 @@ public class HospitalController {
 
         Map<String, Object> stats = new LinkedHashMap<>();
         stats.put("authorizedPatients", authorizedPatients);
+        stats.put("pendingRegistrations", pendingRegistrations);
         stats.put("todaysAppointments", todaysAppointments);
         stats.put("pendingAppointments", pendingAppointments);
         stats.put("confirmedAppointments", confirmedAppointments);
@@ -256,32 +288,53 @@ public class HospitalController {
         );
     }
 
+    private MaternalPatient requireAssignedPatient(HospitalContext ctx, String patientUserId) {
+        MaternalPatient maternal = maternalPatientRepository.findByUserId(patientUserId)
+                .or(() -> userRepository.findById(patientUserId).flatMap(u -> maternalPatientRepository.findByUserEmail(u.getEmail())))
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Patient maternal record not found."));
+        if (maternal.getAssignedHospitalId() == null || !ctx.facility().getId().equals(maternal.getAssignedHospitalId())) {
+            throw new ApiException(HttpStatus.FORBIDDEN,
+                    "Patient is not assigned to this hospital facility (" + ctx.facility().getName() + "). Access is restricted to assigned maternity patients only.");
+        }
+        if (!"APPROVED".equalsIgnoreCase(maternal.getHospitalRegistrationStatus())) {
+            throw new ApiException(HttpStatus.FORBIDDEN,
+                    "Patient registration request is currently " + maternal.getHospitalRegistrationStatus() + " and not approved by " + ctx.facility().getName() + ".");
+        }
+        return maternal;
+    }
+
     @GetMapping("/patients")
     public Map<String, Object> listAuthorizedPatients(
             @RequestParam(required = false) String search,
             @RequestParam(required = false) String trimester
     ) {
         HospitalContext ctx = requireHospitalContext();
-        List<HospitalPatientAccess> grants = patientAccessRepository
-                .findByHospitalIdAndConsentStatusOrderByGrantedAtDesc(ctx.facility().getId(), "GRANTED");
+        List<MaternalPatient> assignedPatients = maternalPatientRepository
+                .findByAssignedHospitalIdAndHospitalRegistrationStatus(ctx.facility().getId(), "APPROVED");
 
         String q = search != null ? search.trim().toLowerCase() : null;
         String triFilter = trimester != null && !trimester.isBlank() ? trimester.trim().toLowerCase() : null;
 
         List<Map<String, Object>> patients = new ArrayList<>();
-        for (HospitalPatientAccess grant : grants) {
-            User patientUser = userRepository.findById(grant.getPatientUserId()).orElse(null);
+        for (MaternalPatient maternal : assignedPatients) {
+            User patientUser = userRepository.findById(maternal.getUserId())
+                    .or(() -> userRepository.findByEmailIgnoreCase(maternal.getUserEmail()))
+                    .orElse(null);
             if (patientUser == null) continue;
             Profile profile = profileRepository.findByUserId(patientUser.getId()).orElse(null);
-            MaternalPatient maternal = maternalPatientRepository.findByUserId(patientUser.getId()).orElse(null);
 
-            String fullName = maternal != null && maternal.getPatientName() != null
+            HospitalPatientAccess grant = patientAccessRepository
+                    .findByHospitalIdAndPatientUserId(ctx.facility().getId(), patientUser.getId())
+                    .orElse(null);
+            if (grant != null && "REVOKED".equalsIgnoreCase(grant.getConsentStatus())) {
+                continue;
+            }
+
+            String fullName = maternal.getPatientName() != null
                     ? maternal.getPatientName()
                     : (profile != null && profile.getFullName() != null ? profile.getFullName() : patientUser.getEmail());
             String phone = profile != null ? profile.getPhone() : null;
-            String patientTrimester = Boolean.TRUE.equals(grant.getSharePregnancyTimeline()) && maternal != null
-                    ? maternal.getTrimester()
-                    : null;
+            String patientTrimester = maternal.getTrimester();
 
             if (triFilter != null && !"all".equals(triFilter)) {
                 if (patientTrimester == null || !patientTrimester.toLowerCase().contains(triFilter)) {
@@ -291,7 +344,7 @@ public class HospitalController {
 
             if (q != null && !q.isEmpty()) {
                 String haystack = (fullName + " " + patientUser.getEmail() + " " + (phone != null ? phone : "")
-                        + " " + (maternal != null && maternal.getBloodGroup() != null ? maternal.getBloodGroup() : ""))
+                        + " " + (maternal.getBloodGroup() != null ? maternal.getBloodGroup() : ""))
                         .toLowerCase();
                 if (!haystack.contains(q)) {
                     continue;
@@ -300,23 +353,26 @@ public class HospitalController {
 
             Map<String, Object> row = new LinkedHashMap<>();
             row.put("patientUserId", patientUser.getId());
-            row.put("patientRecordId", maternal != null ? maternal.getId() : null);
+            row.put("patientRecordId", maternal.getId());
             row.put("fullName", fullName);
             row.put("email", patientUser.getEmail());
             row.put("phone", phone);
-            row.put("accessSource", grant.getAccessSource());
-            row.put("consentStatus", grant.getConsentStatus());
-            row.put("shareMedicalRecords", grant.getShareMedicalRecords());
-            row.put("sharePregnancyTimeline", grant.getSharePregnancyTimeline());
-            row.put("grantedAt", grant.getGrantedAt());
-            row.put("gestationalWeeks", Boolean.TRUE.equals(grant.getSharePregnancyTimeline()) && maternal != null ? maternal.getGestationalWeeks() : null);
+            row.put("hospitalUhid", maternal.getHospitalUhid());
+            row.put("assignedDoctorName", maternal.getAssignedDoctorName());
+            row.put("assignedHospitalId", maternal.getAssignedHospitalId());
+            row.put("assignedHospitalName", maternal.getAssignedHospitalName());
+            row.put("hospitalAssignedAt", maternal.getHospitalAssignedAt());
+            row.put("accessSource", grant != null ? grant.getAccessSource() : "ASSIGNED_HOSPITAL");
+            row.put("consentStatus", grant != null ? grant.getConsentStatus() : "GRANTED");
+            row.put("shareMedicalRecords", grant == null || !Boolean.FALSE.equals(grant.getShareMedicalRecords()));
+            row.put("sharePregnancyTimeline", grant == null || !Boolean.FALSE.equals(grant.getSharePregnancyTimeline()));
+            row.put("grantedAt", grant != null ? grant.getGrantedAt() : maternal.getHospitalAssignedAt());
+            row.put("gestationalWeeks", maternal.getGestationalWeeks());
             row.put("trimester", patientTrimester);
-            row.put("expectedDueDate", Boolean.TRUE.equals(grant.getSharePregnancyTimeline()) && maternal != null ? maternal.getExpectedDueDate() : null);
-            row.put("bloodGroup", maternal != null ? maternal.getBloodGroup() : null);
-            row.put("adherenceScore", maternal != null ? maternal.getAdherenceScore() : null);
-            row.put("scanReportsCount", Boolean.TRUE.equals(grant.getShareMedicalRecords()) && maternal != null
-                    ? scanReportRepository.findByPatientIdOrderByGestationalWeekAsc(maternal.getId()).size()
-                    : 0);
+            row.put("expectedDueDate", maternal.getExpectedDueDate());
+            row.put("bloodGroup", maternal.getBloodGroup());
+            row.put("adherenceScore", maternal.getAdherenceScore());
+            row.put("scanReportsCount", scanReportRepository.findByPatientIdOrderByGestationalWeekAsc(maternal.getId()).size());
             patients.add(row);
         }
 
@@ -330,15 +386,16 @@ public class HospitalController {
     @GetMapping("/patients/{patientUserId}")
     public Map<String, Object> getAuthorizedPatientDetail(@PathVariable String patientUserId) {
         HospitalContext ctx = requireHospitalContext();
+        MaternalPatient maternal = requireAssignedPatient(ctx, patientUserId);
+
         HospitalPatientAccess grant = patientAccessRepository
                 .findByHospitalIdAndPatientUserId(ctx.facility().getId(), patientUserId)
-                .filter(g -> "GRANTED".equalsIgnoreCase(g.getConsentStatus()))
-                .orElseThrow(() -> new ApiException(HttpStatus.FORBIDDEN, "Patient has not authorized this hospital to access their clinical profile."));
+                .filter(g -> !"REVOKED".equalsIgnoreCase(g.getConsentStatus()))
+                .orElse(null);
 
         User patientUser = userRepository.findById(patientUserId)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Patient user not found."));
         Profile profile = profileRepository.findByUserId(patientUserId).orElse(null);
-        MaternalPatient maternal = maternalPatientRepository.findByUserId(patientUserId).orElse(null);
 
         Map<String, Object> patientDto = new LinkedHashMap<>();
         patientDto.put("patientUserId", patientUser.getId());
@@ -353,7 +410,8 @@ public class HospitalController {
         patientDto.put("medicalHistory", maternal != null ? maternal.getMedicalHistory() : null);
         patientDto.put("emergencyContact", maternal != null ? jsonUtils.parseMap(maternal.getEmergencyContactJson()) : Map.of());
 
-        if (Boolean.TRUE.equals(grant.getSharePregnancyTimeline()) && maternal != null) {
+        boolean canShareTimeline = grant == null || !Boolean.FALSE.equals(grant.getSharePregnancyTimeline());
+        if (canShareTimeline && maternal != null) {
             patientDto.put("isEnrolled", maternal.getIsEnrolled());
             patientDto.put("gestationalWeeks", maternal.getGestationalWeeks());
             patientDto.put("trimester", maternal.getTrimester());
@@ -386,7 +444,8 @@ public class HospitalController {
             }
         }
 
-        List<ClinicalScanReport> documents = Boolean.TRUE.equals(grant.getShareMedicalRecords()) && maternal != null
+        boolean canShareRecords = grant == null || !Boolean.FALSE.equals(grant.getShareMedicalRecords());
+        List<ClinicalScanReport> documents = canShareRecords && maternal != null
                 ? scanReportRepository.findByPatientIdOrderByGestationalWeekAsc(maternal.getId())
                 : List.of();
 
@@ -394,12 +453,203 @@ public class HospitalController {
                 "Hospital " + ctx.facility().getName() + " viewed authorized patient " + patientUserId);
 
         Map<String, Object> result = new LinkedHashMap<>();
-        result.put("access", grant);
+        result.put("access", grant != null ? grant : Map.of("consentStatus", "GRANTED", "accessSource", "ASSIGNED_HOSPITAL"));
         result.put("patient", patientDto);
         result.put("appointmentHistory", appointmentHistory);
         result.put("medicalDocuments", documents);
-        result.put("documentsRestricted", !Boolean.TRUE.equals(grant.getShareMedicalRecords()));
+        result.put("documentsRestricted", !canShareRecords);
         return result;
+    }
+
+    @GetMapping("/registration-requests")
+    public Map<String, Object> listRegistrationRequests(
+            @RequestParam(required = false) String search
+    ) {
+        HospitalContext ctx = requireHospitalContext();
+        List<MaternalPatient> pendingPatients = maternalPatientRepository
+                .findByAssignedHospitalIdAndHospitalRegistrationStatus(ctx.facility().getId(), "PENDING_APPROVAL");
+
+        String q = search != null ? search.trim().toLowerCase() : null;
+        List<Map<String, Object>> requests = new ArrayList<>();
+
+        for (MaternalPatient p : pendingPatients) {
+            User u = userRepository.findById(p.getUserId())
+                    .or(() -> userRepository.findByEmailIgnoreCase(p.getUserEmail()))
+                    .orElse(null);
+            Profile prof = u != null ? profileRepository.findByUserId(u.getId()).orElse(null) : null;
+
+            String name = p.getPatientName() != null ? p.getPatientName()
+                    : (prof != null && prof.getFullName() != null ? prof.getFullName() : (u != null ? u.getEmail() : p.getUserEmail()));
+            String email = u != null ? u.getEmail() : p.getUserEmail();
+            String phone = prof != null ? prof.getPhone() : null;
+
+            if (q != null && !q.isBlank()) {
+                String haystack = (name + " " + email + " " + (phone != null ? phone : "")).toLowerCase();
+                if (!haystack.contains(q)) continue;
+            }
+
+            Map<String, Object> req = new LinkedHashMap<>();
+            req.put("patientUserId", u != null ? u.getId() : p.getUserId());
+            req.put("patientRecordId", p.getId());
+            req.put("fullName", name);
+            req.put("email", email);
+            req.put("phone", phone);
+            req.put("gestationalWeeks", p.getGestationalWeeks());
+            req.put("trimester", p.getTrimester());
+            req.put("expectedDueDate", p.getExpectedDueDate());
+            req.put("bloodGroup", p.getBloodGroup());
+            req.put("allergies", p.getAllergies());
+            req.put("medicalHistory", p.getMedicalHistory());
+            req.put("emergencyContact", jsonUtils.parseMap(p.getEmergencyContactJson()));
+            req.put("registrationNotes", p.getHospitalRegistrationNotes());
+            req.put("hospitalRegistrationStatus", p.getHospitalRegistrationStatus());
+            req.put("requestedAt", p.getHospitalAssignedAt());
+            requests.add(req);
+        }
+
+        return Map.of(
+                "hospitalId", ctx.facility().getId(),
+                "hospitalName", ctx.facility().getName(),
+                "totalRequests", requests.size(),
+                "requests", requests
+        );
+    }
+
+    @PostMapping("/registration-requests/{patientUserId}/approve")
+    @Transactional
+    public Map<String, Object> approveRegistrationRequest(
+            @PathVariable String patientUserId,
+            @RequestBody(required = false) Map<String, Object> body
+    ) {
+        HospitalContext ctx = requireHospitalContext();
+        MaternalPatient patient = maternalPatientRepository.findByUserId(patientUserId)
+                .or(() -> userRepository.findById(patientUserId).flatMap(u -> maternalPatientRepository.findByUserEmail(u.getEmail())))
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Patient maternal record not found."));
+
+        if (!ctx.facility().getId().equals(patient.getAssignedHospitalId())) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "Patient did not submit registration request to this facility.");
+        }
+
+        Instant now = Instant.now();
+        String doctorStaffId = body != null ? str(body.get("doctorStaffId")) : null;
+        String doctorName = body != null ? str(body.get("doctorName")) : null;
+        if (doctorStaffId != null) {
+            var staff = staffRepository.findByIdAndHospitalId(doctorStaffId, ctx.facility().getId()).orElse(null);
+            if (staff != null) {
+                doctorName = staff.getFullName();
+            }
+        }
+        if (doctorName == null || doctorName.isBlank()) {
+            var docs = staffRepository.findByHospitalIdAndStaffRoleAndIsActiveTrueOrderByFullNameAsc(ctx.facility().getId(), "DOCTOR");
+            doctorName = !docs.isEmpty() ? docs.get(0).getFullName() : "Senior Obstetric Consultant";
+        }
+
+        String hospitalCode = ctx.facility().getId().replaceAll("[^A-Za-z0-9]", "").toUpperCase();
+        if (hospitalCode.length() > 4) hospitalCode = hospitalCode.substring(0, 4);
+        String uhid = "CB-" + hospitalCode + "-" + (1000 + Math.abs((patient.getId() + ctx.facility().getId()).hashCode() % 9000));
+
+        patient.setHospitalRegistrationStatus("APPROVED");
+        patient.setHospitalApprovedAt(now);
+        patient.setHospitalApprovedByStaffId(ctx.staff() != null ? ctx.staff().getId() : ctx.user().getId());
+        patient.setHospitalApprovedByName(ctx.staff() != null ? ctx.staff().getFullName() : ctx.user().getEmail());
+        patient.setHospitalUhid(uhid);
+        patient.setAssignedDoctorName(doctorName);
+        patient.setHospitalAssignedAt(now);
+        patient.setHospitalRejectionReason(null);
+
+        Map<String, Object> reg = new LinkedHashMap<>();
+        reg.put("isRegistered", true);
+        reg.put("status", "APPROVED");
+        reg.put("hospitalId", ctx.facility().getId());
+        reg.put("hospitalName", ctx.facility().getName());
+        reg.put("hospitalUHID", uhid);
+        reg.put("assignedDoctor", doctorName);
+        reg.put("approvedAt", now.toString());
+        reg.put("approvedByName", patient.getHospitalApprovedByName());
+        patient.setHospitalRegistrationJson(jsonUtils.toJson(reg));
+        maternalPatientRepository.save(patient);
+
+        // Update hospital patient access
+        HospitalPatientAccess access = patientAccessRepository
+                .findByHospitalIdAndPatientUserId(ctx.facility().getId(), patientUserId)
+                .orElseGet(HospitalPatientAccess::new);
+        access.setHospitalId(ctx.facility().getId());
+        access.setPatientUserId(patientUserId);
+        access.setAccessSource("HOSPITAL_REGISTRATION");
+        access.setConsentStatus("GRANTED");
+        access.setShareMedicalRecords(true);
+        access.setSharePregnancyTimeline(true);
+        access.setGrantedAt(now);
+        access.setRevokedAt(null);
+        patientAccessRepository.save(access);
+
+        // Notify patient
+        HealthNotification notif = new HealthNotification();
+        notif.setUserId(patientUserId);
+        notif.setUserEmail(patient.getUserEmail());
+        notif.setType("HOSPITAL_REGISTRATION");
+        notif.setTitle("Registration Approved: " + ctx.facility().getName());
+        notif.setMessage("Your hospital registration has been approved. Your official UHID is " + uhid + " under " + doctorName + ". You can now book appointments, communicate with your care team, and access your hospital care plan.");
+        notif.setScheduledTime("Approved");
+        healthNotificationRepository.save(notif);
+
+        auditService.log(ctx.user().getId(), "HOSPITAL_REGISTRATION_APPROVED",
+                "Approved patient " + patient.getPatientName() + " (" + patientUserId + ") with UHID " + uhid);
+
+        return Map.of(
+                "message", "Hospital registration approved successfully.",
+                "status", "APPROVED",
+                "hospitalUhid", uhid,
+                "assignedDoctorName", doctorName,
+                "patientUserId", patientUserId
+        );
+    }
+
+    @PostMapping("/registration-requests/{patientUserId}/reject")
+    @Transactional
+    public Map<String, Object> rejectRegistrationRequest(
+            @PathVariable String patientUserId,
+            @RequestBody(required = false) Map<String, Object> body
+    ) {
+        HospitalContext ctx = requireHospitalContext();
+        MaternalPatient patient = maternalPatientRepository.findByUserId(patientUserId)
+                .or(() -> userRepository.findById(patientUserId).flatMap(u -> maternalPatientRepository.findByUserEmail(u.getEmail())))
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Patient maternal record not found."));
+
+        if (!ctx.facility().getId().equals(patient.getAssignedHospitalId())) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "Patient did not submit registration request to this facility.");
+        }
+
+        String reason = body != null && body.containsKey("reason") && str(body.get("reason")) != null
+                ? str(body.get("reason")) : "Verification requirements not met.";
+
+        patient.setHospitalRegistrationStatus("REJECTED");
+        patient.setHospitalRejectionReason(reason);
+        maternalPatientRepository.save(patient);
+
+        patientAccessRepository.findByHospitalIdAndPatientUserId(ctx.facility().getId(), patientUserId).ifPresent(acc -> {
+            acc.setConsentStatus("REJECTED");
+            patientAccessRepository.save(acc);
+        });
+
+        HealthNotification notif = new HealthNotification();
+        notif.setUserId(patientUserId);
+        notif.setUserEmail(patient.getUserEmail());
+        notif.setType("HOSPITAL_REGISTRATION");
+        notif.setTitle("Registration Update: " + ctx.facility().getName());
+        notif.setMessage("Your hospital registration request was not approved. Reason: " + reason);
+        notif.setScheduledTime("Rejected");
+        healthNotificationRepository.save(notif);
+
+        auditService.log(ctx.user().getId(), "HOSPITAL_REGISTRATION_REJECTED",
+                "Rejected patient " + patient.getPatientName() + " registration. Reason: " + reason);
+
+        return Map.of(
+                "message", "Hospital registration request rejected.",
+                "status", "REJECTED",
+                "reason", reason,
+                "patientUserId", patientUserId
+        );
     }
 
     @GetMapping("/appointments")
@@ -500,8 +750,15 @@ public class HospitalController {
             row.put("department", s.getDepartment());
             row.put("licenseNumber", s.getLicenseNumber());
             row.put("specialization", s.getSpecialization());
+            row.put("qualifications", s.getQualifications());
+            row.put("experienceYears", s.getExperienceYears());
             row.put("phone", s.getPhone());
             row.put("availability", s.getAvailability());
+            row.put("consultationDays", s.getConsultationDays());
+            row.put("consultationTimings", s.getConsultationTimings());
+            row.put("consultationFee", s.getConsultationFee());
+            row.put("languages", s.getLanguages());
+            row.put("photoUrl", s.getPhotoUrl());
             row.put("isActive", s.getIsActive());
             row.put("createdAt", s.getCreatedAt());
             staffList.add(row);
@@ -566,8 +823,17 @@ public class HospitalController {
         staff.setDepartment(strOrDefault(body.get("department"), "Obstetrics & Gynecology"));
         staff.setLicenseNumber(str(body.get("licenseNumber")));
         staff.setSpecialization(str(body.get("specialization")));
+        staff.setQualifications(str(body.get("qualifications")));
+        if (body.get("experienceYears") instanceof Number n) {
+            staff.setExperienceYears(n.intValue());
+        }
         staff.setPhone(str(body.get("phone")));
         staff.setAvailability(strOrDefault(body.get("availability"), "Mon-Sat, 09:00 AM - 05:00 PM"));
+        staff.setConsultationDays(str(body.get("consultationDays")));
+        staff.setConsultationTimings(str(body.get("consultationTimings")));
+        staff.setConsultationFee(str(body.get("consultationFee")));
+        staff.setLanguages(str(body.get("languages")));
+        staff.setPhotoUrl(str(body.get("photoUrl")));
         staff.setIsActive(true);
         staff = staffRepository.save(staff);
 
@@ -584,8 +850,15 @@ public class HospitalController {
         staffDto.put("department", staff.getDepartment());
         staffDto.put("licenseNumber", staff.getLicenseNumber());
         staffDto.put("specialization", staff.getSpecialization());
+        staffDto.put("qualifications", staff.getQualifications());
+        staffDto.put("experienceYears", staff.getExperienceYears());
         staffDto.put("phone", staff.getPhone());
         staffDto.put("availability", staff.getAvailability());
+        staffDto.put("consultationDays", staff.getConsultationDays());
+        staffDto.put("consultationTimings", staff.getConsultationTimings());
+        staffDto.put("consultationFee", staff.getConsultationFee());
+        staffDto.put("languages", staff.getLanguages());
+        staffDto.put("photoUrl", staff.getPhotoUrl());
         staffDto.put("isActive", staff.getIsActive());
 
         return Map.of("message", "Staff member onboarded successfully.", "staff", staffDto);
@@ -614,8 +887,17 @@ public class HospitalController {
         if (body.containsKey("department")) staff.setDepartment(str(body.get("department")));
         if (body.containsKey("licenseNumber")) staff.setLicenseNumber(str(body.get("licenseNumber")));
         if (body.containsKey("specialization")) staff.setSpecialization(str(body.get("specialization")));
+        if (body.containsKey("qualifications")) staff.setQualifications(str(body.get("qualifications")));
+        if (body.containsKey("experienceYears")) {
+            staff.setExperienceYears(body.get("experienceYears") instanceof Number n ? n.intValue() : null);
+        }
         if (body.containsKey("phone")) staff.setPhone(str(body.get("phone")));
         if (body.containsKey("availability")) staff.setAvailability(str(body.get("availability")));
+        if (body.containsKey("consultationDays")) staff.setConsultationDays(str(body.get("consultationDays")));
+        if (body.containsKey("consultationTimings")) staff.setConsultationTimings(str(body.get("consultationTimings")));
+        if (body.containsKey("consultationFee")) staff.setConsultationFee(str(body.get("consultationFee")));
+        if (body.containsKey("languages")) staff.setLanguages(str(body.get("languages")));
+        if (body.containsKey("photoUrl")) staff.setPhotoUrl(str(body.get("photoUrl")));
         if (body.get("isActive") instanceof Boolean active) {
             staff.setIsActive(active);
         }
@@ -704,9 +986,7 @@ public class HospitalController {
             throw new ApiException(HttpStatus.BAD_REQUEST, "patientUserId, medicationName, dosage, and frequency are required.");
         }
 
-        patientAccessRepository.findByHospitalIdAndPatientUserId(ctx.facility().getId(), patientUserId)
-                .filter(g -> "GRANTED".equalsIgnoreCase(g.getConsentStatus()))
-                .orElseThrow(() -> new ApiException(HttpStatus.FORBIDDEN, "Patient has not authorized this hospital."));
+        requireAssignedPatient(ctx, patientUserId);
 
         HospitalMedicationPlan plan = new HospitalMedicationPlan();
         plan.setHospitalId(ctx.facility().getId());
@@ -820,13 +1100,27 @@ public class HospitalController {
             row.put("dailyCaloriesTarget", d.getDailyCaloriesTarget());
             row.put("hydrationGoalMl", d.getHydrationGoalMl());
             row.put("restrictions", d.getRestrictions());
+            row.put("recommendations", d.getRecommendations());
+            row.put("effectiveDate", d.getEffectiveDate());
             row.put("meals", d.getMealsJson() != null ? jsonUtils.parseList(d.getMealsJson()) : List.of());
             row.put("notes", d.getNotes());
             row.put("status", d.getStatus());
             row.put("createdAt", d.getCreatedAt());
+            row.put("updatedAt", d.getUpdatedAt());
             items.add(row);
         }
         return Map.of("dietPlans", items, "total", items.size());
+    }
+
+    @GetMapping("/diet-plans/{id}")
+    public Map<String, Object> getDietPlan(@PathVariable String id) {
+        HospitalContext ctx = requireHospitalContext();
+        HospitalDietPlan plan = dietPlanRepository.findById(id)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Diet plan not found."));
+        if (!plan.getHospitalId().equals(ctx.facility().getId())) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "Access denied: Diet plan belongs to another hospital facility.");
+        }
+        return Map.of("dietPlan", formatDietPlan(plan));
     }
 
     @PostMapping("/diet-plans")
@@ -840,9 +1134,17 @@ public class HospitalController {
             throw new ApiException(HttpStatus.BAD_REQUEST, "patientUserId and planTitle are required.");
         }
 
-        patientAccessRepository.findByHospitalIdAndPatientUserId(ctx.facility().getId(), patientUserId)
-                .filter(g -> "GRANTED".equalsIgnoreCase(g.getConsentStatus()))
-                .orElseThrow(() -> new ApiException(HttpStatus.FORBIDDEN, "Patient has not authorized this hospital."));
+        requireAssignedPatient(ctx, patientUserId);
+
+        // Archive prior active plans for this patient if a new active plan is created
+        List<HospitalDietPlan> priorPlans = dietPlanRepository
+                .findByHospitalIdAndPatientUserIdOrderByCreatedAtDesc(ctx.facility().getId(), patientUserId);
+        for (HospitalDietPlan prior : priorPlans) {
+            if ("ACTIVE".equalsIgnoreCase(prior.getStatus())) {
+                prior.setStatus("ARCHIVED");
+                dietPlanRepository.save(prior);
+            }
+        }
 
         HospitalDietPlan plan = new HospitalDietPlan();
         plan.setHospitalId(ctx.facility().getId());
@@ -858,6 +1160,8 @@ public class HospitalController {
             plan.setHydrationGoalMl(n2.intValue());
         }
         plan.setRestrictions(str(body.get("restrictions")));
+        plan.setRecommendations(str(body.get("recommendations")));
+        plan.setEffectiveDate(str(body.get("effectiveDate")));
         Object mealsObj = body.get("meals");
         if (mealsObj instanceof List<?> mealsList) {
             plan.setMealsJson(jsonUtils.toJson(mealsList));
@@ -868,21 +1172,8 @@ public class HospitalController {
         plan.setStatus("ACTIVE");
         final HospitalDietPlan savedPlan = dietPlanRepository.save(plan);
 
-        // Sync into MaternalPatient.dietPlanJson if patient record exists
-        maternalPatientRepository.findByUserId(patientUserId).ifPresent(mat -> {
-            Map<String, Object> dietMap = mat.getDietPlanJson() != null
-                    ? new LinkedHashMap<>(jsonUtils.parseMap(mat.getDietPlanJson()))
-                    : new LinkedHashMap<>();
-            dietMap.put("hospitalPlanTitle", savedPlan.getPlanTitle());
-            dietMap.put("hydrationTargetMl", savedPlan.getHydrationGoalMl());
-            dietMap.put("restrictions", savedPlan.getRestrictions());
-            dietMap.put("prescribedBy", savedPlan.getCreatedByName());
-            if (mealsObj instanceof List<?> ml && !ml.isEmpty()) {
-                dietMap.put("hospitalMeals", ml);
-            }
-            mat.setDietPlanJson(jsonUtils.toJson(dietMap));
-            maternalPatientRepository.save(mat);
-        });
+        // Sync into MaternalPatient.dietPlanJson
+        syncDietPlanToPatient(savedPlan, ctx.facility().getName());
 
         userRepository.findById(patientUserId).ifPresent(pu -> {
             HealthNotification notif = new HealthNotification();
@@ -898,7 +1189,7 @@ public class HospitalController {
 
         auditService.log(ctx.user().getId(), "HOSPITAL_DIET_PLAN_CREATED",
                 "Created diet plan " + planTitle + " for patient " + patientUserId);
-        return Map.of("message", "Patient diet plan created and synced.", "dietPlan", savedPlan);
+        return Map.of("message", "Patient diet plan created and synced.", "dietPlan", formatDietPlan(savedPlan));
     }
 
     @PutMapping("/diet-plans/{id}")
@@ -908,55 +1199,164 @@ public class HospitalController {
             @RequestBody Map<String, Object> body
     ) {
         HospitalContext ctx = requireHospitalContext();
-        HospitalDietPlan plan = dietPlanRepository.findByIdAndHospitalId(id, ctx.facility().getId())
+        HospitalDietPlan plan = dietPlanRepository.findById(id)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Diet plan not found."));
+
+        if (!plan.getHospitalId().equals(ctx.facility().getId())) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "Access denied: Diet plan belongs to another hospital facility.");
+        }
 
         if (str(body.get("planTitle")) != null) plan.setPlanTitle(str(body.get("planTitle")));
         if (str(body.get("trimesterFocus")) != null) plan.setTrimesterFocus(str(body.get("trimesterFocus")));
-        if (body.get("hydrationGoalMl") instanceof Number n) plan.setHydrationGoalMl(n.intValue());
+        if (body.get("dailyCaloriesTarget") instanceof Number n) plan.setDailyCaloriesTarget(n.intValue());
+        if (body.get("hydrationGoalMl") instanceof Number n2) plan.setHydrationGoalMl(n2.intValue());
         if (body.containsKey("restrictions")) plan.setRestrictions(str(body.get("restrictions")));
+        if (body.containsKey("recommendations")) plan.setRecommendations(str(body.get("recommendations")));
+        if (body.containsKey("effectiveDate")) plan.setEffectiveDate(str(body.get("effectiveDate")));
         if (body.containsKey("notes")) plan.setNotes(str(body.get("notes")));
         if (body.get("meals") instanceof List<?> ml) plan.setMealsJson(jsonUtils.toJson(ml));
         if (str(body.get("status")) != null) plan.setStatus(str(body.get("status")).toUpperCase());
         plan = dietPlanRepository.save(plan);
 
+        // Sync updated active plan to patient
+        if ("ACTIVE".equalsIgnoreCase(plan.getStatus())) {
+            syncDietPlanToPatient(plan, ctx.facility().getName());
+        }
+
         auditService.log(ctx.user().getId(), "HOSPITAL_DIET_PLAN_UPDATED",
                 "Updated diet plan " + plan.getId() + " (" + plan.getStatus() + ")");
-        return Map.of("message", "Diet plan updated.", "dietPlan", plan);
+        return Map.of("message", "Diet plan updated and synchronized.", "dietPlan", formatDietPlan(plan));
+    }
+
+    private void syncDietPlanToPatient(HospitalDietPlan plan, String hospitalName) {
+        if (plan == null || plan.getPatientUserId() == null) return;
+        maternalPatientRepository.findByUserId(plan.getPatientUserId()).ifPresent(mat -> {
+            Map<String, Object> dietMap = mat.getDietPlanJson() != null
+                    ? new LinkedHashMap<>(jsonUtils.parseMap(mat.getDietPlanJson()))
+                    : new LinkedHashMap<>();
+            dietMap.put("id", plan.getId());
+            dietMap.put("hospitalPlanTitle", plan.getPlanTitle());
+            dietMap.put("hospitalName", hospitalName != null ? hospitalName : "Maternity Hospital");
+            dietMap.put("hospitalId", plan.getHospitalId());
+            dietMap.put("hydrationTargetMl", plan.getHydrationGoalMl());
+            dietMap.put("hydrationTarget", (plan.getHydrationGoalMl() != null ? (plan.getHydrationGoalMl() / 1000.0) : 2.5) + " Liters daily");
+            dietMap.put("dailyCaloriesTarget", plan.getDailyCaloriesTarget());
+            dietMap.put("caloricTarget", plan.getDailyCaloriesTarget() != null ? (plan.getDailyCaloriesTarget() + " kcal/day") : "2200 kcal/day");
+            dietMap.put("trimesterFocus", plan.getTrimesterFocus());
+            dietMap.put("trimesterTarget", plan.getTrimesterFocus());
+            dietMap.put("restrictions", plan.getRestrictions());
+            dietMap.put("restrictedFoods", plan.getRestrictions() != null && !plan.getRestrictions().isBlank()
+                    ? List.of(plan.getRestrictions().split("[,;]\\s*")) : List.of());
+            dietMap.put("recommendations", plan.getRecommendations());
+            dietMap.put("effectiveDate", plan.getEffectiveDate());
+            dietMap.put("prescribedBy", plan.getCreatedByName());
+            dietMap.put("notes", plan.getNotes());
+            dietMap.put("status", plan.getStatus());
+            dietMap.put("createdAt", plan.getCreatedAt() != null ? plan.getCreatedAt().toString() : null);
+            dietMap.put("updatedAt", plan.getUpdatedAt() != null ? plan.getUpdatedAt().toString() : null);
+            if (plan.getMealsJson() != null && !plan.getMealsJson().isBlank()) {
+                List<?> ml = jsonUtils.parseList(plan.getMealsJson());
+                dietMap.put("hospitalMeals", ml);
+                dietMap.put("meals", ml);
+            }
+            mat.setDietPlanJson(jsonUtils.toJson(dietMap));
+            maternalPatientRepository.save(mat);
+        });
+    }
+
+    private Map<String, Object> formatDietPlan(HospitalDietPlan d) {
+        if (d == null) return Map.of();
+        Map<String, Object> row = new LinkedHashMap<>();
+        row.put("id", d.getId());
+        row.put("hospitalId", d.getHospitalId());
+        row.put("hospitalName", facilityRepository.findById(d.getHospitalId()).map(HealthcareFacility::getName).orElse("Maternity Hospital"));
+        row.put("patientUserId", d.getPatientUserId());
+        User pu = userRepository.findById(d.getPatientUserId()).orElse(null);
+        Profile prof = pu != null ? profileRepository.findByUserId(pu.getId()).orElse(null) : null;
+        MaternalPatient mat = pu != null ? maternalPatientRepository.findByUserId(pu.getId()).orElse(null) : null;
+        String patientName = mat != null && mat.getPatientName() != null
+                ? mat.getPatientName()
+                : (prof != null && prof.getFullName() != null ? prof.getFullName() : (pu != null ? pu.getEmail() : "Patient"));
+        row.put("patientName", patientName);
+        row.put("patientEmail", pu != null ? pu.getEmail() : null);
+        row.put("createdByStaffId", d.getCreatedByStaffId());
+        row.put("createdByName", d.getCreatedByName());
+        row.put("planTitle", d.getPlanTitle());
+        row.put("trimesterFocus", d.getTrimesterFocus());
+        row.put("dailyCaloriesTarget", d.getDailyCaloriesTarget());
+        row.put("hydrationGoalMl", d.getHydrationGoalMl());
+        row.put("restrictions", d.getRestrictions());
+        row.put("recommendations", d.getRecommendations());
+        row.put("effectiveDate", d.getEffectiveDate());
+        row.put("meals", d.getMealsJson() != null ? jsonUtils.parseList(d.getMealsJson()) : List.of());
+        row.put("notes", d.getNotes());
+        row.put("status", d.getStatus());
+        row.put("createdAt", d.getCreatedAt());
+        row.put("updatedAt", d.getUpdatedAt());
+        return row;
     }
 
     @GetMapping("/messages/threads")
+    @Transactional
     public Map<String, Object> listMessageThreads() {
         HospitalContext ctx = requireHospitalContext();
-        List<HospitalPatientAccess> grants = patientAccessRepository
-                .findByHospitalIdAndConsentStatusOrderByGrantedAtDesc(ctx.facility().getId(), "GRANTED");
+        String hospitalId = ctx.facility().getId();
+
+        List<MaternalPatient> assignedPatients = maternalPatientRepository.findByAssignedHospitalId(hospitalId);
 
         List<Map<String, Object>> threads = new ArrayList<>();
-        for (HospitalPatientAccess grant : grants) {
-            User pu = userRepository.findById(grant.getPatientUserId()).orElse(null);
+        for (MaternalPatient mat : assignedPatients) {
+            User pu = userRepository.findById(mat.getUserId())
+                    .or(() -> userRepository.findByEmailIgnoreCase(mat.getUserEmail()))
+                    .orElse(null);
             if (pu == null) continue;
+
             Profile prof = profileRepository.findByUserId(pu.getId()).orElse(null);
-            MaternalPatient mat = maternalPatientRepository.findByUserId(pu.getId()).orElse(null);
-            String patientName = mat != null && mat.getPatientName() != null
+            String patientName = mat.getPatientName() != null
                     ? mat.getPatientName()
                     : (prof != null && prof.getFullName() != null ? prof.getFullName() : pu.getEmail());
 
             List<HospitalPatientMessage> msgs = messageRepository
-                    .findByHospitalIdAndPatientUserIdOrderByCreatedAtAsc(ctx.facility().getId(), pu.getId());
+                    .findByHospitalIdAndPatientUserIdOrderByCreatedAtAsc(hospitalId, pu.getId());
             HospitalPatientMessage last = msgs.isEmpty() ? null : msgs.get(msgs.size() - 1);
             long unread = messageRepository.countByHospitalIdAndPatientUserIdAndIsReadByHospitalFalse(
-                    ctx.facility().getId(), pu.getId());
+                    hospitalId, pu.getId());
+
+            long unacknowledgedInquiries = msgs.stream()
+                    .filter(m -> "PATIENT".equalsIgnoreCase(m.getSenderType()) && !Boolean.TRUE.equals(m.getIsAcknowledged()))
+                    .count();
+
+            long awaitingPatientAck = msgs.stream()
+                    .filter(m -> "HOSPITAL".equalsIgnoreCase(m.getSenderType()) && !Boolean.TRUE.equals(m.getIsAcknowledged()))
+                    .count();
 
             Map<String, Object> thread = new LinkedHashMap<>();
             thread.put("patientUserId", pu.getId());
             thread.put("patientName", patientName);
             thread.put("patientEmail", pu.getEmail());
-            thread.put("trimester", mat != null ? mat.getTrimester() : null);
+            thread.put("trimester", mat.getTrimester());
+            thread.put("hospitalUhid", mat.getHospitalUhid());
             thread.put("unreadCount", unread);
+            thread.put("unacknowledgedCount", unacknowledgedInquiries);
+            thread.put("awaitingPatientAckCount", awaitingPatientAck);
+            thread.put("totalMessages", msgs.size());
             thread.put("lastMessage", last != null ? last.getMessageText() : null);
             thread.put("lastMessageAt", last != null ? last.getCreatedAt() : null);
+            thread.put("lastSenderType", last != null ? last.getSenderType() : null);
+            thread.put("lastStatus", last != null ? last.getStatus() : null);
             threads.add(thread);
         }
+
+        // Sort threads chronologically so the patient with the latest activity appears at the top
+        threads.sort((a, b) -> {
+            Instant tA = (Instant) a.get("lastMessageAt");
+            Instant tB = (Instant) b.get("lastMessageAt");
+            if (tA == null && tB == null) return 0;
+            if (tA == null) return 1;
+            if (tB == null) return -1;
+            return tB.compareTo(tA);
+        });
+
         return Map.of("threads", threads);
     }
 
@@ -964,19 +1364,91 @@ public class HospitalController {
     @Transactional
     public Map<String, Object> getMessageThread(@PathVariable String patientUserId) {
         HospitalContext ctx = requireHospitalContext();
-        patientAccessRepository.findByHospitalIdAndPatientUserId(ctx.facility().getId(), patientUserId)
-                .filter(g -> "GRANTED".equalsIgnoreCase(g.getConsentStatus()))
-                .orElseThrow(() -> new ApiException(HttpStatus.FORBIDDEN, "Patient has not authorized this hospital."));
+        String hospitalId = ctx.facility().getId();
+        requireAssignedPatient(ctx, patientUserId);
 
         List<HospitalPatientMessage> messages = messageRepository
-                .findByHospitalIdAndPatientUserIdOrderByCreatedAtAsc(ctx.facility().getId(), patientUserId);
+                .findByHospitalIdAndPatientUserIdOrderByCreatedAtAsc(hospitalId, patientUserId);
+
+        // WhatsApp Delivery Receipt: Mark any incoming PATIENT messages as DELIVERED to hospital care desk
+        Instant now = Instant.now();
+        boolean changed = false;
         for (HospitalPatientMessage m : messages) {
-            if (!Boolean.TRUE.equals(m.getIsReadByHospital())) {
-                m.setIsReadByHospital(true);
-                messageRepository.save(m);
+            if ("PATIENT".equalsIgnoreCase(m.getSenderType()) && "SENT".equalsIgnoreCase(m.getStatus())) {
+                m.setStatus("DELIVERED");
+                if (m.getDeliveredAt() == null) {
+                    m.setDeliveredAt(now);
+                }
+                changed = true;
             }
         }
-        return Map.of("messages", messages);
+        if (changed) {
+            messageRepository.saveAll(messages);
+        }
+
+        List<HospitalMessageAcknowledgement> acks = acknowledgementRepository
+                .findByHospitalIdAndPatientUserIdOrderByAcknowledgedAtDesc(hospitalId, patientUserId);
+        return Map.of("messages", messages, "acknowledgements", acks);
+    }
+
+    @PatchMapping("/messages/{messageId}/read")
+    @Transactional
+    public Map<String, Object> markHospitalMessageAsRead(@PathVariable String messageId) {
+        HospitalContext ctx = requireHospitalContext();
+        HospitalPatientMessage msg = messageRepository.findById(messageId)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Message not found."));
+
+        if (!msg.getHospitalId().equals(ctx.facility().getId())) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "Not authorized to access this message.");
+        }
+
+        // Security rule: Sender cannot mark their own outgoing message as read
+        if (!"PATIENT".equalsIgnoreCase(msg.getSenderType())) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Cannot mark your own outgoing message as read.");
+        }
+
+        Instant now = Instant.now();
+        if (msg.getDeliveredAt() == null) {
+            msg.setDeliveredAt(now);
+        }
+        msg.setIsReadByHospital(true);
+        if (msg.getReadAt() == null) {
+            msg.setReadAt(now);
+        }
+        msg.setStatus("READ");
+        msg = messageRepository.save(msg);
+
+        return Map.of("message", "Message marked as read by hospital.", "item", msg);
+    }
+
+    @PatchMapping("/messages/patient/{patientUserId}/read-all")
+    @Transactional
+    public Map<String, Object> markAllPatientMessagesAsRead(@PathVariable String patientUserId) {
+        HospitalContext ctx = requireHospitalContext();
+        String hospitalId = ctx.facility().getId();
+        List<HospitalPatientMessage> messages = messageRepository
+                .findByHospitalIdAndPatientUserIdOrderByCreatedAtAsc(hospitalId, patientUserId);
+        Instant now = Instant.now();
+        int markedCount = 0;
+        for (HospitalPatientMessage m : messages) {
+            if ("PATIENT".equalsIgnoreCase(m.getSenderType())) {
+                if (m.getDeliveredAt() == null) {
+                    m.setDeliveredAt(now);
+                }
+                if (!Boolean.TRUE.equals(m.getIsReadByHospital()) || !"READ".equalsIgnoreCase(m.getStatus())) {
+                    m.setIsReadByHospital(true);
+                    if (m.getReadAt() == null) {
+                        m.setReadAt(now);
+                    }
+                    m.setStatus("READ");
+                    markedCount++;
+                }
+            }
+        }
+        if (markedCount > 0) {
+            messageRepository.saveAll(messages);
+        }
+        return Map.of("message", "All patient messages marked read.", "markedCount", markedCount);
     }
 
     @PostMapping("/messages/{patientUserId}")
@@ -988,12 +1460,21 @@ public class HospitalController {
     ) {
         HospitalContext ctx = requireHospitalContext();
         String text = str(body.get("messageText"));
-        if (text == null) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "messageText is required.");
+        if (text == null || text.trim().isEmpty()) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "messageText cannot be empty.");
         }
-        patientAccessRepository.findByHospitalIdAndPatientUserId(ctx.facility().getId(), patientUserId)
-                .filter(g -> "GRANTED".equalsIgnoreCase(g.getConsentStatus()))
-                .orElseThrow(() -> new ApiException(HttpStatus.FORBIDDEN, "Patient has not authorized this hospital."));
+        requireAssignedPatient(ctx, patientUserId);
+
+        String replyToId = str(body.get("replyToMessageId"));
+        if (replyToId != null) {
+            HospitalPatientMessage original = messageRepository.findById(replyToId)
+                    .filter(orig -> orig.getHospitalId().equals(ctx.facility().getId()) && orig.getPatientUserId().equals(patientUserId))
+                    .orElse(null);
+            if (original != null) {
+                original.setStatus("REPLIED");
+                messageRepository.save(original);
+            }
+        }
 
         String senderName = ctx.staff() != null
                 ? ctx.staff().getFullName() + " (" + ctx.staff().getStaffRole() + ")"
@@ -1005,7 +1486,9 @@ public class HospitalController {
         msg.setSenderUserId(ctx.user().getId());
         msg.setSenderType("HOSPITAL");
         msg.setSenderName(senderName);
-        msg.setMessageText(text);
+        msg.setMessageText(text.trim());
+        msg.setReplyToMessageId(replyToId);
+        msg.setStatus("SENT");
         msg.setIsReadByHospital(true);
         msg.setIsReadByPatient(false);
         msg = messageRepository.save(msg);
@@ -1024,6 +1507,72 @@ public class HospitalController {
         auditService.log(ctx.user().getId(), "HOSPITAL_MESSAGE_SENT",
                 "Sent clinical message to patient " + patientUserId);
         return Map.of("message", "Message sent.", "item", msg);
+    }
+
+    @PostMapping("/messages/{messageId}/acknowledge")
+    @Transactional
+    public Map<String, Object> acknowledgePatientMessage(
+            @PathVariable String messageId,
+            @RequestBody(required = false) Map<String, Object> body
+    ) {
+        HospitalContext ctx = requireHospitalContext();
+        HospitalPatientMessage msg = messageRepository.findById(messageId)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Message not found."));
+
+        if (!msg.getHospitalId().equals(ctx.facility().getId())) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "You are not authorized to acknowledge this message.");
+        }
+
+        String note = body != null ? str(body.get("note")) : null;
+        Instant now = Instant.now();
+
+        HospitalMessageAcknowledgement ack = acknowledgementRepository
+                .findByMessageIdAndPatientUserId(messageId, msg.getPatientUserId()).orElse(null);
+
+        if (ack == null) {
+            String staffName = ctx.staff() != null
+                    ? ctx.staff().getFullName() + " (" + ctx.staff().getStaffRole() + ")"
+                    : ctx.facility().getName();
+
+            ack = new HospitalMessageAcknowledgement();
+            ack.setMessageId(messageId);
+            ack.setHospitalId(ctx.facility().getId());
+            ack.setPatientUserId(msg.getPatientUserId());
+            ack.setAcknowledgedByUserId(ctx.user().getId());
+            ack.setAcknowledgedByName(staffName);
+            ack.setAcknowledgedAt(now);
+            ack.setNote(note != null ? note.trim() : "Acknowledged by hospital care desk");
+            ack = acknowledgementRepository.save(ack);
+        }
+
+        msg.setIsAcknowledged(true);
+        msg.setAcknowledgedAt(now);
+        msg.setIsReadByHospital(true);
+        if (msg.getDeliveredAt() == null) {
+            msg.setDeliveredAt(now);
+        }
+        if (msg.getReadAt() == null) {
+            msg.setReadAt(now);
+        }
+        msg.setStatus("ACKNOWLEDGED");
+        msg = messageRepository.save(msg);
+
+        auditService.log(ctx.user().getId(), "HOSPITAL_MESSAGE_ACKNOWLEDGED",
+                "Acknowledged patient message " + messageId);
+
+        return Map.of(
+                "message", "Message acknowledged successfully.",
+                "item", msg,
+                "acknowledgement", ack
+        );
+    }
+
+    @GetMapping("/messages/acknowledgements")
+    public Map<String, Object> listHospitalAcknowledgements() {
+        HospitalContext ctx = requireHospitalContext();
+        List<HospitalMessageAcknowledgement> acks = acknowledgementRepository
+                .findByHospitalIdOrderByAcknowledgedAtDesc(ctx.facility().getId());
+        return Map.of("acknowledgements", acks, "total", acks.size());
     }
 
     @GetMapping("/records")
@@ -1126,9 +1675,7 @@ public class HospitalController {
             throw new ApiException(HttpStatus.BAD_REQUEST, "patientUserId, title, and summary are required.");
         }
 
-        patientAccessRepository.findByHospitalIdAndPatientUserId(ctx.facility().getId(), patientUserId)
-                .filter(g -> "GRANTED".equalsIgnoreCase(g.getConsentStatus()) && Boolean.TRUE.equals(g.getShareMedicalRecords()))
-                .orElseThrow(() -> new ApiException(HttpStatus.FORBIDDEN, "Patient has not authorized medical record access."));
+        requireAssignedPatient(ctx, patientUserId);
 
         HospitalClinicalNote note = new HospitalClinicalNote();
         note.setHospitalId(ctx.facility().getId());
@@ -1210,12 +1757,17 @@ public class HospitalController {
     public Map<String, Object> getHospitalNotifications() {
         HospitalContext ctx = requireHospitalContext();
         String hospitalId = ctx.facility().getId();
+        Set<String> dismissed = dismissalRepository.findByUserId(ctx.user().getId()).stream()
+                .map(NotificationDismissal::getNotificationId)
+                .collect(java.util.stream.Collectors.toSet());
         List<Map<String, Object>> alerts = new ArrayList<>();
 
         for (HospitalAppointment a : appointmentRepository.findByHospitalIdAndStatusInOrderByAppointmentDateAscAppointmentTimeAsc(
                 hospitalId, List.of("REQUESTED", "PENDING", "RESCHEDULE_REQUESTED"))) {
+            String alertId = "appt-" + a.getId();
+            if (dismissed.contains(alertId)) continue;
             alerts.add(Map.of(
-                    "id", "appt-" + a.getId(),
+                    "id", alertId,
                     "type", "APPOINTMENT",
                     "title", "Pending Appointment Request",
                     "message", (a.getPurpose() != null ? a.getPurpose() : "Antenatal Visit") + " on " + a.getAppointmentDate() + " at " + a.getAppointmentTime(),
@@ -1226,8 +1778,10 @@ public class HospitalController {
 
         for (HospitalPatientMessage m : messageRepository.findByHospitalIdOrderByCreatedAtDesc(hospitalId)) {
             if (!Boolean.TRUE.equals(m.getIsReadByHospital()) && "PATIENT".equalsIgnoreCase(m.getSenderType())) {
+                String alertId = "msg-" + m.getId();
+                if (dismissed.contains(alertId)) continue;
                 alerts.add(Map.of(
-                        "id", "msg-" + m.getId(),
+                        "id", alertId,
                         "type", "MESSAGE",
                         "title", "Unread Message from " + m.getSenderName(),
                         "message", m.getMessageText(),
@@ -1238,8 +1792,10 @@ public class HospitalController {
         }
 
         for (HospitalPatientAccess g : patientAccessRepository.findByHospitalIdAndConsentStatusOrderByGrantedAtDesc(hospitalId, "GRANTED")) {
+            String alertId = "access-" + g.getId();
+            if (dismissed.contains(alertId)) continue;
             alerts.add(Map.of(
-                    "id", "access-" + g.getId(),
+                    "id", alertId,
                     "type", "CONSENT",
                     "title", "Patient Access Authorized",
                     "message", "Patient granted access via " + g.getAccessSource().replace("_", " "),
@@ -1249,6 +1805,76 @@ public class HospitalController {
         }
 
         return Map.of("notifications", alerts, "total", alerts.size());
+    }
+
+    @DeleteMapping("/notifications/{id}")
+    @Transactional
+    public Map<String, Object> deleteHospitalNotification(@PathVariable String id) {
+        HospitalContext ctx = requireHospitalContext();
+        if (!dismissalRepository.existsByUserIdAndNotificationId(ctx.user().getId(), id)) {
+            dismissalRepository.save(new NotificationDismissal(ctx.user().getId(), id));
+        }
+        return Map.of("message", "Hospital alert dismissed.", "success", true);
+    }
+
+    @DeleteMapping("/notifications/selected")
+    @Transactional
+    public Map<String, Object> deleteSelectedHospitalNotifications(@RequestBody(required = false) Map<String, Object> body) {
+        HospitalContext ctx = requireHospitalContext();
+        List<String> ids = extractIdsFromHospitalBody(body);
+        List<NotificationDismissal> toSave = new ArrayList<>();
+        for (String id : ids) {
+            if (!dismissalRepository.existsByUserIdAndNotificationId(ctx.user().getId(), id)) {
+                toSave.add(new NotificationDismissal(ctx.user().getId(), id));
+            }
+        }
+        if (!toSave.isEmpty()) {
+            dismissalRepository.saveAll(toSave);
+        }
+        return Map.of("message", ids.size() + " alert(s) dismissed.", "deletedCount", ids.size(), "success", true);
+    }
+
+    @PostMapping("/notifications/delete-selected")
+    public Map<String, Object> deleteSelectedHospitalNotificationsPost(@RequestBody(required = false) Map<String, Object> body) {
+        return deleteSelectedHospitalNotifications(body);
+    }
+
+    @DeleteMapping("/notifications/clear-all")
+    @Transactional
+    public Map<String, Object> clearAllHospitalNotifications() {
+        HospitalContext ctx = requireHospitalContext();
+        Map<String, Object> currentAlerts = getHospitalNotifications();
+        @SuppressWarnings("unchecked")
+        List<Map<String, Object>> notifs = (List<Map<String, Object>>) currentAlerts.get("notifications");
+        List<NotificationDismissal> toSave = new ArrayList<>();
+        if (notifs != null) {
+            for (Map<String, Object> item : notifs) {
+                String id = (String) item.get("id");
+                if (id != null && !dismissalRepository.existsByUserIdAndNotificationId(ctx.user().getId(), id)) {
+                    toSave.add(new NotificationDismissal(ctx.user().getId(), id));
+                }
+            }
+        }
+        if (!toSave.isEmpty()) {
+            dismissalRepository.saveAll(toSave);
+        }
+        return Map.of("message", "All hospital alerts cleared.", "clearedCount", toSave.size(), "success", true);
+    }
+
+    @PostMapping("/notifications/clear-all")
+    public Map<String, Object> clearAllHospitalNotificationsPost() {
+        return clearAllHospitalNotifications();
+    }
+
+    @SuppressWarnings("unchecked")
+    private List<String> extractIdsFromHospitalBody(Map<String, Object> body) {
+        if (body == null) return java.util.Collections.emptyList();
+        Object raw = body.get("notificationIds");
+        if (raw == null) raw = body.get("ids");
+        if (raw instanceof List<?>) {
+            return ((List<?>) raw).stream().map(Object::toString).toList();
+        }
+        return java.util.Collections.emptyList();
     }
 
     @GetMapping("/analytics")
@@ -1339,6 +1965,10 @@ public class HospitalController {
             HealthcareFacility facility = facilityRepository.findById(staff.getHospitalId())
                     .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Assigned hospital facility not found."));
             return new HospitalContext(current, facility, staff);
+        }
+        HealthcareFacility owned = facilityRepository.findByOwnerUserId(current.getId()).orElse(null);
+        if (owned != null) {
+            return new HospitalContext(current, owned, null);
         }
         if ("ADMIN".equalsIgnoreCase(current.getRole())) {
             HealthcareFacility first = facilityRepository.findAll().stream().findFirst()

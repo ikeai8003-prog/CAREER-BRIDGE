@@ -125,6 +125,19 @@ PATH_TO_TAB['/employer/shortlisted'] = 'employer-shortlist';
 PATH_TO_TAB['/my-applications'] = 'applications';
 PATH_TO_TAB['/support-tickets'] = 'tickets';
 
+// Pregnancy Portal aliases for direct deep-linking
+PATH_TO_TAB['/pregnancy'] = 'dashboard';
+PATH_TO_TAB['/pregnancy/dashboard'] = 'dashboard';
+PATH_TO_TAB['/pregnancy/journey-tracker'] = 'pregnancy-tracker';
+PATH_TO_TAB['/pregnancy/healthcare'] = 'resources';
+PATH_TO_TAB['/pregnancy/healthcare-visits'] = 'resources';
+PATH_TO_TAB['/pregnancy/finance'] = 'finance';
+PATH_TO_TAB['/pregnancy/financial-planning'] = 'finance';
+PATH_TO_TAB['/pregnancy/schemes'] = 'schemes';
+PATH_TO_TAB['/pregnancy/maternity-rights'] = 'pregnancy-rights';
+PATH_TO_TAB['/pregnancy/childcare-planning'] = 'pregnancy-childcare-planning';
+PATH_TO_TAB['/pregnancy/postpartum-prep'] = 'pregnancy-postpartum-prep';
+
 /**
  * Normalizes a URL pathname or hash to clean path representation
  */

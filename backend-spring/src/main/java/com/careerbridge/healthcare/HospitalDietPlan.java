@@ -45,6 +45,12 @@ public class HospitalDietPlan {
     @Column(name = "restrictions", columnDefinition = "TEXT")
     private String restrictions;
 
+    @Column(name = "recommendations", columnDefinition = "TEXT")
+    private String recommendations;
+
+    @Column(name = "effectiveDate", length = 64)
+    private String effectiveDate;
+
     @Column(name = "mealsJson", columnDefinition = "LONGTEXT")
     private String mealsJson;
 
@@ -107,6 +113,12 @@ public class HospitalDietPlan {
 
     public String getRestrictions() { return restrictions; }
     public void setRestrictions(String restrictions) { this.restrictions = restrictions; }
+
+    public String getRecommendations() { return recommendations; }
+    public void setRecommendations(String recommendations) { this.recommendations = recommendations; }
+
+    public String getEffectiveDate() { return effectiveDate; }
+    public void setEffectiveDate(String effectiveDate) { this.effectiveDate = effectiveDate; }
 
     public String getMealsJson() { return mealsJson; }
     public void setMealsJson(String mealsJson) { this.mealsJson = mealsJson; }

@@ -44,6 +44,12 @@ public class HealthNotification {
     @Column(name = "isActioned", nullable = false)
     private Boolean isActioned = false;
 
+    @Column(name = "isDeleted", nullable = false)
+    private Boolean isDeleted = false;
+
+    @Column(name = "deletedAt")
+    private Instant deletedAt;
+
     @Column(name = "createdAt", nullable = false, updatable = false)
     private Instant createdAt;
 
@@ -60,6 +66,9 @@ public class HealthNotification {
         }
         if (this.isActioned == null) {
             this.isActioned = false;
+        }
+        if (this.isDeleted == null) {
+            this.isDeleted = false;
         }
         if (this.createdAt == null) {
             this.createdAt = Instant.now();
@@ -95,6 +104,12 @@ public class HealthNotification {
 
     public Boolean getIsActioned() { return isActioned; }
     public void setIsActioned(Boolean isActioned) { this.isActioned = isActioned; }
+
+    public Boolean getIsDeleted() { return isDeleted; }
+    public void setIsDeleted(Boolean isDeleted) { this.isDeleted = isDeleted; }
+
+    public Instant getDeletedAt() { return deletedAt; }
+    public void setDeletedAt(Instant deletedAt) { this.deletedAt = deletedAt; }
 
     public Instant getCreatedAt() { return createdAt; }
     public void setCreatedAt(Instant createdAt) { this.createdAt = createdAt; }

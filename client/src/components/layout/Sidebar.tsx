@@ -113,7 +113,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         { id: 'admin-users', label: 'User Management', icon: Users },
         { id: 'admin-referrals', label: 'Referral Verification', icon: CheckCircle2, tag: 'Verify' },
         { id: 'admin-recruiters', label: 'Recruiter Verification', icon: Building2, tag: 'Verify' },
-        { id: 'admin-facilities', label: 'Hospital & Healthcare', icon: HeartHandshake },
+        { id: 'admin-facilities', label: 'Hospital Management', icon: Building2, tag: 'Portals' },
         { id: 'admin-jobs', label: 'Job Management', icon: Briefcase },
         { id: 'admin-learning', label: 'Skills & Learning', icon: BookOpen },
         { id: 'admin-schemes', label: 'Government Schemes', icon: Landmark },
