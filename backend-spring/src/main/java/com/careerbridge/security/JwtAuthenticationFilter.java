@@ -128,15 +128,6 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                     return;
                 }
 
-                // If recruiter is still PENDING verification, block access to protected employer operations
-                if ("PENDING".equals(status) || "PENDING".equals(compStatus)) {
-                    String uri = request.getRequestURI();
-                    if (uri.startsWith("/api/employer")) {
-                        writeJsonError(response, HttpServletResponse.SC_FORBIDDEN,
-                                "Your recruiter registration is currently pending verification by the administration team.", "RECRUITER_PENDING", null);
-                        return;
-                    }
-                }
             }
 
             if ("REJECTED".equals(status)) {
