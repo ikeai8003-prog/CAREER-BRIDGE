@@ -498,7 +498,17 @@ public class AdminController {
         String notifBody = verified
                 ? "Your recruiter account has been verified by Platform Administration."
                 : "Your recruiter verification status is " + resolvedStatus + (reason != null ? ". Remarks: " + reason : ".");
-        notificationService.notifyUser(recruiterUserId, notifTitle, notifBody, "SYSTEM");
+        notificationService.createNotification(
+                recruiterUserId,
+                notifTitle,
+                notifBody,
+                "VERIFICATION",
+                "Employer Verification",
+                "RECRUITER",
+                admin.getId(),
+                "CareerBridge Admin",
+                "EMPLOYER"
+        );
         auditService.log(admin.getId(), "RECRUITER_VERIFICATION_" + resolvedStatus,
                 "Recruiter " + recruiter.getEmail() + " verification set to " + resolvedStatus);
 
@@ -1291,6 +1301,21 @@ public class AdminController {
         f.setIsVerified(verified);
         f.setVerificationStatus(status != null ? status.toUpperCase() : (verified ? "VERIFIED" : "REJECTED"));
         facilityRepository.save(f);
+
+        AuthenticatedUser currentAdmin = SecurityUtils.requireCurrentUser();
+        if (f.getOwnerUserId() != null) {
+            notificationService.createNotification(
+                    f.getOwnerUserId(),
+                    "Hospital Verification Status: " + f.getVerificationStatus(),
+                    "Your healthcare facility (" + f.getName() + ") verification status is now " + f.getVerificationStatus() + ".",
+                    "VERIFICATION",
+                    "Hospital Verification",
+                    "HOSPITAL",
+                    currentAdmin.getId(),
+                    "CareerBridge Admin",
+                    "HOSPITAL_ADMIN"
+            );
+        }
         return Map.of("message", "Hospital verification updated", "facility", enrichFacility(f));
     }
 

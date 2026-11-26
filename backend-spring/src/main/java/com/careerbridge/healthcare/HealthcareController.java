@@ -21,6 +21,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.time.Instant;
+
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -46,6 +47,7 @@ public class HealthcareController {
     private final HospitalPatientTransferLogRepository transferLogRepository;
     private final HospitalStaffRepository staffRepository;
     private final ProfileRepository profileRepository;
+    private final com.careerbridge.notifications.NotificationService notificationService;
     private final JsonUtils jsonUtils;
 
     public HealthcareController(
@@ -64,6 +66,7 @@ public class HealthcareController {
             HospitalPatientTransferLogRepository transferLogRepository,
             HospitalStaffRepository staffRepository,
             ProfileRepository profileRepository,
+            com.careerbridge.notifications.NotificationService notificationService,
             JsonUtils jsonUtils
     ) {
         this.patientRepository = patientRepository;
@@ -81,6 +84,7 @@ public class HealthcareController {
         this.transferLogRepository = transferLogRepository;
         this.staffRepository = staffRepository;
         this.profileRepository = profileRepository;
+        this.notificationService = notificationService;
         this.jsonUtils = jsonUtils;
     }
 
@@ -348,6 +352,18 @@ public class HealthcareController {
         notif.setScheduledTime("Pending Verification");
         healthNotificationRepository.save(notif);
 
+        // Notify Hospital Staff in real-time
+        notificationService.notifyHospitalStaff(
+                hospitalId,
+                "Patient Registrations",
+                "New Patient Registration",
+                (patient.getPatientName() != null ? patient.getPatientName() : "A pregnant mother") + " submitted a registration request for verification.",
+                "REGISTRATION",
+                patient.getId(),
+                current.getId(),
+                patient.getPatientName()
+        );
+
         return Map.of(
                 "message", "Hospital registration request submitted for verification.",
                 "status", "PENDING_APPROVAL",
@@ -564,6 +580,21 @@ public class HealthcareController {
         return Map.of(
                 "message", "Appointment request submitted to " + appt.hospitalName(),
                 "appointmentId", appt.id(),
+                "appointment", appt
+        );
+    }
+
+    @org.springframework.web.bind.annotation.PatchMapping("/patient/appointments/{id}/reschedule-response")
+    public Map<String, Object> respondToAppointmentReschedule(
+            @PathVariable String id,
+            @RequestBody Map<String, Object> body
+    ) {
+        AuthenticatedUser current = SecurityUtils.requireCurrentUser();
+        String action = str(body.get("action"));
+        String notes = str(body.get("notes"));
+        var appt = hospitalAppointmentService.respondToRescheduleAsPatient(current, id, action, notes);
+        return Map.of(
+                "message", "ACCEPT".equalsIgnoreCase(action) ? "Reschedule accepted. Appointment confirmed!" : "Reschedule declined.",
                 "appointment", appt
         );
     }
@@ -827,6 +858,18 @@ public class HealthcareController {
         msg.setIsReadByPatient(true);
         msg.setIsReadByHospital(false);
         msg = messageRepository.save(msg);
+
+        // Notify Hospital Staff in real-time
+        notificationService.notifyHospitalStaff(
+                hospitalId,
+                "Patient Messages",
+                "New Patient Message",
+                senderName + ": " + (text.length() > 60 ? text.substring(0, 60) + "..." : text),
+                "MESSAGE",
+                msg.getId(),
+                current.getId(),
+                senderName
+        );
 
         return Map.of("message", "Message sent to hospital care team.", "item", msg);
     }

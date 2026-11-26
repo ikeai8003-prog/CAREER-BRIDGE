@@ -56,6 +56,7 @@ export const TAB_TO_PATH: Record<string, string> = {
   'maternity-mental-health': '/maternity/mental-health',
   'maternity-family': '/maternity/family-support',
   'maternity-return-planner': '/maternity/return-planner',
+  'scheme-details': '/financial-planning/schemes',
 
   // Employer / Recruiter Portal
   'employer': '/employer',
@@ -142,6 +143,21 @@ PATH_TO_TAB['/pregnancy/postpartum-prep'] = 'pregnancy-postpartum-prep';
 // Maternity Portal aliases for direct deep-linking
 PATH_TO_TAB['/maternity'] = 'dashboard';
 PATH_TO_TAB['/maternity/dashboard'] = 'dashboard';
+PATH_TO_TAB['/maternity/finance'] = 'finance';
+PATH_TO_TAB['/maternity/financial-planning'] = 'finance';
+PATH_TO_TAB['/maternity/schemes'] = 'schemes';
+PATH_TO_TAB['/financial-planning'] = 'finance';
+
+/**
+ * Extracts schemeId from path if viewing a scheme details route
+ */
+export const getSchemeIdFromLocation = (): string | null => {
+  if (typeof window === 'undefined') return null;
+  const hash = window.location.hash;
+  const path = hash && hash.length > 1 ? normalizePath(hash) : normalizePath(window.location.pathname);
+  const match = path.match(/^\/(?:financial-planning\/)?schemes\/([a-zA-Z0-9_-]+)/);
+  return match ? match[1] : null;
+};
 
 /**
  * Normalizes a URL pathname or hash to clean path representation
@@ -180,6 +196,11 @@ export const getTabFromLocation = (): string => {
   // Check hash first (if app was opened via hash link), otherwise pathname
   const hash = window.location.hash;
   const path = hash && hash.length > 1 ? normalizePath(hash) : normalizePath(window.location.pathname);
+
+  // Check schemes details dynamic subpath: /financial-planning/schemes/:schemeId or /schemes/:schemeId
+  if (path.match(/^\/(?:financial-planning\/)?schemes\/([a-zA-Z0-9_-]+)/)) {
+    return 'scheme-details';
+  }
 
   // Exact lookup
   if (PATH_TO_TAB[path]) {
@@ -257,6 +278,30 @@ export const navigateTo = (tab: string, replace = false): void => {
 
   // Dispatch custom event for synchronized listening
   window.dispatchEvent(new CustomEvent('careerbridge:navigate', { detail: { tab, path: targetPath } }));
+};
+
+/**
+ * Navigates to a specific scheme details page with browser URL synchronization
+ */
+export const navigateToSchemeDetails = (schemeId: string, replace = false): void => {
+  if (typeof window === 'undefined') return;
+
+  const targetPath = `/financial-planning/schemes/${schemeId}`;
+  const currentPath = normalizePath(window.location.pathname);
+
+  if (currentPath !== targetPath) {
+    if (replace) {
+      window.history.replaceState({ tab: 'scheme-details', schemeId }, '', targetPath);
+    } else {
+      window.history.pushState({ tab: 'scheme-details', schemeId }, '', targetPath);
+    }
+  }
+
+  window.dispatchEvent(
+    new CustomEvent('careerbridge:navigate', {
+      detail: { tab: 'scheme-details', schemeId, path: targetPath },
+    })
+  );
 };
 
 /**

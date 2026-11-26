@@ -6,6 +6,7 @@ import com.careerbridge.common.ResponseMapper;
 import com.careerbridge.config.ApiException;
 import com.careerbridge.notifications.NotificationDismissal;
 import com.careerbridge.notifications.NotificationDismissalRepository;
+import com.careerbridge.notifications.NotificationService;
 import com.careerbridge.profiles.Profile;
 import com.careerbridge.profiles.ProfileRepository;
 import com.careerbridge.security.AuthenticatedUser;
@@ -61,6 +62,7 @@ public class HospitalController {
     private final JsonUtils jsonUtils;
     private final HospitalAppointmentService hospitalAppointmentService;
     private final NotificationDismissalRepository dismissalRepository;
+    private final NotificationService notificationService;
 
     public HospitalController(
             HealthcareFacilityRepository facilityRepository,
@@ -82,7 +84,8 @@ public class HospitalController {
             AuditService auditService,
             JsonUtils jsonUtils,
             HospitalAppointmentService hospitalAppointmentService,
-            NotificationDismissalRepository dismissalRepository
+            NotificationDismissalRepository dismissalRepository,
+            NotificationService notificationService
     ) {
         this.facilityRepository = facilityRepository;
         this.staffRepository = staffRepository;
@@ -104,6 +107,7 @@ public class HospitalController {
         this.jsonUtils = jsonUtils;
         this.hospitalAppointmentService = hospitalAppointmentService;
         this.dismissalRepository = dismissalRepository;
+        this.notificationService = notificationService;
     }
 
     @PostMapping("/register")
@@ -593,6 +597,19 @@ public class HospitalController {
         notif.setScheduledTime("Approved");
         healthNotificationRepository.save(notif);
 
+        // Universal cross-platform notification dispatch
+        notificationService.createNotification(
+                patientUserId,
+                "Registration Approved: " + ctx.facility().getName(),
+                "Your hospital registration has been approved. Your official UHID is " + uhid + " under " + doctorName + ".",
+                "HOSPITAL_REGISTRATION",
+                "Hospital Messages",
+                "PREGNANT",
+                ctx.user().getId(),
+                ctx.facility().getName(),
+                "RETURNER"
+        );
+
         auditService.log(ctx.user().getId(), "HOSPITAL_REGISTRATION_APPROVED",
                 "Approved patient " + patient.getPatientName() + " (" + patientUserId + ") with UHID " + uhid);
 
@@ -1031,6 +1048,18 @@ public class HospitalController {
                     + (savedPlan.getInstructions() != null ? " (" + savedPlan.getInstructions() + ")" : ""));
             notif.setScheduledTime(savedPlan.getTimingSlot());
             healthNotificationRepository.save(notif);
+
+            notificationService.createNotification(
+                    pu.getId(),
+                    "New Prescription: " + savedPlan.getMedicationName(),
+                    savedPlan.getDosage() + " • " + savedPlan.getFrequency() + (savedPlan.getInstructions() != null ? " (" + savedPlan.getInstructions() + ")" : ""),
+                    "MEDICATION",
+                    "Medications",
+                    "PREGNANT",
+                    ctx.user().getId(),
+                    savedPlan.getPrescribedByName(),
+                    "RETURNER"
+            );
         });
 
         auditService.log(ctx.user().getId(), "HOSPITAL_MEDICATION_CREATED",
@@ -1185,6 +1214,19 @@ public class HospitalController {
                     + (savedPlan.getRestrictions() != null ? " • Avoid: " + savedPlan.getRestrictions() : ""));
             notif.setScheduledTime("Daily");
             healthNotificationRepository.save(notif);
+
+            notificationService.createNotification(
+                    pu.getId(),
+                    "New Nutrition Plan: " + savedPlan.getPlanTitle(),
+                    "Hydration: " + savedPlan.getHydrationGoalMl() + "ml/day (" + savedPlan.getTrimesterFocus() + ")"
+                            + (savedPlan.getRestrictions() != null ? " • Avoid: " + savedPlan.getRestrictions() : ""),
+                    "DIET_PLAN",
+                    "Diet Plans",
+                    "PREGNANT",
+                    ctx.user().getId(),
+                    savedPlan.getCreatedByName(),
+                    "RETURNER"
+            );
         });
 
         auditService.log(ctx.user().getId(), "HOSPITAL_DIET_PLAN_CREATED",
@@ -1502,6 +1544,18 @@ public class HospitalController {
             notif.setMessage(text.length() > 140 ? text.substring(0, 140) + "..." : text);
             notif.setScheduledTime("Now");
             healthNotificationRepository.save(notif);
+
+            notificationService.createNotification(
+                    pu.getId(),
+                    "Message from " + ctx.facility().getName(),
+                    text.length() > 140 ? text.substring(0, 140) + "..." : text,
+                    "HOSPITAL_MESSAGE",
+                    "Hospital Messages",
+                    "PREGNANT",
+                    ctx.user().getId(),
+                    senderName,
+                    "RETURNER"
+            );
         });
 
         auditService.log(ctx.user().getId(), "HOSPITAL_MESSAGE_SENT",

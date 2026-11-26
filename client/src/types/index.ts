@@ -477,9 +477,19 @@ export interface GovernmentScheme {
   eligibilityCriteria: string[];
   requiredDocuments: string[];
   applicationSteps: string[];
+  applicationInstructions?: string[];
   officialUrl: string;
+  applicationUrl?: string | null;
   helplinePhone?: string;
   tags: string[];
+  officialSource?: string;
+  lastVerifiedDate?: string;
+  isVerified?: boolean;
+  isCentral?: boolean;
+  applicationAvailable?: boolean;
+  applicationStatus?: 'NOT_APPLIED' | 'APPLIED' | 'APPROVED' | 'REJECTED';
+  appliedDate?: string;
+  userNotes?: string;
 }
 
 export interface SchemeEligibilityMatch {
