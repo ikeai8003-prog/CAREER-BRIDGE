@@ -20,6 +20,12 @@ public class Notification {
     @Column(name = "userId", length = 191, nullable = false)
     private String userId;
 
+    @Column(name = "platform", length = 64)
+    private String platform;
+
+    @Column(name = "category", length = 128)
+    private String category;
+
     @Column(name = "title", length = 191, nullable = false)
     private String title;
 
@@ -28,6 +34,18 @@ public class Notification {
 
     @Column(name = "type", length = 191, nullable = false)
     private String type = "SYSTEM";
+
+    @Column(name = "referenceId", length = 191)
+    private String referenceId;
+
+    @Column(name = "senderId", length = 191)
+    private String senderId;
+
+    @Column(name = "senderName", length = 191)
+    private String senderName;
+
+    @Column(name = "targetRole", length = 64)
+    private String targetRole;
 
     @Column(name = "isRead", nullable = false)
     private Boolean isRead = false;
@@ -66,14 +84,35 @@ public class Notification {
     public String getUserId() { return userId; }
     public void setUserId(String userId) { this.userId = userId; }
 
+    public String getPlatform() { return platform; }
+    public void setPlatform(String platform) { this.platform = platform; }
+
+    public String getCategory() { return category; }
+    public void setCategory(String category) { this.category = category; }
+
     public String getTitle() { return title; }
     public void setTitle(String title) { this.title = title; }
 
     public String getMessage() { return message; }
     public void setMessage(String message) { this.message = message; }
 
+    public String getDescription() { return message; }
+    public void setDescription(String description) { this.message = description; }
+
     public String getType() { return type; }
     public void setType(String type) { this.type = type; }
+
+    public String getReferenceId() { return referenceId; }
+    public void setReferenceId(String referenceId) { this.referenceId = referenceId; }
+
+    public String getSenderId() { return senderId; }
+    public void setSenderId(String senderId) { this.senderId = senderId; }
+
+    public String getSenderName() { return senderName; }
+    public void setSenderName(String senderName) { this.senderName = senderName; }
+
+    public String getTargetRole() { return targetRole; }
+    public void setTargetRole(String targetRole) { this.targetRole = targetRole; }
 
     public Boolean getIsRead() { return isRead; }
     public void setIsRead(Boolean isRead) { this.isRead = isRead; }

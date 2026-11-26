@@ -22,10 +22,13 @@ const AdminPage = lazy(() => import('./pages/AdminPage').then((m) => ({ default:
 const AdminLoginPage = lazy(() => import('./pages/AdminLoginPage').then((m) => ({ default: m.AdminLoginPage })));
 const GovernmentSchemesPage = lazy(() => import('./pages/GovernmentSchemesPage').then((m) => ({ default: m.GovernmentSchemesPage })));
 const PregnancyDashboardPage = lazy(() => import('./pages/PregnancyDashboardPage').then((m) => ({ default: m.PregnancyDashboardPage })));
+const MaternityLeaveDashboardPage = lazy(() => import('./pages/MaternityLeaveDashboardPage').then((m) => ({ default: m.MaternityLeaveDashboardPage })));
 const PregnancyJourneyTrackerPage = lazy(() => import('./pages/PregnancyJourneyTrackerPage').then((m) => ({ default: m.PregnancyJourneyTrackerPage })));
 const PregnancyHealthcareVisitsPage = lazy(() => import('./pages/PregnancyHealthcareVisitsPage').then((m) => ({ default: m.PregnancyHealthcareVisitsPage })));
 const PregnancyWellnessPage = lazy(() => import('./pages/PregnancyWellnessPage').then((m) => ({ default: m.PregnancyWellnessPage })));
 const PregnancyFinancialPlanningPage = lazy(() => import('./pages/PregnancyFinancialPlanningPage').then((m) => ({ default: m.PregnancyFinancialPlanningPage })));
+const MaternityFinancialPlanningPage = lazy(() => import('./pages/MaternityFinancialPlanningPage').then((m) => ({ default: m.MaternityFinancialPlanningPage })));
+const SchemeDetailsPage = lazy(() => import('./pages/SchemeDetailsPage').then((m) => ({ default: m.SchemeDetailsPage })));
 const MaternityRightsPage = lazy(() => import('./pages/MaternityRightsPage').then((m) => ({ default: m.MaternityRightsPage })));
 const PregnancyMentalHealthPage = lazy(() => import('./pages/PregnancyMentalHealthPage').then((m) => ({ default: m.PregnancyMentalHealthPage })));
 const PregnancyHospitalsPage = lazy(() => import('./pages/PregnancyHospitalsPage').then((m) => ({ default: m.PregnancyHospitalsPage })));
@@ -55,6 +58,7 @@ import { SettingsModal } from './components/layout/SettingsModal';
 import { UserRole } from './types';
 import {
   getTabFromLocation,
+  getSchemeIdFromLocation,
   navigateTo,
   getDefaultTabForRole,
 } from './services/router';
@@ -75,6 +79,9 @@ const MainApp: React.FC = () => {
     if (fromUrl !== 'landing') return fromUrl;
     return user ? getDefaultTabForRole(user.role) : 'landing';
   });
+  const [selectedSchemeId, setSelectedSchemeId] = useState<string | null>(() => {
+    return getSchemeIdFromLocation();
+  });
 
   const [authModalState, setAuthModalState] = useState<{
     isOpen: boolean;
@@ -94,11 +101,17 @@ const MainApp: React.FC = () => {
     const handlePopState = () => {
       const tab = getTabFromLocation();
       setActiveTab(tab);
+      setSelectedSchemeId(getSchemeIdFromLocation());
     };
 
     const handleCustomNavigate = (e: any) => {
       if (e.detail?.tab) {
         setActiveTab(e.detail.tab);
+        if (e.detail?.schemeId) {
+          setSelectedSchemeId(e.detail.schemeId);
+        } else if (e.detail.tab !== 'scheme-details') {
+          setSelectedSchemeId(null);
+        }
       }
     };
 
@@ -352,6 +365,9 @@ const MainApp: React.FC = () => {
         if (user?.profile?.lifeSituation === 'PREGNANT') {
           return <PregnancyDashboardPage onNavigate={handleNavigate} />;
         }
+        if (user?.profile?.lifeSituation === 'MATERNITY_LEAVE') {
+          return <MaternityLeaveDashboardPage onNavigate={handleNavigate} />;
+        }
         return (
           <DashboardPage
             activeSection="overview"
@@ -359,6 +375,8 @@ const MainApp: React.FC = () => {
             onOpenOnboarding={() => setIsOnboardingModalOpen(true)}
           />
         );
+      case 'maternity-dashboard':
+        return <MaternityLeaveDashboardPage onNavigate={handleNavigate} />;
       case 'profile':
         if (user?.role === 'ADMIN') {
           return <AdminPage initialSection="admin-profile" onNavigate={handleNavigate} />;
@@ -465,9 +483,21 @@ const MainApp: React.FC = () => {
         return <ResourcesPage initialSection="DIRECTORY" initialCategory="MENTAL_WELLBEING" />;
       case 'maternity-family':
         return <ResourcesPage initialSection="DIRECTORY" initialCategory="ELDERCARE" />;
+      case 'scheme-details':
+        return (
+          <SchemeDetailsPage
+            schemeId={selectedSchemeId || getSchemeIdFromLocation()}
+            onNavigate={handleNavigate}
+          />
+        );
       case 'finance':
+      case 'maternity-finance':
+      case 'maternity-schemes':
         if (user?.profile?.lifeSituation === 'PREGNANT') {
           return <PregnancyFinancialPlanningPage onNavigate={handleNavigate} />;
+        }
+        if (user?.profile?.lifeSituation === 'MATERNITY_LEAVE') {
+          return <MaternityFinancialPlanningPage onNavigate={handleNavigate} />;
         }
         return <FinancePage />;
       case 'community':

@@ -88,7 +88,7 @@ export default {
         },
         paper: '#FFFCFA', // Main Background
         charcoal: '#292D35', // Primary Text
-        subtext: '#777985', // Secondary Text
+        subtext: '#525666', // Secondary Text (WCAG AA Compliant 7.28:1)
         line: '#E9E4E5', // Border
 
         // Seamless Brand Palette Aliases

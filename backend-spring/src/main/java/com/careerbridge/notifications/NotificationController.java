@@ -28,17 +28,69 @@ public class NotificationController {
         this.notificationService = notificationService;
     }
 
-    @GetMapping
-    public Map<String, Object> listMyNotifications(@RequestParam(required = false) String filter) {
+    @GetMapping(value = "/stream", produces = "text/event-stream")
+    public org.springframework.web.servlet.mvc.method.annotation.SseEmitter streamNotifications() {
         AuthenticatedUser user = SecurityUtils.requireCurrentUser();
-        List<Map<String, Object>> list = notificationService.getUnifiedNotificationsForUser(
-                user.getId(), user.getEmail(), filter);
-        long unreadCount = list.stream().filter(n -> Boolean.FALSE.equals(n.get("isRead"))).count();
-        return Map.of(
-                "notifications", list,
-                "unreadCount", unreadCount,
-                "total", list.size()
+        return notificationService.getSseManager().subscribe(user.getId());
+    }
+
+    @GetMapping("/preferences")
+    public UserNotificationPreference getMyPreferences() {
+        AuthenticatedUser user = SecurityUtils.requireCurrentUser();
+        return notificationService.getPreferences(user.getId());
+    }
+
+    @org.springframework.web.bind.annotation.PutMapping("/preferences")
+    public UserNotificationPreference updateMyPreferences(@RequestBody Map<String, Object> body) {
+        AuthenticatedUser user = SecurityUtils.requireCurrentUser();
+        return notificationService.updatePreferences(user.getId(), body);
+    }
+
+    @PostMapping
+    public Notification createNotificationEndpoint(@RequestBody Map<String, Object> body) {
+        AuthenticatedUser user = SecurityUtils.requireCurrentUser();
+        String targetUserId = (String) body.get("userId");
+        if (targetUserId == null || targetUserId.isBlank()) {
+            targetUserId = user.getId();
+        }
+        String platform = (String) body.get("platform");
+        String category = (String) body.get("category");
+        String title = (String) body.get("title");
+        String message = (String) body.get("message");
+        String type = (String) body.get("type");
+        String referenceId = (String) body.get("referenceId");
+
+        return notificationService.createNotification(
+                targetUserId,
+                platform,
+                category,
+                title != null ? title : "Notification",
+                message != null ? message : "",
+                type != null ? type : "SYSTEM",
+                referenceId,
+                user.getId(),
+                user.getEmail()
         );
+    }
+
+    @GetMapping
+    public Map<String, Object> listMyNotifications(
+            @RequestParam(required = false) String filter,
+            @RequestParam(required = false) String platform,
+            @RequestParam(required = false) String category
+    ) {
+        AuthenticatedUser user = SecurityUtils.requireCurrentUser();
+        return notificationService.getUnifiedNotificationsForUser(
+                user.getId(), user.getEmail(), user.getRole(), filter, platform, category);
+    }
+
+    @GetMapping("/categories")
+    public Map<String, Object> getMyCategories(
+            @RequestParam(required = false) String platform
+    ) {
+        AuthenticatedUser user = SecurityUtils.requireCurrentUser();
+        return notificationService.getCategoriesSummaryForUser(
+                user.getId(), user.getEmail(), user.getRole(), platform);
     }
 
     @PatchMapping("/read-all")

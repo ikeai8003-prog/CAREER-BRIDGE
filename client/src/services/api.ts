@@ -747,6 +747,43 @@ class ApiClient {
     return this.request<{ scheme: any }>(`/schemes/${id}`);
   }
 
+  async recordSchemeApplyClick(id: string) {
+    return this.request<{
+      success: boolean;
+      schemeId: string;
+      schemeName: string;
+      applicationUrl: string;
+      status: string;
+      recorded: boolean;
+      message: string;
+    }>(`/schemes/${id}/apply-click`, {
+      method: 'POST',
+    });
+  }
+
+  async updateSchemeApplicationStatus(
+    id: string,
+    status: 'NOT_APPLIED' | 'APPLIED' | 'APPROVED' | 'REJECTED' | string,
+    notes?: string,
+    appliedDate?: string
+  ) {
+    return this.request<{
+      message: string;
+      schemeId: string;
+      application: any;
+    }>(`/schemes/${id}/status`, {
+      method: 'PATCH',
+      body: JSON.stringify({ status, notes, appliedDate }),
+    });
+  }
+
+  async getMySchemeApplications() {
+    return this.request<{
+      applications: any[];
+      total: number;
+    }>('/schemes/my-applications');
+  }
+
   async getSchemeCategories() {
     return this.request<{ categories: string[] }>('/schemes/categories');
   }
@@ -974,13 +1011,59 @@ class ApiClient {
     });
   }
 
-  async getNotifications(filter?: 'ALL' | 'READ' | 'UNREAD') {
-    const q = filter ? `?filter=${encodeURIComponent(filter)}` : '';
+  async getNotifications(params?: {
+    filter?: 'ALL' | 'READ' | 'UNREAD';
+    platform?: string;
+    category?: string;
+  } | 'ALL' | 'READ' | 'UNREAD') {
+    let filterStr = '';
+    let platformStr = '';
+    let categoryStr = '';
+
+    if (typeof params === 'string') {
+      filterStr = params;
+    } else if (params) {
+      if (params.filter) filterStr = params.filter;
+      if (params.platform) platformStr = params.platform;
+      if (params.category) categoryStr = params.category;
+    }
+
+    const query = new URLSearchParams();
+    if (filterStr && filterStr !== 'ALL') query.set('filter', filterStr);
+    if (platformStr) query.set('platform', platformStr);
+    if (categoryStr && categoryStr !== 'ALL') query.set('category', categoryStr);
+    const q = query.toString() ? `?${query.toString()}` : '';
+
     return this.request<{
       notifications: any[];
       unreadCount: number;
       total: number;
+      allPlatformTotal?: number;
+      platform?: string;
+      categories?: Array<{
+        id: string;
+        name: string;
+        count: number;
+        unreadCount: number;
+        targetTab?: string;
+      }>;
     }>(`/notifications${q}`);
+  }
+
+  async getNotificationCategories(platform?: string) {
+    const q = platform ? `?platform=${encodeURIComponent(platform)}` : '';
+    return this.request<{
+      platform: string;
+      categories: Array<{
+        id: string;
+        name: string;
+        count: number;
+        unreadCount: number;
+        targetTab?: string;
+      }>;
+      unreadCount: number;
+      total: number;
+    }>(`/notifications/categories${q}`);
   }
 
   async markAllNotificationsRead() {

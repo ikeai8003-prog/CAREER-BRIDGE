@@ -5,6 +5,7 @@ import { SettingsModal } from './SettingsModal';
 import { CareerBridgeLogo } from './CareerBridgeLogo';
 import { UserRole } from '../../types';
 import { navigateTo } from '../../services/router';
+import api from '../../services/api';
 import {
   Sparkles,
   LogOut,
@@ -48,13 +49,102 @@ export const Navbar: React.FC<NavbarProps> = ({
   activeTab,
   setActiveTab,
 }) => {
-  const { user, logout, demoLogin } = useAuth();
+  const { user, token, logout, demoLogin } = useAuth();
   const [activeDropdown, setActiveDropdown] = useState<DropdownKey>(null);
   const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
+  const [unreadNotificationsCount, setUnreadNotificationsCount] = useState<number>(0);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isMobileDrawerOpen, setIsMobileDrawerOpen] = useState(false);
 
   const navRef = useRef<HTMLDivElement>(null);
+
+  // Real-time Universal Notifications: fetch unread count & listen to SSE stream
+  useEffect(() => {
+    if (!user) {
+      setUnreadNotificationsCount(0);
+      return;
+    }
+
+    let isMounted = true;
+    api.getNotifications({ filter: 'UNREAD' })
+      .then((res) => {
+        if (isMounted && typeof res.unreadCount === 'number') {
+          setUnreadNotificationsCount(res.unreadCount);
+        }
+      })
+      .catch((err) => {
+        console.warn('Initial notifications count check:', err?.message || err);
+      });
+
+    const authToken = token || localStorage.getItem('careerbridge_token');
+    if (!authToken) return;
+
+    let eventSource: EventSource | null = null;
+    let retryTimer: any = null;
+
+    const connectSse = () => {
+      try {
+        eventSource = new EventSource(`/api/notifications/stream?token=${encodeURIComponent(authToken)}`);
+
+        eventSource.addEventListener('NOTIFICATION', (e) => {
+          try {
+            const data = JSON.parse(e.data);
+            if (typeof data.unreadCount === 'number') {
+              setUnreadNotificationsCount(data.unreadCount);
+            } else {
+              setUnreadNotificationsCount((prev) => prev + 1);
+            }
+            window.dispatchEvent(new CustomEvent('careerbridge:notification', { detail: data }));
+          } catch (err) {
+            console.warn('SSE parse error:', err);
+          }
+        });
+
+        eventSource.addEventListener('APPOINTMENT_EVENT', (e) => {
+          try {
+            const data = JSON.parse(e.data);
+            setUnreadNotificationsCount((prev) => prev + 1);
+            window.dispatchEvent(new CustomEvent('careerbridge:notification', { detail: data }));
+          } catch (err) {
+            console.warn('SSE appointment parse error:', err);
+          }
+        });
+
+        eventSource.onerror = () => {
+          if (eventSource) {
+            eventSource.close();
+            eventSource = null;
+          }
+          if (isMounted) {
+            retryTimer = setTimeout(connectSse, 8000);
+          }
+        };
+      } catch (err) {
+        console.warn('Could not establish notification stream:', err);
+      }
+    };
+
+    connectSse();
+
+    const handleRefresh = (e: any) => {
+      if (e?.detail && typeof e.detail.unreadCount === 'number') {
+        setUnreadNotificationsCount(e.detail.unreadCount);
+      } else {
+        api.getNotifications({ filter: 'UNREAD' })
+          .then((res) => setUnreadNotificationsCount(res.unreadCount))
+          .catch(() => {});
+      }
+    };
+
+    window.addEventListener('careerbridge:refresh_notifications', handleRefresh);
+
+    return () => {
+      isMounted = false;
+      if (eventSource) eventSource.close();
+      if (retryTimer) clearTimeout(retryTimer);
+      window.removeEventListener('careerbridge:refresh_notifications', handleRefresh);
+    };
+  }, [user?.id, token]);
 
   // Close dropdown on click outside or escape key
   useEffect(() => {
@@ -524,7 +614,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                   {/* Notifications Alert Bell */}
                   <button
                     onClick={() => setIsNotificationsOpen(true)}
-                    className="relative p-2 rounded-xl text-[#777985] hover:text-[#A84F70] hover:bg-[#F8E8ED] transition-colors"
+                    className="relative p-2 rounded-xl text-[#525666] hover:text-[#A84F70] hover:bg-[#F8E8ED] transition-colors"
                     title={
                       user.role === 'ADMIN'
                         ? 'Platform Security & Audit Notifications'
@@ -532,9 +622,17 @@ export const Navbar: React.FC<NavbarProps> = ({
                         ? 'Recruitment & Candidate Alerts'
                         : 'Maternal Health, Diet & Career Notifications'
                     }
+                    aria-label="View notifications"
                   >
                     <Bell className="w-4 h-4" />
-                    <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-[#D58AA0] ring-2 ring-white animate-pulse" />
+                    {unreadNotificationsCount > 0 ? (
+                      <span
+                        className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-[#A84F70] text-white text-[10px] font-bold flex items-center justify-center ring-2 ring-white shadow-xs animate-pulse"
+                        data-testid="notification-badge"
+                      >
+                        {unreadNotificationsCount > 99 ? '99+' : unreadNotificationsCount}
+                      </span>
+                    ) : null}
                   </button>
 
                   {/* Settings Button */}
@@ -1028,6 +1126,10 @@ export const Navbar: React.FC<NavbarProps> = ({
       <NotificationsDrawer
         isOpen={isNotificationsOpen}
         onClose={() => setIsNotificationsOpen(false)}
+        onNavigate={(tab) => {
+          setIsNotificationsOpen(false);
+          setActiveTab(tab);
+        }}
         onNavigateToResources={() =>
           setActiveTab(
             user?.role === 'ADMIN'

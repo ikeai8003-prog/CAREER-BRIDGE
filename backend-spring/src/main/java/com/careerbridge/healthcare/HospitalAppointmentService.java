@@ -59,6 +59,7 @@ public class HospitalAppointmentService {
     private final ProfileRepository profileRepository;
     private final UserRepository userRepository;
     private final HealthNotificationRepository notificationRepository;
+    private final com.careerbridge.notifications.NotificationService notificationService;
     private final AuditService auditService;
     private final JsonUtils jsonUtils;
 
@@ -71,6 +72,7 @@ public class HospitalAppointmentService {
             ProfileRepository profileRepository,
             UserRepository userRepository,
             HealthNotificationRepository notificationRepository,
+            com.careerbridge.notifications.NotificationService notificationService,
             AuditService auditService,
             JsonUtils jsonUtils
     ) {
@@ -82,6 +84,7 @@ public class HospitalAppointmentService {
         this.profileRepository = profileRepository;
         this.userRepository = userRepository;
         this.notificationRepository = notificationRepository;
+        this.notificationService = notificationService;
         this.auditService = auditService;
         this.jsonUtils = jsonUtils;
     }
@@ -218,6 +221,13 @@ public class HospitalAppointmentService {
                         + (doctorName != null ? " with " + doctorName : "") + ".",
                 appointmentTime
         );
+
+        // Notify Hospital Staff in real-time
+        String patientName = profileRepository.findByUserId(currentUser.getId())
+                .map(Profile::getFullName)
+                .orElse(currentUser.getEmail());
+        notificationService.onPatientBookedAppointment(appt, patientName);
+
         auditService.log(currentUser.getId(), "PATIENT_APPOINTMENT_REQUESTED",
                 "Patient requested appointment " + appt.getId() + " at " + facility.getName());
 
@@ -496,8 +506,59 @@ public class HospitalAppointmentService {
                         + (saved.getDoctorName() != null ? " with " + saved.getDoctorName() : "") + ".",
                 saved.getAppointmentTime()
         ));
+
+        // Trigger real-time cross-platform notifications based on transition
+        if ("CONFIRMED".equalsIgnoreCase(newStatus)) {
+            notificationService.onHospitalAcceptedAppointment(saved, facility.getName(), saved.getDoctorName());
+        } else if ("REJECTED".equalsIgnoreCase(newStatus)) {
+            notificationService.onHospitalRejectedAppointment(saved, facility.getName(), saved.getNotes());
+        } else if ("RESCHEDULE_REQUESTED".equalsIgnoreCase(newStatus)) {
+            notificationService.onHospitalRescheduledAppointment(saved, facility.getName(), saved.getAppointmentDate(), saved.getAppointmentTime());
+        }
+
         auditService.log(actor.getId(), "HOSPITAL_APPOINTMENT_UPDATED",
                 "Updated appointment " + saved.getId() + " to " + saved.getStatus());
+
+        return toDto(saved, facility);
+    }
+
+    @Transactional
+    public AppointmentDto respondToRescheduleAsPatient(
+            AuthenticatedUser currentUser,
+            String appointmentId,
+            String action,
+            String notes
+    ) {
+        HospitalAppointment appt = appointmentRepository.findById(appointmentId)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Appointment not found."));
+
+        if (!appt.getPatientUserId().equals(currentUser.getId())) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "You are not authorized to respond to this appointment.");
+        }
+
+        if (!"RESCHEDULE_REQUESTED".equalsIgnoreCase(appt.getStatus())) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Appointment is not currently awaiting a reschedule response.");
+        }
+
+        boolean accepted = "ACCEPT".equalsIgnoreCase(action);
+        String newStatus = accepted ? "CONFIRMED" : "CANCELLED";
+        appt.setStatus(newStatus);
+        if (notes != null && !notes.isBlank()) {
+            appt.setNotes(appt.getNotes() != null ? appt.getNotes() + " | Patient: " + notes : "Patient: " + notes);
+        }
+        appt.setUpdatedAt(Instant.now());
+        HospitalAppointment saved = appointmentRepository.save(appt);
+
+        HealthcareFacility facility = facilityRepository.findById(saved.getHospitalId()).orElse(null);
+        String patientName = profileRepository.findByUserId(currentUser.getId())
+                .map(Profile::getFullName)
+                .orElse(currentUser.getEmail());
+
+        // Notify Hospital Staff in real-time
+        notificationService.onPatientRescheduleResponse(saved, accepted, patientName, notes);
+
+        auditService.log(currentUser.getId(), "PATIENT_APPOINTMENT_RESCHEDULE_RESPONSE",
+                "Patient responded " + action + " to appointment " + saved.getId());
 
         return toDto(saved, facility);
     }

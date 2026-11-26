@@ -446,14 +446,86 @@ model HealthNotification {
 }
 
 model Notification {
-  id        String   @id @default(uuid())
-  userId    String
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  title     String
-  message   String   @db.Text
-  type      String   @default("SYSTEM")
-  isRead    Boolean  @default(false)
-  createdAt DateTime @default(now())
+  id          String    @id @default(uuid())
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  platform    String?
+  category    String?
+  title       String
+  message     String    @db.Text
+  type        String    @default("SYSTEM")
+  referenceId String?
+  senderId    String?
+  senderName  String?
+  targetRole  String?
+  isRead      Boolean   @default(false)
+  isDeleted   Boolean   @default(false)
+  deletedAt   DateTime?
+  createdAt   DateTime  @default(now())
 
   @@index([userId, createdAt])
+  @@index([userId, platform])
+}
+
+model UserNotificationPreference {
+  id                    String    @id @default(uuid())
+  userId                String    @unique
+  emailNotifications    Boolean   @default(true)
+  browserNotifications  Boolean   @default(true)
+  appointmentAlerts     Boolean   @default(true)
+  jobAlerts             Boolean   @default(true)
+  systemAlerts          Boolean   @default(true)
+  hospitalAlerts        Boolean   @default(true)
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@index([userId])
+  @@map("user_notification_preference")
+}
+
+model GovernmentScheme {
+  id                      String    @id
+  name                    String
+  shortName               String    @map("short_name")
+  ministry                String
+  category                String
+  level                   String
+  benefitAmount           String    @map("benefit_amount")
+  benefitType             String    @map("benefit_type")
+  targetAudience          String?   @map("target_audience") @db.Text
+  breakDurationAllowed    String?   @map("break_duration_allowed")
+  ageCriteria             String?   @map("age_criteria")
+  description             String?   @db.Text
+  keyBenefitsJson         String?   @map("key_benefits_json") @db.Text
+  eligibilityCriteriaJson String?   @map("eligibility_criteria_json") @db.Text
+  requiredDocumentsJson   String?   @map("required_documents_json") @db.Text
+  applicationStepsJson    String?   @map("application_steps_json") @db.Text
+  officialUrl             String?   @map("official_url")
+  applicationUrl          String?   @map("application_url")
+  helplinePhone           String?   @map("helpline_phone")
+  tagsJson                String?   @map("tags_json") @db.Text
+  officialSource          String?   @map("official_source")
+  lastVerifiedDate        String?   @map("last_verified_date")
+  isVerified              Boolean   @default(true) @map("is_verified")
+  applicationAvailable    Boolean   @default(true) @map("application_available")
+  createdAt               DateTime  @default(now()) @map("created_at")
+  updatedAt               DateTime  @updatedAt @map("updated_at")
+
+  @@map("government_scheme")
+}
+
+model UserSchemeApplication {
+  id          String    @id @default(uuid())
+  userId      String    @map("user_id")
+  schemeId    String    @map("scheme_id")
+  status      String    @default("NOT_APPLIED") // NOT_APPLIED, APPLIED, APPROVED, REJECTED
+  appliedDate String?   @map("applied_date")
+  notes       String?   @db.Text
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+
+  @@unique([userId, schemeId], name: "uq_user_scheme")
+  @@index([userId])
+  @@index([schemeId])
+  @@map("user_scheme_application")
 }
