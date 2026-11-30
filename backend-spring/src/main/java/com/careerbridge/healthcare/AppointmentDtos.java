@@ -13,6 +13,7 @@ public final class AppointmentDtos {
             String hospitalId,
             String hospitalName,
             String hospitalCity,
+            String hospitalAddress,
             String patientUserId,
             String patientName,
             String patientEmail,
@@ -33,6 +34,31 @@ public final class AppointmentDtos {
             Instant createdAt,
             Instant updatedAt
     ) {
+        public AppointmentDto(
+                String id,
+                String hospitalId,
+                String hospitalName,
+                String hospitalCity,
+                String patientUserId,
+                String patientName,
+                String patientEmail,
+                String patientPhone,
+                Integer gestationalWeeks,
+                String trimester,
+                String doctorStaffId,
+                String doctorName,
+                String appointmentDate,
+                String appointmentTime,
+                String visitType,
+                String purpose,
+                String status,
+                String roomNumber,
+                String notes,
+                Instant createdAt,
+                Instant updatedAt
+        ) {
+            this(id, hospitalId, hospitalName, hospitalCity, null, patientUserId, patientName, patientEmail, patientPhone, gestationalWeeks, trimester, doctorStaffId, doctorName, appointmentDate, appointmentTime, visitType, purpose, status, roomNumber, notes, null, null, createdAt, updatedAt);
+        }
     }
 
     public record DoctorSummaryDto(
@@ -41,8 +67,42 @@ public final class AppointmentDtos {
             String department,
             String specialization,
             String availability,
-            String licenseNumber
+            String licenseNumber,
+            String qualifications,
+            Integer experienceYears,
+            String consultationDays,
+            String consultationTimings,
+            String languages,
+            String photoUrl,
+            String consultationFee
     ) {
+        public DoctorSummaryDto(
+                String id,
+                String fullName,
+                String department,
+                String specialization,
+                String availability,
+                String licenseNumber
+        ) {
+            this(id, fullName, department, specialization, availability, licenseNumber, null, null, null, null, null, null, null);
+        }
+
+        public DoctorSummaryDto(
+                String id,
+                String fullName,
+                String department,
+                String specialization,
+                String availability,
+                String licenseNumber,
+                String qualifications,
+                Integer experienceYears,
+                String consultationDays,
+                String consultationTimings,
+                String languages,
+                String photoUrl
+        ) {
+            this(id, fullName, department, specialization, availability, licenseNumber, qualifications, experienceYears, consultationDays, consultationTimings, languages, photoUrl, null);
+        }
     }
 
     public record SlotDto(

@@ -7,6 +7,8 @@ import java.util.Optional;
 
 public interface HospitalStaffRepository extends JpaRepository<HospitalStaff, String> {
     Optional<HospitalStaff> findFirstByUserIdAndIsActiveTrue(String userId);
+    Optional<HospitalStaff> findFirstByUserId(String userId);
+    Optional<HospitalStaff> findFirstByHospitalIdAndStaffRole(String hospitalId, String staffRole);
     Optional<HospitalStaff> findByHospitalIdAndUserId(String hospitalId, String userId);
     Optional<HospitalStaff> findByIdAndHospitalId(String id, String hospitalId);
     List<HospitalStaff> findByHospitalIdOrderByCreatedAtDesc(String hospitalId);

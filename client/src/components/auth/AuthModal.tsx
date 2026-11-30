@@ -45,7 +45,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   initialRole = 'RETURNER',
   onSuccess,
 }) => {
-  const { login, register, demoLogin } = useAuth();
+  const { login, register, demoLogin, recruiterNotice, clearRecruiterNotice } = useAuth();
   const [mode, setMode] = useState<'login' | 'register' | 'forgot_password'>(initialMode);
   const [role, setRole] = useState<UserRole>(initialRole);
   const [resetSent, setResetSent] = useState(false);
@@ -716,7 +716,68 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
         {/* Modal Scrollable Content */}
         <div className="p-6 overflow-y-auto flex-1">
-          {error && (
+          {/* Recruiter Status Banners */}
+          {role === 'EMPLOYER' && recruiterNotice?.type === 'REJECTED' && (
+            <div className="mb-4 p-4 rounded-2xl bg-rose-50 border border-rose-200 text-[#243B5A] animate-fade-in shadow-xs">
+              <div className="flex items-start gap-3">
+                <div className="p-2 rounded-xl bg-rose-100 text-rose-700 shrink-0">
+                  <AlertCircle className="w-5 h-5" />
+                </div>
+                <div className="flex-1 space-y-2">
+                  <div className="flex items-center justify-between">
+                    <h4 className="font-bold text-sm text-rose-900">Recruiter Registration Rejected</h4>
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-200/80 text-rose-800">
+                      Account Blocked
+                    </span>
+                  </div>
+                  <p className="text-xs text-rose-800 leading-relaxed font-medium">
+                    {recruiterNotice.message}
+                  </p>
+                  {recruiterNotice.reason && (
+                    <div className="p-2.5 rounded-xl bg-white/90 border border-rose-200 text-rose-950 text-xs">
+                      <span className="font-bold text-rose-900">Reason for Rejection: </span>
+                      <span>{recruiterNotice.reason}</span>
+                    </div>
+                  )}
+                  <div className="pt-1 text-[11px] text-rose-700 flex flex-wrap items-center justify-between gap-2 border-t border-rose-200/60 mt-2">
+                    <span>Need clarification or wish to appeal?</span>
+                    <a
+                      href="mailto:admin@careerbridge.com"
+                      className="font-bold text-rose-900 underline hover:text-rose-950"
+                    >
+                      Contact Administrator (admin@careerbridge.com)
+                    </a>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {role === 'EMPLOYER' && recruiterNotice?.type === 'PENDING' && (
+            <div className="mb-4 p-4 rounded-2xl bg-amber-50 border border-amber-200 text-[#243B5A] animate-fade-in shadow-xs">
+              <div className="flex items-start gap-3">
+                <div className="p-2 rounded-xl bg-amber-100 text-amber-700 shrink-0">
+                  <Clock className="w-5 h-5" />
+                </div>
+                <div className="flex-1 space-y-1.5">
+                  <div className="flex items-center justify-between">
+                    <h4 className="font-bold text-sm text-amber-900">Verification Pending</h4>
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-200/80 text-amber-800">
+                      Under Review
+                    </span>
+                  </div>
+                  <p className="text-xs text-amber-800 leading-relaxed">
+                    {recruiterNotice.message}
+                  </p>
+                  <p className="text-[11px] text-amber-700">
+                    Our administration team typically reviews recruiter applications within 24–48 hours.
+                  </p>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {error && !(role === 'EMPLOYER' && recruiterNotice) && (
             <div className="mb-4 p-3 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-medium flex items-start gap-2 animate-fade-in">
               <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
               <span>{error}</span>
@@ -846,8 +907,37 @@ export const AuthModal: React.FC<AuthModalProps> = ({
             /* 3. RETURNING PROFESSIONAL / RECRUITER SIGN IN                            */
             /* ========================================================================= */
             <form onSubmit={handleFinalSubmit} className="space-y-4">
+              <div className="flex bg-[#F1EBE7] p-1 rounded-xl text-xs font-bold mb-2">
+                <button
+                  type="button"
+                  onClick={() => { setRole('RETURNER'); }}
+                  className={`flex-1 py-1.5 rounded-lg flex items-center justify-center gap-1.5 transition-all ${
+                    role === 'RETURNER'
+                      ? 'bg-white text-[#243B5A] shadow-xs'
+                      : 'text-[#777985] hover:text-[#243B5A]'
+                  }`}
+                >
+                  <GraduationCap className="w-3.5 h-3.5 text-[#D58AA0]" />
+                  <span>Career Returner</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => { setRole('EMPLOYER'); }}
+                  className={`flex-1 py-1.5 rounded-lg flex items-center justify-center gap-1.5 transition-all ${
+                    role === 'EMPLOYER'
+                      ? 'bg-white text-[#243B5A] shadow-xs'
+                      : 'text-[#777985] hover:text-[#243B5A]'
+                  }`}
+                >
+                  <Briefcase className="w-3.5 h-3.5 text-[#7696B8]" />
+                  <span>Employer / Recruiter</span>
+                </button>
+              </div>
+
               <div>
-                <label className="block text-xs font-bold text-[#243B5A] mb-1">Email Address</label>
+                <label className="block text-xs font-bold text-[#243B5A] mb-1">
+                  {role === 'EMPLOYER' ? 'Recruiter / Corporate Email Address' : 'Email Address'}
+                </label>
                 <div className="relative">
                   <input
                     type="email"

@@ -13,9 +13,11 @@ public interface HospitalPatientMessageRepository extends JpaRepository<Hospital
     List<HospitalPatientMessage> findByPatientUserIdOrderByCreatedAtAsc(String patientUserId);
     List<HospitalPatientMessage> findByHospitalIdAndPatientUserIdAndRecipientUserIdOrderByCreatedAtAsc(String hospitalId, String patientUserId, String recipientUserId);
     List<HospitalPatientMessage> findByHospitalIdAndPatientUserIdAndRecipientTypeOrderByCreatedAtAsc(String hospitalId, String patientUserId, String recipientType);
+    List<HospitalPatientMessage> findByReplyToMessageId(String replyToMessageId);
+    List<HospitalPatientMessage> findByHospitalIdAndSenderTypeOrderByCreatedAtDesc(String hospitalId, String senderType);
+    List<HospitalPatientMessage> findByPatientUserIdAndSenderTypeOrderByCreatedAtDesc(String patientUserId, String senderType);
     long countByHospitalIdAndIsReadByHospitalFalse(String hospitalId);
     long countByHospitalIdAndPatientUserIdAndIsReadByHospitalFalse(String hospitalId, String patientUserId);
     long countByPatientUserIdAndIsReadByPatientFalse(String patientUserId);
     long countByHospitalIdAndPatientUserIdAndIsReadByPatientFalse(String hospitalId, String patientUserId);
 }
-

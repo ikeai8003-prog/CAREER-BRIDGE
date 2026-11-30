@@ -250,5 +250,68 @@ describe('Career Bridge – Centralized Sidebar Navigation & Routing Suite', () 
       expect(mockSetActiveTab).toHaveBeenCalledWith('skills-assessment');
       expect(window.location.pathname).toBe('/skills-assessment');
     });
+
+    it('renders all 12 pregnant women sidebar items and isolates them from career break features', async () => {
+      const mockSetActiveTab = vi.fn();
+      const mockUser = {
+        id: 'pregnant-1',
+        email: 'ananya@example.com',
+        role: 'RETURNER' as const,
+        profile: {
+          fullName: 'Ananya Sharma',
+          lifeSituation: 'PREGNANT',
+          pregnancyStage: 'Second Trimester',
+          gestationalWeeks: 24,
+        },
+      };
+
+      vi.spyOn(api, 'getMe').mockResolvedValue({ user: mockUser });
+      localStorage.setItem('careerbridge_token', 'mock-pregnant-token');
+
+      render(
+        <AuthProvider>
+          <Sidebar
+            activeTab="dashboard"
+            setActiveTab={mockSetActiveTab}
+            isOpenMobile={false}
+            onCloseMobile={vi.fn()}
+          />
+        </AuthProvider>
+      );
+
+      // Verify all 12 Pregnancy Portal sidebar items are rendered
+      expect(await screen.findByText('Pregnancy Dashboard')).toBeDefined();
+      expect(await screen.findByText('Journey Tracker')).toBeDefined();
+      expect(await screen.findByText('Healthcare & Visits')).toBeDefined();
+      expect(await screen.findByText('Nutrition & Wellness')).toBeDefined();
+      expect(await screen.findByText('Financial Planning')).toBeDefined();
+      expect(await screen.findByText('Government Schemes')).toBeDefined();
+      expect(await screen.findByText('Maternity Rights')).toBeDefined();
+      expect(await screen.findByText('Mental Health Support')).toBeDefined();
+      expect(await screen.findByText('Hospital Facilities')).toBeDefined();
+      expect(await screen.findByText('Maternity Leave Planner')).toBeDefined();
+      expect(await screen.findByText('Childcare Planning')).toBeDefined();
+      expect(await screen.findByText('Postpartum Prep')).toBeDefined();
+
+      // Ensure Career Break / Returner specific items are NOT shown
+      expect(screen.queryByText('Career Gap Passport™')).toBeNull();
+      expect(screen.queryByText('Resume Builder')).toBeNull();
+      expect(screen.queryByText('Mock Interviews')).toBeNull();
+
+      // Click Healthcare & Visits
+      const healthcareItem = await screen.findByText('Healthcare & Visits');
+      fireEvent.click(healthcareItem);
+      expect(mockSetActiveTab).toHaveBeenCalledWith('resources');
+
+      // Click Mental Health Support
+      const mentalHealthItem = await screen.findByText('Mental Health Support');
+      fireEvent.click(mentalHealthItem);
+      expect(mockSetActiveTab).toHaveBeenCalledWith('pregnancy-mental-health');
+
+      // Click Childcare Planning
+      const childcareItem = await screen.findByText('Childcare Planning');
+      fireEvent.click(childcareItem);
+      expect(mockSetActiveTab).toHaveBeenCalledWith('pregnancy-childcare-planning');
+    });
   });
 });

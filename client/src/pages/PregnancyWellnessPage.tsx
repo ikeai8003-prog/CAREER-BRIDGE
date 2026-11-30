@@ -16,6 +16,14 @@ import {
   Sparkles,
   Info,
   ShieldCheck,
+  Building2,
+  Stethoscope,
+  ShieldAlert,
+  History,
+  ChevronDown,
+  ChevronUp,
+  MessageSquare,
+  Flame,
 } from 'lucide-react';
 
 interface PregnancyWellnessPageProps {
@@ -30,10 +38,23 @@ export const PregnancyWellnessPage: React.FC<PregnancyWellnessPageProps> = ({
 
   const [patient, setPatient] = useState<any | null>(null);
   const [doctorMedications, setDoctorMedications] = useState<any[]>([]);
-  const [doctorDietPlans, setDoctorDietPlans] = useState<any[]>([]);
   const [medFilter, setMedFilter] = useState<'ALL' | 'ACTIVE' | 'DISCONTINUED'>('ALL');
+  const [dietData, setDietData] = useState<{
+    dietPlans: any[];
+    activeDietPlan: any | null;
+    hasPrescription: boolean;
+    assignedHospitalName?: string;
+    assignedHospitalId?: string;
+    hospitalRegistrationStatus?: string;
+  } | null>(null);
+
   const [loading, setLoading] = useState(true);
+  const [dietLoading, setDietLoading] = useState(true);
+  const [dietError, setDietError] = useState<string | null>(null);
   const [actionMsg, setActionMsg] = useState<string | null>(null);
+  const [showHistory, setShowHistory] = useState(false);
+  const [selectedPlanId, setSelectedPlanId] = useState<string | null>(null);
+
   const [takenMeds, setTakenMeds] = useState<Record<string, boolean>>(() => {
     try {
       const saved = localStorage.getItem('careerbridge_taken_meds');
@@ -43,26 +64,52 @@ export const PregnancyWellnessPage: React.FC<PregnancyWellnessPageProps> = ({
     }
   });
 
+  const loadStatus = async () => {
+    try {
+      const res = await api.getHealthcareStatus();
+      setPatient(res.patient || null);
+    } catch (err) {
+      console.error('Failed to load healthcare status:', err);
+    }
+  };
+
+  const loadMedications = async () => {
+    try {
+      const res = await api.getPatientHospitalMedications();
+      setDoctorMedications(res.medications || []);
+    } catch (err) {
+      console.error('Failed to load medications:', err);
+    }
+  };
+
+  const loadDietPlan = async () => {
+    try {
+      setDietLoading(true);
+      setDietError(null);
+      const res = await api.getPatientDietPlan();
+      setDietData({
+        dietPlans: res.dietPlans || [],
+        activeDietPlan: res.activeDietPlan || null,
+        hasPrescription: Boolean(res.hasPrescription && res.activeDietPlan),
+        assignedHospitalName: res.assignedHospitalName,
+        assignedHospitalId: res.assignedHospitalId,
+        hospitalRegistrationStatus: res.hospitalRegistrationStatus,
+      });
+      if (res.activeDietPlan?.id) {
+        setSelectedPlanId(res.activeDietPlan.id);
+      }
+    } catch (err: any) {
+      console.error('Failed to load patient diet plan:', err);
+      setDietError(err?.message || 'Unable to retrieve your hospital diet plan.');
+    } finally {
+      setDietLoading(false);
+    }
+  };
+
   const loadAll = async () => {
     try {
       setLoading(true);
-      const [statusRes, medsRes, dietRes] = await Promise.allSettled([
-        api.getHealthcareStatus(),
-        api.getPatientHospitalMedications(),
-        api.getPatientHospitalDietPlans(),
-      ]);
-
-      if (statusRes.status === 'fulfilled') {
-        setPatient(statusRes.value.patient || null);
-      }
-      if (medsRes.status === 'fulfilled') {
-        setDoctorMedications(medsRes.value.medications || []);
-      }
-      if (dietRes.status === 'fulfilled') {
-        setDoctorDietPlans(dietRes.value.dietPlans || []);
-      }
-    } catch (err) {
-      console.error('Failed to load wellness data:', err);
+      await Promise.allSettled([loadStatus(), loadMedications(), loadDietPlan()]);
     } finally {
       setLoading(false);
     }
@@ -100,12 +147,11 @@ export const PregnancyWellnessPage: React.FC<PregnancyWellnessPageProps> = ({
     }
   };
 
-  const handleMarkMeal = async (mealTime: string) => {
+  const handleMarkMeal = async (mealSlot: string) => {
     try {
-      await api.markMealEaten(mealTime);
-      setActionMsg(`Updated meal check-in for ${mealTime}.`);
-      const res = await api.getHealthcareStatus();
-      setPatient(res.patient || null);
+      await api.markMealEaten(mealSlot);
+      setActionMsg(`Updated meal check-in for ${mealSlot}.`);
+      await loadStatus();
     } catch (err: any) {
       setActionMsg(err?.message || 'Unable to update meal check-in.');
     }
@@ -121,9 +167,27 @@ export const PregnancyWellnessPage: React.FC<PregnancyWellnessPageProps> = ({
       if (isNowTaken) {
         await api.markMedicationTaken(medId);
       }
-      setActionMsg(isNowTaken ? `Marked ${med.medicationName || med.name} as taken today.` : `Reset dose status for ${med.medicationName || med.name}.`);
+      setActionMsg(
+        isNowTaken
+          ? `Marked ${med.medicationName || med.name} as taken today.`
+          : `Reset dose status for ${med.medicationName || med.name}.`
+      );
     } catch (err: any) {
       setActionMsg(err?.message || 'Dose recorded locally.');
+    }
+  };
+
+  const formatDate = (dateVal?: string) => {
+    if (!dateVal) return 'Recently';
+    try {
+      const d = new Date(dateVal);
+      return d.toLocaleDateString('en-US', {
+        month: 'short',
+        day: 'numeric',
+        year: 'numeric',
+      });
+    } catch {
+      return dateVal;
     }
   };
 
@@ -137,26 +201,36 @@ export const PregnancyWellnessPage: React.FC<PregnancyWellnessPageProps> = ({
     return true;
   });
 
-  const activeDietPlan = doctorDietPlans.length > 0 ? doctorDietPlans[0] : null;
+  // Determine which diet plan to display (active or selected from history)
+  const allPlans = dietData?.dietPlans || [];
+  const activePlan = dietData?.activeDietPlan;
+  const displayedPlan = (selectedPlanId && allPlans.find((p) => p.id === selectedPlanId)) || activePlan;
+  const hasDoctorPlan = Boolean(displayedPlan && (displayedPlan.planTitle || (displayedPlan.meals && displayedPlan.meals.length > 0)));
+
+  // Fallback meals from patient profile if hospital plan meals aren\'t loaded
+  const planMeals = Array.isArray(displayedPlan?.meals) && displayedPlan.meals.length > 0
+    ? displayedPlan.meals
+    : (Array.isArray(patient?.dietPlan?.hospitalMeals) && patient.dietPlan.hospitalMeals.length > 0
+        ? patient.dietPlan.hospitalMeals
+        : (patient?.dietPlan?.meals || []));
 
   return (
-    <div className="space-y-6 animate-fade-in pb-12">
-      {/* Banner */}
-      <div className="relative overflow-hidden p-6 sm:p-8 rounded-3xl bg-gradient-to-r from-[#243B5A] via-[#1B2E46] to-[#A84F70] text-white shadow-xl">
+    <div className="space-y-6 animate-fade-in pb-12 font-sans">
+      {/* Hero Banner with Nordic Calm Gradient */}
+      <div className="relative overflow-hidden p-6 sm:p-8 rounded-3xl bg-gradient-to-r from-[#243B5A] via-[#1B2E46] to-[#0F766E] text-white shadow-xl">
         <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 text-xs font-semibold backdrop-blur-md mb-3">
-              <Utensils className="w-3.5 h-3.5 text-[#F8E8ED]" />
-              <span>Nutrition & Daily Wellness</span>
+              <Utensils className="w-3.5 h-3.5 text-[#E0F2FE]" />
+              <span>Maternal Nutrition & Wellness</span>
             </div>
             <h1 className="font-serif text-2xl sm:text-3xl font-bold tracking-tight">
               Doctor-Prescribed Nutrition, Diet & Medications
             </h1>
-            <p className="mt-1.5 text-sm text-[#E8F0F8]">
-              {patient?.trimester || profile?.pregnancyStage || 'Maternal Health Baseline'} •{' '}
-              {activeDietPlan?.hydrationGoalMl
-                ? `${(activeDietPlan.hydrationGoalMl / 1000).toFixed(1)}L daily hydration goal`
-                : patient?.dietPlan?.hydrationTarget || '3.0 Liters daily target'}
+            <p className="mt-1.5 text-sm text-[#E0F2FE]">
+              {patient?.assignedHospitalName
+                ? `Synchronized with ${patient.assignedHospitalName} Care Team • ${patient?.trimester || profile?.pregnancyStage || 'Active Care'}`
+                : 'Personalized clinical nutrition and verified medications tailored to your pregnancy stage'}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -164,7 +238,7 @@ export const PregnancyWellnessPage: React.FC<PregnancyWellnessPageProps> = ({
               <button
                 type="button"
                 onClick={handleEnroll}
-                className="px-4 py-2.5 rounded-xl bg-white text-[#243B5A] font-bold text-xs hover:bg-[#F8E8ED] transition-all shrink-0"
+                className="px-4 py-2.5 rounded-xl bg-white text-[#243B5A] font-bold text-xs hover:bg-[#E0F2FE] transition-all shrink-0 shadow-sm"
               >
                 Activate Daily Wellness Plan
               </button>
@@ -183,423 +257,566 @@ export const PregnancyWellnessPage: React.FC<PregnancyWellnessPageProps> = ({
       {actionMsg && (
         <div className="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-xs font-bold text-emerald-800 flex items-center justify-between">
           <span>{actionMsg}</span>
-          <button type="button" onClick={() => setActionMsg(null)} className="text-emerald-600 font-bold hover:underline">Dismiss</button>
+          <button
+            type="button"
+            onClick={() => setActionMsg(null)}
+            className="text-emerald-600 hover:text-emerald-800 ml-2 font-bold"
+          >
+            &times;
+          </button>
         </div>
       )}
 
-      {loading ? (
-        <div className="p-10 rounded-3xl bg-white border border-[#E9E4E5] text-center text-xs text-[#777985]">
-          Loading medical prescriptions and nutrition plans...
-        </div>
-      ) : (
-        <div className="space-y-6">
-          {/* Top row: Hydration & Adherence overview */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {/* Hydration Card */}
-            <div className="p-6 rounded-3xl bg-white border border-[#E9E4E5] shadow-xs space-y-4">
-              <div className="flex items-center justify-between">
-                <h2 className="text-base font-bold text-[#243B5A] flex items-center gap-2">
-                  <Droplets className="w-4 h-4 text-[#7696B8]" />
-                  Hydration & Vitals
-                </h2>
-                <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
-                  {patient?.isEnrolled ? 'Active' : 'Baseline'}
-                </span>
-              </div>
-
-              <div className="p-4 rounded-2xl bg-[#F8E8ED]/30 border border-[#D58AA0]/30 space-y-2">
-                <div className="flex items-center justify-between text-xs font-bold text-[#243B5A]">
-                  <span>Water Intake Today</span>
-                  <span className="text-[#A84F70]">{hydrationLogged} / 8 Glasses</span>
-                </div>
-                <div className="w-full h-2.5 bg-white rounded-full overflow-hidden border border-[#E9E4E5]">
-                  <div
-                    className="h-full bg-[#A84F70] transition-all"
-                    style={{ width: `${hydrationPct}%` }}
-                  />
-                </div>
-                <button
-                  type="button"
-                  onClick={() => handleLogHydration(1)}
-                  className="w-full mt-2 py-2 rounded-xl bg-[#243B5A] text-white text-xs font-bold hover:bg-[#1B2E46] transition-colors"
-                >
-                  + Log 1 Glass of Water (250ml)
-                </button>
-              </div>
-
-              <div className="p-3.5 rounded-2xl bg-[#FFFCFA] border border-[#E9E4E5] flex items-center justify-between text-xs">
-                <span className="text-[#243B5A] font-semibold flex items-center gap-1.5">
-                  <Smile className="w-4 h-4 text-[#D58AA0]" /> Gestational Stage
-                </span>
-                <span className="font-bold text-[#243B5A]">
-                  {patient?.gestationalWeeks ? `Week ${patient.gestationalWeeks}` : profile?.pregnancyStage || 'Active Pregnancy'}
-                </span>
-              </div>
-
-              <div className="pt-2 border-t border-[#E9E4E5] flex items-center justify-between text-xs">
-                <span className="text-[#777985]">Emergency Medical Line</span>
-                <a href="tel:108" className="font-bold text-[#A84F70] hover:underline flex items-center gap-1">
-                  <PhoneCall className="w-3.5 h-3.5" /> 108 Emergency
-                </a>
-              </div>
+      {/* SECTION 1: DOCTOR-PRESCRIBED HOSPITAL DIET PLAN */}
+      <div className="space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5">
+            <div className="w-8 h-8 rounded-xl bg-[#0F766E]/15 text-[#0F766E] flex items-center justify-center font-bold">
+              <Stethoscope className="w-4 h-4" />
             </div>
-
-            {/* Prescriptions Summary Card */}
-            <div className="p-6 rounded-3xl bg-white border border-[#E9E4E5] shadow-xs space-y-4">
-              <div className="flex items-center justify-between">
-                <h2 className="text-base font-bold text-[#243B5A] flex items-center gap-2">
-                  <Pill className="w-4 h-4 text-[#A84F70]" />
-                  Prescriptions Status
-                </h2>
-                <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-[#E8F0F8] text-[#243B5A]">
-                  {doctorMedications.filter((m) => m.status === 'ACTIVE').length} Active
+            <div>
+              <h2 className="text-lg font-bold text-[#243B5A] flex items-center gap-2">
+                Doctor-Prescribed Diet & Meal Plan
+                <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-[#E0F2FE] text-[#0F766E] border border-[#0F766E]/20">
+                  {displayedPlan?.trimesterFocus || patient?.trimester || profile?.pregnancyStage || 'Trimester Plan'}
                 </span>
-              </div>
+              </h2>
               <p className="text-xs text-[#777985]">
-                Directly prescribed by your certified maternity care team. Patients cannot alter dosages; you can log your daily dose intake below.
+                Prescribed by attending clinical obstetrician • Live synchronization with hospital portal
               </p>
-              <div className="grid grid-cols-2 gap-3 text-center">
-                <div className="p-3 rounded-2xl bg-[#FFFCFA] border border-[#E9E4E5]">
-                  <div className="text-xl font-extrabold text-[#243B5A]">
-                    {doctorMedications.filter((m) => m.status === 'ACTIVE').length}
-                  </div>
-                  <div className="text-[11px] font-bold text-[#777985]">Active Meds</div>
-                </div>
-                <div className="p-3 rounded-2xl bg-[#FFFCFA] border border-[#E9E4E5]">
-                  <div className="text-xl font-extrabold text-[#777985]">
-                    {doctorMedications.filter((m) => m.status === 'DISCONTINUED').length}
-                  </div>
-                  <div className="text-[11px] font-bold text-[#777985]">Discontinued</div>
-                </div>
-              </div>
-              <div className="p-3 rounded-2xl bg-amber-50 border border-amber-200 text-[11px] text-amber-800 flex items-start gap-2">
-                <Info className="w-4 h-4 shrink-0 mt-0.5" />
-                <span>Always take prenatal vitamins as instructed by your doctor. Discontinued medications should not be resumed without consultation.</span>
-              </div>
-            </div>
-
-            {/* Diet Plan Summary Card */}
-            <div className="p-6 rounded-3xl bg-white border border-[#E9E4E5] shadow-xs space-y-4">
-              <div className="flex items-center justify-between">
-                <h2 className="text-base font-bold text-[#243B5A] flex items-center gap-2">
-                  <Utensils className="w-4 h-4 text-[#0F766E]" />
-                  Active Clinical Diet
-                </h2>
-                <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-teal-50 text-teal-800 border border-teal-200">
-                  {activeDietPlan ? 'Doctor Tailored' : 'Standard'}
-                </span>
-              </div>
-              {activeDietPlan ? (
-                <div className="space-y-3 text-xs">
-                  <div className="p-3 rounded-2xl bg-[#FFFCFA] border border-[#E9E4E5] space-y-1">
-                    <div className="font-bold text-[#243B5A]">{activeDietPlan.planTitle || 'Trimester Nutrition Plan'}</div>
-                    <div className="text-[#777985] text-[11px]">
-                      Prescribed by: <strong className="text-[#243B5A]">{activeDietPlan.prescribingDoctor || 'Hospital Maternity Team'}</strong>
-                    </div>
-                    <div className="text-[#777985] text-[11px]">
-                      Caloric Target: <strong className="text-[#243B5A]">{activeDietPlan.dailyCaloriesTarget || 2200} kcal/day</strong>
-                    </div>
-                    {activeDietPlan.lastUpdatedDate && (
-                      <div className="text-[#777985] text-[10px]">
-                        Last updated: {activeDietPlan.lastUpdatedDate}
-                      </div>
-                    )}
-                  </div>
-                  {activeDietPlan.recommendations && (
-                    <p className="text-[11px] text-[#243B5A] bg-[#F8E8ED]/30 p-2.5 rounded-xl border border-[#D58AA0]/30">
-                      <strong>Doctor Note:</strong> {activeDietPlan.recommendations}
-                    </p>
-                  )}
-                </div>
-              ) : (
-                <div className="p-5 rounded-2xl bg-[#FFFCFA] border border-[#E9E4E5] text-center text-xs text-[#777985]">
-                  No customized diet plan uploaded by your hospital yet. Contact your doctor or care coordinator to upload your personalized nutrition routine.
-                </div>
-              )}
             </div>
           </div>
 
-          {/* Section: Doctor-Prescribed Medications */}
-          <div className="bg-white rounded-3xl border border-[#E9E4E5] p-6 sm:p-7 shadow-xs space-y-4">
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-              <div>
-                <h2 className="text-lg font-bold text-[#243B5A] flex items-center gap-2">
-                  <Pill className="w-5 h-5 text-[#A84F70]" />
-                  Doctor-Prescribed Medications & Supplements
-                </h2>
-                <p className="text-xs text-[#777985] mt-0.5">
-                  Verified medications prescribed by your hospital care provider. Track your daily adherence below.
-                </p>
+          {/* History Toggle Button */}
+          {allPlans.length > 1 && (
+            <button
+              type="button"
+              onClick={() => setShowHistory(!showHistory)}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-[#E7E5E4] bg-white text-xs font-bold text-[#243B5A] hover:bg-[#FFFCFA] transition-colors"
+            >
+              <History className="w-3.5 h-3.5 text-[#0F766E]" />
+              <span>Plan History ({allPlans.length})</span>
+              {showHistory ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+            </button>
+          )}
+        </div>
+
+        {/* History Dropdown / Version Selector */}
+        {showHistory && allPlans.length > 1 && (
+          <div className="p-4 rounded-2xl bg-[#FFFCFA] border border-[#E7E5E4] space-y-2">
+            <div className="text-xs font-bold text-[#243B5A]">Select Diet Plan Version:</div>
+            <div className="flex flex-wrap gap-2">
+              {allPlans.map((plan) => (
+                <button
+                  key={plan.id}
+                  type="button"
+                  onClick={() => setSelectedPlanId(plan.id)}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition-all ${
+                    (selectedPlanId === plan.id || (!selectedPlanId && plan.status === 'ACTIVE'))
+                      ? 'bg-[#0F766E] text-white border-[#0F766E] shadow-xs'
+                      : 'bg-white text-[#243B5A] border-[#E7E5E4] hover:bg-[#E0F2FE]'
+                  }`}
+                >
+                  {plan.planTitle || 'Diet Plan'} ({plan.status}) • {formatDate(plan.updatedAt || plan.effectiveDate)}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Error State */}
+        {dietError && !hasDoctorPlan && (
+          <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-xs text-amber-800 flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <AlertCircle className="w-4 h-4 text-amber-600 shrink-0" />
+              <span>{dietError}</span>
+            </div>
+            <button
+              type="button"
+              onClick={loadDietPlan}
+              className="px-3 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold text-xs"
+            >
+              Retry
+            </button>
+          </div>
+        )}
+
+        {/* Loading State */}
+        {dietLoading && !hasDoctorPlan ? (
+          <div className="p-8 rounded-3xl bg-white border border-[#E7E5E4] text-center text-xs text-[#777985]">
+            Synchronizing prescription diet plan from your hospital portal...
+          </div>
+        ) : hasDoctorPlan ? (
+          /* Card: Active Doctor-Prescribed Diet Plan */
+          <div className="p-6 rounded-3xl bg-white border border-[#E7E5E4] shadow-xs space-y-5">
+            {/* Header: Hospital & Doctor details */}
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[#E7E5E4]">
+              <div className="space-y-1">
+                <div className="flex items-center gap-2">
+                  <h3 className="font-bold text-base text-[#243B5A]">
+                    {displayedPlan.planTitle || 'Maternal Clinical Diet Regimen'}
+                  </h3>
+                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+                    {displayedPlan.status || 'ACTIVE'}
+                  </span>
+                </div>
+                <div className="flex flex-wrap items-center gap-3 text-xs text-[#777985]">
+                  <span className="flex items-center gap-1">
+                    <Building2 className="w-3.5 h-3.5 text-[#0F766E]" />
+                    {displayedPlan.hospitalName || dietData?.assignedHospitalName || 'Registered Hospital'}
+                  </span>
+                  {displayedPlan.prescribedByDoctor && (
+                    <span className="flex items-center gap-1">
+                      <Stethoscope className="w-3.5 h-3.5 text-[#0F766E]" />
+                      Dr. {displayedPlan.prescribedByDoctor}
+                    </span>
+                  )}
+                  <span className="flex items-center gap-1">
+                    <Calendar className="w-3.5 h-3.5 text-[#777985]" />
+                    Last Updated: {formatDate(displayedPlan.updatedAt || displayedPlan.effectiveDate)}
+                  </span>
+                </div>
               </div>
-              <div className="flex items-center gap-2">
-                {(['ALL', 'ACTIVE', 'DISCONTINUED'] as const).map((tab) => (
-                  <button
-                    key={tab}
-                    type="button"
-                    onClick={() => setMedFilter(tab)}
-                    className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition-colors ${
-                      medFilter === tab
-                        ? 'bg-[#243B5A] text-white border-[#243B5A]'
-                        : 'bg-[#FFFCFA] text-[#777985] border-[#E9E4E5] hover:text-[#243B5A]'
-                    }`}
-                  >
-                    {tab}
-                  </button>
-                ))}
+
+              {/* Action: Message care team */}
+              <button
+                type="button"
+                onClick={() => onNavigate('messages')}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#E0F2FE] text-[#0F766E] text-xs font-bold hover:bg-[#0F766E] hover:text-white transition-colors self-start sm:self-auto"
+              >
+                <MessageSquare className="w-3.5 h-3.5" />
+                <span>Message Dietitian</span>
+              </button>
+            </div>
+
+            {/* Target Indicators Banner */}
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div className="p-3 rounded-2xl bg-[#FFFCFA] border border-[#E7E5E4]">
+                <div className="flex items-center gap-1.5 text-xs text-[#777985] font-semibold">
+                  <Flame className="w-3.5 h-3.5 text-amber-600" />
+                  <span>Daily Calories</span>
+                </div>
+                <div className="text-base font-bold text-[#243B5A] mt-1">
+                  {displayedPlan.dailyCaloriesTarget ? `${displayedPlan.dailyCaloriesTarget} kcal` : '2,200 kcal'}
+                </div>
+              </div>
+
+              <div className="p-3 rounded-2xl bg-[#FFFCFA] border border-[#E7E5E4]">
+                <div className="flex items-center gap-1.5 text-xs text-[#777985] font-semibold">
+                  <Droplets className="w-3.5 h-3.5 text-[#0F766E]" />
+                  <span>Hydration Goal</span>
+                </div>
+                <div className="text-base font-bold text-[#243B5A] mt-1">
+                  {displayedPlan.hydrationGoalMl ? `${displayedPlan.hydrationGoalMl} ml` : '3,000 ml'}
+                </div>
+              </div>
+
+              <div className="p-3 rounded-2xl bg-[#FFFCFA] border border-[#E7E5E4]">
+                <div className="flex items-center gap-1.5 text-xs text-[#777985] font-semibold">
+                  <Clock className="w-3.5 h-3.5 text-[#0284C7]" />
+                  <span>Schedule</span>
+                </div>
+                <div className="text-base font-bold text-[#243B5A] mt-1">5 Meals / Day</div>
+              </div>
+
+              <div className="p-3 rounded-2xl bg-[#FFFCFA] border border-[#E7E5E4]">
+                <div className="flex items-center gap-1.5 text-xs text-[#777985] font-semibold">
+                  <Sparkles className="w-3.5 h-3.5 text-[#A84F70]" />
+                  <span>Trimester Focus</span>
+                </div>
+                <div className="text-base font-bold text-[#243B5A] mt-1 truncate">
+                  {displayedPlan.trimesterFocus || 'Second Trimester'}
+                </div>
               </div>
             </div>
 
-            {filteredMeds.length === 0 ? (
-              <div className="p-8 rounded-2xl bg-[#FFFCFA] border border-[#E9E4E5] text-center text-xs text-[#777985] space-y-1">
-                <Pill className="w-8 h-8 text-[#A84F70] mx-auto mb-2 opacity-50" />
-                <p className="font-bold text-[#243B5A]">No medications found in this category</p>
-                <p>When your doctor prescribes prenatal supplements or medications, they will automatically sync here.</p>
+            {/* Daily Meal Schedule (5 Slots) */}
+            <div className="space-y-3">
+              <div className="flex items-center justify-between">
+                <h4 className="text-xs font-bold text-[#243B5A] tracking-wider uppercase">
+                  Doctor-Prescribed 5-Meal Schedule
+                </h4>
+                <span className="text-[11px] text-[#777985]">Tap checkmark to log completion</span>
               </div>
-            ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {filteredMeds.map((med) => {
-                  const isTaken = Boolean(takenMeds[med.id || med.medicationName]);
-                  const isDiscontinued = med.status === 'DISCONTINUED';
 
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+                {planMeals.map((meal: any, idx: number) => {
+                  const slotKey = meal.slot || meal.name || `Meal ${idx + 1}`;
+                  const isEaten = Boolean(meal.eaten);
                   return (
                     <div
-                      key={med.id}
-                      className={`p-5 rounded-2xl border transition-all ${
-                        isDiscontinued
-                          ? 'bg-rose-50/40 border-rose-200/60 opacity-80'
-                          : 'bg-white border-[#E9E4E5] hover:border-[#7696B8] shadow-2xs'
+                      key={idx}
+                      className={`p-3.5 rounded-2xl border transition-all flex flex-col justify-between space-y-2 ${
+                        isEaten
+                          ? 'bg-emerald-50/60 border-emerald-200'
+                          : 'bg-[#FFFCFA] border-[#E7E5E4] hover:border-[#0F766E]/40'
                       }`}
                     >
-                      <div className="flex items-start justify-between gap-3 mb-2">
-                        <div>
-                          <div className="flex items-center gap-2 flex-wrap">
-                            <h3 className="font-bold text-sm text-[#243B5A]">{med.medicationName}</h3>
-                            <span
-                              className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${
-                                isDiscontinued
-                                  ? 'bg-rose-100 text-rose-800 border-rose-300'
-                                  : 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                              }`}
-                            >
-                              {isDiscontinued ? 'Discontinued' : 'Active'}
-                            </span>
-                          </div>
-                          <p className="text-xs text-[#777985] mt-0.5">
-                            Dosage: <strong className="text-[#243B5A]">{med.dosage}</strong> • Frequency:{' '}
-                            <strong className="text-[#243B5A]">{med.frequency} ({med.timingSlot || 'Daily'})</strong>
-                          </p>
-                        </div>
-                        {!isDiscontinued && (
+                      <div>
+                        <div className="flex items-center justify-between gap-1">
+                          <span className="text-xs font-bold text-[#243B5A] truncate">{slotKey}</span>
                           <button
                             type="button"
-                            onClick={() => handleToggleMedTaken(med)}
-                            className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-colors shrink-0 ${
-                              isTaken
-                                ? 'bg-emerald-100 text-emerald-800 border border-emerald-300'
-                                : 'bg-[#243B5A] text-white hover:bg-[#1B2E46]'
+                            onClick={() => handleMarkMeal(slotKey)}
+                            title={isEaten ? 'Marked complete' : 'Click to log meal'}
+                            className={`p-1 rounded-lg transition-colors ${
+                              isEaten
+                                ? 'text-emerald-700 hover:text-emerald-900 bg-emerald-100'
+                                : 'text-[#777985] hover:text-[#0F766E] hover:bg-[#E0F2FE]'
                             }`}
                           >
-                            <CheckCircle2 className="w-3.5 h-3.5" />
-                            <span>{isTaken ? 'Taken Today' : 'Mark Taken'}</span>
+                            <CheckCircle2 className="w-4 h-4" />
                           </button>
-                        )}
-                      </div>
-
-                      {/* Details Grid */}
-                      <div className="pt-2 border-t border-[#E9E4E5] grid grid-cols-2 gap-2 text-[11px] text-[#777985]">
-                        <div>
-                          <span className="font-semibold text-[#243B5A]">Start Date:</span> {med.startDate || 'Immediate'}
                         </div>
-                        <div>
-                          <span className="font-semibold text-[#243B5A]">End Date:</span> {med.endDate || 'Ongoing / Full Term'}
-                        </div>
-                        <div className="col-span-2">
-                          <span className="font-semibold text-[#243B5A]">Prescribing Doctor:</span>{' '}
-                          {med.prescribedByDoctorName || med.doctorName || 'Assigned Hospital Specialist'}
-                        </div>
-                        {med.prescriptionDate && (
-                          <div className="col-span-2">
-                            <span className="font-semibold text-[#243B5A]">Prescription Date:</span> {med.prescriptionDate}
+                        {meal.time && (
+                          <div className="text-[11px] text-[#777985] flex items-center gap-1 mt-0.5">
+                            <Clock className="w-3 h-3" /> {meal.time}
                           </div>
                         )}
                       </div>
 
-                      {med.instructions && (
-                        <div className="mt-2.5 p-2.5 rounded-xl bg-[#FFFCFA] border border-[#E9E4E5] text-[11px] text-[#243B5A]">
-                          <strong>Doctor Instructions:</strong> {med.instructions}
-                        </div>
-                      )}
-
-                      {med.prescriptionUrl && (
-                        <div className="mt-2.5 flex items-center justify-between text-xs pt-2 border-t border-[#E9E4E5]">
-                          <span className="text-[#777985] inline-flex items-center gap-1">
-                            <FileText className="w-3.5 h-3.5 text-[#243B5A]" /> Prescription Document
+                      <div className="pt-2 border-t border-[#E7E5E4]/60">
+                        <p className="text-xs text-[#243B5A] font-medium leading-relaxed">
+                          {meal.items || meal.description || 'Nutritional meal prescribed by clinical team'}
+                        </p>
+                        {meal.calories && (
+                          <span className="inline-block text-[10px] text-amber-700 font-semibold mt-1">
+                            ~{meal.calories} kcal
                           </span>
-                          <a
-                            href={med.prescriptionUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="font-bold text-[#A84F70] hover:underline"
-                          >
-                            View Prescription PDF
-                          </a>
-                        </div>
-                      )}
+                        )}
+                      </div>
                     </div>
                   );
                 })}
               </div>
-            )}
-          </div>
-
-          {/* Section: Doctor-Prescribed Meal-Wise Diet Plan */}
-          <div className="bg-white rounded-3xl border border-[#E9E4E5] p-6 sm:p-7 shadow-xs space-y-4">
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-              <div>
-                <h2 className="text-lg font-bold text-[#243B5A] flex items-center gap-2">
-                  <Utensils className="w-5 h-5 text-[#0F766E]" />
-                  Meal-Wise Dietary Plan
-                </h2>
-                <p className="text-xs text-[#777985] mt-0.5">
-                  Detailed meal-wise recommendations tailored for your pregnancy stage by your attending doctor.
-                </p>
-              </div>
-              {activeDietPlan && (
-                <div className="text-xs text-[#777985] sm:text-right">
-                  <div>Doctor: <strong className="text-[#243B5A]">{activeDietPlan.prescribingDoctor || 'Hospital Maternity Team'}</strong></div>
-                  <div>Updated: <strong className="text-[#243B5A]">{activeDietPlan.lastUpdatedDate || 'Current Trimester'}</strong></div>
-                </div>
-              )}
             </div>
 
-            {activeDietPlan ? (
-              <div className="space-y-4">
-                {/* 5 Meal Slots */}
-                <div className="grid grid-cols-1 md:grid-cols-5 gap-3">
-                  {/* 1. Breakfast */}
-                  <div className="p-4 rounded-2xl bg-[#FFFCFA] border border-[#E9E4E5] flex flex-col justify-between space-y-2">
-                    <div>
-                      <div className="text-[11px] font-bold uppercase tracking-wider text-[#A84F70]">Breakfast</div>
-                      <div className="text-xs font-semibold text-[#243B5A] mt-1">08:00 AM – 09:00 AM</div>
-                      <p className="text-xs text-[#777985] mt-2 leading-relaxed">
-                        {activeDietPlan.breakfast || 'Ragi porridge, boiled egg / paneer, soaked almonds, milk'}
-                      </p>
+            {/* Recommendations & Restrictions Breakdown */}
+            {(displayedPlan.recommendations || displayedPlan.restrictions) && (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-2">
+                {displayedPlan.recommendations && (
+                  <div className="p-3.5 rounded-2xl bg-emerald-50/50 border border-emerald-200/80 space-y-1">
+                    <div className="flex items-center gap-1.5 text-xs font-bold text-emerald-800">
+                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                      <span>Doctor Dietary Recommendations</span>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => handleMarkMeal('Breakfast')}
-                      className="mt-2 w-full py-1.5 rounded-xl text-[11px] font-bold bg-[#F8E8ED] text-[#A84F70] hover:bg-[#F8E8ED]/80 transition-colors"
-                    >
-                      Check-in
-                    </button>
-                  </div>
-
-                  {/* 2. Morning Snacks */}
-                  <div className="p-4 rounded-2xl bg-[#FFFCFA] border border-[#E9E4E5] flex flex-col justify-between space-y-2">
-                    <div>
-                      <div className="text-[11px] font-bold uppercase tracking-wider text-[#0F766E]">Morning Snacks</div>
-                      <div className="text-xs font-semibold text-[#243B5A] mt-1">11:00 AM – 11:30 AM</div>
-                      <p className="text-xs text-[#777985] mt-2 leading-relaxed">
-                        {activeDietPlan.morningSnacks || 'Fresh fruit bowl (apple/pomegranate), coconut water'}
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => handleMarkMeal('Morning Snacks')}
-                      className="mt-2 w-full py-1.5 rounded-xl text-[11px] font-bold bg-teal-50 text-teal-800 hover:bg-teal-100 transition-colors"
-                    >
-                      Check-in
-                    </button>
-                  </div>
-
-                  {/* 3. Lunch */}
-                  <div className="p-4 rounded-2xl bg-[#FFFCFA] border border-[#E9E4E5] flex flex-col justify-between space-y-2">
-                    <div>
-                      <div className="text-[11px] font-bold uppercase tracking-wider text-[#243B5A]">Lunch</div>
-                      <div className="text-xs font-semibold text-[#243B5A] mt-1">01:00 PM – 02:00 PM</div>
-                      <p className="text-xs text-[#777985] mt-2 leading-relaxed">
-                        {activeDietPlan.lunch || 'Brown rice / 2 whole wheat rotis, palak dal, seasonal salad, fresh curd'}
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => handleMarkMeal('Lunch')}
-                      className="mt-2 w-full py-1.5 rounded-xl text-[11px] font-bold bg-[#E8F0F8] text-[#243B5A] hover:bg-[#E8F0F8]/80 transition-colors"
-                    >
-                      Check-in
-                    </button>
-                  </div>
-
-                  {/* 4. Evening Snacks */}
-                  <div className="p-4 rounded-2xl bg-[#FFFCFA] border border-[#E9E4E5] flex flex-col justify-between space-y-2">
-                    <div>
-                      <div className="text-[11px] font-bold uppercase tracking-wider text-[#D58AA0]">Evening Snacks</div>
-                      <div className="text-xs font-semibold text-[#243B5A] mt-1">05:00 PM – 05:30 PM</div>
-                      <p className="text-xs text-[#777985] mt-2 leading-relaxed">
-                        {activeDietPlan.eveningSnacks || 'Roasted makhana, vegetable soup or herbal chamomile tea'}
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => handleMarkMeal('Evening Snacks')}
-                      className="mt-2 w-full py-1.5 rounded-xl text-[11px] font-bold bg-[#F8E8ED] text-[#A84F70] hover:bg-[#F8E8ED]/80 transition-colors"
-                    >
-                      Check-in
-                    </button>
-                  </div>
-
-                  {/* 5. Dinner */}
-                  <div className="p-4 rounded-2xl bg-[#FFFCFA] border border-[#E9E4E5] flex flex-col justify-between space-y-2">
-                    <div>
-                      <div className="text-[11px] font-bold uppercase tracking-wider text-[#1B2E46]">Dinner</div>
-                      <div className="text-xs font-semibold text-[#243B5A] mt-1">08:00 PM – 08:30 PM</div>
-                      <p className="text-xs text-[#777985] mt-2 leading-relaxed">
-                        {activeDietPlan.dinner || 'Vegetable khichdi with ghee, steamed greens, warm turmeric milk before sleep'}
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => handleMarkMeal('Dinner')}
-                      className="mt-2 w-full py-1.5 rounded-xl text-[11px] font-bold bg-[#E8F0F8] text-[#243B5A] hover:bg-[#E8F0F8]/80 transition-colors"
-                    >
-                      Check-in
-                    </button>
-                  </div>
-                </div>
-
-                {/* Dietary Instructions & Doctor Recommendations */}
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
-                  <div className="p-4 rounded-2xl bg-[#FFFCFA] border border-[#E9E4E5] space-y-2">
-                    <h3 className="font-bold text-xs text-[#243B5A] flex items-center gap-1.5">
-                      <Sparkles className="w-4 h-4 text-[#A84F70]" /> Dietary Instructions
-                    </h3>
-                    <p className="text-xs text-[#777985] leading-relaxed">
-                      {activeDietPlan.dietaryInstructions ||
-                        'Eat small frequent meals every 2-3 hours. Avoid deep fried, excessively spicy, or raw unpasteurized dairy foods. Maintain gentle walks after lunch and dinner.'}
+                    <p className="text-xs text-emerald-950 leading-relaxed">
+                      {displayedPlan.recommendations}
                     </p>
                   </div>
+                )}
 
-                  <div className="p-4 rounded-2xl bg-[#F8E8ED]/30 border border-[#D58AA0]/30 space-y-2">
-                    <h3 className="font-bold text-xs text-[#243B5A] flex items-center gap-1.5">
-                      <ShieldCheck className="w-4 h-4 text-[#0F766E]" /> Doctor Recommendations & Cautions
-                    </h3>
-                    <p className="text-xs text-[#777985] leading-relaxed">
-                      {activeDietPlan.recommendations ||
-                        'Stay well hydrated with minimum 3.0 Liters daily. In case of nausea, have dry crackers or lemon water in the morning. Report any persistent heartburn to your obstetrician.'}
+                {displayedPlan.restrictions && (
+                  <div className="p-3.5 rounded-2xl bg-rose-50/50 border border-rose-200/80 space-y-1">
+                    <div className="flex items-center gap-1.5 text-xs font-bold text-rose-800">
+                      <ShieldAlert className="w-3.5 h-3.5 text-rose-600" />
+                      <span>Foods to Limit or Avoid</span>
+                    </div>
+                    <p className="text-xs text-rose-950 leading-relaxed">
+                      {displayedPlan.restrictions}
                     </p>
                   </div>
-                </div>
+                )}
               </div>
-            ) : (
-              <div className="p-8 rounded-2xl bg-[#FFFCFA] border border-[#E9E4E5] text-center text-xs text-[#777985] space-y-1">
-                <Utensils className="w-8 h-8 text-[#0F766E] mx-auto mb-2 opacity-50" />
-                <p className="font-bold text-[#243B5A]">Standard Trimester Plan in Effect</p>
-                <p>Your hospital specialist has not yet customized your 5-meal schedule. Contact your clinic to upload a personalized regimen.</p>
+            )}
+
+            {/* Doctor's Special Instructions */}
+            {displayedPlan.notes && (
+              <div className="p-4 rounded-2xl bg-[#E0F2FE]/40 border border-[#0F766E]/20 space-y-1">
+                <div className="flex items-center gap-2 text-xs font-bold text-[#0F766E]">
+                  <FileText className="w-4 h-4 text-[#0F766E]" />
+                  <span>Doctor's Clinical Dietary Instructions</span>
+                </div>
+                <p className="text-xs text-[#243B5A] leading-relaxed">
+                  {displayedPlan.notes}
+                </p>
               </div>
             )}
           </div>
+        ) : (
+          /* Empty State: No Prescribed Plan Yet */
+          <div className="p-8 sm:p-10 rounded-3xl bg-white border border-[#E7E5E4] text-center space-y-3 shadow-xs">
+            <div className="w-12 h-12 rounded-2xl bg-[#E0F2FE] text-[#0F766E] flex items-center justify-center mx-auto">
+              <Utensils className="w-6 h-6" />
+            </div>
+            <h3 className="font-serif text-lg sm:text-xl font-bold text-[#243B5A]">
+              No Custom Diet Plan Prescribed Yet
+            </h3>
+            <p className="text-xs sm:text-sm text-[#777985] max-w-lg mx-auto leading-relaxed">
+              Your assigned hospital care team{' '}
+              {patient?.assignedHospitalName ? `at ${patient.assignedHospitalName}` : ''}{' '}
+              has not published a personalized meal schedule for you yet. Once your attending obstetrician or
+              clinical nutritionist prescribes your diet plan, it will automatically synchronize here.
+            </p>
+            <div className="flex items-center justify-center gap-3 pt-2">
+              <button
+                type="button"
+                onClick={() => onNavigate('messages')}
+                className="px-4 py-2 rounded-xl bg-[#0F766E] text-white text-xs font-bold hover:bg-[#0F766E]/90 transition-colors shadow-xs"
+              >
+                Request Diet Plan from Care Team
+              </button>
+              <button
+                type="button"
+                onClick={() => onNavigate('resources')}
+                className="px-4 py-2 rounded-xl border border-[#E7E5E4] text-[#243B5A] text-xs font-bold hover:bg-[#FFFCFA] transition-colors"
+              >
+                View Healthcare & Visits
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* SECTION 2: DOCTOR-PRESCRIBED MEDICATIONS & SUPPLEMENTS */}
+      <div className="bg-white rounded-3xl border border-[#E7E5E4] p-6 sm:p-7 shadow-xs space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div>
+            <h2 className="text-lg font-bold text-[#243B5A] flex items-center gap-2">
+              <Pill className="w-5 h-5 text-[#A84F70]" />
+              Doctor-Prescribed Medications & Supplements
+            </h2>
+            <p className="text-xs text-[#777985] mt-0.5">
+              Verified medications prescribed by your hospital care provider. Track your daily adherence below.
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            {(['ALL', 'ACTIVE', 'DISCONTINUED'] as const).map((tab) => (
+              <button
+                key={tab}
+                type="button"
+                onClick={() => setMedFilter(tab)}
+                className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition-colors ${
+                  medFilter === tab
+                    ? 'bg-[#243B5A] text-white border-[#243B5A]'
+                    : 'bg-[#FFFCFA] text-[#777985] border-[#E7E5E4] hover:text-[#243B5A]'
+                }`}
+              >
+                {tab}
+              </button>
+            ))}
+          </div>
         </div>
-      )}
+
+        {filteredMeds.length === 0 ? (
+          <div className="p-8 rounded-2xl bg-[#FFFCFA] border border-[#E7E5E4] text-center text-xs text-[#777985] space-y-1">
+            <Pill className="w-8 h-8 text-[#A84F70] mx-auto mb-2 opacity-50" />
+            <p className="font-bold text-[#243B5A]">No Medications In This Category</p>
+            <p>Your doctor has not prescribed any medications matching this filter.</p>
+          </div>
+        ) : (
+          <div className="space-y-3">
+            {filteredMeds.map((med: any) => {
+              const medId = med.id || med.medicationName;
+              const isTaken = Boolean(takenMeds[medId]);
+              const isActive = med.status === 'ACTIVE';
+
+              return (
+                <div
+                  key={med.id || med.medicationName}
+                  className={`p-4 sm:p-5 rounded-2xl border transition-all ${
+                    !isActive
+                      ? 'bg-slate-50 border-slate-200 opacity-70'
+                      : isTaken
+                      ? 'bg-[#F8E8ED]/30 border-[#A84F70]/30'
+                      : 'bg-white border-[#E7E5E4] hover:border-[#A84F70]/40'
+                  }`}
+                >
+                  <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+                    <div className="space-y-1">
+                      <div className="flex items-center gap-2">
+                        <span className="font-bold text-sm text-[#243B5A]">
+                          {med.medicationName}
+                        </span>
+                        <span
+                          className={`text-[10px] font-bold px-2 py-0.5 rounded-full uppercase ${
+                            isActive
+                              ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                              : 'bg-slate-200 text-slate-700'
+                          }`}
+                        >
+                          {med.status || 'ACTIVE'}
+                        </span>
+                        {med.dosage && (
+                          <span className="text-xs font-semibold text-[#777985] bg-[#FFFCFA] border border-[#E7E5E4] px-2 py-0.5 rounded-lg">
+                            {med.dosage}
+                          </span>
+                        )}
+                      </div>
+                      <div className="text-xs text-[#777985] flex flex-wrap items-center gap-x-3 gap-y-1">
+                        {med.frequency && (
+                          <span className="flex items-center gap-1 font-medium text-[#243B5A]">
+                            <Clock className="w-3.5 h-3.5 text-[#A84F70]" />
+                            {med.frequency}
+                          </span>
+                        )}
+                        {med.doctorName && (
+                          <span className="flex items-center gap-1">
+                            <User className="w-3.5 h-3.5 text-[#0F766E]" />
+                            Prescribed by Dr. {med.doctorName}
+                          </span>
+                        )}
+                        {med.createdAt && (
+                          <span className="flex items-center gap-1">
+                            <Calendar className="w-3.5 h-3.5 text-[#777985]" />
+                            Prescribed on {formatDate(med.createdAt)}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-2 self-start">
+                      {isActive && (
+                        <button
+                          type="button"
+                          onClick={() => handleToggleMedTaken(med)}
+                          className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
+                            isTaken
+                              ? 'bg-[#A84F70] text-white shadow-xs'
+                              : 'bg-white border border-[#A84F70] text-[#A84F70] hover:bg-[#F8E8ED]'
+                          }`}
+                        >
+                          <CheckCircle2 className="w-3.5 h-3.5" />
+                          <span>{isTaken ? 'Dose Taken Today' : 'Mark Dose Taken'}</span>
+                        </button>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Details Grid */}
+                  <div className="mt-3 pt-3 border-t border-[#E7E5E4] grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
+                    {med.startDate && (
+                      <div className="text-[#777985]">
+                        <span className="font-semibold text-[#243B5A]">Start Date: </span>
+                        {formatDate(med.startDate)}
+                      </div>
+                    )}
+                    {med.endDate && (
+                      <div className="text-[#777985]">
+                        <span className="font-semibold text-[#243B5A]">End Date: </span>
+                        {formatDate(med.endDate)}
+                      </div>
+                    )}
+                    {med.instructions && (
+                      <div className="sm:col-span-3 text-[#777985] bg-[#FFFCFA] p-2.5 rounded-xl border border-[#E7E5E4] mt-1">
+                        <span className="font-bold text-[#243B5A]">Doctor Instructions: </span>
+                        {med.instructions}
+                      </div>
+                    )}
+                  </div>
+
+                  {med.prescriptionUrl && (
+                    <div className="mt-2.5 flex items-center gap-1.5 text-xs">
+                      <FileText className="w-3.5 h-3.5 text-[#A84F70]" />
+                      <a
+                        href={med.prescriptionUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="font-bold text-[#A84F70] hover:underline"
+                      >
+                        View Prescription Document / PDF
+                      </a>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
+      {/* SECTION 3: HYDRATION & VITALS TRACKING */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        {/* Hydration Logger */}
+        <div className="p-6 rounded-3xl bg-white border border-[#E7E5E4] shadow-xs space-y-4">
+          <div className="flex items-center justify-between">
+            <h2 className="text-base font-bold text-[#243B5A] flex items-center gap-2">
+              <Droplets className="w-4 h-4 text-[#0F766E]" />
+              <span>Daily Hydration Tracker</span>
+            </h2>
+            <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+              Target: {displayedPlan?.hydrationGoalMl ? `${displayedPlan.hydrationGoalMl} ml` : '8 Glasses (2.5L)'}
+            </span>
+          </div>
+
+          <div className="p-4 rounded-2xl bg-[#E0F2FE]/30 border border-[#0F766E]/20 space-y-2">
+            <div className="flex items-center justify-between text-xs font-bold text-[#243B5A]">
+              <span>Glasses Logged Today</span>
+              <span className="text-[#0F766E]">{hydrationLogged} / 8 Glasses</span>
+            </div>
+            <div className="w-full h-2.5 bg-white rounded-full overflow-hidden border border-[#E7E5E4]">
+              <div
+                className="h-full bg-[#0F766E] transition-all"
+                style={{ width: `${hydrationPct}%` }}
+              />
+            </div>
+            <div className="flex gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => handleLogHydration(1)}
+                className="flex-1 py-2 rounded-xl bg-[#243B5A] text-white text-xs font-bold hover:bg-[#1B2E46] transition-colors"
+              >
+                + Log 1 Glass (250 ml)
+              </button>
+              <button
+                type="button"
+                onClick={() => handleLogHydration(2)}
+                className="py-2 px-3 rounded-xl border border-[#E7E5E4] bg-white text-[#243B5A] text-xs font-bold hover:bg-[#E0F2FE] transition-colors"
+              >
+                + 500 ml Bottle
+              </button>
+            </div>
+          </div>
+
+          <div className="p-3.5 rounded-2xl bg-[#FFFCFA] border border-[#E7E5E4] flex items-center justify-between text-xs">
+            <span className="text-[#243B5A] font-semibold flex items-center gap-1.5">
+              <Smile className="w-4 h-4 text-[#0F766E]" /> Gestational Week
+            </span>
+            <span className="font-bold text-[#243B5A]">
+              {patient?.gestationalWeeks ? `Week ${patient.gestationalWeeks}` : 'Not Specified'}
+            </span>
+          </div>
+
+          <div className="pt-2 border-t border-[#E7E5E4] flex items-center justify-between text-xs">
+            <span className="text-[#777985]">Emergency Obstetric Helpline</span>
+            <a href="tel:108" className="font-bold text-rose-700 hover:underline flex items-center gap-1">
+              <PhoneCall className="w-3.5 h-3.5" /> 108 Emergency
+            </a>
+          </div>
+        </div>
+
+        {/* Nutritional Guidance Summary Card */}
+        <div className="p-6 rounded-3xl bg-white border border-[#E7E5E4] shadow-xs space-y-4">
+          <h2 className="text-base font-bold text-[#243B5A] flex items-center gap-2">
+            <Sparkles className="w-4 h-4 text-[#A84F70]" />
+            <span>Clinical Nutrition Essentials</span>
+          </h2>
+
+          <div className="space-y-3">
+            <div className="p-3.5 rounded-2xl bg-[#F8E8ED]/30 border border-[#D58AA0]/30 space-y-1">
+              <div className="text-xs font-bold text-[#243B5A] flex items-center gap-1.5">
+                <ShieldCheck className="w-4 h-4 text-[#A84F70]" />
+                <span>Doctor Recommendations & Safe Nutrition</span>
+              </div>
+              <p className="text-xs text-[#777985] leading-relaxed">
+                Ensure all meals contain sufficient protein and dietary fiber. Hydrate regularly throughout the day.
+                Notify your doctor or obstetrician immediately if experiencing severe nausea, dizziness or persistent heartburn.
+              </p>
+            </div>
+
+            <div className="p-3.5 rounded-2xl bg-[#E0F2FE]/30 border border-[#0F766E]/20 space-y-1">
+              <div className="text-xs font-bold text-[#243B5A] flex items-center gap-1.5">
+                <Info className="w-4 h-4 text-[#0F766E]" />
+                <span>Prescription Synchronization Notice</span>
+              </div>
+              <p className="text-xs text-[#777985] leading-relaxed">
+                Any modifications made to your medications, dosage schedules, or dietary requirements by your doctor in
+                the Hospital Portal are immediately reflected here in real time.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
   );
 };

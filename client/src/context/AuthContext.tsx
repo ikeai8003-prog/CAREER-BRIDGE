@@ -2,12 +2,23 @@ import React, { createContext, useContext, useState, useEffect } from 'react';
 import api from '../services/api';
 import { User, UserRole } from '../types';
 
+export interface RecruiterNotice {
+  type: 'REJECTED' | 'PENDING';
+  message: string;
+  reason?: string;
+  timestamp?: string;
+}
+
 interface AuthContextType {
   user: User | null;
   token: string | null;
   isLoading: boolean;
+  recruiterNotice: RecruiterNotice | null;
+  setRecruiterNotice: (notice: RecruiterNotice | null) => void;
+  clearRecruiterNotice: () => void;
   login: (emailOrUsername: string, password: string, role?: UserRole) => Promise<User>;
   adminLogin: (username: string, password: string) => Promise<User>;
+  hospitalLogin: (username: string, password: string) => Promise<{ user: User; hospital: any; mustChangePassword?: boolean }>;
   register: (data: any) => Promise<void>;
   demoLogin: (
     role: UserRole,
@@ -22,8 +33,12 @@ const defaultAuthContext: AuthContextType = {
   user: null,
   token: null,
   isLoading: false,
+  recruiterNotice: null,
+  setRecruiterNotice: () => {},
+  clearRecruiterNotice: () => {},
   login: async () => ({ id: '', email: '', role: 'RETURNER' }),
   adminLogin: async () => ({ id: '', email: '', role: 'ADMIN' }),
+  hospitalLogin: async () => ({ user: { id: '', email: '', role: 'HOSPITAL_ADMIN' }, hospital: null, mustChangePassword: false }),
   register: async () => {},
   demoLogin: async () => {},
   logout: () => {},
@@ -51,6 +66,30 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [user, setUser] = useState<User | null>(null);
   const [token, setToken] = useState<string | null>(localStorage.getItem('careerbridge_token'));
   const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [recruiterNotice, setRecruiterNotice] = useState<RecruiterNotice | null>(null);
+
+  const clearRecruiterNotice = () => setRecruiterNotice(null);
+
+  useEffect(() => {
+    const handleRecruiterRejected = (event: any) => {
+      const detail = event?.detail || {};
+      clearLocalSession();
+      setToken(null);
+      setUser(null);
+      setRecruiterNotice({
+        type: 'REJECTED',
+        message:
+          detail.message ||
+          'Your recruiter registration has been rejected by the CareerBridge administration team. You cannot access your recruiter account. Please contact the administrator for further clarification.',
+        reason: detail.rejectionReason,
+        timestamp: detail.rejectionTimestamp,
+      });
+    };
+    window.addEventListener('careerbridge:recruiter-rejected', handleRecruiterRejected);
+    return () => {
+      window.removeEventListener('careerbridge:recruiter-rejected', handleRecruiterRejected);
+    };
+  }, []);
 
   const fetchCurrentUser = async () => {
     try {
@@ -97,7 +136,34 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const res = await api.login({ username: emailOrUsername, email: emailOrUsername, password, role });
       setToken(res.token);
       setUser(res.user);
+      setRecruiterNotice(null);
       return res.user;
+    } catch (err: any) {
+      if (
+        role === 'EMPLOYER' ||
+        err.code === 'RECRUITER_REJECTED' ||
+        err.verificationStatus === 'REJECTED'
+      ) {
+        if (
+          err.code === 'RECRUITER_REJECTED' ||
+          err.verificationStatus === 'REJECTED' ||
+          (typeof err.message === 'string' && err.message.includes('rejected by the CareerBridge administration team'))
+        ) {
+          setRecruiterNotice({
+            type: 'REJECTED',
+            message:
+              err.message ||
+              'Your recruiter registration has been rejected by the CareerBridge administration team. You cannot access your recruiter account. Please contact the administrator for further clarification.',
+            reason: err.rejectionReason,
+          });
+        } else if (err.code === 'RECRUITER_PENDING' || err.verificationStatus === 'PENDING') {
+          setRecruiterNotice({
+            type: 'PENDING',
+            message: err.message || 'Your recruiter registration is currently under review by our administration team.',
+          });
+        }
+      }
+      throw err;
     } finally {
       setIsLoading(false);
     }
@@ -109,7 +175,21 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const res = await api.adminLogin({ username, password });
       setToken(res.token);
       setUser(res.user);
+      setRecruiterNotice(null);
       return res.user;
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const hospitalLogin = async (username: string, password: string) => {
+    setIsLoading(true);
+    try {
+      const res = await api.loginHospitalAccount({ email: username, password });
+      setToken(res.token);
+      setUser(res.user);
+      setRecruiterNotice(null);
+      return res;
     } finally {
       setIsLoading(false);
     }
@@ -121,6 +201,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const res = await api.register(data);
       setToken(res.token);
       setUser(res.user);
+      setRecruiterNotice(null);
     } finally {
       setIsLoading(false);
     }
@@ -135,6 +216,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const res = await api.demoLogin(role, journey);
       setToken(res.token);
       setUser(res.user);
+      setRecruiterNotice(null);
     } finally {
       setIsLoading(false);
     }
@@ -144,6 +226,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     clearLocalSession();
     setToken(null);
     setUser(null);
+    setRecruiterNotice(null);
   };
 
   const refreshUser = async () => {
@@ -168,8 +251,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         user,
         token,
         isLoading,
+        recruiterNotice,
+        setRecruiterNotice,
+        clearRecruiterNotice,
         login,
         adminLogin,
+        hospitalLogin,
         register,
         demoLogin,
         logout,

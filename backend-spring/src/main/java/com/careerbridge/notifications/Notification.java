@@ -50,14 +50,14 @@ public class Notification {
     @Column(name = "isRead", nullable = false)
     private Boolean isRead = false;
 
-    @Column(name = "createdAt", nullable = false, updatable = false)
-    private Instant createdAt;
-
     @Column(name = "isDeleted", nullable = false)
     private Boolean isDeleted = false;
 
     @Column(name = "deletedAt")
     private Instant deletedAt;
+
+    @Column(name = "createdAt", nullable = false, updatable = false)
+    private Instant createdAt;
 
     @PrePersist
     public void onCreate() {
@@ -96,6 +96,9 @@ public class Notification {
     public String getMessage() { return message; }
     public void setMessage(String message) { this.message = message; }
 
+    public String getDescription() { return message; }
+    public void setDescription(String description) { this.message = description; }
+
     public String getType() { return type; }
     public void setType(String type) { this.type = type; }
 
@@ -114,12 +117,12 @@ public class Notification {
     public Boolean getIsRead() { return isRead; }
     public void setIsRead(Boolean isRead) { this.isRead = isRead; }
 
-    public Instant getCreatedAt() { return createdAt; }
-    public void setCreatedAt(Instant createdAt) { this.createdAt = createdAt; }
-
     public Boolean getIsDeleted() { return isDeleted; }
     public void setIsDeleted(Boolean isDeleted) { this.isDeleted = isDeleted; }
 
     public Instant getDeletedAt() { return deletedAt; }
     public void setDeletedAt(Instant deletedAt) { this.deletedAt = deletedAt; }
+
+    public Instant getCreatedAt() { return createdAt; }
+    public void setCreatedAt(Instant createdAt) { this.createdAt = createdAt; }
 }

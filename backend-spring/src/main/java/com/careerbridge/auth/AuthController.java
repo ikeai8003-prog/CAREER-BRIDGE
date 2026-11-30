@@ -44,6 +44,16 @@ public class AuthController {
         return authService.demoLogin(req != null ? req : new AuthDtos.DemoLoginRequest());
     }
 
+    @PostMapping({"/refresh-token", "/refresh"})
+    public Map<String, Object> refreshToken(@RequestBody(required = false) Map<String, Object> body) {
+        String token = null;
+        if (body != null) {
+            token = body.get("refreshToken") != null ? String.valueOf(body.get("refreshToken"))
+                    : (body.get("token") != null ? String.valueOf(body.get("token")) : null);
+        }
+        return authService.refreshToken(token);
+    }
+
     @GetMapping("/me")
     public Map<String, Object> me() {
         AuthenticatedUser user = SecurityUtils.requireCurrentUser();

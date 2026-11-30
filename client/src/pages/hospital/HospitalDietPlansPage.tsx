@@ -8,11 +8,12 @@ import {
   Loader2,
   Archive,
   Flame,
+  Calendar,
   CheckCircle2,
-  Edit,
-  X,
+  Edit3,
+  Clock,
   Sparkles,
-  ShieldCheck,
+  ShieldAlert,
 } from 'lucide-react';
 import api from '../../services/api';
 
@@ -26,24 +27,28 @@ export const HospitalDietPlansPage: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [successMsg, setSuccessMsg] = useState<string | null>(null);
   const [showModal, setShowModal] = useState(false);
   const [editingPlanId, setEditingPlanId] = useState<string | null>(null);
 
-  const [form, setForm] = useState({
+  const initialFormState = {
     patientUserId: '',
     planTitle: '',
     trimesterFocus: 'Second Trimester',
     dailyCaloriesTarget: 2200,
     hydrationGoalMl: 2800,
-    restrictions: 'Avoid unpasteurized dairy, excess caffeine, raw seafood',
-    breakfast: 'Ragi porridge, boiled egg / paneer, soaked almonds',
-    morningSnacks: 'Fresh fruit bowl (apple/pomegranate) & coconut water',
-    lunch: 'Brown rice / 2 whole wheat rotis, palak dal, seasonal salad, curd',
-    eveningSnacks: 'Roasted makhana & vegetable soup or herbal tea',
-    dinner: 'Vegetable khichdi with ghee, steamed greens, warm turmeric milk',
-    dietaryInstructions: 'Eat small frequent meals every 2-3 hours. Walk 15 mins after main meals.',
-    recommendations: 'Maintain minimum 3 Liters hydration. Report severe morning nausea.',
-  });
+    effectiveDate: new Date().toISOString().split('T')[0],
+    recommendations: 'Green leafy vegetables, iron-rich lentils, almonds, coconut water, fresh curd',
+    restrictions: 'Avoid raw seafood, unpasteurized milk, excess caffeine, processed sugars',
+    breakfast: 'Ragi porridge, boiled egg / paneer, soaked almonds, seasonal fruits',
+    morningSnack: 'Roasted makhana, tender coconut water or buttermilk',
+    lunch: 'Brown rice or 2 phulkas, palak dal, curd, carrot cucumber salad',
+    eveningSnack: 'Pomegranate / mixed seeds, warm milk with turmeric',
+    dinner: 'Moong dal khichdi with ghee, steamed broccoli and beans',
+    notes: 'Stay hydrated with warm water throughout the day. Take prenatal supplements 1 hr after breakfast.',
+  };
+
+  const [form, setForm] = useState(initialFormState);
 
   const loadData = async () => {
     setLoading(true);
@@ -69,58 +74,39 @@ export const HospitalDietPlansPage: React.FC = () => {
     loadData();
   }, [patientFilter, statusFilter]);
 
-  const handleOpenCreate = () => {
+  const openCreateModal = () => {
     setEditingPlanId(null);
-    setForm({
-      patientUserId: '',
-      planTitle: '',
-      trimesterFocus: 'Second Trimester',
-      dailyCaloriesTarget: 2200,
-      hydrationGoalMl: 2800,
-      restrictions: 'Avoid unpasteurized dairy, excess caffeine, raw seafood',
-      breakfast: 'Ragi porridge, boiled egg / paneer, soaked almonds',
-      morningSnacks: 'Fresh fruit bowl (apple/pomegranate) & coconut water',
-      lunch: 'Brown rice / 2 whole wheat rotis, palak dal, seasonal salad, curd',
-      eveningSnacks: 'Roasted makhana & vegetable soup or herbal tea',
-      dinner: 'Vegetable khichdi with ghee, steamed greens, warm turmeric milk',
-      dietaryInstructions: 'Eat small frequent meals every 2-3 hours. Walk 15 mins after main meals.',
-      recommendations: 'Maintain minimum 3 Liters hydration. Report severe morning nausea.',
-    });
+    setForm(initialFormState);
     setShowModal(true);
   };
 
-  const handleOpenEdit = (plan: any) => {
+  const openEditModal = (plan: any) => {
     setEditingPlanId(plan.id);
-    let bf = '';
-    let ms = '';
-    let ln = '';
-    let es = '';
-    let dn = '';
-    if (Array.isArray(plan.meals)) {
-      plan.meals.forEach((m: any) => {
-        const s = (m.slot || '').toLowerCase();
-        if (s.includes('breakfast')) bf = m.items;
-        else if (s.includes('morning')) ms = m.items;
-        else if (s.includes('lunch')) ln = m.items;
-        else if (s.includes('evening') || s.includes('snack')) es = m.items;
-        else if (s.includes('dinner')) dn = m.items;
-      });
-    }
+
+    // Extract meals by slot
+    const mealsList = Array.isArray(plan.meals) ? plan.meals : [];
+    const findSlot = (name: string) => {
+      const found = mealsList.find((m: any) =>
+        m.slot?.toLowerCase().includes(name.toLowerCase()) || m.time?.toLowerCase().includes(name.toLowerCase())
+      );
+      return found ? found.items || '' : '';
+    };
 
     setForm({
-      patientUserId: plan.patientUserId,
+      patientUserId: plan.patientUserId || '',
       planTitle: plan.planTitle || '',
       trimesterFocus: plan.trimesterFocus || 'Second Trimester',
-      dailyCaloriesTarget: Number(plan.dailyCaloriesTarget) || 2200,
-      hydrationGoalMl: Number(plan.hydrationGoalMl) || 2800,
+      dailyCaloriesTarget: plan.dailyCaloriesTarget || 2200,
+      hydrationGoalMl: plan.hydrationGoalMl || 2800,
+      effectiveDate: plan.effectiveDate || new Date().toISOString().split('T')[0],
+      recommendations: plan.recommendations || '',
       restrictions: plan.restrictions || '',
-      breakfast: bf || 'Ragi porridge, boiled egg / paneer, soaked almonds',
-      morningSnacks: ms || 'Fresh fruit bowl & coconut water',
-      lunch: ln || 'Brown rice / rotis, palak dal, salad, curd',
-      eveningSnacks: es || 'Roasted makhana & vegetable soup',
-      dinner: dn || 'Vegetable khichdi with ghee & steamed greens',
-      dietaryInstructions: plan.notes || 'Eat small frequent meals every 2-3 hours.',
-      recommendations: plan.recommendations || 'Maintain minimum 3 Liters hydration.',
+      breakfast: findSlot('breakfast') || 'Ragi porridge, boiled egg / paneer, soaked almonds',
+      morningSnack: findSlot('morning') || findSlot('snack') || 'Roasted makhana, tender coconut water',
+      lunch: findSlot('lunch') || 'Brown rice / 2 phulkas, palak dal, curd, salad',
+      eveningSnack: findSlot('evening') || 'Pomegranate, mixed seeds, warm milk',
+      dinner: findSlot('dinner') || 'Moong dal khichdi with ghee, steamed greens',
+      notes: plan.notes || '',
     });
     setShowModal(true);
   };
@@ -133,32 +119,48 @@ export const HospitalDietPlansPage: React.FC = () => {
     }
     setSaving(true);
     setError(null);
+    setSuccessMsg(null);
+
+    const mealsPayload = [
+      { slot: 'Breakfast', time: '08:30 AM', items: form.breakfast },
+      { slot: 'Morning Snacks', time: '11:00 AM', items: form.morningSnack },
+      { slot: 'Lunch', time: '01:00 PM', items: form.lunch },
+      { slot: 'Evening Snacks', time: '05:00 PM', items: form.eveningSnack },
+      { slot: 'Dinner', time: '08:00 PM', items: form.dinner },
+    ];
+
     try {
-      const payload = {
-        patientUserId: form.patientUserId,
-        planTitle: form.planTitle,
-        trimesterFocus: form.trimesterFocus,
-        dailyCaloriesTarget: Number(form.dailyCaloriesTarget) || 2200,
-        hydrationGoalMl: Number(form.hydrationGoalMl) || 2500,
-        restrictions: form.restrictions,
-        meals: [
-          { slot: 'Breakfast', time: '08:30 AM', items: form.breakfast },
-          { slot: 'Morning Snacks', time: '11:00 AM', items: form.morningSnacks },
-          { slot: 'Lunch', time: '01:00 PM', items: form.lunch },
-          { slot: 'Evening Snacks', time: '05:00 PM', items: form.eveningSnacks },
-          { slot: 'Dinner', time: '08:00 PM', items: form.dinner },
-        ],
-        notes: form.dietaryInstructions,
-        recommendations: form.recommendations,
-      };
-
       if (editingPlanId) {
-        await api.updateHospitalDietPlan(editingPlanId, payload);
+        await api.updateHospitalDietPlan(editingPlanId, {
+          planTitle: form.planTitle,
+          trimesterFocus: form.trimesterFocus,
+          dailyCaloriesTarget: Number(form.dailyCaloriesTarget) || 2200,
+          hydrationGoalMl: Number(form.hydrationGoalMl) || 2500,
+          effectiveDate: form.effectiveDate,
+          recommendations: form.recommendations,
+          restrictions: form.restrictions,
+          meals: mealsPayload,
+          notes: form.notes,
+          status: 'ACTIVE',
+        });
+        setSuccessMsg('Diet plan updated and synchronized with patient portal.');
       } else {
-        await api.createHospitalDietPlan(payload);
+        await api.createHospitalDietPlan({
+          patientUserId: form.patientUserId,
+          planTitle: form.planTitle,
+          trimesterFocus: form.trimesterFocus,
+          dailyCaloriesTarget: Number(form.dailyCaloriesTarget) || 2200,
+          hydrationGoalMl: Number(form.hydrationGoalMl) || 2500,
+          effectiveDate: form.effectiveDate,
+          recommendations: form.recommendations,
+          restrictions: form.restrictions,
+          meals: mealsPayload,
+          notes: form.notes,
+        });
+        setSuccessMsg('New diet plan prescribed and synchronized with patient portal.');
       }
-
       setShowModal(false);
+      setEditingPlanId(null);
       await loadData();
     } catch (err: any) {
       setError(err?.message || 'Failed to save diet plan.');
@@ -182,29 +184,44 @@ export const HospitalDietPlansPage: React.FC = () => {
     }
   };
 
+  const formatDate = (isoString?: string) => {
+    if (!isoString) return 'N/A';
+    try {
+      return new Date(isoString).toLocaleDateString('en-US', {
+        month: 'short',
+        day: 'numeric',
+        year: 'numeric',
+      });
+    } catch {
+      return isoString;
+    }
+  };
+
   return (
     <div className="space-y-6">
+      {/* Header Banner */}
       <div className="bg-white rounded-3xl border border-[#E9E4E5] p-6 sm:p-7 shadow-xs">
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
           <div>
             <h1 className="font-playfair text-2xl sm:text-3xl font-bold text-[#243B5A]">
-              Patient Diet & Nutrition Plans
+              Patient Nutrition & Diet Plans
             </h1>
             <p className="text-sm text-[#777985] mt-1">
-              Create and manage doctor-verified 5-meal nutrition plans tailored to maternal gestational milestones.
+              Create and manage doctor-prescribed daily maternal meal schedules, hydration goals, and dietary guidelines.
             </p>
           </div>
           <button
             type="button"
-            onClick={handleOpenCreate}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#243B5A] text-white text-xs font-bold hover:bg-[#1B2E46] transition-colors shrink-0"
+            onClick={openCreateModal}
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#243B5A] text-white text-xs font-bold hover:bg-[#1B2E46] transition-colors shrink-0 shadow-sm"
           >
             <Plus className="w-4 h-4" />
-            <span>Create Diet Plan</span>
+            <span>Prescribe Diet Plan</span>
           </button>
         </div>
 
-        <div className="mt-5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+        {/* Filter Controls */}
+        <div className="mt-5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 pt-4 border-t border-[#F2EFEF]">
           <div className="flex flex-wrap gap-2">
             {DIET_TABS.map((tab) => (
               <button
@@ -227,15 +244,22 @@ export const HospitalDietPlansPage: React.FC = () => {
             onChange={(e) => setPatientFilter(e.target.value)}
             className="px-3.5 py-2 rounded-xl border border-[#E9E4E5] bg-[#FFFCFA] text-xs font-semibold text-[#243B5A]"
           >
-            <option value="">All Authorized Patients</option>
+            <option value="">All Assigned Patients</option>
             {patients.map((p) => (
               <option key={p.patientUserId} value={p.patientUserId}>
-                {p.fullName}
+                {p.fullName || p.name || 'Patient'} ({p.email})
               </option>
             ))}
           </select>
         </div>
       </div>
+
+      {successMsg && (
+        <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold flex items-center gap-2">
+          <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+          <span>{successMsg}</span>
+        </div>
+      )}
 
       {error && (
         <div className="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 text-sm flex items-center gap-2">
@@ -247,149 +271,184 @@ export const HospitalDietPlansPage: React.FC = () => {
       {loading ? (
         <div className="bg-white rounded-3xl border border-[#E9E4E5] p-12 text-center">
           <Loader2 className="w-7 h-7 animate-spin text-[#243B5A] mx-auto mb-3" />
-          <p className="text-sm text-[#777985]">Loading patient diet plans...</p>
+          <p className="text-sm text-[#777985]">Loading clinical nutrition plans...</p>
         </div>
       ) : plans.length === 0 ? (
         <div className="bg-white rounded-3xl border border-[#E9E4E5] p-10 text-center">
-          <Utensils className="w-10 h-10 text-[#0F766E] mx-auto mb-3" />
+          <Utensils className="w-10 h-10 text-emerald-600 mx-auto mb-3" />
           <h3 className="font-playfair text-xl font-bold text-[#243B5A]">No Diet Plans Prescribed</h3>
           <p className="text-sm text-[#777985] mt-1">
-            Create a personalized trimester nutrition plan for any authorized patient.
+            Create a custom pregnancy meal schedule for any assigned patient to sync directly to their Nutrition & Wellness page.
           </p>
         </div>
       ) : (
-        <div className="space-y-4">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
           {plans.map((plan) => (
-            <div
-              key={plan.id}
-              className="bg-white rounded-3xl border border-[#E9E4E5] p-6 shadow-2xs space-y-4"
-            >
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div>
+            <div key={plan.id} className="bg-white rounded-2xl border border-[#E9E4E5] p-5 shadow-xs space-y-4 hover:border-[#243B5A]/30 transition-all">
+              {/* Card Header */}
+              <div className="flex items-start justify-between gap-3">
+                <div className="space-y-1">
                   <div className="flex items-center gap-2 flex-wrap">
                     <span
                       className={`px-2.5 py-0.5 rounded-full border text-[11px] font-bold ${
                         plan.status === 'ACTIVE'
                           ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                          : 'bg-slate-100 text-slate-700 border-slate-300'
+                          : 'bg-slate-50 text-slate-600 border-slate-200'
                       }`}
                     >
                       {plan.status}
                     </span>
-                    <h3 className="font-bold text-base text-[#243B5A]">{plan.planTitle}</h3>
-                    <span className="px-2.5 py-0.5 rounded-full bg-[#E8F0F8] text-[#243B5A] text-[11px] font-bold">
-                      {plan.trimesterFocus}
-                    </span>
+                    {plan.trimesterFocus && (
+                      <span className="px-2.5 py-0.5 rounded-full bg-[#F8E8ED] text-[#A84F70] text-[11px] font-bold">
+                        {plan.trimesterFocus}
+                      </span>
+                    )}
+                    {plan.effectiveDate && (
+                      <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#777985]">
+                        <Calendar className="w-3 h-3 text-[#A84F70]" /> Effective: {plan.effectiveDate}
+                      </span>
+                    )}
                   </div>
-                  <div className="flex items-center gap-4 text-xs text-[#777985] mt-1">
-                    <span className="inline-flex items-center gap-1 font-semibold text-[#243B5A]">
-                      <User className="w-3.5 h-3.5 text-[#A84F70]" /> {plan.patientName}
-                    </span>
+                  <h3 className="font-bold text-base text-[#243B5A]">{plan.planTitle}</h3>
+                  <div className="flex items-center gap-3 text-xs text-[#777985] flex-wrap">
                     <span className="inline-flex items-center gap-1">
-                      <Flame className="w-3.5 h-3.5 text-amber-600" /> {plan.dailyCaloriesTarget || 2200} kcal/day
+                      <User className="w-3.5 h-3.5 text-[#A84F70]" /> Patient: <strong>{plan.patientName}</strong>
                     </span>
-                    <span className="inline-flex items-center gap-1">
-                      <Droplets className="w-3.5 h-3.5 text-blue-600" /> {plan.hydrationGoalMl || 2800} ml/day
-                    </span>
+                    <span>•</span>
+                    <span>Prescribed by: <strong>{plan.createdByName || 'Attending Physician'}</strong></span>
                   </div>
                 </div>
 
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-1.5 shrink-0">
                   <button
                     type="button"
-                    onClick={() => handleOpenEdit(plan)}
-                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl border border-[#E9E4E5] text-[#243B5A] text-xs font-bold hover:bg-[#F8E8ED]/40 transition-colors"
+                    onClick={() => openEditModal(plan)}
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-[#E9E4E5] text-xs font-bold text-[#243B5A] hover:bg-[#F8E8ED]/40 transition-colors"
+                    title="Edit Plan"
                   >
-                    <Edit className="w-3.5 h-3.5" />
-                    <span>Edit Plan</span>
+                    <Edit3 className="w-3.5 h-3.5 text-[#243B5A]" />
+                    <span>Edit</span>
                   </button>
                   <button
                     type="button"
+                    disabled={saving}
                     onClick={() => toggleStatus(plan)}
-                    className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-bold border transition-colors ${
-                      plan.status === 'ACTIVE'
-                        ? 'border-slate-300 bg-slate-100 text-slate-700 hover:bg-slate-200'
-                        : 'border-emerald-300 bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
-                    }`}
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-[#E9E4E5] text-xs font-bold text-[#777985] hover:bg-[#FFFCFA] transition-colors"
                   >
                     <Archive className="w-3.5 h-3.5" />
-                    <span>{plan.status === 'ACTIVE' ? 'Archive' : 'Activate'}</span>
+                    <span>{plan.status === 'ACTIVE' ? 'Archive' : 'Restore'}</span>
                   </button>
                 </div>
               </div>
 
-              {/* Meals Grid */}
+              {/* Targets & Hydration */}
+              <div className="flex flex-wrap gap-2.5 text-xs">
+                {plan.dailyCaloriesTarget && (
+                  <span className="inline-flex items-center gap-1 px-3 py-1 rounded-xl bg-amber-50 text-amber-800 font-semibold border border-amber-200/60">
+                    <Flame className="w-3.5 h-3.5 text-amber-600" /> {plan.dailyCaloriesTarget} kcal/day
+                  </span>
+                )}
+                <span className="inline-flex items-center gap-1 px-3 py-1 rounded-xl bg-sky-50 text-sky-800 font-semibold border border-sky-200/60">
+                  <Droplets className="w-3.5 h-3.5 text-sky-600" /> {plan.hydrationGoalMl} ml hydration/day
+                </span>
+              </div>
+
+              {/* Recommendations & Restrictions */}
+              {(plan.recommendations || plan.restrictions) && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+                  {plan.recommendations && (
+                    <div className="p-2.5 rounded-xl bg-emerald-50/70 border border-emerald-200/60 text-emerald-900 space-y-1">
+                      <div className="font-bold flex items-center gap-1 text-emerald-800 text-[11px]">
+                        <Sparkles className="w-3 h-3 text-emerald-600" /> Recommended Foods
+                      </div>
+                      <p className="text-[11px] leading-relaxed text-emerald-900/90">{plan.recommendations}</p>
+                    </div>
+                  )}
+                  {plan.restrictions && (
+                    <div className="p-2.5 rounded-xl bg-rose-50/70 border border-rose-200/60 text-rose-900 space-y-1">
+                      <div className="font-bold flex items-center gap-1 text-rose-800 text-[11px]">
+                        <ShieldAlert className="w-3 h-3 text-rose-600" /> Foods to Avoid
+                      </div>
+                      <p className="text-[11px] leading-relaxed text-rose-900/90">{plan.restrictions}</p>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* Meals Schedule */}
               {Array.isArray(plan.meals) && plan.meals.length > 0 && (
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5 pt-2 border-t border-[#E9E4E5]">
+                <div className="space-y-1.5 pt-2 border-t border-[#F2EFEF]">
+                  <div className="text-[11px] font-bold text-[#777985] uppercase tracking-wider mb-1 flex items-center gap-1">
+                    <Clock className="w-3 h-3 text-[#243B5A]" /> Daily Meal Schedule
+                  </div>
                   {plan.meals.map((m: any, idx: number) => (
-                    <div key={idx} className="p-3 rounded-2xl bg-[#FFFCFA] border border-[#E9E4E5] text-xs">
-                      <div className="font-bold text-[#243B5A] text-[11px]">{m.slot || `Meal ${idx + 1}`}</div>
-                      <div className="text-[10px] text-[#777985]">{m.time || ''}</div>
-                      <p className="text-[11px] text-[#777985] mt-1 line-clamp-3">{m.items}</p>
+                    <div key={idx} className="text-xs flex items-start gap-2 bg-[#FFFCFA] p-2 rounded-xl border border-[#E9E4E5]/60">
+                      <span className="font-bold text-[#243B5A] min-w-[105px] shrink-0">
+                        {m.slot} {m.time ? `(${m.time})` : ''}:
+                      </span>
+                      <span className="text-[#555] leading-relaxed">{m.items}</span>
                     </div>
                   ))}
                 </div>
               )}
 
-              {/* Instructions & Recommendations */}
-              {(plan.notes || plan.recommendations || plan.restrictions) && (
-                <div className="pt-2 border-t border-[#E9E4E5] grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
-                  {plan.notes && (
-                    <div className="p-3 rounded-xl bg-[#E8F0F8]/40 border border-[#7696B8]/30">
-                      <strong>Dietary Instructions:</strong> {plan.notes}
-                    </div>
-                  )}
-                  {plan.recommendations && (
-                    <div className="p-3 rounded-xl bg-[#F8E8ED]/40 border border-[#D58AA0]/30">
-                      <strong>Doctor Recommendations:</strong> {plan.recommendations}
-                    </div>
-                  )}
+              {/* Notes */}
+              {plan.notes && (
+                <div className="p-2.5 rounded-xl bg-[#F8E8ED]/30 border border-[#D58AA0]/20 text-xs">
+                  <span className="font-bold text-[#243B5A]">Clinical Dietary Instructions: </span>
+                  <span className="text-[#555]">{plan.notes}</span>
                 </div>
               )}
+
+              {/* Timestamps */}
+              <div className="pt-2 border-t border-[#F2EFEF] flex items-center justify-between text-[11px] text-[#999]">
+                <span>Created: {formatDate(plan.createdAt)}</span>
+                <span>Last Updated: {formatDate(plan.updatedAt || plan.createdAt)}</span>
+              </div>
             </div>
           ))}
         </div>
       )}
 
-      {/* Create / Edit Modal */}
+      {/* Create / Edit Diet Plan Modal */}
       {showModal && (
         <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl border border-[#E9E4E5] max-w-2xl w-full p-6 sm:p-7 space-y-4 shadow-xl max-h-[90vh] overflow-y-auto">
+          <div className="bg-white rounded-3xl border border-[#E9E4E5] max-w-2xl w-full p-6 space-y-4 shadow-xl max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between">
               <h2 className="font-playfair text-xl font-bold text-[#243B5A]">
-                {editingPlanId ? 'Update Patient Diet Plan' : 'Create 5-Meal Patient Diet Plan'}
+                {editingPlanId ? 'Update Patient Diet Plan' : 'Prescribe Patient Diet Plan'}
               </h2>
               <button
                 type="button"
                 onClick={() => setShowModal(false)}
-                className="p-1.5 rounded-full hover:bg-slate-100 text-[#777985]"
+                className="text-gray-400 hover:text-gray-600 text-lg font-bold"
               >
-                <X className="w-5 h-5" />
+                &times;
               </button>
             </div>
 
-            <form onSubmit={handleSubmit} className="space-y-3.5 text-xs">
+            <form onSubmit={handleSubmit} className="space-y-4 text-sm">
               <div>
-                <label className="block font-bold text-[#243B5A] mb-1">Authorized Patient</label>
+                <label className="block text-xs font-bold text-[#243B5A] mb-1">Assigned Patient *</label>
                 <select
                   required
                   disabled={Boolean(editingPlanId)}
                   value={form.patientUserId}
                   onChange={(e) => setForm({ ...form, patientUserId: e.target.value })}
-                  className="w-full px-3 py-2 rounded-xl border border-[#E9E4E5] bg-[#FFFCFA] text-xs text-[#243B5A] disabled:opacity-70"
+                  className="w-full px-3 py-2.5 rounded-xl border border-[#E9E4E5] bg-[#FFFCFA] text-xs font-medium"
                 >
-                  <option value="">Select authorized patient...</option>
+                  <option value="">Select assigned patient...</option>
                   {patients.map((p) => (
                     <option key={p.patientUserId} value={p.patientUserId}>
-                      {p.fullName} ({p.email})
+                      {p.fullName || p.name} ({p.email})
                     </option>
                   ))}
                 </select>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-bold text-[#243B5A] mb-1">Plan Title</label>
+                  <label className="block text-xs font-bold text-[#243B5A] mb-1">Plan Title *</label>
                   <input
                     type="text"
                     required
@@ -400,23 +459,24 @@ export const HospitalDietPlansPage: React.FC = () => {
                   />
                 </div>
                 <div>
-                  <label className="block font-bold text-[#243B5A] mb-1">Trimester Focus</label>
+                  <label className="block text-xs font-bold text-[#243B5A] mb-1">Trimester Focus</label>
                   <select
                     value={form.trimesterFocus}
                     onChange={(e) => setForm({ ...form, trimesterFocus: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl border border-[#E9E4E5] bg-[#FFFCFA] text-xs text-[#243B5A]"
+                    className="w-full px-3 py-2 rounded-xl border border-[#E9E4E5] bg-[#FFFCFA] text-xs"
                   >
                     <option value="First Trimester">First Trimester</option>
                     <option value="Second Trimester">Second Trimester</option>
                     <option value="Third Trimester">Third Trimester</option>
                     <option value="Gestational Diabetes Care">Gestational Diabetes Care</option>
+                    <option value="Postpartum Recovery">Postpartum Recovery</option>
                   </select>
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
-                  <label className="block font-bold text-[#243B5A] mb-1">Calories Target (kcal/day)</label>
+                  <label className="block text-xs font-bold text-[#243B5A] mb-1">Calories Target (kcal)</label>
                   <input
                     type="number"
                     value={form.dailyCaloriesTarget}
@@ -425,7 +485,7 @@ export const HospitalDietPlansPage: React.FC = () => {
                   />
                 </div>
                 <div>
-                  <label className="block font-bold text-[#243B5A] mb-1">Hydration Goal (ml/day)</label>
+                  <label className="block text-xs font-bold text-[#243B5A] mb-1">Hydration Goal (ml)</label>
                   <input
                     type="number"
                     value={form.hydrationGoalMl}
@@ -433,101 +493,117 @@ export const HospitalDietPlansPage: React.FC = () => {
                     className="w-full px-3 py-2 rounded-xl border border-[#E9E4E5] bg-[#FFFCFA] text-xs"
                   />
                 </div>
+                <div>
+                  <label className="block text-xs font-bold text-[#243B5A] mb-1">Effective Date</label>
+                  <input
+                    type="date"
+                    value={form.effectiveDate}
+                    onChange={(e) => setForm({ ...form, effectiveDate: e.target.value })}
+                    className="w-full px-3 py-2 rounded-xl border border-[#E9E4E5] bg-[#FFFCFA] text-xs"
+                  />
+                </div>
               </div>
 
-              {/* 5 Meal Slots */}
-              <div className="p-3.5 rounded-2xl bg-[#FFFCFA] border border-[#E9E4E5] space-y-2.5">
-                <div className="font-bold text-[#243B5A] text-xs uppercase tracking-wide">
-                  Meal-Wise Dietary Routine
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-bold text-emerald-800 mb-1">Food Recommendations</label>
+                  <textarea
+                    rows={2}
+                    placeholder="Green leafy veggies, soaked almonds, boiled eggs, citrus fruits..."
+                    value={form.recommendations}
+                    onChange={(e) => setForm({ ...form, recommendations: e.target.value })}
+                    className="w-full px-3 py-2 rounded-xl border border-[#E9E4E5] bg-[#FFFCFA] text-xs"
+                  />
                 </div>
-                <div className="space-y-2">
+                <div>
+                  <label className="block text-xs font-bold text-rose-800 mb-1">Foods to Avoid</label>
+                  <textarea
+                    rows={2}
+                    placeholder="Raw papaya, unpasteurized dairy, excess caffeine, high mercury fish..."
+                    value={form.restrictions}
+                    onChange={(e) => setForm({ ...form, restrictions: e.target.value })}
+                    className="w-full px-3 py-2 rounded-xl border border-[#E9E4E5] bg-[#FFFCFA] text-xs"
+                  />
+                </div>
+              </div>
+
+              {/* 5 Daily Meal Slots */}
+              <div className="space-y-2 pt-2 border-t border-[#F2EFEF]">
+                <label className="block text-xs font-bold text-[#243B5A]">Daily Meal Schedule (5 Daily Slots)</label>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                   <div>
-                    <label className="block font-semibold text-[#243B5A] text-[11px] mb-0.5">1. Breakfast (08:30 AM)</label>
+                    <label className="block text-[11px] font-semibold text-[#777985] mb-0.5">Breakfast (08:30 AM)</label>
                     <input
                       type="text"
-                      required
                       value={form.breakfast}
                       onChange={(e) => setForm({ ...form, breakfast: e.target.value })}
-                      className="w-full px-3 py-1.5 rounded-xl border border-[#E9E4E5] bg-white text-xs"
+                      className="w-full px-3 py-1.5 rounded-xl border border-[#E9E4E5] bg-[#FFFCFA] text-xs"
                     />
                   </div>
                   <div>
-                    <label className="block font-semibold text-[#0F766E] text-[11px] mb-0.5">2. Morning Snacks (11:00 AM)</label>
+                    <label className="block text-[11px] font-semibold text-[#777985] mb-0.5">Morning Snacks (11:00 AM)</label>
                     <input
                       type="text"
-                      required
-                      value={form.morningSnacks}
-                      onChange={(e) => setForm({ ...form, morningSnacks: e.target.value })}
-                      className="w-full px-3 py-1.5 rounded-xl border border-[#E9E4E5] bg-white text-xs"
+                      value={form.morningSnack}
+                      onChange={(e) => setForm({ ...form, morningSnack: e.target.value })}
+                      className="w-full px-3 py-1.5 rounded-xl border border-[#E9E4E5] bg-[#FFFCFA] text-xs"
                     />
                   </div>
                   <div>
-                    <label className="block font-semibold text-[#243B5A] text-[11px] mb-0.5">3. Lunch (01:00 PM)</label>
+                    <label className="block text-[11px] font-semibold text-[#777985] mb-0.5">Lunch (01:00 PM)</label>
                     <input
                       type="text"
-                      required
                       value={form.lunch}
                       onChange={(e) => setForm({ ...form, lunch: e.target.value })}
-                      className="w-full px-3 py-1.5 rounded-xl border border-[#E9E4E5] bg-white text-xs"
+                      className="w-full px-3 py-1.5 rounded-xl border border-[#E9E4E5] bg-[#FFFCFA] text-xs"
                     />
                   </div>
                   <div>
-                    <label className="block font-semibold text-[#D58AA0] text-[11px] mb-0.5">4. Evening Snacks (05:00 PM)</label>
+                    <label className="block text-[11px] font-semibold text-[#777985] mb-0.5">Evening Snacks (05:00 PM)</label>
                     <input
                       type="text"
-                      required
-                      value={form.eveningSnacks}
-                      onChange={(e) => setForm({ ...form, eveningSnacks: e.target.value })}
-                      className="w-full px-3 py-1.5 rounded-xl border border-[#E9E4E5] bg-white text-xs"
+                      value={form.eveningSnack}
+                      onChange={(e) => setForm({ ...form, eveningSnack: e.target.value })}
+                      className="w-full px-3 py-1.5 rounded-xl border border-[#E9E4E5] bg-[#FFFCFA] text-xs"
                     />
                   </div>
-                  <div>
-                    <label className="block font-semibold text-[#1B2E46] text-[11px] mb-0.5">5. Dinner (08:00 PM)</label>
+                  <div className="sm:col-span-2">
+                    <label className="block text-[11px] font-semibold text-[#777985] mb-0.5">Dinner (08:00 PM)</label>
                     <input
                       type="text"
-                      required
                       value={form.dinner}
                       onChange={(e) => setForm({ ...form, dinner: e.target.value })}
-                      className="w-full px-3 py-1.5 rounded-xl border border-[#E9E4E5] bg-white text-xs"
+                      className="w-full px-3 py-1.5 rounded-xl border border-[#E9E4E5] bg-[#FFFCFA] text-xs"
                     />
                   </div>
                 </div>
               </div>
 
               <div>
-                <label className="block font-bold text-[#243B5A] mb-1">Dietary Instructions</label>
+                <label className="block text-xs font-bold text-[#243B5A] mb-1">Doctor's Dietary Instructions</label>
                 <textarea
                   rows={2}
-                  value={form.dietaryInstructions}
-                  onChange={(e) => setForm({ ...form, dietaryInstructions: e.target.value })}
+                  placeholder="Clinical notes, hydration tips, vitamin supplement timing..."
+                  value={form.notes}
+                  onChange={(e) => setForm({ ...form, notes: e.target.value })}
                   className="w-full px-3 py-2 rounded-xl border border-[#E9E4E5] bg-[#FFFCFA] text-xs"
                 />
               </div>
 
-              <div>
-                <label className="block font-bold text-[#243B5A] mb-1">Doctor Recommendations</label>
-                <textarea
-                  rows={2}
-                  value={form.recommendations}
-                  onChange={(e) => setForm({ ...form, recommendations: e.target.value })}
-                  className="w-full px-3 py-2 rounded-xl border border-[#E9E4E5] bg-[#FFFCFA] text-xs"
-                />
-              </div>
-
-              <div className="flex justify-end gap-2 pt-2 border-t border-[#E9E4E5]">
+              <div className="flex justify-end gap-2 pt-3 border-t border-[#F2EFEF]">
                 <button
                   type="button"
                   onClick={() => setShowModal(false)}
-                  className="px-4 py-2 rounded-xl border border-[#E9E4E5] text-xs font-bold text-[#777985]"
+                  className="px-4 py-2 rounded-xl border border-[#E9E4E5] text-xs font-bold text-[#777985] hover:bg-[#FFFCFA]"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={saving}
-                  className="px-5 py-2 rounded-xl bg-[#243B5A] text-white text-xs font-bold hover:bg-[#1B2E46] disabled:opacity-50"
+                  className="px-5 py-2 rounded-xl bg-[#243B5A] text-white text-xs font-bold hover:bg-[#1B2E46] disabled:opacity-50 shadow-xs"
                 >
-                  {saving ? 'Saving...' : editingPlanId ? 'Update Diet Plan' : 'Publish & Sync Plan'}
+                  {saving ? 'Synchronizing...' : editingPlanId ? 'Save & Sync Plan' : 'Publish & Prescribe Plan'}
                 </button>
               </div>
             </form>

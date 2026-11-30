@@ -200,9 +200,16 @@ export const HospitalStaffPage: React.FC = () => {
     staffRole: 'DOCTOR',
     department: 'Obstetrics & Gynecology',
     specialization: '',
+    qualifications: '',
+    experienceYears: '' as any,
     licenseNumber: '',
     phone: '',
     availability: 'Mon-Sat, 09:00 AM - 05:00 PM',
+    consultationDays: 'Monday - Saturday',
+    consultationTimings: '09:00 AM - 05:00 PM',
+    consultationFee: '₹800',
+    languages: 'English, Hindi',
+    photoUrl: '',
   });
 
   const loadStaff = async () => {
@@ -227,7 +234,10 @@ export const HospitalStaffPage: React.FC = () => {
     setSaving(true);
     setError(null);
     try {
-      await api.createHospitalStaff(form);
+      await api.createHospitalStaff({
+        ...form,
+        experienceYears: form.experienceYears ? Number(form.experienceYears) : undefined,
+      });
       setShowAddModal(false);
       setForm({
         fullName: '',
@@ -236,9 +246,16 @@ export const HospitalStaffPage: React.FC = () => {
         staffRole: 'DOCTOR',
         department: 'Obstetrics & Gynecology',
         specialization: '',
+        qualifications: '',
+        experienceYears: '' as any,
         licenseNumber: '',
         phone: '',
         availability: 'Mon-Sat, 09:00 AM - 05:00 PM',
+        consultationDays: 'Monday - Saturday',
+        consultationTimings: '09:00 AM - 05:00 PM',
+        consultationFee: '₹800',
+        languages: 'English, Hindi',
+        photoUrl: '',
       });
       await loadStaff();
     } catch (err: any) {
@@ -259,9 +276,16 @@ export const HospitalStaffPage: React.FC = () => {
         staffRole: editTarget.staffRole,
         department: editTarget.department,
         specialization: editTarget.specialization,
+        qualifications: editTarget.qualifications,
+        experienceYears: editTarget.experienceYears ? Number(editTarget.experienceYears) : undefined,
         licenseNumber: editTarget.licenseNumber,
         phone: editTarget.phone,
         availability: editTarget.availability,
+        consultationDays: editTarget.consultationDays,
+        consultationTimings: editTarget.consultationTimings,
+        consultationFee: editTarget.consultationFee,
+        languages: editTarget.languages,
+        photoUrl: editTarget.photoUrl,
       });
       setEditTarget(null);
       await loadStaff();
@@ -370,6 +394,11 @@ export const HospitalStaffPage: React.FC = () => {
                     {member.department || 'Maternal Care'}
                     {member.specialization ? ` • ${member.specialization}` : ''}
                   </p>
+                  {member.qualifications && (
+                    <p className="text-[11px] text-[#A84F70] font-semibold mt-0.5">
+                      {member.qualifications} {member.experienceYears ? `• ${member.experienceYears} Years Exp` : ''}
+                    </p>
+                  )}
                 </div>
 
                 {isAdmin && (
@@ -418,6 +447,16 @@ export const HospitalStaffPage: React.FC = () => {
                 {member.availability && (
                   <span className="inline-flex items-center gap-1.5">
                     <Clock className="w-3.5 h-3.5 shrink-0" /> {member.availability}
+                  </span>
+                )}
+                {member.consultationFee && (
+                  <span className="inline-flex items-center gap-1.5 font-semibold text-[#243B5A]">
+                    Fee: {member.consultationFee}
+                  </span>
+                )}
+                {member.languages && (
+                  <span className="inline-flex items-center gap-1.5 truncate">
+                    Lang: {member.languages}
                   </span>
                 )}
               </div>
@@ -544,8 +583,76 @@ export const HospitalStaffPage: React.FC = () => {
                   />
                 </div>
               </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-bold text-[#243B5A] mb-1">Qualifications</label>
+                  <input
+                    type="text"
+                    value={form.qualifications}
+                    onChange={(e) => setForm({ ...form, qualifications: e.target.value })}
+                    placeholder="MBBS, MD (OB/GYN)"
+                    className="w-full px-3 py-2 rounded-xl border border-[#E9E4E5] bg-[#FFFCFA]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-[#243B5A] mb-1">Experience (Years)</label>
+                  <input
+                    type="number"
+                    min={0}
+                    max={60}
+                    value={form.experienceYears}
+                    onChange={(e) => setForm({ ...form, experienceYears: e.target.value })}
+                    placeholder="12"
+                    className="w-full px-3 py-2 rounded-xl border border-[#E9E4E5] bg-[#FFFCFA]"
+                  />
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-bold text-[#243B5A] mb-1">Consultation Days</label>
+                  <input
+                    type="text"
+                    value={form.consultationDays}
+                    onChange={(e) => setForm({ ...form, consultationDays: e.target.value })}
+                    placeholder="Monday - Friday"
+                    className="w-full px-3 py-2 rounded-xl border border-[#E9E4E5] bg-[#FFFCFA]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-[#243B5A] mb-1">Consultation Timings</label>
+                  <input
+                    type="text"
+                    value={form.consultationTimings}
+                    onChange={(e) => setForm({ ...form, consultationTimings: e.target.value })}
+                    placeholder="09:00 AM - 04:00 PM"
+                    className="w-full px-3 py-2 rounded-xl border border-[#E9E4E5] bg-[#FFFCFA]"
+                  />
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-bold text-[#243B5A] mb-1">Consultation Fee</label>
+                  <input
+                    type="text"
+                    value={form.consultationFee}
+                    onChange={(e) => setForm({ ...form, consultationFee: e.target.value })}
+                    placeholder="₹850"
+                    className="w-full px-3 py-2 rounded-xl border border-[#E9E4E5] bg-[#FFFCFA]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-[#243B5A] mb-1">Languages Spoken</label>
+                  <input
+                    type="text"
+                    value={form.languages}
+                    onChange={(e) => setForm({ ...form, languages: e.target.value })}
+                    placeholder="English, Hindi, Kannada"
+                    className="w-full px-3 py-2 rounded-xl border border-[#E9E4E5] bg-[#FFFCFA]"
+                  />
+                </div>
+              </div>
               <div>
-                <label className="block text-xs font-bold text-[#243B5A] mb-1">Availability</label>
+                <label className="block text-xs font-bold text-[#243B5A] mb-1">Overall Availability Note</label>
                 <input
                   type="text"
                   value={form.availability}
@@ -577,7 +684,7 @@ export const HospitalStaffPage: React.FC = () => {
       {/* Edit Staff Modal */}
       {editTarget && (
         <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl border border-[#E9E4E5] max-w-md w-full p-6 space-y-4 shadow-xl">
+          <div className="bg-white rounded-3xl border border-[#E9E4E5] max-w-lg w-full p-6 space-y-4 shadow-xl max-h-[90vh] overflow-y-auto">
             <h2 className="font-playfair text-xl font-bold text-[#243B5A]">Edit Staff Member</h2>
             <form onSubmit={handleEditSubmit} className="space-y-3 text-sm">
               <div>
@@ -615,17 +722,95 @@ export const HospitalStaffPage: React.FC = () => {
                   />
                 </div>
               </div>
-              <div>
-                <label className="block text-xs font-bold text-[#243B5A] mb-1">Specialization</label>
-                <input
-                  type="text"
-                  value={editTarget.specialization || ''}
-                  onChange={(e) => setEditTarget({ ...editTarget, specialization: e.target.value })}
-                  className="w-full px-3 py-2 rounded-xl border border-[#E9E4E5] bg-[#FFFCFA]"
-                />
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-bold text-[#243B5A] mb-1">Specialization</label>
+                  <input
+                    type="text"
+                    value={editTarget.specialization || ''}
+                    onChange={(e) => setEditTarget({ ...editTarget, specialization: e.target.value })}
+                    className="w-full px-3 py-2 rounded-xl border border-[#E9E4E5] bg-[#FFFCFA]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-[#243B5A] mb-1">License / Reg #</label>
+                  <input
+                    type="text"
+                    value={editTarget.licenseNumber || ''}
+                    onChange={(e) => setEditTarget({ ...editTarget, licenseNumber: e.target.value })}
+                    className="w-full px-3 py-2 rounded-xl border border-[#E9E4E5] bg-[#FFFCFA]"
+                  />
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-bold text-[#243B5A] mb-1">Qualifications</label>
+                  <input
+                    type="text"
+                    value={editTarget.qualifications || ''}
+                    onChange={(e) => setEditTarget({ ...editTarget, qualifications: e.target.value })}
+                    placeholder="MBBS, MD (OB/GYN)"
+                    className="w-full px-3 py-2 rounded-xl border border-[#E9E4E5] bg-[#FFFCFA]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-[#243B5A] mb-1">Experience (Years)</label>
+                  <input
+                    type="number"
+                    min={0}
+                    max={60}
+                    value={editTarget.experienceYears ?? ''}
+                    onChange={(e) => setEditTarget({ ...editTarget, experienceYears: e.target.value })}
+                    className="w-full px-3 py-2 rounded-xl border border-[#E9E4E5] bg-[#FFFCFA]"
+                  />
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-bold text-[#243B5A] mb-1">Consultation Days</label>
+                  <input
+                    type="text"
+                    value={editTarget.consultationDays || ''}
+                    onChange={(e) => setEditTarget({ ...editTarget, consultationDays: e.target.value })}
+                    placeholder="Monday - Friday"
+                    className="w-full px-3 py-2 rounded-xl border border-[#E9E4E5] bg-[#FFFCFA]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-[#243B5A] mb-1">Consultation Timings</label>
+                  <input
+                    type="text"
+                    value={editTarget.consultationTimings || ''}
+                    onChange={(e) => setEditTarget({ ...editTarget, consultationTimings: e.target.value })}
+                    placeholder="09:00 AM - 04:00 PM"
+                    className="w-full px-3 py-2 rounded-xl border border-[#E9E4E5] bg-[#FFFCFA]"
+                  />
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-bold text-[#243B5A] mb-1">Consultation Fee</label>
+                  <input
+                    type="text"
+                    value={editTarget.consultationFee || ''}
+                    onChange={(e) => setEditTarget({ ...editTarget, consultationFee: e.target.value })}
+                    placeholder="₹850"
+                    className="w-full px-3 py-2 rounded-xl border border-[#E9E4E5] bg-[#FFFCFA]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-[#243B5A] mb-1">Languages Spoken</label>
+                  <input
+                    type="text"
+                    value={editTarget.languages || ''}
+                    onChange={(e) => setEditTarget({ ...editTarget, languages: e.target.value })}
+                    placeholder="English, Hindi"
+                    className="w-full px-3 py-2 rounded-xl border border-[#E9E4E5] bg-[#FFFCFA]"
+                  />
+                </div>
               </div>
               <div>
-                <label className="block text-xs font-bold text-[#243B5A] mb-1">Availability</label>
+                <label className="block text-xs font-bold text-[#243B5A] mb-1">Availability Note</label>
                 <input
                   type="text"
                   value={editTarget.availability || ''}

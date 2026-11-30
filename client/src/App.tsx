@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, Suspense, lazy } from 'react';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { Navbar } from './components/layout/Navbar';
 import { Sidebar } from './components/layout/Sidebar';
@@ -7,38 +7,50 @@ import { AuthModal } from './components/auth/AuthModal';
 import { ShieldCheck, Building2 } from 'lucide-react';
 
 import { LandingPage } from './pages/LandingPage';
-import { DashboardPage } from './pages/DashboardPage';
-import { CareerGapPassportPage } from './pages/CareerGapPassportPage';
-import { AIAssistantPage } from './pages/AIAssistantPage';
-import { JobsPage } from './pages/JobsPage';
-import { LearningPage } from './pages/LearningPage';
-import { ResourcesPage } from './pages/ResourcesPage';
-import { FinancePage } from './pages/FinancePage';
-import { CommunityPage } from './pages/CommunityPage';
-import { EmployerPage } from './pages/EmployerPage';
-import { AdminPage } from './pages/AdminPage';
-import { AdminLoginPage } from './pages/AdminLoginPage';
-import { GovernmentSchemesPage } from './pages/GovernmentSchemesPage';
-import { PregnancyJourneyTrackerPage } from './pages/PregnancyJourneyTrackerPage';
-import { PregnancyWellnessPage } from './pages/PregnancyWellnessPage';
-import { MaternityRightsPage } from './pages/MaternityRightsPage';
-import { PregnancyHospitalsPage } from './pages/PregnancyHospitalsPage';
-import { MaternityLeavePlannerPage } from './pages/MaternityLeavePlannerPage';
-import { PostpartumPrepPage } from './pages/PostpartumPrepPage';
-import { ProfilePage } from './pages/ProfilePage';
-import { HospitalDashboardPage } from './pages/hospital/HospitalDashboardPage';
-import { HospitalProfilePage } from './pages/hospital/HospitalProfilePage';
-import { HospitalPatientsPage } from './pages/hospital/HospitalPatientsPage';
-import { HospitalAppointmentsPage } from './pages/hospital/HospitalAppointmentsPage';
-import { HospitalStaffPage } from './pages/hospital/HospitalStaffPage';
-import { HospitalMedicationsPage } from './pages/hospital/HospitalMedicationsPage';
-import { HospitalDietPlansPage } from './pages/hospital/HospitalDietPlansPage';
-import { HospitalCommunicationPage } from './pages/hospital/HospitalCommunicationPage';
-import { HospitalMedicalRecordsPage } from './pages/hospital/HospitalMedicalRecordsPage';
-import { HospitalServicesPage } from './pages/hospital/HospitalServicesPage';
-import { HospitalNotificationsPage } from './pages/hospital/HospitalNotificationsPage';
-import { HospitalAnalyticsPage } from './pages/hospital/HospitalAnalyticsPage';
-import { HospitalSettingsPage } from './pages/hospital/HospitalSettingsPage';
+// Lazy-loaded pages for optimized bundle splitting & route performance
+const DashboardPage = lazy(() => import('./pages/DashboardPage').then((m) => ({ default: m.DashboardPage })));
+const CareerGapPassportPage = lazy(() => import('./pages/CareerGapPassportPage').then((m) => ({ default: m.CareerGapPassportPage })));
+const AIAssistantPage = lazy(() => import('./pages/AIAssistantPage').then((m) => ({ default: m.AIAssistantPage })));
+const JobsPage = lazy(() => import('./pages/JobsPage').then((m) => ({ default: m.JobsPage })));
+const LearningPage = lazy(() => import('./pages/LearningPage').then((m) => ({ default: m.LearningPage })));
+const ResourcesPage = lazy(() => import('./pages/ResourcesPage').then((m) => ({ default: m.ResourcesPage })));
+const FinancePage = lazy(() => import('./pages/FinancePage').then((m) => ({ default: m.FinancePage })));
+const CommunityPage = lazy(() => import('./pages/CommunityPage').then((m) => ({ default: m.CommunityPage })));
+const EmployerPage = lazy(() => import('./pages/EmployerPage').then((m) => ({ default: m.EmployerPage })));
+const AdminPage = lazy(() => import('./pages/AdminPage').then((m) => ({ default: m.AdminPage })));
+const AdminLoginPage = lazy(() => import('./pages/AdminLoginPage').then((m) => ({ default: m.AdminLoginPage })));
+const GovernmentSchemesPage = lazy(() => import('./pages/GovernmentSchemesPage').then((m) => ({ default: m.GovernmentSchemesPage })));
+const PregnancyDashboardPage = lazy(() => import('./pages/PregnancyDashboardPage').then((m) => ({ default: m.PregnancyDashboardPage })));
+const MaternityLeaveDashboardPage = lazy(() => import('./pages/MaternityLeaveDashboardPage').then((m) => ({ default: m.MaternityLeaveDashboardPage })));
+const PregnancyJourneyTrackerPage = lazy(() => import('./pages/PregnancyJourneyTrackerPage').then((m) => ({ default: m.PregnancyJourneyTrackerPage })));
+const PregnancyHealthcareVisitsPage = lazy(() => import('./pages/PregnancyHealthcareVisitsPage').then((m) => ({ default: m.PregnancyHealthcareVisitsPage })));
+const PregnancyWellnessPage = lazy(() => import('./pages/PregnancyWellnessPage').then((m) => ({ default: m.PregnancyWellnessPage })));
+const PregnancyFinancialPlanningPage = lazy(() => import('./pages/PregnancyFinancialPlanningPage').then((m) => ({ default: m.PregnancyFinancialPlanningPage })));
+const MaternityFinancialPlanningPage = lazy(() => import('./pages/MaternityFinancialPlanningPage').then((m) => ({ default: m.MaternityFinancialPlanningPage })));
+const SchemeDetailsPage = lazy(() => import('./pages/SchemeDetailsPage').then((m) => ({ default: m.SchemeDetailsPage })));
+const MaternityRightsPage = lazy(() => import('./pages/MaternityRightsPage').then((m) => ({ default: m.MaternityRightsPage })));
+const PregnancyMentalHealthPage = lazy(() => import('./pages/PregnancyMentalHealthPage').then((m) => ({ default: m.PregnancyMentalHealthPage })));
+const PregnancyHospitalsPage = lazy(() => import('./pages/PregnancyHospitalsPage').then((m) => ({ default: m.PregnancyHospitalsPage })));
+const MaternityLeavePlannerPage = lazy(() => import('./pages/MaternityLeavePlannerPage').then((m) => ({ default: m.MaternityLeavePlannerPage })));
+const PregnancyChildcarePlanningPage = lazy(() => import('./pages/PregnancyChildcarePlanningPage').then((m) => ({ default: m.PregnancyChildcarePlanningPage })));
+const PostpartumPrepPage = lazy(() => import('./pages/PostpartumPrepPage').then((m) => ({ default: m.PostpartumPrepPage })));
+const ProfilePage = lazy(() => import('./pages/ProfilePage').then((m) => ({ default: m.ProfilePage })));
+
+// Hospital Portal pages
+const HospitalDashboardPage = lazy(() => import('./pages/hospital/HospitalDashboardPage').then((m) => ({ default: m.HospitalDashboardPage })));
+const HospitalProfilePage = lazy(() => import('./pages/hospital/HospitalProfilePage').then((m) => ({ default: m.HospitalProfilePage })));
+const HospitalPatientsPage = lazy(() => import('./pages/hospital/HospitalPatientsPage').then((m) => ({ default: m.HospitalPatientsPage })));
+const HospitalAppointmentsPage = lazy(() => import('./pages/hospital/HospitalAppointmentsPage').then((m) => ({ default: m.HospitalAppointmentsPage })));
+const HospitalStaffPage = lazy(() => import('./pages/hospital/HospitalStaffPage').then((m) => ({ default: m.HospitalStaffPage })));
+const HospitalMedicationsPage = lazy(() => import('./pages/hospital/HospitalMedicationsPage').then((m) => ({ default: m.HospitalMedicationsPage })));
+const HospitalDietPlansPage = lazy(() => import('./pages/hospital/HospitalDietPlansPage').then((m) => ({ default: m.HospitalDietPlansPage })));
+const HospitalCommunicationPage = lazy(() => import('./pages/hospital/HospitalCommunicationPage').then((m) => ({ default: m.HospitalCommunicationPage })));
+const HospitalMedicalRecordsPage = lazy(() => import('./pages/hospital/HospitalMedicalRecordsPage').then((m) => ({ default: m.HospitalMedicalRecordsPage })));
+const HospitalServicesPage = lazy(() => import('./pages/hospital/HospitalServicesPage').then((m) => ({ default: m.HospitalServicesPage })));
+const HospitalNotificationsPage = lazy(() => import('./pages/hospital/HospitalNotificationsPage').then((m) => ({ default: m.HospitalNotificationsPage })));
+const HospitalAnalyticsPage = lazy(() => import('./pages/hospital/HospitalAnalyticsPage').then((m) => ({ default: m.HospitalAnalyticsPage })));
+const HospitalSettingsPage = lazy(() => import('./pages/hospital/HospitalSettingsPage').then((m) => ({ default: m.HospitalSettingsPage })));
+const HospitalLoginPage = lazy(() => import('./pages/hospital/HospitalLoginPage').then((m) => ({ default: m.HospitalLoginPage })));
 import { HospitalForceChangePasswordModal } from './components/auth/HospitalForceChangePasswordModal';
 import { isHospitalRole } from './types';
 import { InitialExperienceOnboardingModal } from './components/auth/InitialExperienceOnboardingModal';
@@ -46,9 +58,19 @@ import { SettingsModal } from './components/layout/SettingsModal';
 import { UserRole } from './types';
 import {
   getTabFromLocation,
+  getSchemeIdFromLocation,
   navigateTo,
   getDefaultTabForRole,
 } from './services/router';
+
+const PageLoadingFallback: React.FC = () => (
+  <div className="flex items-center justify-center min-h-[50vh] py-12">
+    <div className="text-center space-y-3">
+      <div className="w-10 h-10 border-3 border-[#A84F70]/20 border-t-[#A84F70] rounded-full animate-spin mx-auto" />
+      <p className="text-xs font-semibold text-[#777985]">Loading section...</p>
+    </div>
+  </div>
+);
 
 const MainApp: React.FC = () => {
   const { user, logout } = useAuth();
@@ -56,6 +78,9 @@ const MainApp: React.FC = () => {
     const fromUrl = getTabFromLocation();
     if (fromUrl !== 'landing') return fromUrl;
     return user ? getDefaultTabForRole(user.role) : 'landing';
+  });
+  const [selectedSchemeId, setSelectedSchemeId] = useState<string | null>(() => {
+    return getSchemeIdFromLocation();
   });
 
   const [authModalState, setAuthModalState] = useState<{
@@ -76,20 +101,38 @@ const MainApp: React.FC = () => {
     const handlePopState = () => {
       const tab = getTabFromLocation();
       setActiveTab(tab);
+      setSelectedSchemeId(getSchemeIdFromLocation());
     };
 
     const handleCustomNavigate = (e: any) => {
       if (e.detail?.tab) {
         setActiveTab(e.detail.tab);
+        if (e.detail?.schemeId) {
+          setSelectedSchemeId(e.detail.schemeId);
+        } else if (e.detail.tab !== 'scheme-details') {
+          setSelectedSchemeId(null);
+        }
       }
+    };
+
+    const handleRecruiterRejectedEvent = () => {
+      navigateTo('landing');
+      setActiveTab('landing');
+      setAuthModalState({
+        isOpen: true,
+        mode: 'login',
+        role: 'EMPLOYER',
+      });
     };
 
     window.addEventListener('popstate', handlePopState);
     window.addEventListener('careerbridge:navigate', handleCustomNavigate as EventListener);
+    window.addEventListener('careerbridge:recruiter-rejected', handleRecruiterRejectedEvent);
 
     return () => {
       window.removeEventListener('popstate', handlePopState);
       window.removeEventListener('careerbridge:navigate', handleCustomNavigate as EventListener);
+      window.removeEventListener('careerbridge:recruiter-rejected', handleRecruiterRejectedEvent);
     };
   }, []);
 
@@ -104,6 +147,10 @@ const MainApp: React.FC = () => {
       if (activeTab === 'admin' || activeTab === 'admin-login' || activeTab.startsWith('admin')) {
         if (activeTab !== 'admin-login') {
           handleNavigate('admin-login');
+        }
+      } else if (activeTab === 'hospital' || activeTab === 'hospital-login' || activeTab.startsWith('hospital')) {
+        if (activeTab !== 'hospital-login') {
+          handleNavigate('hospital-login');
         }
       } else if (activeTab !== 'landing') {
         handleNavigate('landing');
@@ -133,13 +180,21 @@ const MainApp: React.FC = () => {
     }
   }, [user]);
 
-  const renderActiveView = () => {
-    // Public unauthenticated guard: render LandingPage or AdminLoginPage
+  const renderViewContent = () => {
+    // Public unauthenticated guard: render LandingPage, AdminLoginPage or HospitalLoginPage
     if (!user) {
       if (activeTab === 'admin' || activeTab === 'admin-login' || activeTab.startsWith('admin')) {
         return (
           <AdminLoginPage
             onLoginSuccess={() => handleNavigate('admin')}
+            onBackToHome={() => handleNavigate('landing')}
+          />
+        );
+      }
+      if (activeTab === 'hospital' || activeTab === 'hospital-login' || activeTab.startsWith('hospital')) {
+        return (
+          <HospitalLoginPage
+            onLoginSuccess={() => handleNavigate('hospital')}
             onBackToHome={() => handleNavigate('landing')}
           />
         );
@@ -239,8 +294,17 @@ const MainApp: React.FC = () => {
             </p>
             <div className="mt-6 flex flex-col sm:flex-row items-center justify-center gap-3">
               <button
+                onClick={() => {
+                  logout();
+                  handleNavigate('hospital-login');
+                }}
+                className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-[#0F4C5C] text-white text-xs font-bold hover:bg-[#0B3944] transition-colors"
+              >
+                Sign In with Hospital Account
+              </button>
+              <button
                 onClick={() => handleNavigate(user ? getDefaultTabForRole(user.role) : 'landing')}
-                className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-[#243B5A] text-white text-xs font-bold hover:bg-[#1B2E46] transition-colors"
+                className="w-full sm:w-auto px-5 py-2.5 rounded-xl border border-[#E9E4E5] text-[#243B5A] text-xs font-bold hover:bg-[#FAF9F9] transition-colors"
               >
                 Return to Accessible Area
               </button>
@@ -250,6 +314,7 @@ const MainApp: React.FC = () => {
       }
 
       switch (activeTab) {
+        case 'hospital-login':
         case 'hospital':
           return <HospitalDashboardPage onNavigate={handleNavigate} />;
         case 'hospital-profile':
@@ -308,6 +373,12 @@ const MainApp: React.FC = () => {
         if (isHospitalRole(user?.role)) {
           return <HospitalDashboardPage onNavigate={handleNavigate} />;
         }
+        if (user?.profile?.lifeSituation === 'PREGNANT') {
+          return <PregnancyDashboardPage onNavigate={handleNavigate} />;
+        }
+        if (user?.profile?.lifeSituation === 'MATERNITY_LEAVE') {
+          return <MaternityLeaveDashboardPage onNavigate={handleNavigate} />;
+        }
         return (
           <DashboardPage
             activeSection="overview"
@@ -315,6 +386,8 @@ const MainApp: React.FC = () => {
             onOpenOnboarding={() => setIsOnboardingModalOpen(true)}
           />
         );
+      case 'maternity-dashboard':
+        return <MaternityLeaveDashboardPage onNavigate={handleNavigate} />;
       case 'profile':
         if (user?.role === 'ADMIN') {
           return <AdminPage initialSection="admin-profile" onNavigate={handleNavigate} />;
@@ -343,10 +416,14 @@ const MainApp: React.FC = () => {
         return <PregnancyWellnessPage onNavigate={handleNavigate} />;
       case 'pregnancy-rights':
         return <MaternityRightsPage onNavigate={handleNavigate} />;
+      case 'pregnancy-mental-health':
+        return <PregnancyMentalHealthPage onNavigate={handleNavigate} />;
       case 'pregnancy-hospitals':
         return <PregnancyHospitalsPage onNavigate={handleNavigate} />;
       case 'pregnancy-leave-planner':
         return <MaternityLeavePlannerPage onNavigate={handleNavigate} />;
+      case 'pregnancy-childcare-planning':
+        return <PregnancyChildcarePlanningPage onNavigate={handleNavigate} />;
       case 'pregnancy-postpartum-prep':
         return <PostpartumPrepPage onNavigate={handleNavigate} />;
       case 'placed-refer-candidate':
@@ -398,19 +475,41 @@ const MainApp: React.FC = () => {
         return <LearningPage initialView="saved" />;
       case 'schemes':
         return <GovernmentSchemesPage />;
+      case 'healthcare-visits':
+      case 'pregnancy-visits':
+      case 'maternal-visits':
+      case 'hospital-messages':
+        return <PregnancyHealthcareVisitsPage onNavigate={handleNavigate} />;
       case 'resources':
+        if (user?.profile?.lifeSituation === 'PREGNANT' || (user?.role as string) === 'RETURNER' || (user?.role as string) === 'USER') {
+          return <PregnancyHealthcareVisitsPage onNavigate={handleNavigate} />;
+        }
+        return <ResourcesPage initialSection="MATERNAL" />;
       case 'maternity-breastfeeding':
         return <ResourcesPage initialSection="MATERNAL" />;
       case 'childcare-creche':
       case 'maternity-childcare':
-      case 'pregnancy-childcare-planning':
         return <ResourcesPage initialSection="DIRECTORY" initialCategory="CHILDCARE" />;
       case 'maternity-mental-health':
-      case 'pregnancy-mental-health':
         return <ResourcesPage initialSection="DIRECTORY" initialCategory="MENTAL_WELLBEING" />;
       case 'maternity-family':
         return <ResourcesPage initialSection="DIRECTORY" initialCategory="ELDERCARE" />;
+      case 'scheme-details':
+        return (
+          <SchemeDetailsPage
+            schemeId={selectedSchemeId || getSchemeIdFromLocation()}
+            onNavigate={handleNavigate}
+          />
+        );
       case 'finance':
+      case 'maternity-finance':
+      case 'maternity-schemes':
+        if (user?.profile?.lifeSituation === 'PREGNANT') {
+          return <PregnancyFinancialPlanningPage onNavigate={handleNavigate} />;
+        }
+        if (user?.profile?.lifeSituation === 'MATERNITY_LEAVE') {
+          return <MaternityFinancialPlanningPage onNavigate={handleNavigate} />;
+        }
         return <FinancePage />;
       case 'community':
         return <CommunityPage />;
@@ -424,6 +523,12 @@ const MainApp: React.FC = () => {
         );
     }
   };
+
+  const renderActiveView = () => (
+    <Suspense fallback={<PageLoadingFallback />}>
+      {renderViewContent()}
+    </Suspense>
+  );
 
   const isLandingOrPublic = !user || activeTab === 'landing';
 

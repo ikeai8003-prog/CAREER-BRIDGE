@@ -46,6 +46,10 @@ public final class AuthDtos {
         private String preferredHospitalId;
         private String preferredHospitalName;
         private String companyName;
+        private String dateOfBirth;
+        private String emergencyContactName;
+        private String emergencyContactPhone;
+        private String emergencyContactRelation;
         private String skills = "Communication, Problem Solving";
         private Boolean consentAccepted = true;
 
@@ -103,6 +107,14 @@ public final class AuthDtos {
         public void setPreferredHospitalName(String preferredHospitalName) { this.preferredHospitalName = preferredHospitalName; }
         public String getCompanyName() { return companyName; }
         public void setCompanyName(String companyName) { this.companyName = companyName; }
+        public String getDateOfBirth() { return dateOfBirth; }
+        public void setDateOfBirth(String dateOfBirth) { this.dateOfBirth = dateOfBirth; }
+        public String getEmergencyContactName() { return emergencyContactName; }
+        public void setEmergencyContactName(String emergencyContactName) { this.emergencyContactName = emergencyContactName; }
+        public String getEmergencyContactPhone() { return emergencyContactPhone; }
+        public void setEmergencyContactPhone(String emergencyContactPhone) { this.emergencyContactPhone = emergencyContactPhone; }
+        public String getEmergencyContactRelation() { return emergencyContactRelation; }
+        public void setEmergencyContactRelation(String emergencyContactRelation) { this.emergencyContactRelation = emergencyContactRelation; }
         public String getSkills() { return skills; }
         public void setSkills(String skills) { this.skills = skills; }
         public Boolean getConsentAccepted() { return consentAccepted; }

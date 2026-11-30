@@ -104,7 +104,7 @@ public class HospitalAppointmentService {
         if (!Boolean.TRUE.equals(facility.getIsActive())) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Selected hospital is currently inactive.");
         }
-        List<DoctorSummaryDto> docs = staffRepository
+        return staffRepository
                 .findByHospitalIdAndStaffRoleAndIsActiveTrueOrderByFullNameAsc(hospitalId, "DOCTOR")
                 .stream()
                 .map(s -> new DoctorSummaryDto(
@@ -113,17 +113,16 @@ public class HospitalAppointmentService {
                         s.getDepartment(),
                         s.getSpecialization(),
                         s.getAvailability(),
-                        s.getLicenseNumber()
+                        s.getLicenseNumber(),
+                        s.getQualifications(),
+                        s.getExperienceYears(),
+                        s.getConsultationDays() != null && !s.getConsultationDays().isBlank() ? s.getConsultationDays() : s.getAvailability(),
+                        s.getConsultationTimings() != null && !s.getConsultationTimings().isBlank() ? s.getConsultationTimings() : s.getAvailability(),
+                        s.getLanguages(),
+                        s.getPhotoUrl(),
+                        s.getConsultationFee()
                 ))
                 .toList();
-        if (!docs.isEmpty()) {
-            return docs;
-        }
-        return List.of(
-                new DoctorSummaryDto("doc-ob-1", "Dr. Sunita Rao", "Obstetrics & Gynecology", "High-Risk Pregnancy Specialist", "Mon-Sat 09:00 AM - 05:00 PM", "MCI-48291"),
-                new DoctorSummaryDto("doc-ob-2", "Dr. Arvind Swaminathan", "Fetal Medicine", "Maternal-Fetal Specialist", "Mon-Fri 10:00 AM - 04:00 PM", "MCI-52119"),
-                new DoctorSummaryDto("doc-ob-3", "Dr. Anita Nair", "Obstetrics", "Senior Antenatal Consultant", "Tue-Sat 09:00 AM - 03:00 PM", "MCI-39014")
-        );
     }
 
     public SlotAvailabilityResponse getSlotAvailability(
@@ -208,6 +207,22 @@ public class HospitalAppointmentService {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Selected hospital is not accepting bookings.");
         }
 
+        MaternalPatient mpCheck = maternalPatientRepository.findByUserId(currentUser.getId()).orElse(null);
+        if (mpCheck == null || mpCheck.getAssignedHospitalId() == null) {
+            throw new ApiException(HttpStatus.FORBIDDEN,
+                    "You must complete hospital registration before booking an appointment.");
+        }
+        if (!"APPROVED".equalsIgnoreCase(mpCheck.getHospitalRegistrationStatus())) {
+            throw new ApiException(HttpStatus.FORBIDDEN,
+                    "Appointment booking is restricted until hospital registration is approved by "
+                            + (mpCheck.getAssignedHospitalName() != null ? mpCheck.getAssignedHospitalName() : "the hospital") + ".");
+        }
+        if (!hospitalId.equals(mpCheck.getAssignedHospitalId())) {
+            throw new ApiException(HttpStatus.FORBIDDEN,
+                    "You are registered with " + mpCheck.getAssignedHospitalName()
+                            + ". Under the one-patient-one-hospital policy, you can only book appointments with your assigned hospital.");
+        }
+
         String doctorStaffId = cleanOptional(req.doctorStaffId());
         String doctorName = cleanOptional(req.doctorName());
         HospitalStaff doctor = null;
@@ -222,7 +237,7 @@ public class HospitalAppointmentService {
                     throw new ApiException(HttpStatus.BAD_REQUEST, "Doctor " + doctor.getFullName() + " is currently inactive and cannot accept bookings.");
                 }
             } else {
-                doctorStaffId = null;
+                throw new ApiException(HttpStatus.BAD_REQUEST, "Selected doctor does not belong to this hospital.");
             }
         } else if (doctorName != null && !doctorName.isBlank()) {
             final String searchDocName = doctorName.trim();
@@ -370,6 +385,8 @@ public class HospitalAppointmentService {
                 patientDisplayName
         );
 
+        notificationService.onPatientBookedAppointment(appt, patientDisplayName);
+
         auditService.log(currentUser.getId(), "PATIENT_APPOINTMENT_" + status,
                 "Patient booked appointment " + appt.getId() + " at " + facility.getName() + " [Status: " + status + ", ApprovalType: " + approvalType + "]");
 
@@ -377,8 +394,17 @@ public class HospitalAppointmentService {
     }
 
     public List<AppointmentDto> listPatientAppointments(String patientUserId) {
-        List<HospitalAppointment> list = appointmentRepository
-                .findByPatientUserIdOrderByAppointmentDateDescAppointmentTimeDesc(patientUserId);
+        MaternalPatient mp = maternalPatientRepository.findByUserId(patientUserId).orElse(null);
+        if (mp != null && !"APPROVED".equalsIgnoreCase(mp.getHospitalRegistrationStatus())) {
+            return List.of();
+        }
+        List<HospitalAppointment> list;
+        if (mp != null && mp.getAssignedHospitalId() != null) {
+            list = appointmentRepository.findByHospitalIdAndPatientUserIdOrderByAppointmentDateDescAppointmentTimeDesc(
+                    mp.getAssignedHospitalId(), patientUserId);
+        } else {
+            list = appointmentRepository.findByPatientUserIdOrderByAppointmentDateDescAppointmentTimeDesc(patientUserId);
+        }
         Map<String, HealthcareFacility> facilityCache = new LinkedHashMap<>();
         List<AppointmentDto> result = new ArrayList<>();
         for (HospitalAppointment a : list) {
@@ -581,6 +607,11 @@ public class HospitalAppointmentService {
                 .filter(g -> "GRANTED".equalsIgnoreCase(g.getConsentStatus()))
                 .orElseThrow(() -> new ApiException(HttpStatus.FORBIDDEN, "Patient has not authorized this hospital."));
 
+        MaternalPatient maternal = maternalPatientRepository.findByUserId(patientUserId).orElse(null);
+        if (maternal != null && maternal.getAssignedHospitalId() != null && !facility.getId().equals(maternal.getAssignedHospitalId())) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "Patient is assigned to another hospital (" + maternal.getAssignedHospitalName() + ").");
+        }
+
         String doctorStaffId = cleanOptional(req.doctorStaffId());
         String doctorName = cleanOptional(req.doctorName());
         if (doctorStaffId != null) {
@@ -701,8 +732,58 @@ public class HospitalAppointmentService {
                 actor.getId(),
                 facility.getName()
         );
+
+        // Trigger real-time cross-platform notifications based on transition
+        if ("CONFIRMED".equalsIgnoreCase(newStatus)) {
+            notificationService.onHospitalAcceptedAppointment(saved, facility.getName(), saved.getDoctorName());
+        } else if ("REJECTED".equalsIgnoreCase(newStatus)) {
+            notificationService.onHospitalRejectedAppointment(saved, facility.getName(), saved.getNotes());
+        } else if ("RESCHEDULE_REQUESTED".equalsIgnoreCase(newStatus)) {
+            notificationService.onHospitalRescheduledAppointment(saved, facility.getName(), saved.getAppointmentDate(), saved.getAppointmentTime());
+        }
         auditService.log(actor.getId(), "HOSPITAL_APPOINTMENT_UPDATED",
                 "Updated appointment " + saved.getId() + " to " + saved.getStatus());
+
+        return toDto(saved, facility);
+    }
+
+    @Transactional
+    public AppointmentDto respondToRescheduleAsPatient(
+            AuthenticatedUser currentUser,
+            String appointmentId,
+            String action,
+            String notes
+    ) {
+        HospitalAppointment appt = appointmentRepository.findById(appointmentId)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Appointment not found."));
+
+        if (!appt.getPatientUserId().equals(currentUser.getId())) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "You are not authorized to respond to this appointment.");
+        }
+
+        if (!"RESCHEDULE_REQUESTED".equalsIgnoreCase(appt.getStatus())) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Appointment is not currently awaiting a reschedule response.");
+        }
+
+        boolean accepted = "ACCEPT".equalsIgnoreCase(action);
+        String newStatus = accepted ? "CONFIRMED" : "CANCELLED";
+        appt.setStatus(newStatus);
+        if (notes != null && !notes.isBlank()) {
+            appt.setNotes(appt.getNotes() != null ? appt.getNotes() + " | Patient: " + notes : "Patient: " + notes);
+        }
+        appt.setUpdatedAt(Instant.now());
+        HospitalAppointment saved = appointmentRepository.save(appt);
+
+        HealthcareFacility facility = facilityRepository.findById(saved.getHospitalId()).orElse(null);
+        String patientName = profileRepository.findByUserId(currentUser.getId())
+                .map(Profile::getFullName)
+                .orElse(currentUser.getEmail());
+
+        // Notify Hospital Staff in real-time
+        notificationService.onPatientRescheduleResponse(saved, accepted, patientName, notes);
+
+        auditService.log(currentUser.getId(), "PATIENT_APPOINTMENT_RESCHEDULE_RESPONSE",
+                "Patient responded " + action + " to appointment " + saved.getId());
 
         return toDto(saved, facility);
     }
@@ -835,6 +916,7 @@ public class HospitalAppointmentService {
                 a.getHospitalId(),
                 f != null ? f.getName() : "Maternity Hospital",
                 f != null ? f.getCity() : null,
+                f != null ? f.getLocation() : null,
                 a.getPatientUserId(),
                 patientName,
                 pu != null ? pu.getEmail() : null,

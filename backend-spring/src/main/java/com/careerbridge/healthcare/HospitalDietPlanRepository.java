@@ -10,6 +10,8 @@ public interface HospitalDietPlanRepository extends JpaRepository<HospitalDietPl
     List<HospitalDietPlan> findByHospitalIdAndPatientUserIdOrderByCreatedAtDesc(String hospitalId, String patientUserId);
     List<HospitalDietPlan> findByPatientUserIdOrderByCreatedAtDesc(String patientUserId);
     List<HospitalDietPlan> findByPatientUserIdAndStatusOrderByCreatedAtDesc(String patientUserId, String status);
+    List<HospitalDietPlan> findByPatientUserIdAndHospitalIdOrderByCreatedAtDesc(String patientUserId, String hospitalId);
+    List<HospitalDietPlan> findByPatientUserIdAndHospitalIdAndStatusOrderByCreatedAtDesc(String patientUserId, String hospitalId, String status);
     Optional<HospitalDietPlan> findByIdAndHospitalId(String id, String hospitalId);
     long countByHospitalIdAndStatus(String hospitalId, String status);
 }

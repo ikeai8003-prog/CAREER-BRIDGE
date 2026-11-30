@@ -45,6 +45,10 @@ import {
   Award,
   Send,
   Baby,
+  KeyRound,
+  Copy,
+  ShieldAlert,
+  Power,
 } from 'lucide-react';
 
 interface AdminPageProps {
@@ -168,6 +172,10 @@ export const AdminPage: React.FC<AdminPageProps> = ({
     websiteUrl: '',
     appointmentUrl: '',
     rating: 4.8,
+    adminName: '',
+    username: '',
+    password: '',
+    isActive: true,
   });
 
   // Hospital Account Creation States
@@ -189,6 +197,20 @@ export const AdminPage: React.FC<AdminPageProps> = ({
   const [rejectingFacility, setRejectingFacility] = useState<HealthcareFacility | null>(null);
   const [rejectReasonInput, setRejectReasonInput] = useState('Official hospital accreditation/registration documents could not be verified.');
   const [verifyingFacilityId, setVerifyingFacilityId] = useState<string | null>(null);
+
+  // Hospital Credential & Account Management States
+  const [credentialModalData, setCredentialModalData] = useState<{
+    hospitalName: string;
+    username: string;
+    temporaryPassword?: string;
+    adminName?: string;
+    mustChangePassword?: boolean;
+    title?: string;
+  } | null>(null);
+  const [copiedCredentials, setCopiedCredentials] = useState(false);
+  const [resetModalFacility, setResetModalFacility] = useState<HealthcareFacility | null>(null);
+  const [resetTempPassword, setResetTempPassword] = useState('');
+  const [isResettingCredentials, setIsResettingCredentials] = useState(false);
 
   const handleVerifyFacility = async (facId: string, status: 'VERIFIED' | 'REJECTED', reason?: string) => {
     try {
@@ -418,16 +440,71 @@ export const AdminPage: React.FC<AdminPageProps> = ({
     try {
       if (editingFacility) {
         await api.adminUpdateHealthcareFacility(editingFacility.id, facilityFormData);
-        showNotification('Healthcare facility updated successfully');
+        showNotification('Hospital details updated successfully');
+        setShowFacilityModal(false);
+        setEditingFacility(null);
       } else {
-        await api.adminAddHealthcareFacility(facilityFormData);
-        showNotification('New healthcare facility added successfully');
+        const res = await api.adminAddHealthcareFacility(facilityFormData);
+        showNotification('Hospital account successfully provisioned');
+        setShowFacilityModal(false);
+        if (res.credentials) {
+          setCredentialModalData({
+            hospitalName: res.credentials.hospitalName || facilityFormData.name,
+            username: res.credentials.username,
+            temporaryPassword: res.credentials.temporaryPassword,
+            adminName: res.credentials.adminName || facilityFormData.adminName,
+            mustChangePassword: res.credentials.mustChangePassword,
+            title: 'Hospital Account Provisioned Successfully',
+          });
+        }
       }
-      setShowFacilityModal(false);
-      setEditingFacility(null);
       fetchAllAdminData();
     } catch (err: any) {
-      alert(err.message || 'Failed to save healthcare facility');
+      alert(err.message || 'Failed to save hospital account');
+    }
+  };
+
+  // Handler: Toggle Hospital Account Active / Deactivate
+  const handleToggleFacilityActive = async (facility: HealthcareFacility) => {
+    const newStatus = !facility.isActive;
+    const confirmMsg = newStatus
+      ? `Reactivate account for ${facility.name}? Hospital staff will be allowed to log in.`
+      : `Deactivate account for ${facility.name}? Hospital staff login will be blocked immediately.`;
+    if (!window.confirm(confirmMsg)) return;
+
+    try {
+      await api.adminUpdateHealthcareFacility(facility.id, { isActive: newStatus });
+      showNotification(newStatus ? 'Hospital account reactivated' : 'Hospital account deactivated');
+      fetchAllAdminData();
+    } catch (err: any) {
+      alert(err.message || 'Failed to update hospital status');
+    }
+  };
+
+  // Handler: Reset Hospital Credentials
+  const handleResetCredentialsSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!resetModalFacility) return;
+    setIsResettingCredentials(true);
+    try {
+      const res = await api.adminResetHospitalCredentials(resetModalFacility.id, resetTempPassword || undefined);
+      setResetModalFacility(null);
+      setResetTempPassword('');
+      if (res.credentials) {
+        setCredentialModalData({
+          hospitalName: res.credentials.hospitalName || resetModalFacility.name,
+          username: res.credentials.username,
+          temporaryPassword: res.credentials.temporaryPassword,
+          mustChangePassword: res.credentials.mustChangePassword,
+          title: 'Temporary Credentials Generated',
+        });
+      }
+      showNotification('Temporary credentials generated successfully');
+      fetchAllAdminData();
+    } catch (err: any) {
+      alert(err.message || 'Failed to reset hospital credentials');
+    } finally {
+      setIsResettingCredentials(false);
     }
   };
 
@@ -2008,13 +2085,12 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                             <select
                               value={u.status || 'ACTIVE'}
                               onChange={(e) => handleUserStatusChange(u.id, e.target.value)}
-                              className={`px-2 py-1 rounded-lg border text-[10px] font-bold ${
-                                (u.status || 'ACTIVE') === 'ACTIVE'
+                              className={`px-2 py-1 rounded-lg border text-[10px] font-bold ${(u.status || 'ACTIVE') === 'ACTIVE'
                                   ? 'border-emerald-300 bg-emerald-50 text-emerald-800'
                                   : u.status === 'SUSPENDED'
                                     ? 'border-amber-300 bg-amber-50 text-amber-800'
                                     : 'border-rose-300 bg-rose-50 text-rose-800'
-                              }`}
+                                }`}
                               title="Account Status (ACTIVE, SUSPENDED, DEACTIVATED)"
                             >
                               <option value="ACTIVE">Active</option>
@@ -2499,8 +2575,10 @@ export const AdminPage: React.FC<AdminPageProps> = ({
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {recruiters.map((rec) => {
               const headline = rec.profile?.headline || '';
-              const isVerified = headline.includes('Verified');
-              const isRejected = headline.includes('Rejected');
+              const verificationStatus = rec.company?.verificationStatus || rec.status || 'PENDING';
+              const isVerified = verificationStatus === 'VERIFIED' || verificationStatus === 'APPROVED' || headline.includes('Verified');
+              const isRejected = verificationStatus === 'REJECTED' || headline.includes('Rejected');
+              const isSuspended = verificationStatus === 'SUSPENDED';
 
               return (
                 <div
@@ -2517,17 +2595,25 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                           ? 'bg-emerald-100 text-emerald-800'
                           : isRejected
                             ? 'bg-rose-100 text-rose-800'
-                            : 'bg-amber-100 text-amber-800'
+                            : isSuspended
+                              ? 'bg-slate-100 text-slate-800'
+                              : 'bg-amber-100 text-amber-800'
                           }`}
                       >
-                        {isVerified ? 'Verified Recruiter' : isRejected ? 'Rejected' : 'Pending Verification'}
+                        {isVerified ? 'Verified Recruiter' : isRejected ? 'Rejected' : isSuspended ? 'Suspended' : 'Pending Verification'}
                       </span>
                     </div>
 
                     <p className="text-xs text-[#777985]">{rec.email}</p>
                     <p className="text-xs font-semibold text-[#243B5A] mt-1">
-                      Company: {rec.profile?.previousCompany || 'InnovateTech Solutions'}
+                      Company: {rec.company?.companyName || rec.profile?.previousCompany || 'InnovateTech Solutions'}
                     </p>
+                    {isRejected && rec.company?.verificationRemarks && (
+                      <div className="mt-2 p-2 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-900">
+                        <span className="font-bold">Rejection Reason: </span>
+                        <span>{rec.company.verificationRemarks}</span>
+                      </div>
+                    )}
                     <p className="text-xs text-[#777985] mt-1 leading-relaxed">
                       {rec.profile?.bio || 'Enterprise technology recruiter offering mentored returnships with flexible hours.'}
                     </p>
@@ -2543,7 +2629,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                         className="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition-all shadow-xs flex items-center gap-1"
                       >
                         <Check className="w-3.5 h-3.5" />
-                        <span>Approve Recruiter</span>
+                        <span>{isRejected ? 'Reinstate / Approve' : 'Approve Recruiter'}</span>
                       </button>
                     )}
 
@@ -3460,22 +3546,24 @@ export const AdminPage: React.FC<AdminPageProps> = ({
       )}
 
       {/* ========================================================================= */}
-      {/* 7b. HOSPITAL & HEALTHCARE DIRECTORY MANAGEMENT */}
+      {/* 7b. HOSPITAL MANAGEMENT & PORTAL GOVERNANCE */}
       {/* ========================================================================= */}
       {activeSection === 'facilities' && (
-        <div className="p-6 sm:p-8 rounded-3xl bg-white border border-[#E9E4E5] shadow-card space-y-5">
-          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 pb-3 border-b border-[#E9E4E5]">
+        <div className="p-6 sm:p-8 rounded-3xl bg-white border border-[#E9E4E5] shadow-card space-y-6">
+          {/* Header */}
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-4 border-b border-[#E9E4E5]">
             <div>
               <div className="flex items-center gap-2">
-                <h3 className="font-serif text-lg font-bold text-[#243B5A]">
-                  Hospital & Healthcare Facilities Directory Management
+                <Building2 className="w-5 h-5 text-[#0F4C5C]" />
+                <h3 className="font-serif text-xl font-bold text-[#243B5A]">
+                  Hospital Management & Account Governance
                 </h3>
                 <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
-                  {adminFacilities.length} Facilities Listed
+                  {adminFacilities.length} Hospitals
                 </span>
               </div>
-              <p className="text-xs text-[#777985]">
-                Manage verified maternity hospitals and birthing facilities suggested to pregnant members. Hospital selection is voluntary and not required for registration.
+              <p className="text-xs text-[#777985] mt-1">
+                Admin-controlled hospital provisioning. Hospital accounts and staff logins are created and maintained strictly by Platform Administrators.
               </p>
             </div>
 
@@ -3512,10 +3600,14 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                     websiteUrl: '',
                     appointmentUrl: '',
                     rating: 4.8,
+                    adminName: '',
+                    username: '',
+                    password: '',
+                    isActive: true,
                   });
                   setShowFacilityModal(true);
                 }}
-                className="px-4 py-2 rounded-xl bg-[#243B5A] hover:bg-[#1B2E46] text-white text-xs font-bold transition-all shadow-xs flex items-center gap-1.5"
+                className="px-4 py-2 rounded-xl bg-[#243B5A] hover:bg-[#1B2E46] text-white text-xs font-bold transition-all shadow-xs flex items-center gap-1.5 shrink-0"
               >
                 <Plus className="w-3.5 h-3.5 text-[#D58AA0]" />
                 <span>Add Facility</span>
@@ -3523,1103 +3615,706 @@ export const AdminPage: React.FC<AdminPageProps> = ({
             </div>
           </div>
 
-          {/* Sub-tab view switcher */}
-          <div className="flex border-b border-[#E9E4E5] gap-4">
-            <button
-              onClick={() => setFacilityViewTab('REQUESTS')}
-              className={`pb-2.5 text-xs font-bold transition-all border-b-2 flex items-center gap-1.5 ${
-                facilityViewTab === 'REQUESTS'
-                  ? 'border-teal-700 text-teal-800'
-                  : 'border-transparent text-[#777985] hover:text-teal-700'
-              }`}
-            >
-              <ShieldCheck className="w-3.5 h-3.5" />
-              <span>Hospital Verification Requests</span>
-              {adminFacilities.filter((f) => f.verificationStatus === 'PENDING').length > 0 && (
-                <span className="text-[10px] px-2 py-0.5 rounded-full bg-amber-500 text-white font-bold animate-pulse">
-                  {adminFacilities.filter((f) => f.verificationStatus === 'PENDING').length} Pending
-                </span>
-              )}
-            </button>
-            <button
-              onClick={() => setFacilityViewTab('ALL')}
-              className={`pb-2.5 text-xs font-bold transition-all border-b-2 flex items-center gap-1.5 ${
-                facilityViewTab === 'ALL'
-                  ? 'border-[#243B5A] text-[#243B5A]'
-                  : 'border-transparent text-[#777985] hover:text-[#243B5A]'
-              }`}
-            >
-              <Building2 className="w-3.5 h-3.5" />
-              <span>All Facilities Directory</span>
-              <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-slate-100 text-slate-700 font-normal">
-                {adminFacilities.length}
-              </span>
-            </button>
-          </div>
-
-          {/* VIEW 1: HOSPITAL VERIFICATION REQUESTS */}
-          {facilityViewTab === 'REQUESTS' && (
-            <div className="space-y-4">
-              {/* Filter Pills & Search */}
-              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <button
-                    onClick={() => setFacilityVerificationFilter('ALL')}
-                    className={`px-3 py-1 rounded-full text-xs font-bold transition-colors ${
-                      facilityVerificationFilter === 'ALL'
-                        ? 'bg-[#243B5A] text-white'
-                        : 'bg-slate-100 text-[#777985] hover:bg-slate-200'
-                    }`}
-                  >
-                    All ({adminFacilities.length})
-                  </button>
-                  <button
-                    onClick={() => setFacilityVerificationFilter('PENDING')}
-                    className={`px-3 py-1 rounded-full text-xs font-bold transition-colors flex items-center gap-1 ${
-                      facilityVerificationFilter === 'PENDING'
-                        ? 'bg-amber-600 text-white'
-                        : 'bg-amber-50 text-amber-800 hover:bg-amber-100'
-                    }`}
-                  >
-                    <span>Pending</span>
-                    <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-amber-200 text-amber-900">
-                      {adminFacilities.filter((f) => f.verificationStatus === 'PENDING').length}
-                    </span>
-                  </button>
-                  <button
-                    onClick={() => setFacilityVerificationFilter('VERIFIED')}
-                    className={`px-3 py-1 rounded-full text-xs font-bold transition-colors ${
-                      facilityVerificationFilter === 'VERIFIED'
-                        ? 'bg-emerald-600 text-white'
-                        : 'bg-emerald-50 text-emerald-800 hover:bg-emerald-100'
-                    }`}
-                  >
-                    Verified ({adminFacilities.filter((f) => f.verificationStatus === 'VERIFIED' || f.isVerified).length})
-                  </button>
-                  <button
-                    onClick={() => setFacilityVerificationFilter('REJECTED')}
-                    className={`px-3 py-1 rounded-full text-xs font-bold transition-colors ${
-                      facilityVerificationFilter === 'REJECTED'
-                        ? 'bg-rose-600 text-white'
-                        : 'bg-rose-50 text-rose-800 hover:bg-rose-100'
-                    }`}
-                  >
-                    Rejected ({adminFacilities.filter((f) => f.verificationStatus === 'REJECTED').length})
-                  </button>
-                </div>
-
-                <div className="relative w-full sm:w-64">
-                  <Search className="w-3.5 h-3.5 text-[#777985] absolute left-3 top-2.5" />
-                  <input
-                    type="text"
-                    value={facilitySearch}
-                    onChange={(e) => setFacilitySearch(e.target.value)}
-                    placeholder="Search hospital or contact..."
-                    className="w-full pl-8 pr-3 py-1.5 rounded-xl border border-[#E9E4E5] text-xs bg-[#FFFCFA]"
-                  />
+          {/* Quick Metrics Bar */}
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div className="p-3.5 rounded-2xl bg-[#FAF9F9] border border-[#E9E4E5]">
+                <div className="text-[11px] font-semibold text-[#777985]">Registered Hospitals</div>
+                <div className="text-xl font-bold text-[#243B5A] mt-0.5">{adminFacilities.length}</div>
+              </div>
+              <div className="p-3.5 rounded-2xl bg-emerald-50/60 border border-emerald-200/60">
+                <div className="text-[11px] font-semibold text-emerald-800">Active Accounts</div>
+                <div className="text-xl font-bold text-emerald-900 mt-0.5">
+                  {adminFacilities.filter((f) => f.isActive).length}
                 </div>
               </div>
-
-              {/* Verification Requests Table */}
-              <div className="overflow-x-auto border border-[#E9E4E5] rounded-2xl">
-                <table className="w-full text-left text-xs">
-                  <thead className="bg-[#FFFCFA] border-b border-[#E9E4E5] text-[#777985] font-bold uppercase tracking-wider">
-                    <tr>
-                      <th className="py-3 px-4">Hospital & Reg Number</th>
-                      <th className="py-3 px-4">Contact Person & Info</th>
-                      <th className="py-3 px-4">Location</th>
-                      <th className="py-3 px-4">Documents</th>
-                      <th className="py-3 px-4">Verification Status</th>
-                      <th className="py-3 px-4 text-right">Verification Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-[#E9E4E5]">
-                    {adminFacilities
-                      .filter((f) => {
-                        const status = f.verificationStatus || (f.isVerified ? 'VERIFIED' : 'PENDING');
-                        if (facilityVerificationFilter !== 'ALL' && status !== facilityVerificationFilter) return false;
-                        if (facilitySearch.trim()) {
-                          const q = facilitySearch.toLowerCase();
-                          const matchName = f.name?.toLowerCase().includes(q);
-                          const matchReg = f.registrationNumber?.toLowerCase().includes(q);
-                          const matchPerson = f.contactPersonName?.toLowerCase().includes(q);
-                          const matchCity = f.city?.toLowerCase().includes(q);
-                          if (!matchName && !matchReg && !matchPerson && !matchCity) return false;
-                        }
-                        return true;
-                      })
-                      .map((fac) => {
-                        const status = fac.verificationStatus || (fac.isVerified ? 'VERIFIED' : 'PENDING');
-                        return (
-                          <tr key={fac.id} className="hover:bg-[#FFFCFA] transition-colors">
-                            <td className="py-3 px-4 font-bold text-[#243B5A]">
-                              <div className="flex items-center gap-1.5">
-                                <Building2 className="w-4 h-4 text-teal-700 shrink-0" />
-                                <span>{fac.name}</span>
-                              </div>
-                              <div className="text-[11px] font-mono text-[#777985] mt-0.5">
-                                Reg: <span className="text-[#243B5A] font-semibold">{fac.registrationNumber || 'N/A'}</span>
-                              </div>
-                              {fac.rejectionReason && status === 'REJECTED' && (
-                                <div className="mt-1 text-[11px] text-rose-700 bg-rose-50 p-1.5 rounded-lg border border-rose-200">
-                                  <strong>Reason:</strong> {fac.rejectionReason}
-                                </div>
-                              )}
-                            </td>
-                            <td className="py-3 px-4 text-[#777985]">
-                              <div className="font-semibold text-[#243B5A]">{fac.contactPersonName || 'Primary Administrator'}</div>
-                              <div className="text-[11px] flex items-center gap-1 text-[#777985] mt-0.5">
-                                <Phone className="w-3 h-3 text-[#777985]" />
-                                <span>{fac.phone || 'No phone'}</span>
-                              </div>
-                            </td>
-                            <td className="py-3 px-4 text-[#777985]">
-                              <div className="font-semibold text-[#243B5A]">{fac.city}{fac.state ? `, ${fac.state}` : ''}</div>
-                              <div className="text-[11px] truncate max-w-xs">{fac.location}</div>
-                            </td>
-                            <td className="py-3 px-4">
-                              <div className="flex flex-col gap-1">
-                                {fac.registrationCertificateUrl ? (
-                                  <button
-                                    type="button"
-                                    onClick={() => setViewingDocModal({
-                                      title: `Registration Certificate – ${fac.name}`,
-                                      url: fac.registrationCertificateUrl!,
-                                    })}
-                                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-teal-50 hover:bg-teal-100 text-teal-800 text-[11px] font-bold border border-teal-200 transition-colors w-fit"
-                                  >
-                                    <Eye className="w-3 h-3 text-teal-700" />
-                                    <span>Registration Cert</span>
-                                  </button>
-                                ) : (
-                                  <span className="text-[10px] text-slate-400 italic">No cert uploaded</span>
-                                )}
-                                {fac.verificationDocumentsUrl && (
-                                  <button
-                                    type="button"
-                                    onClick={() => setViewingDocModal({
-                                      title: `Supporting Documents – ${fac.name}`,
-                                      url: fac.verificationDocumentsUrl!,
-                                    })}
-                                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-[#243B5A] text-[11px] font-bold border border-slate-200 transition-colors w-fit"
-                                  >
-                                    <FileText className="w-3 h-3 text-[#777985]" />
-                                    <span>Other Documents</span>
-                                  </button>
-                                )}
-                              </div>
-                            </td>
-                            <td className="py-3 px-4">
-                              {status === 'VERIFIED' ? (
-                                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">
-                                  <CheckCircle2 className="w-3 h-3 text-emerald-600" />
-                                  <span>Verified & Operational</span>
-                                </span>
-                              ) : status === 'REJECTED' ? (
-                                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold bg-rose-50 text-rose-800 border border-rose-200">
-                                  <XCircle className="w-3 h-3 text-rose-600" />
-                                  <span>Rejected (Disabled)</span>
-                                </span>
-                              ) : (
-                                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-300 animate-pulse">
-                                  <Clock className="w-3 h-3 text-amber-600" />
-                                  <span>Awaiting Admin Verification</span>
-                                </span>
-                              )}
-                            </td>
-                            <td className="py-3 px-4 text-right">
-                              <div className="flex items-center justify-end gap-1.5">
-                                {status !== 'VERIFIED' && (
-                                  <button
-                                    type="button"
-                                    disabled={verifyingFacilityId === fac.id}
-                                    onClick={() => {
-                                      if (window.confirm(`Approve hospital registration for "${fac.name}"? This will enable operational access to the Hospital Portal.`)) {
-                                        handleVerifyFacility(fac.id, 'VERIFIED');
-                                      }
-                                    }}
-                                    className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs transition-colors shadow-2xs flex items-center gap-1 disabled:opacity-50"
-                                  >
-                                    <Check className="w-3.5 h-3.5" />
-                                    <span>Approve</span>
-                                  </button>
-                                )}
-                                {status !== 'REJECTED' && (
-                                  <button
-                                    type="button"
-                                    disabled={verifyingFacilityId === fac.id}
-                                    onClick={() => {
-                                      setRejectingFacility(fac);
-                                      setRejectReasonInput('Official hospital registration credentials could not be verified.');
-                                    }}
-                                    className="px-3 py-1.5 rounded-xl border border-rose-300 bg-white hover:bg-rose-50 text-rose-700 font-bold text-xs transition-colors flex items-center gap-1 disabled:opacity-50"
-                                  >
-                                    <X className="w-3.5 h-3.5" />
-                                    <span>Reject</span>
-                                  </button>
-                                )}
-                              </div>
-                            </td>
-                          </tr>
-                        );
-                      })}
-                  </tbody>
-                </table>
+              <div className="p-3.5 rounded-2xl bg-rose-50/60 border border-rose-200/60">
+                <div className="text-[11px] font-semibold text-rose-800">Suspended / Inactive</div>
+                <div className="text-xl font-bold text-rose-900 mt-0.5">
+                  {adminFacilities.filter((f) => !f.isActive).length}
+                </div>
+              </div>
+              <div className="p-3.5 rounded-2xl bg-amber-50/60 border border-amber-200/60">
+                <div className="text-[11px] font-semibold text-amber-800">First-Login Required</div>
+                <div className="text-xl font-bold text-amber-900 mt-0.5">
+                  {adminFacilities.filter((f) => f.mustChangePassword).length}
+                </div>
               </div>
             </div>
-          )}
 
-          {/* VIEW 2: ALL FACILITIES DIRECTORY */}
-          {facilityViewTab === 'ALL' && (
-            <div className="space-y-4">
-              {/* Search & City Filter */}
-              <div className="flex flex-col sm:flex-row items-center gap-3">
-                <div className="relative flex-1 w-full sm:w-64">
-                  <Search className="w-3.5 h-3.5 text-[#777985] absolute left-3 top-2.5" />
-                  <input
-                    type="text"
-                    value={facilitySearch}
-                    onChange={(e) => setFacilitySearch(e.target.value)}
-                    placeholder="Search facility name or location..."
-                    className="w-full pl-8 pr-3 py-1.5 rounded-xl border border-[#E9E4E5] text-xs bg-[#FFFCFA]"
-                  />
-                </div>
-
-                <select
-                  value={facilityCityFilter}
-                  onChange={(e) => setFacilityCityFilter(e.target.value)}
-                  className="px-3 py-1.5 rounded-xl border border-[#E9E4E5] text-xs font-semibold bg-[#FFFCFA]"
-                >
-                  <option value="ALL">All Cities</option>
-                  <option value="Bengaluru">Bengaluru</option>
-                  <option value="Hyderabad">Hyderabad</option>
-                  <option value="Mumbai">Mumbai</option>
-                  <option value="Delhi">Delhi NCR</option>
-                  <option value="Chennai">Chennai</option>
-                  <option value="Pune">Pune</option>
-                </select>
+            {/* Search & City Filter */}
+            <div className="flex flex-col sm:flex-row items-center gap-3">
+              <div className="relative flex-1 w-full sm:w-64">
+                <Search className="w-3.5 h-3.5 text-[#777985] absolute left-3 top-2.5" />
+                <input
+                  type="text"
+                  value={facilitySearch}
+                  onChange={(e) => setFacilitySearch(e.target.value)}
+                  placeholder="Search facility name or location..."
+                  className="w-full pl-8 pr-3 py-1.5 rounded-xl border border-[#E9E4E5] text-xs bg-[#FFFCFA]"
+                />
               </div>
 
-              {/* Facilities Table */}
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs">
-                  <thead>
-                    <tr className="border-b border-[#E9E4E5] text-[#777985] font-bold uppercase tracking-wider">
-                      <th className="pb-3">Facility Name</th>
-                      <th className="pb-3">City & Address</th>
-                      <th className="pb-3">Type</th>
-                      <th className="pb-3">Specialties</th>
-                      <th className="pb-3">Phone & 24/7 SOS</th>
-                      <th className="pb-3">Verification</th>
-                      <th className="pb-3 text-right">Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-[#E9E4E5]">
-                    {adminFacilities
-                      .filter((f) => {
-                        if (facilityCityFilter !== 'ALL' && f.city !== facilityCityFilter) return false;
-                        if (facilitySearch.trim()) {
-                          const q = facilitySearch.toLowerCase();
-                          const matchName = f.name?.toLowerCase().includes(q);
-                          const matchLoc = f.location?.toLowerCase().includes(q);
-                          if (!matchName && !matchLoc) return false;
-                        }
-                        return true;
-                      })
-                      .map((fac) => (
-                        <tr key={fac.id} className="hover:bg-[#FFFCFA] transition-colors">
-                          <td className="py-3 font-bold text-[#243B5A]">
-                            <div>{fac.name}</div>
-                            <div className="text-[10px] text-amber-600 font-normal flex items-center gap-1">
-                              <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
-                              <span>{fac.rating}</span>
-                            </div>
-                          </td>
-                          <td className="py-3 text-[#777985] max-w-xs truncate">
-                            <span className="font-semibold text-[#243B5A]">{fac.city}: </span>
-                            {fac.location}
-                          </td>
-                          <td className="py-3">
-                            <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-[#E8F0F8] text-[#243B5A]">
-                              {fac.facilityType}
-                            </span>
-                          </td>
-                          <td className="py-3 text-[#777985] max-w-xs truncate">
-                            {fac.specialties}
-                          </td>
-                          <td className="py-3 font-mono text-[11px] text-[#243B5A]">
-                            <div>{fac.phone}</div>
-                            {fac.emergencyPhone && (
-                              <div className="text-[10px] text-rose-600 font-bold">SOS: {fac.emergencyPhone}</div>
-                            )}
-                          </td>
-                          <td className="py-3">
-                            <span
-                              className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                                fac.verificationStatus === 'VERIFIED' || fac.isVerified
-                                  ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
-                                  : fac.verificationStatus === 'REJECTED'
-                                    ? 'bg-rose-50 text-rose-800 border border-rose-200'
-                                    : 'bg-amber-50 text-amber-800 border border-amber-200'
+              <select
+                value={facilityCityFilter}
+                onChange={(e) => setFacilityCityFilter(e.target.value)}
+                className="px-3 py-1.5 rounded-xl border border-[#E9E4E5] text-xs font-semibold bg-[#FFFCFA]"
+              >
+                <option value="ALL">All Cities</option>
+                <option value="Bengaluru">Bengaluru</option>
+                <option value="Hyderabad">Hyderabad</option>
+                <option value="Mumbai">Mumbai</option>
+                <option value="Delhi">Delhi NCR</option>
+                <option value="Chennai">Chennai</option>
+                <option value="Pune">Pune</option>
+              </select>
+            </div>
+
+            {/* Facilities Table */}
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead>
+                  <tr className="border-b border-[#E9E4E5] text-[#777985] font-bold uppercase tracking-wider">
+                    <th className="pb-3">Facility Name</th>
+                    <th className="pb-3">City & Address</th>
+                    <th className="pb-3">Type</th>
+                    <th className="pb-3">Specialties</th>
+                    <th className="pb-3">Phone & 24/7 SOS</th>
+                    <th className="pb-3">Status</th>
+                    <th className="pb-3 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#E9E4E5]">
+                  {adminFacilities
+                    .filter((f) => {
+                      if (facilityCityFilter !== 'ALL' && f.city !== facilityCityFilter) return false;
+                      if (facilitySearch.trim()) {
+                        const q = facilitySearch.toLowerCase();
+                        const matchName = f.name.toLowerCase().includes(q);
+                        const matchLoc = f.location.toLowerCase().includes(q);
+                        if (!matchName && !matchLoc) return false;
+                      }
+                      return true;
+                    })
+                    .map((fac) => (
+                      <tr key={fac.id} className="hover:bg-[#FFFCFA] transition-colors">
+                        <td className="py-3 font-bold text-[#243B5A]">
+                          <div>{fac.name}</div>
+                          <div className="text-[10px] text-amber-600 font-normal flex items-center gap-1">
+                            <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
+                            <span>{fac.rating}</span>
+                          </div>
+                        </td>
+                        <td className="py-3 text-[#777985] max-w-xs truncate">
+                          <span className="font-semibold text-[#243B5A]">{fac.city}: </span>
+                          {fac.location}
+                        </td>
+                        <td className="py-3">
+                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-[#E8F0F8] text-[#243B5A]">
+                            {fac.facilityType}
+                          </span>
+                        </td>
+                        <td className="py-3 text-[#777985] max-w-xs truncate">
+                          {fac.specialties}
+                        </td>
+                        <td className="py-3 font-mono text-[11px] text-[#243B5A]">
+                          <div>{fac.phone}</div>
+                          {fac.emergencyPhone && (
+                            <div className="text-[10px] text-rose-600 font-bold">SOS: {fac.emergencyPhone}</div>
+                          )}
+                        </td>
+                        <td className="py-3">
+                          <span
+                            className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${fac.isActive
+                              ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
+                              : 'bg-slate-100 text-slate-600'
                               }`}
+                          >
+                            {fac.isActive ? 'Active' : 'Inactive'}
+                          </span>
+                        </td>
+                        <td className="py-3 text-right">
+                          <div className="flex items-center justify-end gap-1.5">
+                            <button
+                              onClick={() => {
+                                setEditingFacility(fac);
+                                setFacilityFormData({
+                                  name: fac.name,
+                                  facilityType: fac.facilityType,
+                                  location: fac.location,
+                                  city: fac.city,
+                                  specialties: fac.specialties,
+                                  phone: fac.phone,
+                                  emergencyPhone: fac.emergencyPhone || '',
+                                  websiteUrl: fac.websiteUrl || '',
+                                  appointmentUrl: fac.appointmentUrl || '',
+                                  rating: fac.rating,
+                                  adminName: (fac as any).adminName || '',
+                                  username: (fac as any).username || '',
+                                  password: '',
+                                  isActive: fac.isActive ?? true,
+                                });
+                                setShowFacilityModal(true);
+                              }}
+                              className="p-1.5 text-[#243B5A] hover:bg-[#F8E8ED] rounded-lg"
+                              title="Edit Facility"
                             >
-                              {fac.verificationStatus || (fac.isVerified ? 'VERIFIED' : 'PENDING')}
-                            </span>
-                          </td>
-                          <td className="py-3 text-right">
-                            <div className="flex items-center justify-end gap-1.5">
-                              <button
-                                onClick={() => {
-                                  setEditingFacility(fac);
-                                  setFacilityFormData({
-                                    name: fac.name,
-                                    facilityType: fac.facilityType,
-                                    location: fac.location,
-                                    city: fac.city,
-                                    specialties: fac.specialties,
-                                    phone: fac.phone,
-                                    emergencyPhone: fac.emergencyPhone || '',
-                                    websiteUrl: fac.websiteUrl || '',
-                                    appointmentUrl: fac.appointmentUrl || '',
-                                    rating: fac.rating,
-                                  });
-                                  setShowFacilityModal(true);
-                                }}
-                                className="p-1.5 text-[#243B5A] hover:bg-[#F8E8ED] rounded-lg"
-                                title="Edit Facility"
-                              >
-                                <Edit2 className="w-3.5 h-3.5" />
-                              </button>
-                              <button
-                                onClick={() => handleDeleteFacility(fac.id)}
-                                className="p-1.5 text-rose-600 hover:bg-rose-50 rounded-lg"
-                                title="Remove Facility"
-                              >
-                                <Trash2 className="w-3.5 h-3.5" />
-                              </button>
+                              <Edit2 className="w-3.5 h-3.5" />
+                            </button>
+                            <button
+                              onClick={() => handleDeleteFacility(fac.id)}
+                              className="p-1.5 text-rose-600 hover:bg-rose-50 rounded-lg"
+                              title="Remove Facility"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                </tbody>
+              </table>
+            </div>
+
+            {/* PROVISION / EDIT HOSPITAL MODAL */}
+            {showFacilityModal && (
+              <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm animate-fade-in">
+                <div className="w-full max-w-lg bg-white rounded-3xl p-6 sm:p-8 shadow-2xl border border-[#E9E4E5] space-y-4 max-h-[90vh] overflow-y-auto">
+                  <div className="flex justify-between items-center pb-2 border-b border-[#E9E4E5]">
+                    <div>
+                      <h3 className="font-serif text-lg font-bold text-[#243B5A]">
+                        {editingFacility ? 'Edit Hospital Information' : 'Provision New Hospital Account'}
+                      </h3>
+                      <p className="text-xs text-[#777985]">
+                        {editingFacility
+                          ? 'Update facility details and administrator designation.'
+                          : 'Creates hospital directory profile, administrator login account, and initial temporary credentials.'}
+                      </p>
+                    </div>
+                    <button onClick={() => setShowFacilityModal(false)} className="text-[#777985] hover:text-[#243B5A]">
+                      <X className="w-5 h-5" />
+                    </button>
+                  </div>
+
+                  <form onSubmit={handleSaveFacility} className="space-y-3.5 text-xs">
+                    <div>
+                      <label className="block font-bold text-[#243B5A] mb-1">Hospital Name</label>
+                      <input
+                        type="text"
+                        required
+                        placeholder="e.g. Fortis La Femme Center for Women"
+                        value={facilityFormData.name}
+                        onChange={(e) => setFacilityFormData({ ...facilityFormData, name: e.target.value })}
+                        className="w-full px-3 py-2 rounded-xl border border-[#E9E4E5] focus:outline-none focus:border-[#0F4C5C]"
+                      />
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-3">
+                      <div>
+                        <label className="block font-bold text-[#243B5A] mb-1">Facility Type</label>
+                        <select
+                          value={facilityFormData.facilityType}
+                          onChange={(e) => setFacilityFormData({ ...facilityFormData, facilityType: e.target.value })}
+                          className="w-full px-3 py-2 rounded-xl border border-[#E9E4E5] bg-white text-[#243B5A]"
+                        >
+                          <option value="HOSPITAL">Hospital</option>
+                          <option value="MATERNITY_CENTER">Maternity Center</option>
+                          <option value="CLINIC">Obstetric Clinic</option>
+                          <option value="NEONATAL_CARE">Neonatal Specialist Unit</option>
+                        </select>
+                      </div>
+
+                      <div>
+                        <label className="block font-bold text-[#243B5A] mb-1">City</label>
+                        <input
+                          type="text"
+                          required
+                          placeholder="e.g. Bengaluru, Hyderabad"
+                          value={facilityFormData.city}
+                          onChange={(e) => setFacilityFormData({ ...facilityFormData, city: e.target.value })}
+                          className="w-full px-3 py-2 rounded-xl border border-[#E9E4E5]"
+                        />
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="block font-bold text-[#243B5A] mb-1">Full Address / Location</label>
+                      <input
+                        type="text"
+                        required
+                        placeholder="e.g. No. 62, Richmond Road, Bengaluru"
+                        value={facilityFormData.location}
+                        onChange={(e) => setFacilityFormData({ ...facilityFormData, location: e.target.value })}
+                        className="w-full px-3 py-2 rounded-xl border border-[#E9E4E5]"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block font-bold text-[#243B5A] mb-1">Maternity Specialties (comma-separated)</label>
+                      <input
+                        type="text"
+                        required
+                        placeholder="Obstetrics, Level III NICU, Fetal Medicine, Lactation"
+                        value={facilityFormData.specialties}
+                        onChange={(e) => setFacilityFormData({ ...facilityFormData, specialties: e.target.value })}
+                        className="w-full px-3 py-2 rounded-xl border border-[#E9E4E5]"
+                      />
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-3">
+                      <div>
+                        <label className="block font-bold text-[#243B5A] mb-1">Reception / Desk Phone</label>
+                        <input
+                          type="text"
+                          required
+                          placeholder="+91 80 4424 4424"
+                          value={facilityFormData.phone}
+                          onChange={(e) => setFacilityFormData({ ...facilityFormData, phone: e.target.value })}
+                          className="w-full px-3 py-2 rounded-xl border border-[#E9E4E5]"
+                        />
+                      </div>
+                      <div>
+                        <label className="block font-bold text-[#243B5A] mb-1">24/7 Emergency Line</label>
+                        <input
+                          type="text"
+                          placeholder="1066 / 108"
+                          value={facilityFormData.emergencyPhone}
+                          onChange={(e) => setFacilityFormData({ ...facilityFormData, emergencyPhone: e.target.value })}
+                          className="w-full px-3 py-2 rounded-xl border border-[#E9E4E5]"
+                        />
+                      </div>
+                    </div>
+
+                    {/* ADMIN ACCOUNT SECTION */}
+                    <div className="pt-2 border-t border-[#E9E4E5] space-y-3">
+                      <div className="font-bold text-[#243B5A] flex items-center gap-1.5">
+                        <ShieldCheck className="w-4 h-4 text-[#0F4C5C]" />
+                        <span>Hospital Administrator Account Credentials</span>
+                      </div>
+
+                      <div>
+                        <label className="block font-semibold text-[#4B4D5A] mb-1">Administrator Full Name</label>
+                        <input
+                          type="text"
+                          placeholder="e.g. Dr. Ramesh Kumar (Medical Director)"
+                          value={facilityFormData.adminName}
+                          onChange={(e) => setFacilityFormData({ ...facilityFormData, adminName: e.target.value })}
+                          className="w-full px-3 py-2 rounded-xl border border-[#E9E4E5]"
+                        />
+                      </div>
+
+                      {!editingFacility && (
+                        <>
+                          <div className="grid grid-cols-2 gap-3">
+                            <div>
+                              <label className="block font-semibold text-[#4B4D5A] mb-1">Unique Hospital Username</label>
+                              <input
+                                type="text"
+                                required
+                                placeholder="e.g. fortis.admin"
+                                value={facilityFormData.username}
+                                onChange={(e) => setFacilityFormData({ ...facilityFormData, username: e.target.value })}
+                                className="w-full px-3 py-2 rounded-xl border border-[#E9E4E5]"
+                              />
                             </div>
-                          </td>
-                        </tr>
-                      ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          )}
 
-          {/* Document Viewer Modal */}
-          {viewingDocModal && (
-            <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-fade-in">
-              <div className="w-full max-w-2xl bg-white rounded-3xl p-6 shadow-2xl border border-[#E9E4E5] space-y-4 max-h-[90vh] flex flex-col">
-                <div className="flex justify-between items-center pb-2 border-b border-[#E9E4E5]">
-                  <h3 className="font-serif text-base font-bold text-[#243B5A] truncate">
-                    {viewingDocModal.title}
-                  </h3>
-                  <button onClick={() => setViewingDocModal(null)} className="text-[#777985] hover:text-[#243B5A]">
-                    <X className="w-5 h-5" />
-                  </button>
-                </div>
-                <div className="flex-1 overflow-auto bg-slate-50 rounded-xl p-3 flex items-center justify-center min-h-[300px]">
-                  {viewingDocModal.url.startsWith('data:image/') ? (
-                    <img
-                      src={viewingDocModal.url}
-                      alt="Hospital Document Preview"
-                      className="max-h-[60vh] max-w-full object-contain rounded-lg shadow-sm"
-                    />
-                  ) : viewingDocModal.url.startsWith('data:application/pdf') ? (
-                    <iframe
-                      src={viewingDocModal.url}
-                      title="PDF Preview"
-                      className="w-full h-[55vh] rounded-lg border border-[#E9E4E5]"
-                    />
-                  ) : (
-                    <div className="text-center space-y-2 p-6">
-                      <FileText className="w-12 h-12 text-teal-600 mx-auto" />
-                      <p className="text-xs text-[#777985]">Document preview is ready for download.</p>
-                      <a
-                        href={viewingDocModal.url}
-                        download="Hospital_Registration_Document"
-                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-teal-700 text-white font-bold text-xs"
+                            <div>
+                              <label className="block font-semibold text-[#4B4D5A] mb-1">
+                                Temporary Password <span className="text-[10px] text-[#777985] font-normal">(Auto-generated if empty)</span>
+                              </label>
+                              <input
+                                type="text"
+                                placeholder="e.g. HospPass@123"
+                                value={facilityFormData.password}
+                                onChange={(e) => setFacilityFormData({ ...facilityFormData, password: e.target.value })}
+                                className="w-full px-3 py-2 rounded-xl border border-[#E9E4E5]"
+                              />
+                            </div>
+                          </div>
+
+                          <div className="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-[11px] text-amber-900 flex items-start gap-1.5">
+                            <KeyRound className="w-3.5 h-3.5 text-amber-600 shrink-0 mt-0.5" />
+                            <span>The hospital administrator will be strictly required to change this temporary password upon first login.</span>
+                          </div>
+                        </>
+                      )}
+
+                      <div className="flex items-center gap-2 pt-1">
+                        <input
+                          type="checkbox"
+                          id="facActive"
+                          checked={facilityFormData.isActive}
+                          onChange={(e) => setFacilityFormData({ ...facilityFormData, isActive: e.target.checked })}
+                          className="rounded border-[#E9E4E5] text-[#0F4C5C] focus:ring-0"
+                        />
+                        <label htmlFor="facActive" className="font-semibold text-[#243B5A]">
+                          Activate account immediately (hospital staff can sign in)
+                        </label>
+                      </div>
+                    </div>
+
+                    <div className="pt-3 flex justify-end gap-2 border-t border-[#E9E4E5]">
+                      <button
+                        type="button"
+                        onClick={() => setShowFacilityModal(false)}
+                        className="px-4 py-2 text-[#777985] font-bold"
                       >
-                        Download Document File
-                      </a>
-                    </div>
-                  )}
-                </div>
-                <div className="pt-2 flex justify-end gap-2 border-t border-[#E9E4E5]">
-                  <a
-                    href={viewingDocModal.url}
-                    download="Hospital_Document"
-                    className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-[#243B5A] text-xs font-bold transition-colors"
-                  >
-                    Download File
-                  </a>
-                  <button
-                    onClick={() => setViewingDocModal(null)}
-                    className="px-4 py-2 rounded-xl bg-[#243B5A] hover:bg-[#1B2E46] text-white text-xs font-bold transition-colors"
-                  >
-                    Close Preview
-                  </button>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* Rejection Reason Modal */}
-          {rejectingFacility && (
-            <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-fade-in">
-              <div className="w-full max-w-md bg-white rounded-3xl p-6 shadow-2xl border border-rose-200 space-y-4">
-                <div className="flex justify-between items-center pb-2 border-b border-[#E9E4E5]">
-                  <div className="flex items-center gap-2 text-rose-700 font-bold text-sm">
-                    <AlertTriangle className="w-4 h-4" />
-                    <span>Decline Hospital Registration</span>
-                  </div>
-                  <button onClick={() => setRejectingFacility(null)} className="text-[#777985] hover:text-[#243B5A]">
-                    <X className="w-5 h-5" />
-                  </button>
-                </div>
-                <p className="text-xs text-[#777985] leading-relaxed">
-                  Declining will keep <strong>{rejectingFacility.name}</strong> inactive. The hospital administrator will see this rejection reason when attempting to log in.
-                </p>
-                <div>
-                  <label className="block text-xs font-bold text-[#243B5A] mb-1">
-                    Rejection Reason *
-                  </label>
-                  <textarea
-                    rows={3}
-                    value={rejectReasonInput}
-                    onChange={(e) => setRejectReasonInput(e.target.value)}
-                    placeholder="Provide specific reason (e.g. invalid registration certificate, unverified address)"
-                    className="w-full p-2.5 rounded-xl border border-[#E9E4E5] text-xs focus:ring-2 focus:ring-rose-500 bg-[#FFFCFA]"
-                  />
-                </div>
-                <div className="pt-2 flex justify-end gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setRejectingFacility(null)}
-                    className="px-4 py-2 rounded-xl border border-[#E9E4E5] text-[#777985] text-xs font-bold"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="button"
-                    disabled={!rejectReasonInput.trim() || verifyingFacilityId === rejectingFacility.id}
-                    onClick={() => handleVerifyFacility(rejectingFacility.id, 'REJECTED', rejectReasonInput.trim())}
-                    className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition-colors disabled:opacity-50"
-                  >
-                    Confirm Rejection
-                  </button>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* Add / Edit Facility Modal */}
-          {showFacilityModal && (
-            <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm animate-fade-in">
-              <div className="w-full max-w-lg bg-white rounded-3xl p-6 sm:p-8 shadow-2xl border border-[#E9E4E5] space-y-4 max-h-[85vh] overflow-y-auto">
-                <div className="flex justify-between items-center pb-2 border-b border-[#E9E4E5]">
-                  <h3 className="font-serif text-lg font-bold text-[#243B5A]">
-                    {editingFacility ? 'Edit Healthcare Facility' : 'Add New Healthcare Facility'}
-                  </h3>
-                  <button onClick={() => setShowFacilityModal(false)} className="text-[#777985] hover:text-[#243B5A]">
-                    <X className="w-5 h-5" />
-                  </button>
-                </div>
-
-                <form onSubmit={handleSaveFacility} className="space-y-3 text-xs">
-                  <div>
-                    <label className="block font-bold text-[#243B5A] mb-1">Facility Name</label>
-                    <input
-                      type="text"
-                      required
-                      placeholder="e.g. Apollo Cradle & Children’s Hospital"
-                      value={facilityFormData.name}
-                      onChange={(e) => setFacilityFormData({ ...facilityFormData, name: e.target.value })}
-                      className="w-full px-3 py-2 rounded-xl border border-[#E9E4E5] focus:outline-none focus:border-[#7696B8]"
-                    />
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-3">
-                    <div>
-                      <label className="block font-bold text-[#243B5A] mb-1">Facility Type</label>
-                      <select
-                        value={facilityFormData.facilityType}
-                        onChange={(e) => setFacilityFormData({ ...facilityFormData, facilityType: e.target.value })}
-                        className="w-full px-3 py-2 rounded-xl border border-[#E9E4E5] bg-white text-[#243B5A]"
+                        Cancel
+                      </button>
+                      <button
+                        type="submit"
+                        className="px-5 py-2 bg-gradient-to-r from-[#0F4C5C] to-[#243B5A] hover:from-[#0B3944] hover:to-[#1B2E46] text-white font-bold rounded-xl shadow-sm"
                       >
-                        <option value="HOSPITAL">Hospital</option>
-                        <option value="MATERNITY_CENTER">Maternity Center</option>
-                        <option value="CLINIC">Obstetric Clinic</option>
-                        <option value="NEONATAL_CARE">Neonatal Specialist Unit</option>
-                      </select>
+                        {editingFacility ? 'Save Hospital Changes' : 'Provision Account'}
+                      </button>
                     </div>
-
-                    <div>
-                      <label className="block font-bold text-[#243B5A] mb-1">City</label>
-                      <input
-                        type="text"
-                        required
-                        placeholder="e.g. Bengaluru, Hyderabad"
-                        value={facilityFormData.city}
-                        onChange={(e) => setFacilityFormData({ ...facilityFormData, city: e.target.value })}
-                        className="w-full px-3 py-2 rounded-xl border border-[#E9E4E5]"
-                      />
-                    </div>
-                  </div>
-
-                  <div>
-                    <label className="block font-bold text-[#243B5A] mb-1">Full Address / Location</label>
-                    <input
-                      type="text"
-                      required
-                      placeholder="e.g. No. 58, 5th Cross, Koramangala, Bengaluru"
-                      value={facilityFormData.location}
-                      onChange={(e) => setFacilityFormData({ ...facilityFormData, location: e.target.value })}
-                      className="w-full px-3 py-2 rounded-xl border border-[#E9E4E5]"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block font-bold text-[#243B5A] mb-1">Available Specialties (comma-separated)</label>
-                    <input
-                      type="text"
-                      required
-                      placeholder="Obstetrics, Level III NICU, Fetal Diagnostics, Lactation"
-                      value={facilityFormData.specialties}
-                      onChange={(e) => setFacilityFormData({ ...facilityFormData, specialties: e.target.value })}
-                      className="w-full px-3 py-2 rounded-xl border border-[#E9E4E5]"
-                    />
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-3">
-                    <div>
-                      <label className="block font-bold text-[#243B5A] mb-1">Reception / Desk Phone</label>
-                      <input
-                        type="text"
-                        required
-                        placeholder="+91 80 4424 4424"
-                        value={facilityFormData.phone}
-                        onChange={(e) => setFacilityFormData({ ...facilityFormData, phone: e.target.value })}
-                        className="w-full px-3 py-2 rounded-xl border border-[#E9E4E5]"
-                      />
-                    </div>
-                    <div>
-                      <label className="block font-bold text-[#243B5A] mb-1">24/7 Emergency Line</label>
-                      <input
-                        type="text"
-                        placeholder="1066 / 108"
-                        value={facilityFormData.emergencyPhone}
-                        onChange={(e) => setFacilityFormData({ ...facilityFormData, emergencyPhone: e.target.value })}
-                        className="w-full px-3 py-2 rounded-xl border border-[#E9E4E5]"
-                      />
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-3">
-                    <div>
-                      <label className="block font-bold text-[#243B5A] mb-1">Website URL</label>
-                      <input
-                        type="url"
-                        placeholder="https://..."
-                        value={facilityFormData.websiteUrl}
-                        onChange={(e) => setFacilityFormData({ ...facilityFormData, websiteUrl: e.target.value })}
-                        className="w-full px-3 py-2 rounded-xl border border-[#E9E4E5]"
-                      />
-                    </div>
-                    <div>
-                      <label className="block font-bold text-[#243B5A] mb-1">Appointment Booking URL</label>
-                      <input
-                        type="url"
-                        placeholder="https://.../book"
-                        value={facilityFormData.appointmentUrl}
-                        onChange={(e) => setFacilityFormData({ ...facilityFormData, appointmentUrl: e.target.value })}
-                        className="w-full px-3 py-2 rounded-xl border border-[#E9E4E5]"
-                      />
-                    </div>
-                  </div>
-
-                  <div className="pt-2 flex justify-end gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setShowFacilityModal(false)}
-                      className="px-4 py-2 text-[#777985] font-bold"
-                    >
-                      Cancel
-                    </button>
-                    <button
-                      type="submit"
-                      className="px-5 py-2 bg-[#243B5A] hover:bg-[#1B2E46] text-white font-bold rounded-xl"
-                    >
-                      {editingFacility ? 'Save Changes' : 'Add Facility'}
-                    </button>
-                  </div>
-                </form>
-              </div>
-            </div>
-          )}
-
-          {/* Create Hospital Account Modal */}
-          {showHospitalAccountModal && (
-            <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm animate-fade-in">
-              <div className="w-full max-w-lg bg-white rounded-3xl p-6 sm:p-8 shadow-2xl border border-[#E9E4E5] space-y-4 max-h-[85vh] overflow-y-auto">
-                <div className="flex justify-between items-center pb-2 border-b border-[#E9E4E5]">
-                  <div className="flex items-center gap-2">
-                    <div className="w-8 h-8 rounded-lg bg-purple-100 text-purple-700 flex items-center justify-center">
-                      <Lock className="w-4 h-4" />
-                    </div>
-                    <div>
-                      <h3 className="font-serif text-lg font-bold text-[#243B5A]">Create Hospital Account</h3>
-                      <p className="text-[11px] text-[#777985]">Provision Hospital Portal login credentials for an existing hospital</p>
-                    </div>
-                  </div>
-                  <button onClick={() => setShowHospitalAccountModal(false)} className="text-[#777985] hover:text-[#243B5A]">
-                    <X className="w-5 h-5" />
-                  </button>
+                  </form>
                 </div>
-
-                <div className="p-3 bg-purple-50 rounded-xl border border-purple-200 text-purple-900 text-xs space-y-1">
-                  <p className="font-bold">Hospital Portal Login Rule:</p>
-                  <p className="text-[11px] text-purple-800">
-                    One hospital has one Hospital Portal login account. The hospital administrator will be required to change their temporary password on first login before accessing portal functionality.
-                  </p>
-                </div>
-
-                {hospitalAccountError && (
-                  <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-center gap-2">
-                    <AlertTriangle className="w-4 h-4 shrink-0 text-rose-600" />
-                    <span>{hospitalAccountError}</span>
-                  </div>
-                )}
-
-                {hospitalAccountSuccess && (
-                  <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs flex items-center gap-2">
-                    <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-600" />
-                    <span>{hospitalAccountSuccess}</span>
-                  </div>
-                )}
-
-                <form onSubmit={handleCreateHospitalAccount} className="space-y-3 text-xs">
-                  <div>
-                    <label className="block font-bold text-[#243B5A] mb-1">Select Existing Hospital *</label>
-                    <select
-                      required
-                      value={hospitalAccountData.hospitalId}
-                      onChange={(e) => setHospitalAccountData({ ...hospitalAccountData, hospitalId: e.target.value })}
-                      className="w-full px-3 py-2 rounded-xl border border-[#E9E4E5] focus:outline-none focus:border-[#7696B8] bg-[#FFFCFA]"
-                    >
-                      <option value="">-- Choose an Existing Hospital --</option>
-                      {adminFacilities.map((f) => (
-                        <option key={f.id} value={f.id}>
-                          {f.name} ({f.city || 'Hospital'})
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <div>
-                    <label className="block font-bold text-[#243B5A] mb-1">Username / Email *</label>
-                    <input
-                      type="text"
-                      required
-                      placeholder="e.g. admin@apollo-hospital.org"
-                      value={hospitalAccountData.username}
-                      onChange={(e) => setHospitalAccountData({ ...hospitalAccountData, username: e.target.value })}
-                      className="w-full px-3 py-2 rounded-xl border border-[#E9E4E5] focus:outline-none focus:border-[#7696B8] bg-[#FFFCFA]"
-                    />
-                    <p className="text-[11px] text-[#777985] mt-0.5">Used by Hospital Admin to sign in to the Hospital Portal.</p>
-                  </div>
-
-                  <div>
-                    <label className="block font-bold text-[#243B5A] mb-1">Temporary Password *</label>
-                    <input
-                      type="password"
-                      required
-                      placeholder="Minimum 6 characters"
-                      value={hospitalAccountData.temporaryPassword}
-                      onChange={(e) => setHospitalAccountData({ ...hospitalAccountData, temporaryPassword: e.target.value })}
-                      className="w-full px-3 py-2 rounded-xl border border-[#E9E4E5] focus:outline-none focus:border-[#7696B8] bg-[#FFFCFA]"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block font-bold text-[#243B5A] mb-1">Confirm Temporary Password *</label>
-                    <input
-                      type="password"
-                      required
-                      placeholder="Re-enter temporary password"
-                      value={hospitalAccountData.confirmPassword}
-                      onChange={(e) => setHospitalAccountData({ ...hospitalAccountData, confirmPassword: e.target.value })}
-                      className="w-full px-3 py-2 rounded-xl border border-[#E9E4E5] focus:outline-none focus:border-[#7696B8] bg-[#FFFCFA]"
-                    />
-                  </div>
-
-                  <div className="pt-2 flex justify-end gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setShowHospitalAccountModal(false)}
-                      className="px-4 py-2 text-[#777985] font-bold"
-                    >
-                      Cancel
-                    </button>
-                    <button
-                      type="submit"
-                      disabled={creatingHospitalAccount}
-                      className="px-5 py-2 bg-purple-700 hover:bg-purple-800 text-white font-bold rounded-xl disabled:opacity-50 flex items-center gap-1.5"
-                    >
-                      <Lock className="w-3.5 h-3.5" />
-                      <span>{creatingHospitalAccount ? 'Creating Account...' : 'Create Hospital Account'}</span>
-                    </button>
-                  </div>
-                </form>
-              </div>
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* ========================================================================= */}
-      {/* 8. COMMUNITY MANAGEMENT */}
-      {/* ========================================================================= */}
-      {activeSection === 'community' && (
-        <div className="p-6 sm:p-8 rounded-3xl bg-white border border-[#E9E4E5] shadow-card space-y-4">
-          <div className="flex justify-between items-center pb-3 border-b border-[#E9E4E5]">
-            <h3 className="font-serif text-lg font-bold text-[#243B5A] flex items-center gap-2">
-              <AlertTriangle className="w-5 h-5 text-rose-600" />
-              <span>Flagged Community Moderation Queue ({reports.length})</span>
-            </h3>
-            <span className="text-xs text-[#777985]">Safe, supportive space enforcement</span>
-          </div>
-
-          {reports.length > 0 ? (
-            <div className="space-y-3">
-              {reports.map((rep) => (
-                <div
-                  key={rep.id}
-                  className="p-5 rounded-2xl border border-rose-200 bg-rose-50/40 flex flex-col md:flex-row items-start md:items-center justify-between gap-4"
-                >
-                  <div>
-                    <h4 className="text-sm font-bold text-rose-900">"{rep.post?.title || 'Reported Discussion'}"</h4>
-                    <p className="text-xs text-slate-700 mt-1">{rep.post?.content || 'No content'}</p>
-                    <p className="text-[11px] font-bold text-rose-700 mt-2">
-                      Report Reason: {rep.reason} (Reported by: {rep.reporter?.email || 'Anonymous'})
-                    </p>
-                  </div>
-
-                  <div className="flex items-center gap-2 shrink-0">
-                    <button
-                      onClick={() => handleResolveReport(rep.id, 'DELETE_POST')}
-                      className="px-3.5 py-1.5 rounded-xl bg-rose-600 text-white text-xs font-bold hover:bg-rose-700 shadow-xs flex items-center gap-1"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                      <span>Delete Post</span>
-                    </button>
-                    <button
-                      onClick={() => handleResolveReport(rep.id, 'DISMISS')}
-                      className="px-3.5 py-1.5 rounded-xl border border-slate-300 text-slate-700 text-xs font-bold hover:bg-slate-50"
-                    >
-                      Dismiss Report
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          ) : (
-            <div className="p-10 text-center text-xs text-[#777985] space-y-1">
-              <CheckCircle2 className="w-7 h-7 text-emerald-500 mx-auto" />
-              <p className="font-bold text-[#243B5A]">All community reports resolved</p>
-              <p>Peer groups and discussion boards are clean and supportive.</p>
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* ========================================================================= */}
-      {/* 9. REPORTS & ANALYTICS */}
-      {/* ========================================================================= */}
-      {activeSection === 'analytics' && (
-        <div className="p-6 sm:p-8 rounded-3xl bg-white border border-[#E9E4E5] shadow-card space-y-5">
-          <div className="pb-3 border-b border-[#E9E4E5]">
-            <h3 className="font-serif text-lg font-bold text-[#243B5A] flex items-center gap-2">
-              <TrendingUp className="w-5 h-5 text-[#243B5A]" />
-              <span>Platform-Wide Reports & Analytics</span>
-            </h3>
-            <p className="text-xs text-[#777985]">Deep dive into returnship conversion rates, retention, and learning engagement.</p>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <div className="p-4 rounded-2xl bg-[#FFFCFA] border border-[#E9E4E5]">
-              <span className="text-[11px] font-bold text-[#777985] uppercase">Average Break Duration</span>
-              <h4 className="text-xl font-bold text-[#243B5A] mt-1">2.8 Years</h4>
-              <p className="text-[10px] text-[#777985] mt-0.5">Primary reason: Childcare (76%)</p>
-            </div>
-
-            <div className="p-4 rounded-2xl bg-[#FFFCFA] border border-[#E9E4E5]">
-              <span className="text-[11px] font-bold text-[#777985] uppercase">Interview-to-Offer Ratio</span>
-              <h4 className="text-xl font-bold text-emerald-700 mt-1">69.2%</h4>
-              <p className="text-[10px] text-emerald-700 mt-0.5">Top in returnship sector</p>
-            </div>
-
-            <div className="p-4 rounded-2xl bg-[#FFFCFA] border border-[#E9E4E5]">
-              <span className="text-[11px] font-bold text-[#777985] uppercase">Learning Engagement</span>
-              <h4 className="text-xl font-bold text-[#A84F70] mt-1">84%</h4>
-              <p className="text-[10px] text-[#777985] mt-0.5">Completed at least 1 course</p>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* ========================================================================= */}
-      {/* 10. FEEDBACK & COMPLAINTS */}
-      {/* ========================================================================= */}
-      {activeSection === 'feedback' && (
-        <div className="p-6 sm:p-8 rounded-3xl bg-white border border-[#E9E4E5] shadow-card space-y-4">
-          <div className="pb-3 border-b border-[#E9E4E5]">
-            <h3 className="font-serif text-lg font-bold text-[#243B5A] flex items-center gap-2">
-              <AlertTriangle className="w-5 h-5 text-[#A84F70]" />
-              <span>Feedback & Candidate Inquiries</span>
-            </h3>
-            <p className="text-xs text-[#777985]">Candidate suggestions, employer requests, and technical tickets.</p>
-          </div>
-
-          <div className="space-y-3">
-            {tickets.length > 0 ? (
-              tickets.map((item) => (
-                <div key={item.id} className="p-4 rounded-2xl bg-[#FFFCFA] border border-[#E9E4E5] flex justify-between items-start">
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <span className="font-bold text-xs text-[#243B5A]">
-                        {item.user?.profile?.fullName || item.user?.email || 'Platform User'}
-                      </span>
-                      <span className={`text-[9px] font-bold px-2 py-0.5 rounded-full ${
-                        item.status === 'APPROVED' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'
-                      }`}>
-                        {item.status}
-                      </span>
-                    </div>
-                    <h4 className="text-xs font-bold text-[#243B5A] mt-1">{item.ticketNumber} • {item.category}</h4>
-                    <p className="text-xs text-[#777985] mt-1">{item.reason}</p>
-                  </div>
-                  <button
-                    onClick={() => {
-                      setReviewingTicket(item);
-                      setAdminNoteInput(item.adminNote || '');
-                      setAdminResponseInput(item.adminResponse || '');
-                    }}
-                    className="px-3 py-1 rounded-lg border border-[#E9E4E5] text-xs font-bold text-[#243B5A] hover:bg-[#F8E8ED]"
-                  >
-                    Review
-                  </button>
-                </div>
-              ))
-            ) : (
-              <div className="p-6 text-center rounded-2xl bg-[#FFFCFA] border border-[#E9E4E5] text-xs text-[#777985]">
-                No feedback or candidate inquiries submitted yet.
               </div>
             )}
           </div>
-        </div>
       )}
 
-      {/* ========================================================================= */}
-      {/* 11. SYSTEM SETTINGS */}
-      {/* ========================================================================= */}
-      {activeSection === 'settings' && (
-        <div className="p-6 sm:p-8 rounded-3xl bg-white border border-[#E9E4E5] shadow-card space-y-4">
-          <div className="pb-3 border-b border-[#E9E4E5]">
-            <h3 className="font-serif text-lg font-bold text-[#243B5A] flex items-center gap-2">
-              <Settings className="w-5 h-5 text-[#243B5A]" />
-              <span>Platform Configuration & Security Policies</span>
-            </h3>
-            <p className="text-xs text-[#777985]">Configure system-wide parameters, RLS enforcement, and notification broadcasts.</p>
-          </div>
-
-          <div className="space-y-3">
-            <div className="p-4 rounded-2xl bg-[#FFFCFA] border border-[#E9E4E5] flex items-center justify-between">
-              <div>
-                <h4 className="text-xs font-bold text-[#243B5A]">Recruiter Pre-Verification Gate</h4>
-                <p className="text-[11px] text-[#777985]">Require administrator verification before recruiters can post returnships.</p>
+          {/* ========================================================================= */}
+          {/* 8. COMMUNITY MANAGEMENT */}
+          {/* ========================================================================= */}
+          {activeSection === 'community' && (
+            <div className="p-6 sm:p-8 rounded-3xl bg-white border border-[#E9E4E5] shadow-card space-y-4">
+              <div className="flex justify-between items-center pb-3 border-b border-[#E9E4E5]">
+                <h3 className="font-serif text-lg font-bold text-[#243B5A] flex items-center gap-2">
+                  <AlertTriangle className="w-5 h-5 text-rose-600" />
+                  <span>Flagged Community Moderation Queue ({reports.length})</span>
+                </h3>
+                <span className="text-xs text-[#777985]">Safe, supportive space enforcement</span>
               </div>
-              <input type="checkbox" defaultChecked className="w-4 h-4 text-[#243B5A] rounded" />
-            </div>
 
-            <div className="p-4 rounded-2xl bg-[#FFFCFA] border border-[#E9E4E5] flex items-center justify-between">
-              <div>
-                <h4 className="text-xs font-bold text-[#243B5A]">Strict Medical Isolation</h4>
-                <p className="text-[11px] text-[#777985]">Prevent all corporate and administrator access to personal clinical ultrasound scans.</p>
-              </div>
-              <input type="checkbox" defaultChecked disabled className="w-4 h-4 text-emerald-600 rounded" />
-            </div>
+              {reports.length > 0 ? (
+                <div className="space-y-3">
+                  {reports.map((rep) => (
+                    <div
+                      key={rep.id}
+                      className="p-5 rounded-2xl border border-rose-200 bg-rose-50/40 flex flex-col md:flex-row items-start md:items-center justify-between gap-4"
+                    >
+                      <div>
+                        <h4 className="text-sm font-bold text-rose-900">"{rep.post?.title || 'Reported Discussion'}"</h4>
+                        <p className="text-xs text-slate-700 mt-1">{rep.post?.content || 'No content'}</p>
+                        <p className="text-[11px] font-bold text-rose-700 mt-2">
+                          Report Reason: {rep.reason} (Reported by: {rep.reporter?.email || 'Anonymous'})
+                        </p>
+                      </div>
 
-            <div className="p-4 rounded-2xl bg-[#FFFCFA] border border-[#E9E4E5] flex items-center justify-between">
-              <div>
-                <h4 className="text-xs font-bold text-[#243B5A]">Real-Time Notifications WebSocket</h4>
-                <p className="text-[11px] text-[#777985]">Broadcast job approval, interview invitations, and application updates.</p>
-              </div>
-              <input type="checkbox" defaultChecked className="w-4 h-4 text-[#243B5A] rounded" />
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* ========================================================================= */}
-      {/* 14. ADMINISTRATOR PROFILE (Basic Administrative Account Info Only)        */}
-      {/* ========================================================================= */}
-      {activeSection === 'profile' && (
-        <div className="space-y-6 animate-fade-in">
-          {/* Header Card */}
-          <div className="p-6 sm:p-8 rounded-3xl bg-white border border-[#E9E4E5] shadow-xs">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-[#E9E4E5]">
-              <div className="flex items-center gap-4">
-                <div className="w-16 h-16 rounded-2xl bg-gradient-to-tr from-[#243B5A] via-[#1B2E46] to-[#A84F70] text-white font-bold flex items-center justify-center text-xl shadow-md border border-white/20">
-                  {currentUser?.profile?.fullName?.charAt(0) || currentUser?.email?.charAt(0).toUpperCase() || 'A'}
+                      <div className="flex items-center gap-2 shrink-0">
+                        <button
+                          onClick={() => handleResolveReport(rep.id, 'DELETE_POST')}
+                          className="px-3.5 py-1.5 rounded-xl bg-rose-600 text-white text-xs font-bold hover:bg-rose-700 shadow-xs flex items-center gap-1"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                          <span>Delete Post</span>
+                        </button>
+                        <button
+                          onClick={() => handleResolveReport(rep.id, 'DISMISS')}
+                          className="px-3.5 py-1.5 rounded-xl border border-slate-300 text-slate-700 text-xs font-bold hover:bg-slate-50"
+                        >
+                          Dismiss Report
+                        </button>
+                      </div>
+                    </div>
+                  ))}
                 </div>
-                <div>
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <h2 className="font-playfair text-xl sm:text-2xl font-bold text-[#243B5A]">
-                      {currentUser?.profile?.fullName || 'Platform Administrator'}
-                    </h2>
-                    <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-[#F8E8ED] text-[#A84F70] border border-[#D58AA0]/30 uppercase">
-                      ROLE: ADMIN
-                    </span>
+              ) : (
+                <div className="p-10 text-center text-xs text-[#777985] space-y-1">
+                  <CheckCircle2 className="w-7 h-7 text-emerald-500 mx-auto" />
+                  <p className="font-bold text-[#243B5A]">All community reports resolved</p>
+                  <p>Peer groups and discussion boards are clean and supportive.</p>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* ========================================================================= */}
+          {/* 9. REPORTS & ANALYTICS */}
+          {/* ========================================================================= */}
+          {activeSection === 'analytics' && (
+            <div className="p-6 sm:p-8 rounded-3xl bg-white border border-[#E9E4E5] shadow-card space-y-5">
+              <div className="pb-3 border-b border-[#E9E4E5]">
+                <h3 className="font-serif text-lg font-bold text-[#243B5A] flex items-center gap-2">
+                  <TrendingUp className="w-5 h-5 text-[#243B5A]" />
+                  <span>Platform-Wide Reports & Analytics</span>
+                </h3>
+                <p className="text-xs text-[#777985]">Deep dive into returnship conversion rates, retention, and learning engagement.</p>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div className="p-4 rounded-2xl bg-[#FFFCFA] border border-[#E9E4E5]">
+                  <span className="text-[11px] font-bold text-[#777985] uppercase">Average Break Duration</span>
+                  <h4 className="text-xl font-bold text-[#243B5A] mt-1">2.8 Years</h4>
+                  <p className="text-[10px] text-[#777985] mt-0.5">Primary reason: Childcare (76%)</p>
+                </div>
+
+                <div className="p-4 rounded-2xl bg-[#FFFCFA] border border-[#E9E4E5]">
+                  <span className="text-[11px] font-bold text-[#777985] uppercase">Interview-to-Offer Ratio</span>
+                  <h4 className="text-xl font-bold text-emerald-700 mt-1">69.2%</h4>
+                  <p className="text-[10px] text-emerald-700 mt-0.5">Top in returnship sector</p>
+                </div>
+
+                <div className="p-4 rounded-2xl bg-[#FFFCFA] border border-[#E9E4E5]">
+                  <span className="text-[11px] font-bold text-[#777985] uppercase">Learning Engagement</span>
+                  <h4 className="text-xl font-bold text-[#A84F70] mt-1">84%</h4>
+                  <p className="text-[10px] text-[#777985] mt-0.5">Completed at least 1 course</p>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* ========================================================================= */}
+          {/* 10. FEEDBACK & COMPLAINTS */}
+          {/* ========================================================================= */}
+          {activeSection === 'feedback' && (
+            <div className="p-6 sm:p-8 rounded-3xl bg-white border border-[#E9E4E5] shadow-card space-y-4">
+              <div className="pb-3 border-b border-[#E9E4E5]">
+                <h3 className="font-serif text-lg font-bold text-[#243B5A] flex items-center gap-2">
+                  <AlertTriangle className="w-5 h-5 text-[#A84F70]" />
+                  <span>Feedback & Candidate Inquiries</span>
+                </h3>
+                <p className="text-xs text-[#777985]">Candidate suggestions, employer requests, and technical tickets.</p>
+              </div>
+
+              <div className="space-y-3">
+                {tickets.length > 0 ? (
+                  tickets.map((item) => (
+                    <div key={item.id} className="p-4 rounded-2xl bg-[#FFFCFA] border border-[#E9E4E5] flex justify-between items-start">
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <span className="font-bold text-xs text-[#243B5A]">
+                            {item.user?.profile?.fullName || item.user?.email || 'Platform User'}
+                          </span>
+                          <span className={`text-[9px] font-bold px-2 py-0.5 rounded-full ${item.status === 'APPROVED' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'
+                            }`}>
+                            {item.status}
+                          </span>
+                        </div>
+                        <h4 className="text-xs font-bold text-[#243B5A] mt-1">{item.ticketNumber} • {item.category}</h4>
+                        <p className="text-xs text-[#777985] mt-1">{item.reason}</p>
+                      </div>
+                      <button
+                        onClick={() => {
+                          setReviewingTicket(item);
+                          setAdminNoteInput(item.adminNote || '');
+                          setAdminResponseInput(item.adminResponse || '');
+                        }}
+                        className="px-3 py-1 rounded-lg border border-[#E9E4E5] text-xs font-bold text-[#243B5A] hover:bg-[#F8E8ED]"
+                      >
+                        Review
+                      </button>
+                    </div>
+                  ))
+                ) : (
+                  <div className="p-6 text-center rounded-2xl bg-[#FFFCFA] border border-[#E9E4E5] text-xs text-[#777985]">
+                    No feedback or candidate inquiries submitted yet.
                   </div>
-                  <p className="text-xs text-[#777985] mt-1 font-mono">
-                    Username: {currentUser?.email?.split('@')[0] || 'admin'} • ID: {currentUser?.id || 'usr-admin-elena'}
-                  </p>
-                </div>
-              </div>
-
-              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-bold self-start sm:self-center">
-                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                <span>Account Status: Active & Verified</span>
+                )}
               </div>
             </div>
+          )}
 
-            {/* Basic Administrative Information Grid */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-6">
-              <div className="p-4 rounded-2xl bg-[#FFFCFA] border border-[#E9E4E5]">
-                <div className="text-[10px] font-bold uppercase tracking-wider text-[#777985] mb-1">
-                  Administrator Name
-                </div>
-                <div className="text-sm font-bold text-[#243B5A]">
-                  {currentUser?.profile?.fullName || 'Elena Rostova'}
-                </div>
-                <div className="text-[10px] text-[#777985] mt-0.5">Primary platform operator</div>
+          {/* ========================================================================= */}
+          {/* 11. SYSTEM SETTINGS */}
+          {/* ========================================================================= */}
+          {activeSection === 'settings' && (
+            <div className="p-6 sm:p-8 rounded-3xl bg-white border border-[#E9E4E5] shadow-card space-y-4">
+              <div className="pb-3 border-b border-[#E9E4E5]">
+                <h3 className="font-serif text-lg font-bold text-[#243B5A] flex items-center gap-2">
+                  <Settings className="w-5 h-5 text-[#243B5A]" />
+                  <span>Platform Configuration & Security Policies</span>
+                </h3>
+                <p className="text-xs text-[#777985]">Configure system-wide parameters, RLS enforcement, and notification broadcasts.</p>
               </div>
 
-              <div className="p-4 rounded-2xl bg-[#FFFCFA] border border-[#E9E4E5]">
-                <div className="text-[10px] font-bold uppercase tracking-wider text-[#777985] mb-1">
-                  Administrative Username
+              <div className="space-y-3">
+                <div className="p-4 rounded-2xl bg-[#FFFCFA] border border-[#E9E4E5] flex items-center justify-between">
+                  <div>
+                    <h4 className="text-xs font-bold text-[#243B5A]">Recruiter Pre-Verification Gate</h4>
+                    <p className="text-[11px] text-[#777985]">Require administrator verification before recruiters can post returnships.</p>
+                  </div>
+                  <input type="checkbox" defaultChecked className="w-4 h-4 text-[#243B5A] rounded" />
                 </div>
-                <div className="text-sm font-bold text-[#243B5A] font-mono">
-                  {currentUser?.email?.split('@')[0] || 'admin'}
-                </div>
-                <div className="text-[10px] text-[#777985] mt-0.5">Used for admin sign in</div>
-              </div>
 
-              <div className="p-4 rounded-2xl bg-[#FFFCFA] border border-[#E9E4E5]">
-                <div className="text-[10px] font-bold uppercase tracking-wider text-[#777985] mb-1">
-                  Recovery Email
+                <div className="p-4 rounded-2xl bg-[#FFFCFA] border border-[#E9E4E5] flex items-center justify-between">
+                  <div>
+                    <h4 className="text-xs font-bold text-[#243B5A]">Strict Medical Isolation</h4>
+                    <p className="text-[11px] text-[#777985]">Prevent all corporate and administrator access to personal clinical ultrasound scans.</p>
+                  </div>
+                  <input type="checkbox" defaultChecked disabled className="w-4 h-4 text-emerald-600 rounded" />
                 </div>
-                <div className="text-sm font-bold text-[#243B5A] truncate">
-                  {currentUser?.email || 'admin.elena@careerbridge.org'}
-                </div>
-                <div className="text-[10px] text-[#777985] mt-0.5">Password reset & audit alerts</div>
-              </div>
 
-              <div className="p-4 rounded-2xl bg-[#FFFCFA] border border-[#E9E4E5]">
-                <div className="text-[10px] font-bold uppercase tracking-wider text-[#777985] mb-1">
-                  Account Status
-                </div>
-                <div className="text-sm font-bold text-emerald-700 flex items-center gap-1.5">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                  <span>Authorized Super-Admin</span>
-                </div>
-                <div className="text-[10px] text-[#777985] mt-0.5">Full governance permissions</div>
-              </div>
-            </div>
-          </div>
-
-          {/* Workflow Isolation & Role Separation Notice */}
-          <div className="p-5 sm:p-6 rounded-3xl bg-[#E8F0F8]/50 border border-[#7696B8]/30 space-y-3">
-            <div className="flex items-center gap-2">
-              <ShieldCheck className="w-5 h-5 text-[#243B5A]" />
-              <h4 className="text-xs font-black uppercase tracking-wider text-[#243B5A]">
-                Strict Role Separation Policy
-              </h4>
-            </div>
-            <p className="text-xs text-[#243B5A]/85 leading-relaxed">
-              In accordance with Career Bridge platform architecture, <strong>Administrator accounts</strong> are strictly isolated from candidate and employer workflows. Administrative profiles contain only authentication and account credentials.
-            </p>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1 text-xs">
-              <div className="p-3 rounded-xl bg-white border border-[#E9E4E5]">
-                <div className="font-bold text-[#243B5A] flex items-center gap-1.5 mb-1">
-                  <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
-                  <span>Platform Governance</span>
-                </div>
-                <div className="text-[11px] text-[#777985]">
-                  Manage tickets, user journeys, job verification, healthcare directory, and system health.
-                </div>
-              </div>
-
-              <div className="p-3 rounded-xl bg-white border border-[#E9E4E5]">
-                <div className="font-bold text-[#243B5A] flex items-center gap-1.5 mb-1">
-                  <Lock className="w-3.5 h-3.5 text-[#A84F70]" />
-                  <span>No Candidate Tracking</span>
-                </div>
-                <div className="text-[11px] text-[#777985]">
-                  Candidate work history, past compensation records, and resume files are never linked to Admin accounts.
-                </div>
-              </div>
-
-              <div className="p-3 rounded-xl bg-white border border-[#E9E4E5]">
-                <div className="font-bold text-[#243B5A] flex items-center gap-1.5 mb-1">
-                  <HeartHandshake className="w-3.5 h-3.5 text-[#7696B8]" />
-                  <span>No Maternity Prompts</span>
-                </div>
-                <div className="text-[11px] text-[#777985]">
-                  Maternity details, childcare preferences, and health trackers are strictly reserved for Returning Professionals.
+                <div className="p-4 rounded-2xl bg-[#FFFCFA] border border-[#E9E4E5] flex items-center justify-between">
+                  <div>
+                    <h4 className="text-xs font-bold text-[#243B5A]">Real-Time Notifications WebSocket</h4>
+                    <p className="text-[11px] text-[#777985]">Broadcast job approval, interview invitations, and application updates.</p>
+                  </div>
+                  <input type="checkbox" defaultChecked className="w-4 h-4 text-[#243B5A] rounded" />
                 </div>
               </div>
             </div>
-          </div>
+          )}
 
-          {/* Administrative Security & Session Audit */}
-          <div className="p-6 sm:p-7 rounded-3xl bg-white border border-[#E9E4E5] shadow-xs space-y-4">
-            <div className="pb-3 border-b border-[#E9E4E5] flex items-center justify-between">
-              <div>
-                <h4 className="text-sm font-bold text-[#243B5A] flex items-center gap-2">
-                  <Lock className="w-4 h-4 text-[#A84F70]" />
-                  <span>Security & Access Controls</span>
-                </h4>
-                <p className="text-xs text-[#777985] mt-0.5">Active cryptographic session and privileges.</p>
-              </div>
-              <span className="text-[10px] font-bold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800">
-                TLS 1.3 / AES-256 Active
-              </span>
-            </div>
+          {/* ========================================================================= */}
+          {/* 14. ADMINISTRATOR PROFILE (Basic Administrative Account Info Only)        */}
+          {/* ========================================================================= */}
+          {activeSection === 'profile' && (
+            <div className="space-y-6 animate-fade-in">
+              {/* Header Card */}
+              <div className="p-6 sm:p-8 rounded-3xl bg-white border border-[#E9E4E5] shadow-xs">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-[#E9E4E5]">
+                  <div className="flex items-center gap-4">
+                    <div className="w-16 h-16 rounded-2xl bg-gradient-to-tr from-[#243B5A] via-[#1B2E46] to-[#A84F70] text-white font-bold flex items-center justify-center text-xl shadow-md border border-white/20">
+                      {currentUser?.profile?.fullName?.charAt(0) || currentUser?.email?.charAt(0).toUpperCase() || 'A'}
+                    </div>
+                    <div>
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <h2 className="font-playfair text-xl sm:text-2xl font-bold text-[#243B5A]">
+                          {currentUser?.profile?.fullName || 'Platform Administrator'}
+                        </h2>
+                        <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-[#F8E8ED] text-[#A84F70] border border-[#D58AA0]/30 uppercase">
+                          ROLE: ADMIN
+                        </span>
+                      </div>
+                      <p className="text-xs text-[#777985] mt-1 font-mono">
+                        Username: {currentUser?.email?.split('@')[0] || 'admin'} • ID: {currentUser?.id || 'usr-admin-elena'}
+                      </p>
+                    </div>
+                  </div>
 
-            <div className="space-y-3 text-xs">
-              <div className="flex items-center justify-between py-2 border-b border-[#E9E4E5]/60">
-                <span className="text-[#777985] font-medium">Authentication Protocol:</span>
-                <span className="font-bold text-[#243B5A]">Bcrypt Hash + Secure JWT Bearer Token</span>
+                  <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-bold self-start sm:self-center">
+                    <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+                    <span>Account Status: Active & Verified</span>
+                  </div>
+                </div>
+
+                {/* Basic Administrative Information Grid */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-6">
+                  <div className="p-4 rounded-2xl bg-[#FFFCFA] border border-[#E9E4E5]">
+                    <div className="text-[10px] font-bold uppercase tracking-wider text-[#777985] mb-1">
+                      Administrator Name
+                    </div>
+                    <div className="text-sm font-bold text-[#243B5A]">
+                      {currentUser?.profile?.fullName || 'Elena Rostova'}
+                    </div>
+                    <div className="text-[10px] text-[#777985] mt-0.5">Primary platform operator</div>
+                  </div>
+
+                  <div className="p-4 rounded-2xl bg-[#FFFCFA] border border-[#E9E4E5]">
+                    <div className="text-[10px] font-bold uppercase tracking-wider text-[#777985] mb-1">
+                      Administrative Username
+                    </div>
+                    <div className="text-sm font-bold text-[#243B5A] font-mono">
+                      {currentUser?.email?.split('@')[0] || 'admin'}
+                    </div>
+                    <div className="text-[10px] text-[#777985] mt-0.5">Used for admin sign in</div>
+                  </div>
+
+                  <div className="p-4 rounded-2xl bg-[#FFFCFA] border border-[#E9E4E5]">
+                    <div className="text-[10px] font-bold uppercase tracking-wider text-[#777985] mb-1">
+                      Recovery Email
+                    </div>
+                    <div className="text-sm font-bold text-[#243B5A] truncate">
+                      {currentUser?.email || 'admin.elena@careerbridge.org'}
+                    </div>
+                    <div className="text-[10px] text-[#777985] mt-0.5">Password reset & audit alerts</div>
+                  </div>
+
+                  <div className="p-4 rounded-2xl bg-[#FFFCFA] border border-[#E9E4E5]">
+                    <div className="text-[10px] font-bold uppercase tracking-wider text-[#777985] mb-1">
+                      Account Status
+                    </div>
+                    <div className="text-sm font-bold text-emerald-700 flex items-center gap-1.5">
+                      <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                      <span>Authorized Super-Admin</span>
+                    </div>
+                    <div className="text-[10px] text-[#777985] mt-0.5">Full governance permissions</div>
+                  </div>
+                </div>
               </div>
-              <div className="flex items-center justify-between py-2 border-b border-[#E9E4E5]/60">
-                <span className="text-[#777985] font-medium">Role-Based Access Control (RBAC):</span>
-                <span className="font-bold text-emerald-700">Enforced by Server Routes & Database RBAC</span>
+
+              {/* Workflow Isolation & Role Separation Notice */}
+              <div className="p-5 sm:p-6 rounded-3xl bg-[#E8F0F8]/50 border border-[#7696B8]/30 space-y-3">
+                <div className="flex items-center gap-2">
+                  <ShieldCheck className="w-5 h-5 text-[#243B5A]" />
+                  <h4 className="text-xs font-black uppercase tracking-wider text-[#243B5A]">
+                    Strict Role Separation Policy
+                  </h4>
+                </div>
+                <p className="text-xs text-[#243B5A]/85 leading-relaxed">
+                  In accordance with Career Bridge platform architecture, <strong>Administrator accounts</strong> are strictly isolated from candidate and employer workflows. Administrative profiles contain only authentication and account credentials.
+                </p>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1 text-xs">
+                  <div className="p-3 rounded-xl bg-white border border-[#E9E4E5]">
+                    <div className="font-bold text-[#243B5A] flex items-center gap-1.5 mb-1">
+                      <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
+                      <span>Platform Governance</span>
+                    </div>
+                    <div className="text-[11px] text-[#777985]">
+                      Manage tickets, user journeys, job verification, healthcare directory, and system health.
+                    </div>
+                  </div>
+
+                  <div className="p-3 rounded-xl bg-white border border-[#E9E4E5]">
+                    <div className="font-bold text-[#243B5A] flex items-center gap-1.5 mb-1">
+                      <Lock className="w-3.5 h-3.5 text-[#A84F70]" />
+                      <span>No Candidate Tracking</span>
+                    </div>
+                    <div className="text-[11px] text-[#777985]">
+                      Candidate work history, past compensation records, and resume files are never linked to Admin accounts.
+                    </div>
+                  </div>
+
+                  <div className="p-3 rounded-xl bg-white border border-[#E9E4E5]">
+                    <div className="font-bold text-[#243B5A] flex items-center gap-1.5 mb-1">
+                      <HeartHandshake className="w-3.5 h-3.5 text-[#7696B8]" />
+                      <span>No Maternity Prompts</span>
+                    </div>
+                    <div className="text-[11px] text-[#777985]">
+                      Maternity details, childcare preferences, and health trackers are strictly reserved for Returning Professionals.
+                    </div>
+                  </div>
+                </div>
               </div>
-              <div className="flex items-center justify-between py-2 border-b border-[#E9E4E5]/60">
-                <span className="text-[#777985] font-medium">Public Self-Registration:</span>
-                <span className="font-bold text-rose-700">Disabled (Authorized Admin Provisioning Only)</span>
-              </div>
-              <div className="flex items-center justify-between py-2">
-                <span className="text-[#777985] font-medium">Session Scope:</span>
-                <span className="font-bold text-[#243B5A]">Platform-Wide Administrative Console</span>
+
+              {/* Administrative Security & Session Audit */}
+              <div className="p-6 sm:p-7 rounded-3xl bg-white border border-[#E9E4E5] shadow-xs space-y-4">
+                <div className="pb-3 border-b border-[#E9E4E5] flex items-center justify-between">
+                  <div>
+                    <h4 className="text-sm font-bold text-[#243B5A] flex items-center gap-2">
+                      <Lock className="w-4 h-4 text-[#A84F70]" />
+                      <span>Security & Access Controls</span>
+                    </h4>
+                    <p className="text-xs text-[#777985] mt-0.5">Active cryptographic session and privileges.</p>
+                  </div>
+                  <span className="text-[10px] font-bold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800">
+                    TLS 1.3 / AES-256 Active
+                  </span>
+                </div>
+
+                <div className="space-y-3 text-xs">
+                  <div className="flex items-center justify-between py-2 border-b border-[#E9E4E5]/60">
+                    <span className="text-[#777985] font-medium">Authentication Protocol:</span>
+                    <span className="font-bold text-[#243B5A]">Bcrypt Hash + Secure JWT Bearer Token</span>
+                  </div>
+                  <div className="flex items-center justify-between py-2 border-b border-[#E9E4E5]/60">
+                    <span className="text-[#777985] font-medium">Role-Based Access Control (RBAC):</span>
+                    <span className="font-bold text-emerald-700">Enforced by Server Routes & Database RBAC</span>
+                  </div>
+                  <div className="flex items-center justify-between py-2 border-b border-[#E9E4E5]/60">
+                    <span className="text-[#777985] font-medium">Public Self-Registration:</span>
+                    <span className="font-bold text-rose-700">Disabled (Authorized Admin Provisioning Only)</span>
+                  </div>
+                  <div className="flex items-center justify-between py-2">
+                    <span className="text-[#777985] font-medium">Session Scope:</span>
+                    <span className="font-bold text-[#243B5A]">Platform-Wide Administrative Console</span>
+                  </div>
+                </div>
               </div>
             </div>
-          </div>
+          )}
         </div>
-      )}
-    </div>
-  );
+      );
 };

@@ -91,8 +91,11 @@ public class SecurityConfig {
                                 "/api/auth/login",
                                 "/api/auth/admin-login",
                                 "/api/auth/demo-login",
+                                "/api/auth/refresh-token",
+                                "/api/auth/refresh",
                                 "/api/auth/forgot-password",
                                 "/api/auth/reset-password",
+                                "/api/hospital/login",
                                 "/api/hospital/register"
                         ).permitAll()
                         .requestMatchers("/api/jobs/my/**").authenticated()

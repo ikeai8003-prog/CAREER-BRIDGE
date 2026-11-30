@@ -12,182 +12,130 @@ import {
   Calendar,
   Clock,
   X,
-  Sparkles,
   Check,
   RefreshCw,
   Heart,
   ChevronRight,
   ShieldCheck,
   Building2,
-  FileCheck,
   Briefcase,
   Trash2,
-  UtensilsCrossed,
+  CheckSquare,
+  Square,
+  MoreVertical,
+  CheckCheck,
+  Loader2,
+  Inbox,
+  Filter,
+  Baby,
+  GraduationCap,
+  Award,
+  Video,
+  Share2,
+  UserCheck,
+  Users,
   MessageSquare,
   FileText,
+  LifeBuoy,
+  AlertTriangle,
+  HeartHandshake,
+  PiggyBank,
+  Compass,
+  UtensilsCrossed,
   UserPlus,
   ArrowRight,
 } from 'lucide-react';
 
+export interface NotificationCategoryMeta {
+  id: string;
+  name: string;
+  count: number;
+  unreadCount: number;
+  targetTab?: string;
+}
+
 interface NotificationsDrawerProps {
   isOpen: boolean;
   onClose: () => void;
-  onNavigateToResources: (targetTab?: string) => void;
+  onNavigateToResources?: (targetTab?: string) => void;
+  onNavigate?: (tab: string) => void;
 }
 
 export const NotificationsDrawer: React.FC<NotificationsDrawerProps> = ({
   isOpen,
   onClose,
   onNavigateToResources,
+  onNavigate,
 }) => {
   const { user } = useAuth();
-  const [notifications, setNotifications] = useState<HealthNotification[]>([]);
-  const [pendingJobsCount, setPendingJobsCount] = useState<number>(0);
-  const [employerJobs, setEmployerJobs] = useState<any[]>([]);
+  const [notifications, setNotifications] = useState<any[]>([]);
+  const [categories, setCategories] = useState<NotificationCategoryMeta[]>([]);
+  const [platform, setPlatform] = useState<string>('');
   const [loading, setLoading] = useState(false);
-  const [activeFilter, setActiveFilter] = useState<'all' | 'medication' | 'appointment' | 'diet'>('all');
+  const [actionLoading, setActionLoading] = useState(false);
+  const [readFilter, setReadFilter] = useState<'ALL' | 'UNREAD' | 'READ'>('ALL');
+  const [categoryFilter, setCategoryFilter] = useState<string>('ALL');
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [activeMenuId, setActiveMenuId] = useState<string | null>(null);
 
-  // Hospital-specific state
-  const [hospitalNotifications, setHospitalNotifications] = useState<any[]>([]);
-  const [hospitalUnreadCount, setHospitalUnreadCount] = useState<number>(0);
-  const [hospitalCategory, setHospitalCategory] = useState<string>('All');
-  const [hospitalInfo, setHospitalInfo] = useState<{ name?: string; role?: string }>({});
-  const [hospitalLoading, setHospitalLoading] = useState<boolean>(false);
-  const [actionLoadingId, setActionLoadingId] = useState<string | null>(null);
+  // Status feedback
+  const [successMessage, setSuccessMessage] = useState<string | null>(null);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  const fetchAdminAlerts = async () => {
-    try {
-      const res = await api.getAdminMetrics();
-      if (res?.metrics?.pendingJobApprovals !== undefined) {
-        setPendingJobsCount(res.metrics.pendingJobApprovals);
-      }
-    } catch {
-      // non-blocking
-    }
+  // Confirmation Modal state
+  const [confirmModal, setConfirmModal] = useState<{
+    isOpen: boolean;
+    type: 'SINGLE' | 'SELECTED' | 'CLEAR_ALL';
+    targetId?: string;
+    targetTitle?: string;
+    count?: number;
+  }>({ isOpen: false, type: 'SINGLE' });
+
+  const showSuccess = (msg: string) => {
+    setSuccessMessage(msg);
+    setTimeout(() => setSuccessMessage(null), 3500);
   };
 
-  const fetchEmployerAlerts = async () => {
-    try {
-      const res = await api.getEmployerJobs();
-      if (res?.jobs && Array.isArray(res.jobs)) {
-        setEmployerJobs(res.jobs);
-      }
-    } catch {
-      // non-blocking
-    }
-  };
-
-  const fetchHospitalNotifications = useCallback(async () => {
-    try {
-      setHospitalLoading(true);
-      const res = await api.getHospitalNotifications({
-        category: hospitalCategory !== 'All' ? hospitalCategory : undefined,
-      });
-      setHospitalNotifications(res.notifications || []);
-      setHospitalUnreadCount(res.unreadCount || 0);
-      if (res.hospitalName || res.staffRole) {
-        setHospitalInfo({ name: res.hospitalName, role: res.staffRole });
-      }
-    } catch (err) {
-      console.warn('Failed to fetch hospital notifications:', err);
-    } finally {
-      setHospitalLoading(false);
-    }
-  }, [hospitalCategory]);
-
-  const handleHospitalMarkRead = async (id: string, e?: React.MouseEvent) => {
-    if (e) e.stopPropagation();
-    setActionLoadingId(id);
-    try {
-      await api.markHospitalNotificationRead(id);
-      setHospitalNotifications((prev) =>
-        prev.map((n) => (n.id === id ? { ...n, isRead: true } : n))
-      );
-      setHospitalUnreadCount((c) => Math.max(0, c - 1));
-    } catch (err) {
-      console.warn('Failed to mark read:', err);
-    } finally {
-      setActionLoadingId(null);
-    }
-  };
-
-  const handleHospitalDelete = async (id: string, e?: React.MouseEvent) => {
-    if (e) e.stopPropagation();
-    setActionLoadingId(id);
-    try {
-      await api.deleteHospitalNotification(id);
-      setHospitalNotifications((prev) => prev.filter((n) => n.id !== id));
-      setHospitalUnreadCount((c) => Math.max(0, c - 1));
-    } catch (err) {
-      console.warn('Failed to delete notification:', err);
-    } finally {
-      setActionLoadingId(null);
-    }
-  };
-
-  const handleHospitalMarkAllRead = async () => {
-    try {
-      await api.markAllHospitalNotificationsRead();
-      setHospitalNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
-      setHospitalUnreadCount(0);
-    } catch (err) {
-      console.warn('Failed to mark all read:', err);
-    }
-  };
-
-  const handleHospitalClearAll = async () => {
-    if (!window.confirm('Clear all hospital notifications?')) return;
-    try {
-      await api.clearHospitalNotifications();
-      setHospitalNotifications([]);
-      setHospitalUnreadCount(0);
-    } catch (err) {
-      console.warn('Failed to clear notifications:', err);
-    }
-  };
-
-  const handleHospitalClick = (notif: any) => {
-    if (!notif.isRead) {
-      handleHospitalMarkRead(notif.id);
-    }
-    const cat = notif.category;
-    let target = 'hospital-notifications';
-    if (cat === 'Appointments') target = 'hospital-appointments';
-    else if (cat === 'Patient Registrations') target = 'hospital-patients';
-    else if (cat === 'Patient Messages') target = 'hospital-communication';
-    else if (cat === 'Prescriptions') target = 'hospital-medications';
-    else if (cat === 'Diet Plans') target = 'hospital-diet-plans';
-    else if (cat === 'Medical Reports') target = 'hospital-records';
-    onClose();
-    onNavigateToResources(target);
-  };
-
-  const getHospitalCategoryIcon = (category?: string) => {
-    switch (category) {
-      case 'Patient Registrations':
-        return <UserPlus className="w-4 h-4 text-emerald-600" />;
-      case 'Appointments':
-        return <Calendar className="w-4 h-4 text-sky-600" />;
-      case 'Patient Messages':
-        return <MessageSquare className="w-4 h-4 text-indigo-600" />;
-      case 'Prescriptions':
-        return <Pill className="w-4 h-4 text-[#D58AA0]" />;
-      case 'Diet Plans':
-        return <UtensilsCrossed className="w-4 h-4 text-amber-600" />;
-      case 'Medical Reports':
-        return <FileText className="w-4 h-4 text-purple-600" />;
-      default:
-        return <Bell className="w-4 h-4 text-[#243B5A]" />;
-    }
+  const showError = (msg: string) => {
+    setErrorMessage(msg);
+    setTimeout(() => setErrorMessage(null), 4000);
   };
 
   const fetchNotifications = async () => {
+    if (!user) return;
     try {
       setLoading(true);
-      const res = await api.getHealthNotifications();
-      setNotifications(res.notifications || []);
-    } catch (err) {
-      console.warn('Failed to fetch health notifications:', err);
+      setErrorMessage(null);
+      const res = await api.getNotifications();
+      const list = Array.isArray(res.notifications) ? res.notifications : [];
+      setNotifications(list);
+      if (Array.isArray(res.categories)) {
+        setCategories(res.categories);
+      }
+      if (res.platform) {
+        setPlatform(res.platform);
+      }
+
+      // Clean up selection if items no longer exist
+      setSelectedIds((prev) => {
+        const next = new Set<string>();
+        const validIds = new Set(list.map((n: any) => n.id));
+        prev.forEach((id) => {
+          if (validIds.has(id)) next.add(id);
+        });
+        return next;
+      });
+
+      const unreadTotal = list.filter((n: any) => !n.isRead).length;
+      window.dispatchEvent(new CustomEvent('careerbridge:refresh_notifications', { detail: { unreadCount: unreadTotal } }));
+    } catch (err: any) {
+      console.warn('Failed to fetch unified notifications:', err);
+      try {
+        const fallback = await api.getHealthNotifications();
+        setNotifications(fallback.notifications || []);
+      } catch (e: any) {
+        setErrorMessage(err?.message || 'Failed to load notifications.');
+      }
     } finally {
       setLoading(false);
     }
@@ -195,612 +143,320 @@ export const NotificationsDrawer: React.FC<NotificationsDrawerProps> = ({
 
   useEffect(() => {
     if (isOpen) {
-      if (isHospitalRole(user?.role)) {
-        fetchHospitalNotifications();
-      } else if (user?.role === 'RETURNER') {
-        fetchNotifications();
-      } else if (user?.role === 'ADMIN') {
-        fetchAdminAlerts();
-      } else if (user?.role === 'EMPLOYER') {
-        fetchEmployerAlerts();
-      }
+      fetchNotifications();
+      setSelectedIds(new Set());
+      setActiveMenuId(null);
+      setCategoryFilter('ALL');
     }
-  }, [isOpen, user?.role, fetchHospitalNotifications]);
+  }, [isOpen, user?.id]);
 
-  // Poll periodically for new health notifications while drawer is open
+  // Live SSE real-time refresh listener
   useEffect(() => {
-    if (!user?.id || user.role !== 'RETURNER' || !isOpen) return;
-    fetchNotifications();
-  }, [user?.id, user?.role, isOpen]);
+    const handleLiveEvent = () => {
+      if (isOpen) {
+        fetchNotifications();
+      }
+    };
+    window.addEventListener('careerbridge:notification', handleLiveEvent);
+    return () => {
+      window.removeEventListener('careerbridge:notification', handleLiveEvent);
+    };
+  }, [isOpen, user?.id]);
 
   // Poll periodically for new hospital notifications while drawer is open
   useEffect(() => {
     if (!user?.id || !isHospitalRole(user?.role) || !isOpen) return;
     const interval = setInterval(() => {
-      fetchHospitalNotifications();
+      fetchNotifications();
     }, 12000);
     return () => clearInterval(interval);
-  }, [user?.id, user?.role, isOpen, fetchHospitalNotifications]);
+  }, [user?.id, user?.role, isOpen]);
 
   if (!isOpen) return null;
 
-  const handleAction = async (id: string) => {
-    try {
-      await api.markNotificationRead(id);
-      setNotifications((prev) =>
-        prev.map((n) =>
-          n.id === id ? { ...n, isActioned: true, isRead: true, actionedAt: new Date().toISOString() } : n
-        )
-      );
-    } catch {
-      // Optimistic local update
-      setNotifications((prev) =>
-        prev.map((n) =>
-          n.id === id ? { ...n, isActioned: true, isRead: true, actionedAt: new Date().toISOString() } : n
-        )
-      );
+  // Filtered list
+  const filteredNotifications = notifications.filter((n) => {
+    // Read / Unread filter
+    if (readFilter === 'READ' && !n.isRead) return false;
+    if (readFilter === 'UNREAD' && n.isRead) return false;
+
+    // Category filter
+    if (categoryFilter !== 'ALL') {
+      const cat = (n.category || '').toLowerCase();
+      if (cat !== categoryFilter.toLowerCase()) return false;
     }
-  };
 
-  // ADMIN-SPECIFIC NOTIFICATIONS
-  if (user?.role === 'ADMIN') {
-    return (
-      <div className="fixed inset-0 z-50 overflow-hidden animate-fade-in">
-        <div
-          className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs transition-opacity"
-          onClick={onClose}
-        />
-        <div className="fixed inset-y-0 right-0 max-w-full flex pl-10">
-          <div className="w-screen max-w-md bg-white shadow-2xl flex flex-col border-l border-slate-200">
-            {/* Header */}
-            <div className="p-5 bg-gradient-to-r from-[#243B5A] via-[#1B2E46] to-[#A84F70] text-white flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-2xl bg-white/15 backdrop-blur-md flex items-center justify-center text-white shadow-xs">
-                  <ShieldCheck className="w-5 h-5 text-[#F8E8ED]" />
-                </div>
-                <div>
-                  <div className="flex items-center gap-2">
-                    <h3 className="font-serif text-base font-bold text-white tracking-tight">Platform & Security Alerts</h3>
-                    <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-[#D58AA0] text-white shadow-xs">
-                      Active
-                    </span>
-                  </div>
-                  <p className="text-xs text-[#E8F0F8] font-medium">
-                    Real-time governance, audit & verification queues
-                  </p>
-                </div>
-              </div>
-
-              <div className="flex items-center gap-1.5">
-                <button
-                  onClick={onClose}
-                  className="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white transition-colors"
-                  title="Close drawer"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-            </div>
-
-            {/* Admin Notifications List */}
-            <div className="flex-1 overflow-y-auto p-4 space-y-3">
-              {pendingJobsCount > 0 && (
-                <div className="p-3.5 rounded-2xl border border-amber-300 bg-amber-50 shadow-xs animate-fade-in">
-                  <div className="flex items-start gap-2.5">
-                    <div className="w-8 h-8 rounded-xl bg-amber-100 flex items-center justify-center shrink-0 mt-0.5">
-                      <Briefcase className="w-4 h-4 text-amber-800" />
-                    </div>
-                    <div className="flex-1">
-                      <div className="flex items-center justify-between">
-                        <h4 className="text-xs font-bold text-amber-950">Pending Job Approvals</h4>
-                        <span className="text-[10px] font-black px-1.5 py-0.5 rounded-md bg-amber-200 text-amber-900">
-                          {pendingJobsCount} New
-                        </span>
-                      </div>
-                      <p className="text-[11px] text-amber-900/90 mt-0.5">
-                        {pendingJobsCount} returnship opportunity listing(s) submitted by recruiters are awaiting Administrator review and approval.
-                      </p>
-                      <button
-                        onClick={() => {
-                          onClose();
-                          onNavigateToResources();
-                        }}
-                        className="mt-2 text-[10px] font-bold text-amber-900 underline flex items-center gap-1"
-                      >
-                        Review in Job Management →
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              <div className="p-3.5 rounded-2xl border border-emerald-200 bg-emerald-50/50">
-                <div className="flex items-start gap-2.5">
-                  <div className="w-8 h-8 rounded-xl bg-emerald-100 flex items-center justify-center shrink-0 mt-0.5">
-                    <ShieldCheck className="w-4 h-4 text-emerald-700" />
-                  </div>
-                  <div>
-                    <h4 className="text-xs font-bold text-emerald-950">Security Session Active</h4>
-                    <p className="text-[11px] text-emerald-900/80 mt-0.5">
-                      Authenticated as Super-Administrator with TLS 1.3 & Bcrypt security.
-                    </p>
-                  </div>
-                </div>
-              </div>
-
-              <div className="p-3.5 rounded-2xl border border-[#D58AA0]/40 bg-white shadow-xs">
-                <div className="flex items-start gap-2.5">
-                  <div className="w-8 h-8 rounded-xl bg-[#F8E8ED] flex items-center justify-center shrink-0 mt-0.5">
-                    <FileCheck className="w-4 h-4 text-[#A84F70]" />
-                  </div>
-                  <div>
-                    <h4 className="text-xs font-bold text-[#243B5A]">User Journey Review Queue</h4>
-                    <p className="text-[11px] text-[#777985] mt-0.5">
-                      1 Returning professional has requested a journey category change. Review in Journey Governance.
-                    </p>
-                  </div>
-                </div>
-              </div>
-
-              <div className="p-3.5 rounded-2xl border border-[#7696B8]/40 bg-white shadow-xs">
-                <div className="flex items-start gap-2.5">
-                  <div className="w-8 h-8 rounded-xl bg-[#E8F0F8] flex items-center justify-center shrink-0 mt-0.5">
-                    <Building2 className="w-4 h-4 text-[#7696B8]" />
-                  </div>
-                  <div>
-                    <h4 className="text-xs font-bold text-[#243B5A]">Pending Recruiter Verification</h4>
-                    <p className="text-[11px] text-[#777985] mt-0.5">
-                      2 Employer accounts are awaiting compliance credential verification before posting jobs.
-                    </p>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* Footer CTA */}
-            <div className="p-4 bg-[#F8E8ED]/30 border-t border-[#E9E4E5]">
-              <button
-                onClick={() => {
-                  onClose();
-                  onNavigateToResources();
-                }}
-                className="w-full py-2.5 px-4 rounded-xl bg-[#243B5A] hover:bg-[#1B2E46] text-white font-bold text-xs transition-all shadow-xs flex items-center justify-center gap-2"
-              >
-                <span>Open Administrator Console</span>
-                <ChevronRight className="w-4 h-4" />
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  // EMPLOYER-SPECIFIC NOTIFICATIONS
-  if (user?.role === 'EMPLOYER') {
-    return (
-      <div className="fixed inset-0 z-50 overflow-hidden animate-fade-in">
-        <div
-          className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs transition-opacity"
-          onClick={onClose}
-        />
-        <div className="fixed inset-y-0 right-0 max-w-full flex pl-10">
-          <div className="w-screen max-w-md bg-white shadow-2xl flex flex-col border-l border-slate-200">
-            {/* Header */}
-            <div className="p-5 bg-gradient-to-r from-[#243B5A] via-[#1B2E46] to-[#7696B8] text-white flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-2xl bg-white/15 backdrop-blur-md flex items-center justify-center text-white shadow-xs">
-                  <Building2 className="w-5 h-5 text-[#F8E8ED]" />
-                </div>
-                <div>
-                  <div className="flex items-center gap-2">
-                    <h3 className="font-serif text-base font-bold text-white tracking-tight">Recruiter Alerts</h3>
-                  </div>
-                  <p className="text-xs text-[#E8F0F8] font-medium">
-                    Talent applications & returnship pipeline
-                  </p>
-                </div>
-              </div>
-
-              <div className="flex items-center gap-1.5">
-                <button
-                  onClick={onClose}
-                  className="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white transition-colors"
-                  title="Close drawer"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-            </div>
-
-            {/* Employer Notifications List */}
-            <div className="flex-1 overflow-y-auto p-4 space-y-3">
-              {/* Job Approvals / Status Alerts */}
-              {employerJobs.map((job) => {
-                if (job.status === 'ACTIVE') {
-                  return (
-                    <div key={`notif-active-${job.id}`} className="p-3.5 rounded-2xl border border-emerald-300 bg-emerald-50 shadow-xs animate-fade-in">
-                      <div className="flex items-start gap-2.5">
-                        <div className="w-8 h-8 rounded-xl bg-emerald-100 flex items-center justify-center shrink-0 mt-0.5">
-                          <CheckCircle2 className="w-4 h-4 text-emerald-700" />
-                        </div>
-                        <div className="flex-1">
-                          <div className="flex items-center justify-between">
-                            <h4 className="text-xs font-bold text-emerald-950">Job Approved & Live</h4>
-                            <span className="text-[10px] font-bold px-1.5 py-0.2 rounded-md bg-emerald-200 text-emerald-900">
-                              Active
-                            </span>
-                          </div>
-                          <p className="text-[11px] text-emerald-900/90 mt-0.5">
-                            "{job.title}" has been approved by the Administrator and is now active for returning professionals to discover and apply.
-                          </p>
-                        </div>
-                      </div>
-                    </div>
-                  );
-                }
-                if (job.status === 'REJECTED') {
-                  return (
-                    <div key={`notif-rej-${job.id}`} className="p-3.5 rounded-2xl border border-rose-300 bg-rose-50 shadow-xs animate-fade-in">
-                      <div className="flex items-start gap-2.5">
-                        <div className="w-8 h-8 rounded-xl bg-rose-100 flex items-center justify-center shrink-0 mt-0.5">
-                          <AlertCircle className="w-4 h-4 text-rose-700" />
-                        </div>
-                        <div className="flex-1">
-                          <div className="flex items-center justify-between">
-                            <h4 className="text-xs font-bold text-rose-950">Job Listing Requires Changes</h4>
-                            <span className="text-[10px] font-bold px-1.5 py-0.2 rounded-md bg-rose-200 text-rose-900">
-                              Rejected
-                            </span>
-                          </div>
-                          <p className="text-[11px] text-rose-900/90 mt-0.5">
-                            "{job.title}" was not approved by the Administrator.
-                            {job.adminRemarks && (
-                              <span className="block mt-1 font-semibold">
-                                Admin Remarks: {job.adminRemarks}
-                              </span>
-                            )}
-                          </p>
-                        </div>
-                      </div>
-                    </div>
-                  );
-                }
-                if (job.status === 'PENDING_APPROVAL') {
-                  return (
-                    <div key={`notif-pend-${job.id}`} className="p-3.5 rounded-2xl border border-amber-300 bg-amber-50/70 shadow-xs">
-                      <div className="flex items-start gap-2.5">
-                        <div className="w-8 h-8 rounded-xl bg-amber-100 flex items-center justify-center shrink-0 mt-0.5">
-                          <Clock className="w-4 h-4 text-amber-700" />
-                        </div>
-                        <div className="flex-1">
-                          <div className="flex items-center justify-between">
-                            <h4 className="text-xs font-bold text-amber-950">Under Administrator Review</h4>
-                            <span className="text-[10px] font-bold px-1.5 py-0.2 rounded-md bg-amber-200 text-amber-900">
-                              Pending
-                            </span>
-                          </div>
-                          <p className="text-[11px] text-amber-900/90 mt-0.5">
-                            "{job.title}" has been submitted and is currently in the Administrator verification queue.
-                          </p>
-                        </div>
-                      </div>
-                    </div>
-                  );
-                }
-                return null;
-              })}
-
-              <div className="p-3.5 rounded-2xl border border-sky-200 bg-sky-50/50">
-                <div className="flex items-start gap-2.5">
-                  <div className="w-8 h-8 rounded-xl bg-sky-100 flex items-center justify-center shrink-0 mt-0.5">
-                    <Building2 className="w-4 h-4 text-sky-700" />
-                  </div>
-                  <div>
-                    <h4 className="text-xs font-bold text-sky-950">Candidate Applications</h4>
-                    <p className="text-[11px] text-sky-900/80 mt-0.5">
-                      New returnee applications received for your posted returnship tracks.
-                    </p>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* Footer CTA */}
-            <div className="p-4 bg-[#E8F0F8]/50 border-t border-[#E9E4E5]">
-              <button
-                onClick={() => {
-                  onClose();
-                  onNavigateToResources();
-                }}
-                className="w-full py-2.5 px-4 rounded-xl bg-[#243B5A] hover:bg-[#1B2E46] text-white font-bold text-xs transition-all shadow-xs flex items-center justify-center gap-2"
-              >
-                <span>Open Employer Dashboard</span>
-                <ChevronRight className="w-4 h-4" />
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  // HOSPITAL STAFF / DOCTOR / ADMIN NOTIFICATIONS
-  if (isHospitalRole(user?.role)) {
-    const categories = [
-      'All',
-      'Patient Registrations',
-      'Appointments',
-      'Patient Messages',
-      'Prescriptions',
-      'Diet Plans',
-      'Medical Reports',
-    ];
-
-    return (
-      <div className="fixed inset-0 z-50 overflow-hidden animate-fade-in">
-        <div
-          className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs transition-opacity"
-          onClick={onClose}
-        />
-        <div className="fixed inset-y-0 right-0 max-w-full flex pl-10">
-          <div className="w-screen max-w-md bg-white shadow-2xl flex flex-col border-l border-[#E9E4E5]">
-            {/* Header */}
-            <div className="p-5 bg-gradient-to-r from-[#243B5A] via-[#1B2E46] to-[#0F766E] text-white flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-2xl bg-white/15 backdrop-blur-md flex items-center justify-center text-white shadow-xs">
-                  <Building2 className="w-5 h-5 text-[#F8E8ED]" />
-                </div>
-                <div>
-                  <div className="flex items-center gap-2">
-                    <h3 className="font-serif text-base font-bold text-white tracking-tight">
-                      Hospital Care Alerts
-                    </h3>
-                    {hospitalUnreadCount > 0 && (
-                      <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-[#A84F70] text-white shadow-xs">
-                        {hospitalUnreadCount} New
-                      </span>
-                    )}
-                  </div>
-                  <p className="text-xs text-[#E8F0F8] font-medium truncate max-w-[200px]">
-                    {hospitalInfo.name || 'Verified Hospital Workspace'} • {hospitalInfo.role || user?.role}
-                  </p>
-                </div>
-              </div>
-
-              <div className="flex items-center gap-1.5">
-                <button
-                  onClick={() => fetchHospitalNotifications()}
-                  disabled={hospitalLoading}
-                  className="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white transition-colors"
-                  title="Refresh hospital alerts"
-                >
-                  <RefreshCw className={`w-4 h-4 ${hospitalLoading ? 'animate-spin' : ''}`} />
-                </button>
-                <button
-                  onClick={onClose}
-                  className="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white transition-colors"
-                  title="Close drawer"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-            </div>
-
-            {/* Category Quick Filter */}
-            <div className="px-4 py-2.5 bg-[#FFFCFA] border-b border-[#E9E4E5] flex items-center gap-1 text-xs overflow-x-auto scrollbar-none">
-              {categories.map((cat) => (
-                <button
-                  key={cat}
-                  onClick={() => setHospitalCategory(cat)}
-                  className={`px-2.5 py-1 rounded-lg text-[11px] font-bold whitespace-nowrap transition-all ${
-                    hospitalCategory === cat
-                      ? 'bg-[#243B5A] text-white shadow-xs'
-                      : 'text-[#243B5A]/80 hover:bg-[#F8E8ED]/60'
-                  }`}
-                >
-                  {cat}
-                </button>
-              ))}
-            </div>
-
-            {/* Action Bar (Mark All / Clear) */}
-            <div className="px-4 py-2 bg-[#F8E8ED]/30 border-b border-[#E9E4E5] flex items-center justify-between text-xs">
-              <span className="text-[11px] font-bold text-[#777985]">
-                {hospitalNotifications.length} {hospitalNotifications.length === 1 ? 'alert' : 'alerts'}
-                {hospitalUnreadCount > 0 && ` (${hospitalUnreadCount} unread)`}
-              </span>
-              <div className="flex items-center gap-2">
-                {hospitalUnreadCount > 0 && (
-                  <button
-                    onClick={handleHospitalMarkAllRead}
-                    className="text-[11px] font-bold text-[#A84F70] hover:underline"
-                  >
-                    Mark all read
-                  </button>
-                )}
-                {hospitalNotifications.length > 0 && (
-                  <button
-                    onClick={handleHospitalClearAll}
-                    className="text-[11px] font-bold text-[#777985] hover:text-rose-600 transition-colors"
-                  >
-                    Clear all
-                  </button>
-                )}
-              </div>
-            </div>
-
-            {/* Notifications List */}
-            <div className="flex-1 overflow-y-auto p-4 space-y-2.5">
-              {hospitalNotifications.length > 0 ? (
-                hospitalNotifications.map((notif) => {
-                  const isUnread = !notif.isRead;
-                  const isActing = actionLoadingId === notif.id;
-
-                  return (
-                    <div
-                      key={notif.id}
-                      onClick={() => handleHospitalClick(notif)}
-                      className={`p-3.5 rounded-2xl border transition-all cursor-pointer group ${
-                        isUnread
-                          ? 'bg-white border-[#D58AA0]/50 shadow-xs hover:border-[#D58AA0] hover:shadow-sm'
-                          : 'bg-[#FFFCFA] border-[#E9E4E5] opacity-85 hover:opacity-100 hover:border-[#7696B8]'
-                      }`}
-                    >
-                      <div className="flex items-start gap-2.5">
-                        <div
-                          className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 mt-0.5 ${
-                            isUnread ? 'bg-[#F8E8ED]' : 'bg-[#E8F0F8]'
-                          }`}
-                        >
-                          {getHospitalCategoryIcon(notif.category)}
-                        </div>
-
-                        <div className="flex-1 min-w-0">
-                          <div className="flex items-center justify-between gap-1">
-                            <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#A84F70]">
-                              {notif.category || 'General'}
-                            </span>
-                            <div className="flex items-center gap-1.5">
-                              {isUnread && (
-                                <span className="w-2 h-2 rounded-full bg-[#A84F70] shrink-0" />
-                              )}
-                              <span className="text-[10px] text-[#777985] shrink-0">
-                                {notif.createdAt ? new Date(notif.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : ''}
-                              </span>
-                            </div>
-                          </div>
-
-                          <h4 className="text-xs font-bold text-[#243B5A] mt-0.5 leading-snug group-hover:text-[#A84F70] transition-colors">
-                            {notif.title}
-                          </h4>
-
-                          <p className="text-[11px] text-[#777985] mt-1 line-clamp-2 leading-relaxed">
-                            {notif.message}
-                          </p>
-
-                          {/* Action footer */}
-                          <div className="mt-2.5 pt-2 border-t border-[#E9E4E5]/60 flex items-center justify-between">
-                            <span className="text-[10px] font-bold text-[#243B5A] group-hover:text-[#A84F70] flex items-center gap-1">
-                              <span>Open workflow</span>
-                              <ArrowRight className="w-3 h-3 group-hover:translate-x-0.5 transition-transform" />
-                            </span>
-
-                            <div className="flex items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
-                              {isUnread && (
-                                <button
-                                  type="button"
-                                  onClick={(e) => handleHospitalMarkRead(notif.id, e)}
-                                  disabled={isActing}
-                                  className="p-1 rounded-md text-[#777985] hover:text-emerald-700 hover:bg-emerald-50 transition-colors"
-                                  title="Mark as read"
-                                >
-                                  <Check className="w-3.5 h-3.5" />
-                                </button>
-                              )}
-                              <button
-                                type="button"
-                                onClick={(e) => handleHospitalDelete(notif.id, e)}
-                                disabled={isActing}
-                                className="p-1 rounded-md text-[#777985] hover:text-rose-600 hover:bg-rose-50 transition-colors"
-                                title="Delete notification"
-                              >
-                                <Trash2 className="w-3.5 h-3.5" />
-                              </button>
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })
-              ) : (
-                <div className="text-center py-16 px-4">
-                  <div className="w-12 h-12 rounded-2xl bg-[#E8F0F8] text-[#243B5A] flex items-center justify-center mx-auto mb-3">
-                    <CheckCircle2 className="w-6 h-6" />
-                  </div>
-                  <h4 className="text-sm font-bold text-[#243B5A]">No Alerts Found</h4>
-                  <p className="text-xs text-[#777985] mt-1 max-w-xs mx-auto">
-                    {hospitalCategory !== 'All'
-                      ? `No ${hospitalCategory.toLowerCase()} alerts in your queue right now.`
-                      : 'All hospital clinical activities, appointments and messages are up to date.'}
-                  </p>
-                </div>
-              )}
-            </div>
-
-            {/* Footer CTA */}
-            <div className="p-4 bg-[#FFFCFA] border-t border-[#E9E4E5] space-y-2">
-              <button
-                onClick={() => {
-                  onClose();
-                  onNavigateToResources('hospital-notifications');
-                }}
-                className="w-full py-2.5 px-4 rounded-xl bg-[#243B5A] hover:bg-[#1B2E46] text-white font-bold text-xs transition-all shadow-xs flex items-center justify-center gap-2"
-              >
-                <span>View Full Notification Center</span>
-                <ChevronRight className="w-4 h-4" />
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  const filteredNotifs = notifications.filter((n) => {
-    if (activeFilter === 'all') return true;
-    if (activeFilter === 'medication') return n.type === 'MEDICATION';
-    if (activeFilter === 'appointment') return n.type === 'APPOINTMENT';
-    if (activeFilter === 'diet') return n.type === 'DIET';
     return true;
   });
 
-  const unreadCount = notifications.filter((n) => !n.isRead && !n.isActioned).length;
+  const unreadCount = notifications.filter((n) => !n.isRead).length;
 
-  const getIcon = (type: string) => {
-    switch (type) {
-      case 'MEDICATION':
-        return <Pill className="w-4 h-4 text-brand-600" />;
-      case 'APPOINTMENT':
-        return <Calendar className="w-4 h-4 text-sky-600" />;
-      case 'VITALS':
-        return <Droplets className="w-4 h-4 text-blue-500" />;
-      case 'DIET':
-        return <Heart className="w-4 h-4 text-rose-500" />;
-      default:
-        return <Bell className="w-4 h-4 text-amber-500" />;
+  // Checkbox multi-select helpers
+  const handleToggleSelect = (id: string, e?: React.MouseEvent) => {
+    if (e) e.stopPropagation();
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  const handleSelectAll = () => {
+    if (selectedIds.size === filteredNotifications.length && filteredNotifications.length > 0) {
+      setSelectedIds(new Set());
+    } else {
+      setSelectedIds(new Set(filteredNotifications.map((n) => n.id)));
     }
   };
 
+  // Actions: Read
+  const handleMarkOneRead = async (id: string, e?: React.MouseEvent) => {
+    if (e) e.stopPropagation();
+    try {
+      await api.markNotificationRead(id);
+      setNotifications((prev) =>
+        prev.map((n) => (n.id === id ? { ...n, isRead: true } : n))
+      );
+      setCategories((prev) =>
+        prev.map((c) => {
+          const item = notifications.find((n) => n.id === id);
+          if (item && item.category === c.name && !item.isRead) {
+            return { ...c, unreadCount: Math.max(0, c.unreadCount - 1) };
+          }
+          return c;
+        })
+      );
+      const nextUnread = notifications.filter((n) => n.id !== id && !n.isRead).length;
+      window.dispatchEvent(new CustomEvent('careerbridge:refresh_notifications', { detail: { unreadCount: nextUnread } }));
+      showSuccess('Notification marked as read.');
+      setActiveMenuId(null);
+    } catch (err: any) {
+      showError(err?.message || 'Failed to mark notification as read.');
+    }
+  };
+
+  const handleMarkAllRead = async () => {
+    try {
+      setActionLoading(true);
+      await api.markAllNotificationsRead();
+      setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
+      setCategories((prev) => prev.map((c) => ({ ...c, unreadCount: 0 })));
+      window.dispatchEvent(new CustomEvent('careerbridge:refresh_notifications', { detail: { unreadCount: 0 } }));
+      showSuccess('All notifications marked as read.');
+    } catch (err: any) {
+      showError(err?.message || 'Failed to mark all as read.');
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  // Actions: Delete
+  const executeDeleteOne = async (id: string) => {
+    try {
+      setActionLoading(true);
+      await api.deleteNotification(id);
+      setNotifications((prev) => prev.filter((n) => n.id !== id));
+      setSelectedIds((prev) => {
+        const next = new Set(prev);
+        next.delete(id);
+        return next;
+      });
+      showSuccess('Notification deleted.');
+    } catch (err: any) {
+      showError(err?.message || 'Failed to delete notification.');
+    } finally {
+      setActionLoading(false);
+      setConfirmModal({ isOpen: false, type: 'SINGLE' });
+      setActiveMenuId(null);
+    }
+  };
+
+  const executeDeleteSelected = async () => {
+    const ids = Array.from(selectedIds);
+    if (ids.length === 0) return;
+    try {
+      setActionLoading(true);
+      const res = await api.deleteSelectedNotifications(ids);
+      setNotifications((prev) => prev.filter((n) => !selectedIds.has(n.id)));
+      setSelectedIds(new Set());
+      showSuccess(res.message || `${ids.length} notification(s) deleted.`);
+    } catch (err: any) {
+      showError(err?.message || 'Failed to delete selected notifications.');
+    } finally {
+      setActionLoading(false);
+      setConfirmModal({ isOpen: false, type: 'SELECTED' });
+    }
+  };
+
+  const executeClearAll = async () => {
+    try {
+      setActionLoading(true);
+      await api.clearAllNotifications();
+      setNotifications([]);
+      setCategories((prev) => prev.map((c) => ({ ...c, count: 0, unreadCount: 0 })));
+      setSelectedIds(new Set());
+      showSuccess('All notifications cleared.');
+    } catch (err: any) {
+      showError(err?.message || 'Failed to clear notifications.');
+    } finally {
+      setActionLoading(false);
+      setConfirmModal({ isOpen: false, type: 'CLEAR_ALL' });
+    }
+  };
+
+  // Click on Notification item -> Navigate to relevant page
+  const handleNotificationClick = async (n: any) => {
+    if (!n.isRead) {
+      try {
+        await api.markNotificationRead(n.id);
+        setNotifications((prev) =>
+          prev.map((item) => (item.id === n.id ? { ...item, isRead: true } : item))
+        );
+      } catch (err) {
+        console.warn('Silent read error on click:', err);
+      }
+    }
+
+    onClose();
+
+    if (onNavigate && n.targetTab) {
+      onNavigate(n.targetTab);
+    } else if (onNavigateToResources) {
+      onNavigateToResources();
+    }
+  };
+
+  const getPlatformLabel = (plat?: string) => {
+    const p = (plat || '').toUpperCase();
+    switch (p) {
+      case 'PREGNANT':
+        return {
+          title: 'Pregnant Women Care',
+          subtitle: 'Antenatal, health, prescriptions & scan alerts',
+          badge: 'Maternal Care',
+        };
+      case 'MATERNITY_LEAVE':
+        return {
+          title: 'Maternity Leave Space',
+          subtitle: 'Leave benefits, HR, salary & recovery updates',
+          badge: 'Maternity Leave',
+        };
+      case 'CAREER_BREAK':
+        return {
+          title: 'Career Break Space',
+          subtitle: 'Job opportunities, skills, passport & returnships',
+          badge: 'Career Restart',
+        };
+      case 'PLACED_EMPLOYEE':
+        return {
+          title: 'Placed Employee Portal',
+          subtitle: 'Workplace updates, referrals, onboarding & training',
+          badge: 'Placed Alum',
+        };
+      case 'HOSPITAL':
+        return {
+          title: 'Hospital Clinical Portal',
+          subtitle: 'Patient registrations, visits, prescriptions & reports',
+          badge: 'Clinical Staff',
+        };
+      case 'ADMIN':
+        return {
+          title: 'Administration Command',
+          subtitle: 'User verification, tickets, moderation & system alerts',
+          badge: 'Platform Admin',
+        };
+      case 'RECRUITER':
+        return {
+          title: 'Recruiter Operations',
+          subtitle: 'Candidate applications, interviews, submissions & placements',
+          badge: 'Recruiter Hub',
+        };
+      case 'EMPLOYER':
+        return {
+          title: 'Employer Hiring Portal',
+          subtitle: 'Job applications, interview schedules, offers & verification',
+          badge: 'Hiring Desk',
+        };
+      default:
+        return {
+          title: 'Notifications & Alerts',
+          subtitle: 'Manage, review, and clear your active alerts',
+          badge: 'All Alerts',
+        };
+    }
+  };
+
+  const getCategoryIcon = (categoryName?: string) => {
+    const cat = (categoryName || '').toLowerCase();
+    if (cat.includes('pregnancy') || cat.includes('maternal')) return <Baby className="w-3.5 h-3.5 text-[#0F766E]" />;
+    if (cat.includes('appointment') || cat.includes('follow-up')) return <Calendar className="w-3.5 h-3.5 text-[#0284C7]" />;
+    if (cat.includes('hospital message') || cat.includes('patient message') || cat.includes('hr message') || cat.includes('recruiter message'))
+      return <MessageSquare className="w-3.5 h-3.5 text-[#243B5A]" />;
+    if (cat.includes('medication') || cat.includes('prescription')) return <Pill className="w-3.5 h-3.5 text-[#0F766E]" />;
+    if (cat.includes('diet')) return <Heart className="w-3.5 h-3.5 text-[#A84F70]" />;
+    if (cat.includes('medical report') || cat.includes('report')) return <FileText className="w-3.5 h-3.5 text-[#0284C7]" />;
+    if (cat.includes('leave') || cat.includes('approval') || cat.includes('balance')) return <HeartHandshake className="w-3.5 h-3.5 text-[#A84F70]" />;
+    if (cat.includes('salary') || cat.includes('benefit') || cat.includes('referral')) return <PiggyBank className="w-3.5 h-3.5 text-[#0F766E]" />;
+    if (cat.includes('return-to-work') || cat.includes('returnship')) return <Compass className="w-3.5 h-3.5 text-[#0F766E]" />;
+    if (cat.includes('company') || cat.includes('workplace')) return <Building2 className="w-3.5 h-3.5 text-[#243B5A]" />;
+    if (cat.includes('job') || cat.includes('opportunity') || cat.includes('application') || cat.includes('offer'))
+      return <Briefcase className="w-3.5 h-3.5 text-[#0F766E]" />;
+    if (cat.includes('course') || cat.includes('skill') || cat.includes('training')) return <GraduationCap className="w-3.5 h-3.5 text-[#0284C7]" />;
+    if (cat.includes('resume') || cat.includes('passport')) return <Award className="w-3.5 h-3.5 text-[#243B5A]" />;
+    if (cat.includes('assessment')) return <Compass className="w-3.5 h-3.5 text-[#0F766E]" />;
+    if (cat.includes('interview')) return <Video className="w-3.5 h-3.5 text-[#0284C7]" />;
+    if (cat.includes('onboarding')) return <UserCheck className="w-3.5 h-3.5 text-[#0F766E]" />;
+    if (cat.includes('registration') || cat.includes('account')) return <Users className="w-3.5 h-3.5 text-[#243B5A]" />;
+    if (cat.includes('verification')) return <ShieldCheck className="w-3.5 h-3.5 text-[#0F766E]" />;
+    if (cat.includes('ticket')) return <LifeBuoy className="w-3.5 h-3.5 text-[#A84F70]" />;
+    if (cat.includes('issue') || cat.includes('moderation')) return <AlertTriangle className="w-3.5 h-3.5 text-amber-600" />;
+    return <Bell className="w-3.5 h-3.5 text-[#243B5A]" />;
+  };
+
+  const formatTimestamp = (ts?: string) => {
+    if (!ts) return '';
+    try {
+      const d = new Date(ts);
+      return d.toLocaleDateString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+    } catch {
+      return ts;
+    }
+  };
+
+  const platformInfo = getPlatformLabel(platform);
+
   return (
-    <div className="fixed inset-0 z-50 overflow-hidden animate-fade-in">
+    <div className="fixed inset-0 z-50 overflow-hidden animate-fade-in font-sans">
       {/* Backdrop */}
       <div
-        className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs transition-opacity"
+        className="fixed inset-0 bg-[#243B5A]/40 backdrop-blur-xs transition-opacity"
         onClick={onClose}
       />
 
-      <div className="fixed inset-y-0 right-0 max-w-full flex pl-10">
-        <div className="w-screen max-w-md bg-white shadow-2xl flex flex-col border-l border-slate-200">
+      <div className="fixed inset-y-0 right-0 max-w-full flex pl-8 sm:pl-10">
+        <div className="w-screen max-w-lg bg-white shadow-2xl flex flex-col border-l border-[#E7E5E4]">
 
           {/* Header */}
-          <div className="p-5 bg-gradient-to-r from-[#243B5A] via-[#1B2E46] to-[#A84F70] text-white flex items-center justify-between">
+          <div className="p-5 bg-gradient-to-r from-[#243B5A] via-[#1B2E46] to-[#0F766E] text-white flex items-center justify-between shadow-xs">
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 rounded-2xl bg-white/15 backdrop-blur-md flex items-center justify-center text-white shadow-xs">
-                <BellRing className="w-5 h-5 text-[#F8E8ED]" />
+                <BellRing className="w-5 h-5 text-[#E0F2FE]" />
               </div>
               <div>
                 <div className="flex items-center gap-2">
-                  <h3 className="font-serif text-base font-bold text-white tracking-tight">Maternal Health Alerts</h3>
+                  <h3 className="font-serif text-base font-bold text-white tracking-tight">{platformInfo.title}</h3>
+                  <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-white/20 text-[#E0F2FE] uppercase tracking-wider">
+                    {platformInfo.badge}
+                  </span>
                   {unreadCount > 0 && (
-                    <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-[#D58AA0] text-white shadow-xs">
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-[#E0F2FE] text-[#0F766E] shadow-xs">
                       {unreadCount} New
                     </span>
                   )}
                 </div>
-                <p className="text-xs text-[#E8F0F8] font-medium">
-                  Real-time updates for care schedules & alerts
+                <p className="text-xs text-[#E0F2FE]/80 font-medium mt-0.5">
+                  {platformInfo.subtitle}
                 </p>
               </div>
             </div>
@@ -808,9 +464,9 @@ export const NotificationsDrawer: React.FC<NotificationsDrawerProps> = ({
             <div className="flex items-center gap-1.5">
               <button
                 onClick={fetchNotifications}
-                disabled={loading}
+                disabled={loading || actionLoading}
                 className="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white transition-colors"
-                title="Refresh alerts"
+                title="Refresh notifications"
               >
                 <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
               </button>
@@ -824,136 +480,491 @@ export const NotificationsDrawer: React.FC<NotificationsDrawerProps> = ({
             </div>
           </div>
 
-          {/* Quick Filter Bar */}
-          <div className="px-4 py-2.5 bg-[#F8E8ED]/30 border-b border-[#E9E4E5] flex items-center gap-1 text-xs overflow-x-auto">
-            <button
-              onClick={() => setActiveFilter('all')}
-              className={`px-3 py-1 rounded-lg font-semibold transition-all whitespace-nowrap ${activeFilter === 'all'
-                ? 'bg-[#243B5A] text-white shadow-xs'
-                : 'text-[#243B5A] hover:bg-[#F8E8ED]'
-                }`}
-            >
-              All Alerts ({notifications.length})
-            </button>
-            <button
-              onClick={() => setActiveFilter('medication')}
-              className={`px-2.5 py-1 rounded-lg font-semibold transition-all whitespace-nowrap flex items-center gap-1 ${activeFilter === 'medication'
-                ? 'bg-[#243B5A] text-white shadow-xs'
-                : 'text-[#243B5A] hover:bg-[#F8E8ED]'
-                }`}
-            >
-              <Pill className="w-3 h-3 text-[#D58AA0]" />
-              Medications
-            </button>
-            <button
-              onClick={() => setActiveFilter('appointment')}
-              className={`px-2.5 py-1 rounded-lg font-semibold transition-all whitespace-nowrap flex items-center gap-1 ${activeFilter === 'appointment'
-                ? 'bg-[#243B5A] text-white shadow-xs'
-                : 'text-[#243B5A] hover:bg-[#F8E8ED]'
-                }`}
-            >
-              <Calendar className="w-3 h-3 text-[#7696B8]" />
-              Appointments
-            </button>
-            <button
-              onClick={() => setActiveFilter('diet')}
-              className={`px-2.5 py-1 rounded-lg font-semibold transition-all whitespace-nowrap flex items-center gap-1 ${activeFilter === 'diet'
-                ? 'bg-[#243B5A] text-white shadow-xs'
-                : 'text-[#243B5A] hover:bg-[#F8E8ED]'
-                }`}
-            >
-              <Heart className="w-3 h-3 text-[#A84F70]" />
-              Diet & Water
-            </button>
-          </div>
+          {/* Toast / Notice Banners */}
+          {successMessage && (
+            <div className="px-4 py-2.5 bg-emerald-50 border-b border-emerald-200 text-xs font-semibold text-emerald-800 flex items-center justify-between animate-fade-in">
+              <div className="flex items-center gap-2">
+                <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                <span>{successMessage}</span>
+              </div>
+              <button type="button" onClick={() => setSuccessMessage(null)}>
+                <X className="w-3.5 h-3.5 text-emerald-700" />
+              </button>
+            </div>
+          )}
 
-          {/* Notifications List */}
-          <div className="flex-1 overflow-y-auto p-4 space-y-3">
-            {filteredNotifs.length > 0 ? (
-              filteredNotifs.map((item) => (
-                <div
-                  key={item.id}
-                  className={`p-3.5 rounded-2xl border transition-all ${item.isActioned
-                    ? 'bg-slate-50 border-slate-200/70 opacity-75'
-                    : 'bg-white border-brand-200 shadow-sm hover:border-brand-300'
+          {errorMessage && (
+            <div className="px-4 py-2.5 bg-rose-50 border-b border-rose-200 text-xs font-semibold text-rose-800 flex items-center justify-between animate-fade-in">
+              <div className="flex items-center gap-2">
+                <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+                <span>{errorMessage}</span>
+              </div>
+              <button type="button" onClick={() => setErrorMessage(null)}>
+                <X className="w-3.5 h-3.5 text-rose-700" />
+              </button>
+            </div>
+          )}
+
+          {/* Top Filter & View Controls */}
+          <div className="px-4 py-2.5 bg-[#F8FAFC] border-b border-[#E7E5E4] space-y-2.5">
+            {/* Read Status Tabs */}
+            <div className="flex items-center justify-between gap-2 text-xs">
+              <div className="flex items-center bg-[#E7E5E4]/60 p-0.5 rounded-xl">
+                <button
+                  type="button"
+                  onClick={() => setReadFilter('ALL')}
+                  className={`px-3 py-1 rounded-lg font-bold transition-all ${readFilter === 'ALL'
+                      ? 'bg-white text-[#243B5A] shadow-xs'
+                      : 'text-[#555A64] hover:text-[#243B5A]'
                     }`}
                 >
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="flex items-start gap-2.5">
-                      <div className="w-8 h-8 rounded-xl bg-slate-100 flex items-center justify-center shrink-0 mt-0.5">
-                        {getIcon(item.type)}
+                  All ({notifications.length})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setReadFilter('UNREAD')}
+                  className={`px-3 py-1 rounded-lg font-bold transition-all ${readFilter === 'UNREAD'
+                      ? 'bg-[#0F766E] text-white shadow-xs'
+                      : 'text-[#555A64] hover:text-[#0F766E]'
+                    }`}
+                >
+                  Unread ({unreadCount})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setReadFilter('READ')}
+                  className={`px-3 py-1 rounded-lg font-bold transition-all ${readFilter === 'READ'
+                      ? 'bg-white text-[#243B5A] shadow-xs'
+                      : 'text-[#555A64] hover:text-[#243B5A]'
+                    }`}
+                >
+                  Read ({notifications.length - unreadCount})
+                </button>
+              </div>
+
+              {/* Mark All Read Action */}
+              {unreadCount > 0 && (
+                <button
+                  type="button"
+                  onClick={handleMarkAllRead}
+                  disabled={actionLoading}
+                  className="inline-flex items-center gap-1 text-[11px] font-bold text-[#0F766E] hover:text-[#0D655E] hover:underline"
+                >
+                  <CheckCheck className="w-3.5 h-3.5" />
+                  <span>Mark all read</span>
+                </button>
+              )}
+            </div>
+
+            {/* DYNAMIC Platform-Specific Category Pills */}
+            <div className="flex items-center gap-1.5 text-[11px] overflow-x-auto pb-1 scrollbar-thin">
+              <button
+                type="button"
+                onClick={() => setCategoryFilter('ALL')}
+                className={`px-2.5 py-1 rounded-full font-bold transition-all shrink-0 flex items-center gap-1 ${categoryFilter === 'ALL'
+                    ? 'bg-[#243B5A] text-white shadow-2xs'
+                    : 'bg-white border border-[#E7E5E4] text-[#555A64] hover:bg-slate-50'
+                  }`}
+              >
+                <span>All Categories</span>
+                <span className={`text-[10px] px-1.5 py-0.2 rounded-full ${categoryFilter === 'ALL' ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600'}`}>
+                  {notifications.length}
+                </span>
+              </button>
+
+              {categories.map((cat) => {
+                const isActive = categoryFilter === cat.name;
+                return (
+                  <button
+                    key={cat.id || cat.name}
+                    type="button"
+                    onClick={() => setCategoryFilter(isActive ? 'ALL' : cat.name)}
+                    className={`px-2.5 py-1 rounded-full font-semibold transition-all shrink-0 flex items-center gap-1.5 ${isActive
+                        ? 'bg-[#0F766E] text-white shadow-2xs'
+                        : 'bg-white border border-[#E7E5E4] text-[#555A64] hover:bg-slate-50'
+                      }`}
+                  >
+                    {getCategoryIcon(cat.name)}
+                    <span>{cat.name}</span>
+                    {cat.unreadCount > 0 ? (
+                      <span className="w-4 h-4 rounded-full text-[9px] font-black bg-rose-500 text-white flex items-center justify-center">
+                        {cat.unreadCount}
+                      </span>
+                    ) : (
+                      <span className={`text-[10px] px-1 rounded-full ${isActive ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-500'}`}>
+                        {cat.count}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Bulk Action Bar (Selection & Clear All) */}
+          <div className="px-4 py-2 bg-[#E0F2FE]/40 border-b border-[#E7E5E4] flex items-center justify-between text-xs">
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={handleSelectAll}
+                className="flex items-center gap-1.5 font-bold text-[#243B5A] hover:text-[#0F766E] transition-colors"
+                title={selectedIds.size === filteredNotifications.length ? 'Deselect all' : 'Select all'}
+              >
+                {filteredNotifications.length > 0 && selectedIds.size === filteredNotifications.length ? (
+                  <CheckSquare className="w-4 h-4 text-[#0F766E]" />
+                ) : (
+                  <Square className="w-4 h-4 text-slate-400" />
+                )}
+                <span>Select All</span>
+              </button>
+
+              {selectedIds.size > 0 && (
+                <span className="px-2 py-0.5 rounded-md font-bold bg-[#0F766E] text-white text-[11px]">
+                  {selectedIds.size} selected
+                </span>
+              )}
+            </div>
+
+            <div className="flex items-center gap-2">
+              {/* Delete Selected Button */}
+              {selectedIds.size > 0 && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    setConfirmModal({
+                      isOpen: true,
+                      type: 'SELECTED',
+                      count: selectedIds.size,
+                    })
+                  }
+                  disabled={actionLoading}
+                  className="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs flex items-center gap-1 shadow-xs transition-colors"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  <span>Delete Selected ({selectedIds.size})</span>
+                </button>
+              )}
+
+              {/* Clear All Button */}
+              {notifications.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    setConfirmModal({
+                      isOpen: true,
+                      type: 'CLEAR_ALL',
+                      count: notifications.length,
+                    })
+                  }
+                  disabled={actionLoading}
+                  className="px-2.5 py-1 rounded-lg bg-white border border-[#E7E5E4] hover:bg-rose-50 hover:text-rose-700 hover:border-rose-300 text-[#555A64] font-semibold text-xs flex items-center gap-1 transition-colors"
+                >
+                  <Trash2 className="w-3.5 h-3.5 text-slate-400 hover:text-rose-600" />
+                  <span>Clear All</span>
+                </button>
+              )}
+            </div>
+          </div>
+
+          {/* Notifications List Feed */}
+          <div className="flex-1 overflow-y-auto p-4 space-y-2.5 bg-[#FAF9F9]">
+            {loading ? (
+              <div className="py-20 text-center space-y-2">
+                <Loader2 className="w-7 h-7 animate-spin text-[#0F766E] mx-auto" />
+                <p className="text-xs text-[#555A64]">Loading your {platformInfo.title.toLowerCase()} alerts...</p>
+              </div>
+            ) : filteredNotifications.length === 0 ? (
+              <div className="text-center py-20 px-4 space-y-3">
+                <div className="w-12 h-12 rounded-2xl bg-[#E0F2FE] text-[#0F766E] flex items-center justify-center mx-auto shadow-xs">
+                  <Inbox className="w-6 h-6" />
+                </div>
+                <h4 className="text-sm font-bold text-[#243B5A]">No notifications found</h4>
+                <p className="text-xs text-[#777985] max-w-xs mx-auto">
+                  {readFilter === 'UNREAD'
+                    ? 'You have caught up with all your unread alerts!'
+                    : categoryFilter !== 'ALL'
+                      ? `No notifications currently under category "${categoryFilter}".`
+                      : 'There are no active notifications in this category.'}
+                </p>
+                {(readFilter !== 'ALL' || categoryFilter !== 'ALL') && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setReadFilter('ALL');
+                      setCategoryFilter('ALL');
+                    }}
+                    className="px-3.5 py-1.5 rounded-xl bg-[#243B5A] text-white text-xs font-bold hover:bg-[#1B2E46]"
+                  >
+                    View All Notifications
+                  </button>
+                )}
+              </div>
+            ) : (
+              filteredNotifications.map((n) => {
+                const isSelected = selectedIds.has(n.id);
+                const isUnread = !n.isRead;
+
+                return (
+                  <div
+                    key={n.id}
+                    onClick={() => handleNotificationClick(n)}
+                    className={`rounded-2xl border transition-all p-3.5 relative flex items-start gap-3 shadow-2xs cursor-pointer group hover:border-[#0F766E]/50 ${isSelected
+                        ? 'bg-[#E0F2FE]/40 border-[#0F766E] ring-1 ring-[#0F766E]/30'
+                        : isUnread
+                          ? 'bg-white border-[#E0F2FE] border-l-4 border-l-[#0F766E]'
+                          : 'bg-white border-[#E7E5E4] opacity-90'
+                      }`}
+                  >
+                    {/* Checkbox for Multi-Select */}
+                    <button
+                      type="button"
+                      onClick={(e) => handleToggleSelect(n.id, e)}
+                      className="mt-0.5 text-slate-400 hover:text-[#0F766E] shrink-0"
+                    >
+                      {isSelected ? (
+                        <CheckSquare className="w-4 h-4 text-[#0F766E]" />
+                      ) : (
+                        <Square className="w-4 h-4 text-slate-300" />
+                      )}
+                    </button>
+
+                    {/* Notification Category Icon */}
+                    <div className="w-8 h-8 rounded-xl bg-[#F8FAFC] border border-[#E7E5E4] flex items-center justify-center shrink-0 mt-0.5 group-hover:bg-[#E0F2FE]/50 transition-colors">
+                      {getCategoryIcon(n.category)}
+                    </div>
+
+                    {/* Content */}
+                    <div className="flex-1 min-w-0 pr-8">
+                      {/* Category Pill Tag */}
+                      <div className="mb-1 flex items-center gap-1.5 flex-wrap">
+                        {n.category && (
+                          <span className="inline-flex items-center gap-1 text-[10px] font-bold text-[#0F766E] bg-[#E0F2FE]/60 px-2 py-0.5 rounded-md border border-[#0F766E]/20">
+                            {n.category}
+                          </span>
+                        )}
+                        {n.senderName && (
+                          <span className="inline-flex items-center text-[10px] text-[#525666] font-medium bg-slate-100 px-1.5 py-0.5 rounded border border-slate-200">
+                            From: {n.senderName}
+                          </span>
+                        )}
                       </div>
-                      <div>
-                        <div className="flex items-center gap-2">
-                          <h4 className="text-xs font-bold text-slate-800 leading-snug">
-                            {item.title}
-                          </h4>
-                          {item.scheduledTime && (
-                            <span className="text-[10px] font-semibold text-slate-500 flex items-center gap-0.5">
-                              <Clock className="w-2.5 h-2.5" />
-                              {item.scheduledTime}
-                            </span>
-                          )}
-                        </div>
-                        <p className="text-[11px] text-slate-600 mt-1 leading-relaxed">
-                          {item.message}
-                        </p>
+
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        <h4 className={`text-xs leading-snug group-hover:text-[#0F766E] transition-colors ${isUnread ? 'font-bold text-[#243B5A]' : 'font-semibold text-slate-700'}`}>
+                          {n.title}
+                        </h4>
+                        {isUnread && (
+                          <span className="w-2 h-2 rounded-full bg-[#0F766E] shrink-0" title="Unread" />
+                        )}
+                      </div>
+
+                      <p className="text-[11px] text-[#555A64] mt-1 leading-relaxed whitespace-pre-wrap select-text">
+                        {n.description || n.message}
+                      </p>
+
+                      <div className="flex items-center gap-3 mt-2 text-[10px] text-[#777985]">
+                        {n.scheduledTime && (
+                          <span className="flex items-center gap-1 font-semibold text-[#0F766E]">
+                            <Clock className="w-3 h-3" />
+                            <span>{n.scheduledTime}</span>
+                          </span>
+                        )}
+                        <span>{formatTimestamp(n.createdAt)}</span>
+                        {n.targetTab && (
+                          <span className="inline-flex items-center gap-0.5 text-[#0F766E] font-medium opacity-0 group-hover:opacity-100 transition-opacity">
+                            <span>Open details</span>
+                            <ChevronRight className="w-3 h-3" />
+                          </span>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Item Controls Menu */}
+                    <div
+                      className="absolute top-3 right-3 flex items-center gap-1"
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      {/* Mark as Read Icon Button */}
+                      {isUnread && (
+                        <button
+                          type="button"
+                          onClick={(e) => handleMarkOneRead(n.id, e)}
+                          className="p-1 rounded-lg text-slate-400 hover:text-[#0F766E] hover:bg-[#E0F2FE]/50 transition-colors"
+                          title="Mark as read"
+                        >
+                          <Check className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+
+                      {/* Delete Icon Button */}
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setConfirmModal({
+                            isOpen: true,
+                            type: 'SINGLE',
+                            targetId: n.id,
+                            targetTitle: n.title,
+                          });
+                        }}
+                        className="p-1 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors"
+                        title="Delete notification"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+
+                      {/* Three-Dot Menu for additional options */}
+                      <div className="relative">
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setActiveMenuId(activeMenuId === n.id ? null : n.id);
+                          }}
+                          className="p-1 rounded-lg text-slate-400 hover:text-[#243B5A] hover:bg-slate-100 transition-colors"
+                          title="Options"
+                        >
+                          <MoreVertical className="w-3.5 h-3.5" />
+                        </button>
+
+                        {activeMenuId === n.id && (
+                          <div className="absolute right-0 top-7 w-44 bg-white rounded-xl shadow-lg border border-[#E7E5E4] py-1 z-20 animate-fade-in text-xs">
+                            {isUnread && (
+                              <button
+                                type="button"
+                                onClick={(e) => handleMarkOneRead(n.id, e)}
+                                className="w-full px-3 py-1.5 text-left text-[#243B5A] hover:bg-[#E0F2FE]/40 flex items-center gap-2 font-medium"
+                              >
+                                <Check className="w-3.5 h-3.5 text-[#0F766E]" />
+                                <span>Mark as read</span>
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setConfirmModal({
+                                  isOpen: true,
+                                  type: 'SINGLE',
+                                  targetId: n.id,
+                                  targetTitle: n.title,
+                                });
+                              }}
+                              className="w-full px-3 py-1.5 text-left text-rose-600 hover:bg-rose-50 flex items-center gap-2 font-medium"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                              <span>Delete notification</span>
+                            </button>
+                          </div>
+                        )}
                       </div>
                     </div>
                   </div>
-
-                  {/* Actions */}
-                  <div className="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between">
-                    <span className="text-[10px] text-slate-400 font-medium">
-                      {item.isActioned ? 'Completed' : 'Pending action'}
-                    </span>
-
-                    {item.isActioned ? (
-                      <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-600">
-                        <Check className="w-3.5 h-3.5" />
-                        Done
-                      </span>
-                    ) : (
-                      <button
-                        onClick={() => handleAction(item.id)}
-                        className="px-3 py-1 rounded-lg text-xs font-bold bg-brand-50 hover:bg-brand-100 text-brand-700 transition-colors flex items-center gap-1"
-                      >
-                        <Check className="w-3 h-3" />
-                        <span>Mark as Taken / Done</span>
-                      </button>
-                    )}
-                  </div>
-                </div>
-              ))
-            ) : (
-              <div className="text-center py-16 px-4">
-                <div className="w-12 h-12 rounded-2xl bg-brand-50 text-brand-600 flex items-center justify-center mx-auto mb-3">
-                  <CheckCircle2 className="w-6 h-6" />
-                </div>
-                <h4 className="text-sm font-bold text-slate-800">All Caught Up!</h4>
-                <p className="text-xs text-slate-500 mt-1 max-w-xs mx-auto">
-                  No pending medication or clinic notifications right now. Keep up the wonderful care!
-                </p>
-              </div>
+                );
+              })
             )}
           </div>
 
-          {/* Footer CTA */}
-          <div className="p-4 bg-[#F8E8ED]/30 border-t border-[#E9E4E5]">
+          {/* Footer Navigation CTA */}
+          <div className="p-4 bg-white border-t border-[#E7E5E4]">
             <button
+              type="button"
               onClick={() => {
                 onClose();
-                onNavigateToResources();
+                if (user?.role === 'ADMIN' && onNavigate) {
+                  onNavigate('admin');
+                } else if (user?.role === 'HOSPITAL_ADMIN' || user?.role === 'DOCTOR') {
+                  onNavigate ? onNavigate('hospital-patients') : onNavigateToResources?.();
+                } else if (user?.profile?.lifeSituation === 'PREGNANT' && onNavigate) {
+                  onNavigate('pregnancy-health');
+                } else if (user?.profile?.lifeSituation === 'MATERNITY_LEAVE' && onNavigate) {
+                  onNavigate('maternity-dashboard');
+                } else if (user?.profile?.isPlaced && onNavigate) {
+                  onNavigate('dashboard');
+                } else if (onNavigate) {
+                  onNavigate('jobs');
+                } else if (onNavigateToResources) {
+                  onNavigateToResources();
+                }
               }}
               className="w-full py-2.5 px-4 rounded-xl bg-[#243B5A] hover:bg-[#1B2E46] text-white font-bold text-xs transition-all shadow-xs flex items-center justify-center gap-2"
             >
-              <span>Open Full Maternal Health & Scans Portal</span>
+              <span>
+                {user?.role === 'ADMIN'
+                  ? 'Open Administrator Command Center'
+                  : user?.role === 'HOSPITAL_ADMIN' || user?.role === 'DOCTOR'
+                    ? 'Open Hospital Clinical Care Console'
+                    : user?.profile?.lifeSituation === 'PREGNANT'
+                      ? 'Open Maternal Healthcare Portal'
+                      : user?.profile?.lifeSituation === 'MATERNITY_LEAVE'
+                        ? 'Open Maternity Leave Dashboard'
+                        : user?.profile?.isPlaced
+                          ? 'Open Placed Employee Hub'
+                          : 'Open Career Restart & Jobs Hub'}
+              </span>
               <ChevronRight className="w-4 h-4" />
             </button>
           </div>
 
         </div>
       </div>
+
+      {/* Confirmation Modal */}
+      {confirmModal.isOpen && (
+        <div className="fixed inset-0 z-60 flex items-center justify-center p-4 bg-[#243B5A]/60 backdrop-blur-xs animate-fade-in">
+          <div className="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-[#E7E5E4] space-y-4 animate-scale-up">
+            <div className="w-12 h-12 rounded-2xl bg-rose-50 border border-rose-200 flex items-center justify-center text-rose-600 mx-auto">
+              <Trash2 className="w-6 h-6" />
+            </div>
+
+            <div className="text-center space-y-1">
+              <h3 className="font-bold text-base text-[#243B5A]">
+                {confirmModal.type === 'SINGLE'
+                  ? 'Delete Notification?'
+                  : confirmModal.type === 'SELECTED'
+                    ? `Delete ${confirmModal.count} Notifications?`
+                    : 'Clear All Notifications?'}
+              </h3>
+              <p className="text-xs text-[#777985] leading-relaxed">
+                {confirmModal.type === 'SINGLE'
+                  ? `Are you sure you want to delete "${confirmModal.targetTitle || 'this notification'}"? This action cannot be undone.`
+                  : confirmModal.type === 'SELECTED'
+                    ? `Are you sure you want to permanently delete the ${confirmModal.count} selected notifications from your inbox?`
+                    : 'Are you sure you want to clear all notifications? Original records and appointments remain completely safe.'}
+              </p>
+            </div>
+
+            <div className="flex items-center gap-3 pt-2">
+              <button
+                type="button"
+                onClick={() => setConfirmModal({ isOpen: false, type: 'SINGLE' })}
+                disabled={actionLoading}
+                className="flex-1 py-2 px-3 rounded-xl border border-[#E7E5E4] text-[#243B5A] hover:bg-slate-50 font-bold text-xs transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  if (confirmModal.type === 'SINGLE' && confirmModal.targetId) {
+                    executeDeleteOne(confirmModal.targetId);
+                  } else if (confirmModal.type === 'SELECTED') {
+                    executeDeleteSelected();
+                  } else if (confirmModal.type === 'CLEAR_ALL') {
+                    executeClearAll();
+                  }
+                }}
+                disabled={actionLoading}
+                className="flex-1 py-2 px-3 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs transition-colors shadow-xs flex items-center justify-center gap-1.5"
+              >
+                {actionLoading && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                <span>Delete</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

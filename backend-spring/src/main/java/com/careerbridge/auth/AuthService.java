@@ -131,6 +131,13 @@ public class AuthService {
         profile.setChildcarePreference(ResponseMapper.nonBlankOrNull(req.getChildcarePreference()));
         profile.setPreferredHospitalId(ResponseMapper.nonBlankOrNull(req.getPreferredHospitalId()));
         profile.setPreferredHospitalName(ResponseMapper.nonBlankOrNull(req.getPreferredHospitalName()));
+        if (req.getEmergencyContactName() != null || req.getEmergencyContactPhone() != null) {
+            String ecInfo = "EMERGENCY_CONTACT: " + (req.getEmergencyContactName() != null ? req.getEmergencyContactName() : "Primary Contact")
+                    + " (" + (req.getEmergencyContactRelation() != null ? req.getEmergencyContactRelation() : "Contact") + ") "
+                    + (req.getEmergencyContactPhone() != null ? req.getEmergencyContactPhone() : "");
+            String existingReqs = profile.getAdditionalSupportRequirements();
+            profile.setAdditionalSupportRequirements(existingReqs != null ? existingReqs + " | " + ecInfo : ecInfo);
+        }
         profile.setSkills(req.getSkills() == null || req.getSkills().isBlank() ? "Communication, Problem Solving" : req.getSkills().trim());
         profile.setConsentAccepted(req.getConsentAccepted() == null || req.getConsentAccepted());
         profile.setConsentDate(Instant.now());
@@ -171,15 +178,112 @@ public class AuthService {
         User user = userRepository.findByEmailIgnoreCase(email)
                 .orElseThrow(() -> new ApiException(HttpStatus.UNAUTHORIZED, "Invalid email or password."));
 
-        ensureAccountActive(user);
+        // Verify password credentials first
         if (!passwordEncoder.matches(req.getPassword(), user.getPassword())) {
             throw new ApiException(HttpStatus.UNAUTHORIZED, "Invalid email or password.");
+        }
+
+        ensureAccountActive(user);
+
+        // Check Recruiter / Employer Verification Status
+        if ("EMPLOYER".equalsIgnoreCase(user.getRole())) {
+            Company company = companyRepository.findByOwnerUserId(user.getId()).orElse(null);
+            String compStatus = company != null && company.getVerificationStatus() != null
+                    ? company.getVerificationStatus().trim().toUpperCase()
+                    : null;
+            String userStatus = user.getStatus() != null ? user.getStatus().trim().toUpperCase() : null;
+
+            if ("REJECTED".equals(userStatus) || "REJECTED".equals(compStatus)) {
+                String remarks = company != null ? company.getVerificationRemarks() : null;
+                String reasonMsg = (remarks != null && !remarks.isBlank()) ? " Reason: " + remarks.trim() : "";
+                auditService.log(user.getId(), "RECRUITER_LOGIN_BLOCKED", "Blocked login attempt for rejected recruiter " + user.getEmail());
+                throw new ApiException(
+                        HttpStatus.FORBIDDEN,
+                        "Your recruiter registration has been rejected by the CareerBridge administration team. You cannot access your recruiter account. Please contact the administrator for further clarification." + reasonMsg,
+                        Map.of(
+                                "code", "RECRUITER_REJECTED",
+                                "verificationStatus", "REJECTED",
+                                "rejectionReason", remarks != null ? remarks : "",
+                                "rejectionTimestamp", (company != null && company.getVerifiedAt() != null) ? company.getVerifiedAt().toString() : ""
+                        )
+                );
+            }
+
+            if ("SUSPENDED".equals(userStatus) || "SUSPENDED".equals(compStatus)) {
+                String remarks = company != null ? company.getVerificationRemarks() : null;
+                auditService.log(user.getId(), "RECRUITER_LOGIN_BLOCKED", "Blocked login attempt for suspended recruiter " + user.getEmail());
+                throw new ApiException(
+                        HttpStatus.FORBIDDEN,
+                        "Your recruiter account has been suspended by administration. Access denied.",
+                        Map.of(
+                                "code", "RECRUITER_SUSPENDED",
+                                "verificationStatus", "SUSPENDED",
+                                "remarks", remarks != null ? remarks : ""
+                        )
+                );
+            }
+
+            if ("PENDING".equals(userStatus) || "PENDING".equals(compStatus)) {
+                auditService.log(user.getId(), "RECRUITER_LOGIN_PENDING", "Pending recruiter " + user.getEmail() + " attempted login.");
+                throw new ApiException(
+                        HttpStatus.FORBIDDEN,
+                        "Your recruiter registration is currently pending verification by the administration team. You cannot access recruiter features until your account is approved.",
+                        Map.of(
+                                "code", "RECRUITER_PENDING",
+                                "verificationStatus", "PENDING"
+                        )
+                );
+            }
         }
 
         Profile profile = profileRepository.findByUserId(user.getId()).orElse(null);
         String token = jwtService.generateToken(user.getId(), user.getEmail(), user.getRole(), user.getStatus());
         return Map.of(
                 "token", token,
+                "user", ResponseMapper.userWithProfile(user, profile)
+        );
+    }
+
+    public Map<String, Object> refreshToken(String token) {
+        if (token == null || token.isBlank()) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Refresh token is required.");
+        }
+        Claims claims;
+        try {
+            claims = jwtService.parseClaims(token);
+        } catch (Exception ex) {
+            throw new ApiException(HttpStatus.UNAUTHORIZED, "Invalid or expired token.");
+        }
+        String userId = claims.get("id", String.class);
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new ApiException(HttpStatus.UNAUTHORIZED, "User account not found."));
+
+        ensureAccountActive(user);
+
+        if ("EMPLOYER".equalsIgnoreCase(user.getRole())) {
+            Company company = companyRepository.findByOwnerUserId(user.getId()).orElse(null);
+            String compStatus = company != null ? company.getVerificationStatus() : null;
+            if ("REJECTED".equalsIgnoreCase(user.getStatus()) || "REJECTED".equalsIgnoreCase(compStatus)) {
+                String remarks = company != null ? company.getVerificationRemarks() : null;
+                throw new ApiException(
+                        HttpStatus.FORBIDDEN,
+                        "Your recruiter registration has been rejected by the CareerBridge administration team. You cannot access your recruiter account. Please contact the administrator for further clarification.",
+                        Map.of(
+                                "code", "RECRUITER_REJECTED",
+                                "verificationStatus", "REJECTED",
+                                "rejectionReason", remarks != null ? remarks : ""
+                        )
+                );
+            }
+            if ("SUSPENDED".equalsIgnoreCase(user.getStatus()) || "SUSPENDED".equalsIgnoreCase(compStatus)) {
+                throw new ApiException(HttpStatus.FORBIDDEN, "Your recruiter account has been suspended by administration. Access denied.");
+            }
+        }
+
+        Profile profile = profileRepository.findByUserId(user.getId()).orElse(null);
+        String newToken = jwtService.generateToken(user.getId(), user.getEmail(), user.getRole(), user.getStatus());
+        return Map.of(
+                "token", newToken,
                 "user", ResponseMapper.userWithProfile(user, profile)
         );
     }
@@ -247,6 +351,20 @@ public class AuthService {
             user = createFallbackDemoUser(normalizedKey, email);
         }
         ensureAccountActive(user);
+        if ("hospital".equals(normalizedKey)) {
+            ensureIsolatedDemoHospitalEnvironment(user);
+        } else if ("employer".equals(normalizedKey)) {
+            companyRepository.findByOwnerUserId(user.getId()).ifPresent(c -> {
+                if (!"VERIFIED".equalsIgnoreCase(c.getVerificationStatus()) && !"APPROVED".equalsIgnoreCase(c.getVerificationStatus())) {
+                    c.setVerificationStatus("VERIFIED");
+                    companyRepository.save(c);
+                }
+            });
+            if (!"ACTIVE".equalsIgnoreCase(user.getStatus())) {
+                user.setStatus("ACTIVE");
+                userRepository.save(user);
+            }
+        }
 
         Profile profile = profileRepository.findByUserId(user.getId()).orElse(null);
         String token = jwtService.generateToken(user.getId(), user.getEmail(), user.getRole(), user.getStatus());
@@ -321,6 +439,47 @@ public class AuthService {
             hospitalStaffRepository.save(staff);
         }
         return user;
+    }
+
+    private void ensureIsolatedDemoHospitalEnvironment(User user) {
+        HospitalStaff staff = hospitalStaffRepository.findFirstByUserIdAndIsActiveTrue(user.getId()).orElse(null);
+        HealthcareFacility facility = null;
+        if (staff != null) {
+            facility = facilityRepository.findById(staff.getHospitalId()).orElse(null);
+        }
+        if (facility == null) {
+            facility = facilityRepository.findByOwnerUserId(user.getId()).orElse(null);
+        }
+
+        if (facility == null) {
+            facility = new HealthcareFacility();
+            facility.setOwnerUserId(user.getId());
+            facility.setName("CareerBridge Demo Maternity Simulation Facility");
+            facility.setFacilityType("HOSPITAL");
+            facility.setCity("Bengaluru");
+            facility.setLocation("Simulation Medical Block, Cyber Park, Bengaluru");
+            facility.setSpecialties("Simulation Obstetrics, Synthetic Antenatal Care, Training NICU");
+            facility.setPhone("+91 80 5555 0199");
+            facility.setEmergencyPhone("108");
+            facility.setEmail(user.getEmail());
+            facility.setRegistrationNumber("DEMO-SIM-BLR-2026-99");
+            facility.setVerificationStatus("VERIFIED");
+            facility.setIsVerified(true);
+            facility.setIsActive(true);
+            facility = facilityRepository.save(facility);
+        }
+
+        if (staff == null) {
+            staff = new HospitalStaff();
+            staff.setHospitalId(facility.getId());
+            staff.setUserId(user.getId());
+            staff.setStaffRole("HOSPITAL_ADMIN");
+            staff.setFullName("Dr. Kavya Nair (Demo Simulation Lead)");
+            staff.setDepartment("Synthetic Clinical Training & Testing");
+            staff.setLicenseNumber("DEMO-MED-2026-SIM");
+            staff.setIsActive(true);
+            hospitalStaffRepository.save(staff);
+        }
     }
 
     public Map<String, Object> me(String userId) {

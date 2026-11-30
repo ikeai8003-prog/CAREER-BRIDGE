@@ -229,17 +229,27 @@ public class JobsController {
         application.setStatus("APPLIED");
         jobApplicationRepository.save(application);
 
-        notificationService.notifyUser(
+        notificationService.createNotification(
                 job.getEmployerId(),
-                "New Candidate Application",
-                "A returning professional applied for " + job.getTitle() + ".",
-                "APPLICATION"
-        );
-        notificationService.notifyUser(
+                "New Candidate Application: " + job.getTitle(),
+                "A returning candidate (" + current.getEmail() + ") applied for " + job.getTitle() + ".",
+                "APPLICATION",
+                "Job Applications",
+                "RECRUITER",
                 current.getId(),
-                "Application Submitted",
+                current.getEmail(),
+                "EMPLOYER"
+        );
+        notificationService.createNotification(
+                current.getId(),
+                "Application Submitted: " + job.getTitle(),
                 "Your application for " + job.getTitle() + " at " + job.getCompanyName() + " was submitted.",
-                "APPLICATION"
+                "APPLICATION",
+                "Job Opportunities",
+                "CAREER_BREAK",
+                job.getEmployerId(),
+                job.getCompanyName(),
+                "RETURNER"
         );
         domainEventPublisher.publish(
                 "careerbridge.application.submitted",

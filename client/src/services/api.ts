@@ -1,10 +1,14 @@
-import { LearningResource, UserRole } from '../types';
+import { DoctorSummary, HospitalPatientMessage, HospitalMessageAcknowledgement, LearningResource, UserRole } from '../types';
 
 const API_BASE = '/api';
 
 class ApiClient {
+  public getToken(): string | null {
+    return localStorage.getItem('careerbridge_token');
+  }
+
   private getHeaders(): HeadersInit {
-    const token = localStorage.getItem('careerbridge_token');
+    const token = this.getToken();
     const userEmail = localStorage.getItem('careerbridge_user_email');
     const userName = localStorage.getItem('careerbridge_user_name');
     const headers: Record<string, string> = {
@@ -54,7 +58,34 @@ class ApiClient {
         (typeof data === 'string' ? data : null) ||
         (text && text.length < 250 && !text.includes('<!DOCTYPE') ? text.trim() : null) ||
         `HTTP ${response.status}: ${response.statusText || 'Request failed'}`;
-      throw new Error(errorMsg);
+
+      const isRecruiterRejected =
+        data?.code === 'RECRUITER_REJECTED' ||
+        data?.verificationStatus === 'REJECTED' ||
+        (typeof errorMsg === 'string' && errorMsg.includes('rejected by the CareerBridge administration team'));
+
+      if (isRecruiterRejected) {
+        this.clearSession();
+        if (typeof window !== 'undefined') {
+          window.dispatchEvent(
+            new CustomEvent('careerbridge:recruiter-rejected', {
+              detail: {
+                message: errorMsg,
+                code: 'RECRUITER_REJECTED',
+                rejectionReason: data?.rejectionReason || '',
+                rejectionTimestamp: data?.rejectionTimestamp || '',
+              },
+            })
+          );
+        }
+      }
+
+      const err: any = new Error(errorMsg);
+      err.status = response.status;
+      err.code = data?.code;
+      err.rejectionReason = data?.rejectionReason;
+      err.verificationStatus = data?.verificationStatus;
+      throw err;
     }
 
     if (data === null) {
@@ -525,6 +556,24 @@ class ApiClient {
     });
   }
 
+  async getEmployerVerificationStatus() {
+    return this.request<{
+      verificationStatus: string;
+      verificationRemarks?: string;
+      verifiedAt?: string;
+    }>('/employer/verification-status');
+  }
+
+  async refreshToken(token?: string) {
+    return this.request<{
+      token: string;
+      user: any;
+    }>('/auth/refresh-token', {
+      method: 'POST',
+      body: JSON.stringify({ refreshToken: token || this.getToken() }),
+    });
+  }
+
   async getEmployerMetrics() {
     return this.request<{ metrics: any }>('/employer/metrics');
   }
@@ -709,6 +758,43 @@ class ApiClient {
     return this.request<{ scheme: any }>(`/schemes/${id}`);
   }
 
+  async recordSchemeApplyClick(id: string) {
+    return this.request<{
+      success: boolean;
+      schemeId: string;
+      schemeName: string;
+      applicationUrl: string;
+      status: string;
+      recorded: boolean;
+      message: string;
+    }>(`/schemes/${id}/apply-click`, {
+      method: 'POST',
+    });
+  }
+
+  async updateSchemeApplicationStatus(
+    id: string,
+    status: 'NOT_APPLIED' | 'APPLIED' | 'APPROVED' | 'REJECTED' | string,
+    notes?: string,
+    appliedDate?: string
+  ) {
+    return this.request<{
+      message: string;
+      schemeId: string;
+      application: any;
+    }>(`/schemes/${id}/status`, {
+      method: 'PATCH',
+      body: JSON.stringify({ status, notes, appliedDate }),
+    });
+  }
+
+  async getMySchemeApplications() {
+    return this.request<{
+      applications: any[];
+      total: number;
+    }>('/schemes/my-applications');
+  }
+
   async getSchemeCategories() {
     return this.request<{ categories: string[] }>('/schemes/categories');
   }
@@ -836,19 +922,46 @@ class ApiClient {
     };
   }
 
-  async registerHospital(hospitalId: string) {
+  async registerHospital(hospitalId: string, assignedDoctor?: string, notes?: string) {
     const res = await this.request<{
       message: string;
+      status?: string;
       patient: any;
-      hospital: any;
+      hospital?: any;
+      alreadyRegistered?: boolean;
+      pendingApproval?: boolean;
     }>('/healthcare/register-hospital', {
       method: 'POST',
-      body: JSON.stringify({ hospitalId }),
+      body: JSON.stringify({ hospitalId, assignedDoctor, notes }),
     });
     return {
       ...res,
       patient: this.normalizeMaternalPatient(res.patient),
     };
+  }
+
+  async transferHospital(data: {
+    targetHospitalId: string;
+    transferReason?: string;
+    confirmTransfer: boolean;
+    targetDoctorName?: string;
+  }) {
+    const res = await this.request<{
+      message: string;
+      transferLog: any;
+      patient: any;
+    }>('/healthcare/hospital-transfer', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+    return {
+      ...res,
+      patient: this.normalizeMaternalPatient(res.patient),
+    };
+  }
+
+  async getHospitalTransferHistory() {
+    return this.request<{ history: any[]; total: number }>('/healthcare/hospital-transfer-history');
   }
 
   async logHydration(glasses?: number) {
@@ -904,9 +1017,94 @@ class ApiClient {
   }
 
   async markNotificationRead(id: string) {
-    return this.request<{ success: boolean; notification: any }>(`/healthcare/notifications/${id}/read`, {
+    return this.request<{ success: boolean; message?: string }>(`/notifications/${encodeURIComponent(id)}/read`, {
       method: 'PATCH',
     });
+  }
+
+  async getNotifications(params?: {
+    filter?: 'ALL' | 'READ' | 'UNREAD';
+    platform?: string;
+    category?: string;
+  } | 'ALL' | 'READ' | 'UNREAD') {
+    let filterStr = '';
+    let platformStr = '';
+    let categoryStr = '';
+
+    if (typeof params === 'string') {
+      filterStr = params;
+    } else if (params) {
+      if (params.filter) filterStr = params.filter;
+      if (params.platform) platformStr = params.platform;
+      if (params.category) categoryStr = params.category;
+    }
+
+    const query = new URLSearchParams();
+    if (filterStr && filterStr !== 'ALL') query.set('filter', filterStr);
+    if (platformStr) query.set('platform', platformStr);
+    if (categoryStr && categoryStr !== 'ALL') query.set('category', categoryStr);
+    const q = query.toString() ? `?${query.toString()}` : '';
+
+    return this.request<{
+      notifications: any[];
+      unreadCount: number;
+      total: number;
+      allPlatformTotal?: number;
+      platform?: string;
+      categories?: Array<{
+        id: string;
+        name: string;
+        count: number;
+        unreadCount: number;
+        targetTab?: string;
+      }>;
+    }>(`/notifications${q}`);
+  }
+
+  async getNotificationCategories(platform?: string) {
+    const q = platform ? `?platform=${encodeURIComponent(platform)}` : '';
+    return this.request<{
+      platform: string;
+      categories: Array<{
+        id: string;
+        name: string;
+        count: number;
+        unreadCount: number;
+        targetTab?: string;
+      }>;
+      unreadCount: number;
+      total: number;
+    }>(`/notifications/categories${q}`);
+  }
+
+  async markAllNotificationsRead() {
+    return this.request<{ success: boolean; message: string }>('/notifications/read-all', {
+      method: 'PATCH',
+    });
+  }
+
+  async deleteNotification(id: string) {
+    return this.request<{ success: boolean; message: string }>(
+      `/notifications/${encodeURIComponent(id)}`,
+      { method: 'DELETE' }
+    );
+  }
+
+  async deleteSelectedNotifications(notificationIds: string[]) {
+    return this.request<{ success: boolean; message: string; deletedCount: number }>(
+      '/notifications/selected',
+      {
+        method: 'DELETE',
+        body: JSON.stringify({ notificationIds }),
+      }
+    );
+  }
+
+  async clearAllNotifications() {
+    return this.request<{ success: boolean; message: string; clearedCount: number }>(
+      '/notifications/clear-all',
+      { method: 'DELETE' }
+    );
   }
 
   async resetHealthcareDemo() {
@@ -939,6 +1137,84 @@ class ApiClient {
     }>('/healthcare/scan-reports', {
       method: 'POST',
       body: JSON.stringify(data),
+    });
+  }
+
+  // =========================================================================
+  // PREGNANCY JOURNAL (USER-FACING)
+  // =========================================================================
+
+  async getPregnancyJournal(week?: number) {
+    const qs = week ? `?week=${encodeURIComponent(week)}` : '';
+    return this.request<{
+      entries: Array<{
+        id: string;
+        userId: string;
+        pregnancyWeek: number;
+        entryDate: string;
+        title: string;
+        content: string;
+        createdAt: string;
+        updatedAt: string;
+      }>;
+      total: number;
+    }>(`/pregnancy/journal${qs}`);
+  }
+
+  async getPregnancyJournalEntry(id: string) {
+    return this.request<{
+      entry: {
+        id: string;
+        userId: string;
+        pregnancyWeek: number;
+        entryDate: string;
+        title: string;
+        content: string;
+        createdAt: string;
+        updatedAt: string;
+      };
+    }>(`/pregnancy/journal/${encodeURIComponent(id)}`);
+  }
+
+  async createPregnancyJournalEntry(payload: {
+    pregnancyWeek: number;
+    title: string;
+    content: string;
+    entryDate?: string;
+  }) {
+    return this.request<{
+      message: string;
+      entry: any;
+    }>('/pregnancy/journal', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  async updatePregnancyJournalEntry(
+    id: string,
+    payload: {
+      pregnancyWeek?: number;
+      title?: string;
+      content?: string;
+      entryDate?: string;
+    }
+  ) {
+    return this.request<{
+      message: string;
+      entry: any;
+    }>(`/pregnancy/journal/${encodeURIComponent(id)}`, {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  async deletePregnancyJournalEntry(id: string) {
+    return this.request<{
+      message: string;
+      id: string;
+    }>(`/pregnancy/journal/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
     });
   }
 
@@ -1036,9 +1312,16 @@ class ApiClient {
   }
 
   async adminAddHealthcareFacility(data: any) {
-    return this.request<{ message: string; facility: any }>('/admin/healthcare/facilities', {
+    return this.request<{ message: string; facility: any; credentials?: any }>('/admin/healthcare/facilities', {
       method: 'POST',
       body: JSON.stringify(data),
+    });
+  }
+
+  async adminResetHospitalCredentials(id: string, temporaryPassword?: string) {
+    return this.request<{ message: string; facility: any; credentials: any }>(`/admin/healthcare/facilities/${id}/reset-credentials`, {
+      method: 'POST',
+      body: JSON.stringify(temporaryPassword ? { temporaryPassword } : {}),
     });
   }
 
@@ -1150,7 +1433,32 @@ class ApiClient {
     }>(`/ai/jobs/${jobId}/rank-candidates`);
   }
 
-  // HOSPITAL PORTAL API (PHASE 1)
+  // HOSPITAL PORTAL API
+  async loginHospitalAccount(payload: { email: string; password: string }) {
+    const res = await this.request<{
+      message: string;
+      token: string;
+      user: any;
+      hospital: any;
+      staff?: any;
+      mustChangePassword?: boolean;
+    }>('/hospital/login', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+    if (res.token) {
+      this.persistSession(res.token, res.user);
+    }
+    return res;
+  }
+
+  async hospitalChangePassword(payload: { currentPassword: string; newPassword: string }) {
+    return this.request<{ message: string; mustChangePassword: boolean }>('/hospital/change-password', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  }
+
   async registerHospitalAccount(payload: {
     hospitalName: string;
     registrationNumber: string;
@@ -1224,6 +1532,43 @@ class ApiClient {
       totalAuthorized: number;
       patients: any[];
     }>(`/hospital/patients${qs ? `?${qs}` : ''}`);
+  }
+
+  async getHospitalRegistrationRequests(search?: string) {
+    const query = new URLSearchParams();
+    if (search) query.set('search', search);
+    const qs = query.toString();
+    return this.request<{
+      hospitalId: string;
+      hospitalName: string;
+      totalRequests: number;
+      requests: any[];
+    }>(`/hospital/registration-requests${qs ? `?${qs}` : ''}`);
+  }
+
+  async approveHospitalRegistration(patientUserId: string, payload?: { doctorStaffId?: string; doctorName?: string }) {
+    return this.request<{
+      message: string;
+      status: string;
+      hospitalUhid: string;
+      assignedDoctorName: string;
+      patientUserId: string;
+    }>(`/hospital/registration-requests/${encodeURIComponent(patientUserId)}/approve`, {
+      method: 'POST',
+      body: JSON.stringify(payload || {}),
+    });
+  }
+
+  async rejectHospitalRegistration(patientUserId: string, reason?: string) {
+    return this.request<{
+      message: string;
+      status: string;
+      reason: string;
+      patientUserId: string;
+    }>(`/hospital/registration-requests/${encodeURIComponent(patientUserId)}/reject`, {
+      method: 'POST',
+      body: JSON.stringify({ reason }),
+    });
   }
 
   async getHospitalPatientDetail(patientUserId: string) {
@@ -1321,7 +1666,7 @@ class ApiClient {
   }
 
   async getFacilityDoctors(hospitalId: string) {
-    return this.request<{ doctors: any[]; total: number }>(`/healthcare/facilities/${encodeURIComponent(hospitalId)}/doctors`);
+    return this.request<{ doctors: DoctorSummary[]; total: number }>(`/healthcare/facilities/${encodeURIComponent(hospitalId)}/doctors`);
   }
 
   async getFacilitySlots(hospitalId: string, date: string, doctorStaffId?: string) {
@@ -1381,9 +1726,16 @@ class ApiClient {
     staffRole: string;
     department?: string;
     specialization?: string;
+    qualifications?: string;
+    experienceYears?: number;
     licenseNumber?: string;
     phone?: string;
     availability?: string;
+    consultationDays?: string;
+    consultationTimings?: string;
+    consultationFee?: string;
+    languages?: string;
+    photoUrl?: string;
   }) {
     return this.request<{ message: string; staff: any }>('/hospital/staff', {
       method: 'POST',
@@ -1398,9 +1750,16 @@ class ApiClient {
       staffRole?: string;
       department?: string;
       specialization?: string;
+      qualifications?: string;
+      experienceYears?: number;
       licenseNumber?: string;
       phone?: string;
       availability?: string;
+      consultationDays?: string;
+      consultationTimings?: string;
+      consultationFee?: string;
+      languages?: string;
+      photoUrl?: string;
       isActive?: boolean;
     }
   ) {
@@ -1451,8 +1810,9 @@ class ApiClient {
     });
   }
 
-  async getPatientHospitalMedications(params?: { status?: string }) {
-    const qs = params?.status ? `?status=${encodeURIComponent(params.status)}` : '';
+  async getPatientHospitalMedications(arg?: string | { status?: string }) {
+    const status = typeof arg === 'string' ? arg : arg?.status;
+    const qs = status ? `?status=${encodeURIComponent(status)}` : '';
     return this.request<{ medications: any[] }>(`/healthcare/patient/hospital-medications${qs}`);
   }
 
@@ -1464,6 +1824,10 @@ class ApiClient {
     return this.request<{ dietPlans: any[]; total: number }>(`/hospital/diet-plans${qs ? `?${qs}` : ''}`);
   }
 
+  async getHospitalDietPlanById(id: string) {
+    return this.request<{ dietPlan: any }>(`/hospital/diet-plans/${encodeURIComponent(id)}`);
+  }
+
   async createHospitalDietPlan(payload: {
     patientUserId: string;
     planTitle: string;
@@ -1471,10 +1835,10 @@ class ApiClient {
     dailyCaloriesTarget?: number;
     hydrationGoalMl?: number;
     restrictions?: string;
-    meals?: Array<{ slot: string; items: string; time?: string }>;
-    notes?: string;
     recommendations?: string;
     effectiveDate?: string;
+    meals?: Array<{ slot: string; items: string; time?: string }>;
+    notes?: string;
   }) {
     return this.request<{ message: string; dietPlan: any }>('/hospital/diet-plans', {
       method: 'POST',
@@ -1487,11 +1851,12 @@ class ApiClient {
     payload: {
       planTitle?: string;
       trimesterFocus?: string;
+      dailyCaloriesTarget?: number;
       hydrationGoalMl?: number;
       restrictions?: string;
-      notes?: string;
       recommendations?: string;
       effectiveDate?: string;
+      notes?: string;
       meals?: Array<{ slot: string; items: string; time?: string }>;
       status?: string;
     }
@@ -1504,7 +1869,25 @@ class ApiClient {
 
   async getPatientHospitalDietPlans(params?: { status?: string }) {
     const qs = params?.status ? `?status=${encodeURIComponent(params.status)}` : '';
-    return this.request<{ dietPlans: any[] }>(`/healthcare/patient/hospital-diet-plans${qs}`);
+    return this.request<{
+      dietPlans: any[];
+      activeDietPlan?: any;
+      hasPrescription?: boolean;
+      assignedHospitalName?: string;
+      assignedHospitalId?: string;
+      hospitalRegistrationStatus?: string;
+    }>(`/healthcare/patient/hospital-diet-plans${qs}`);
+  }
+
+  async getPatientDietPlan() {
+    return this.request<{
+      dietPlans: any[];
+      activeDietPlan?: any;
+      hasPrescription?: boolean;
+      assignedHospitalName?: string;
+      assignedHospitalId?: string;
+      hospitalRegistrationStatus?: string;
+    }>('/healthcare/patient/diet-plan');
   }
 
   async getPatientConversations() {
@@ -1610,25 +1993,89 @@ class ApiClient {
   }
 
   async getHospitalPatientMessages(patientUserId: string) {
-    return this.request<{ messages: any[] }>(`/hospital/messages/${encodeURIComponent(patientUserId)}`);
+    return this.request<{ messages: HospitalPatientMessage[]; acknowledgements?: HospitalMessageAcknowledgement[] }>(
+      `/hospital/messages/${encodeURIComponent(patientUserId)}`
+    );
   }
 
-  async sendHospitalPatientMessage(patientUserId: string, messageText: string) {
-    return this.request<{ message: string; item: any }>(`/hospital/messages/${encodeURIComponent(patientUserId)}`, {
-      method: 'POST',
-      body: JSON.stringify({ messageText }),
-    });
+  async sendHospitalPatientMessage(patientUserId: string, messageText: string, replyToMessageId?: string) {
+    return this.request<{ message: string; item: HospitalPatientMessage }>(
+      `/hospital/messages/${encodeURIComponent(patientUserId)}`,
+      {
+        method: 'POST',
+        body: JSON.stringify({ messageText, replyToMessageId }),
+      }
+    );
+  }
+
+  async acknowledgePatientMessage(messageId: string, note?: string) {
+    return this.request<{ message: string; item: HospitalPatientMessage; acknowledgement: HospitalMessageAcknowledgement }>(
+      `/hospital/messages/${encodeURIComponent(messageId)}/acknowledge`,
+      {
+        method: 'POST',
+        body: JSON.stringify({ note }),
+      }
+    );
+  }
+
+  async markHospitalPatientMessageRead(messageId: string) {
+    return this.request<{ message: string; item: HospitalPatientMessage }>(
+      `/hospital/messages/${encodeURIComponent(messageId)}/read`,
+      { method: 'PATCH' }
+    );
+  }
+
+  async markAllHospitalPatientMessagesRead(patientUserId: string) {
+    return this.request<{ message: string; markedCount: number }>(
+      `/hospital/messages/patient/${encodeURIComponent(patientUserId)}/read-all`,
+      { method: 'PATCH' }
+    );
+  }
+
+  async getHospitalMessageAcknowledgements() {
+    return this.request<{ acknowledgements: HospitalMessageAcknowledgement[]; total: number }>(
+      '/hospital/messages/acknowledgements'
+    );
   }
 
   async getPatientHospitalMessages(hospitalId: string) {
-    return this.request<{ messages: any[] }>(`/healthcare/patient/messages/${encodeURIComponent(hospitalId)}`);
+    return this.request<{ messages: HospitalPatientMessage[]; acknowledgements?: HospitalMessageAcknowledgement[] }>(
+      `/healthcare/patient/messages/${encodeURIComponent(hospitalId)}`
+    );
   }
 
-  async sendPatientHospitalMessage(hospitalId: string, messageText: string) {
-    return this.request<{ message: string; item: any }>(`/healthcare/patient/messages/${encodeURIComponent(hospitalId)}`, {
-      method: 'POST',
-      body: JSON.stringify({ messageText }),
-    });
+  async markPatientHospitalMessageRead(messageId: string) {
+    return this.request<{ message: string; item: HospitalPatientMessage }>(
+      `/healthcare/patient/messages/${encodeURIComponent(messageId)}/read`,
+      { method: 'PATCH' }
+    );
+  }
+
+  async markAllPatientHospitalMessagesRead(hospitalId: string) {
+    return this.request<{ message: string; markedCount: number }>(
+      `/healthcare/patient/messages/${encodeURIComponent(hospitalId)}/read-all`,
+      { method: 'PATCH' }
+    );
+  }
+
+  async sendPatientHospitalMessage(hospitalId: string, messageText: string, replyToMessageId?: string) {
+    return this.request<{ message: string; item: HospitalPatientMessage }>(
+      `/healthcare/patient/messages/${encodeURIComponent(hospitalId)}`,
+      {
+        method: 'POST',
+        body: JSON.stringify({ messageText, replyToMessageId }),
+      }
+    );
+  }
+
+  async acknowledgeHospitalMessage(messageId: string, note?: string) {
+    return this.request<{ message: string; item: HospitalPatientMessage; acknowledgement: HospitalMessageAcknowledgement }>(
+      `/healthcare/patient/messages/${encodeURIComponent(messageId)}/acknowledge`,
+      {
+        method: 'POST',
+        body: JSON.stringify({ note }),
+      }
+    );
   }
 
   async getHospitalMedicalRecords(params?: { patientUserId?: string; recordType?: string }) {
@@ -1708,12 +2155,6 @@ class ApiClient {
     });
   }
 
-  async deleteHospitalNotification(id: string) {
-    return this.request<{ message: string; id: string }>(`/hospital/notifications/${id}`, {
-      method: 'DELETE',
-    });
-  }
-
   async clearHospitalNotifications() {
     return this.request<{ message: string }>('/hospital/notifications/clear', {
       method: 'DELETE',
@@ -1731,6 +2172,30 @@ class ApiClient {
       method: 'POST',
       body: JSON.stringify(data),
     });
+  }
+
+  async deleteHospitalNotification(id: string) {
+    return this.request<{ success: boolean; message: string }>(
+      `/hospital/notifications/${encodeURIComponent(id)}`,
+      { method: 'DELETE' }
+    );
+  }
+
+  async deleteSelectedHospitalNotifications(notificationIds: string[]) {
+    return this.request<{ success: boolean; message: string; deletedCount: number }>(
+      '/hospital/notifications/selected',
+      {
+        method: 'DELETE',
+        body: JSON.stringify({ notificationIds }),
+      }
+    );
+  }
+
+  async clearAllHospitalNotifications() {
+    return this.request<{ success: boolean; message: string; clearedCount: number }>(
+      '/hospital/notifications/clear-all',
+      { method: 'DELETE' }
+    );
   }
 
   async getHospitalAnalytics() {

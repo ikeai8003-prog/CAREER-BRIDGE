@@ -49,44 +49,132 @@ export const Navbar: React.FC<NavbarProps> = ({
   activeTab,
   setActiveTab,
 }) => {
-  const { user, logout, demoLogin } = useAuth();
+  const { user, token, logout, demoLogin } = useAuth();
   const [activeDropdown, setActiveDropdown] = useState<DropdownKey>(null);
   const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
+  const [unreadNotificationsCount, setUnreadNotificationsCount] = useState<number>(0);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isMobileDrawerOpen, setIsMobileDrawerOpen] = useState(false);
   const [unreadCount, setUnreadCount] = useState<number>(0);
 
   const navRef = useRef<HTMLDivElement>(null);
 
+  // Real-time Universal Notifications: fetch unread count & listen to SSE stream
   useEffect(() => {
     if (!user) {
+      setUnreadNotificationsCount(0);
       setUnreadCount(0);
       return;
     }
-    const updateUnread = async () => {
+
+    let isMounted = true;
+    const fetchInitialUnread = async () => {
       try {
         if (isHospitalRole(user.role)) {
           const res = await api.getHospitalNotifications();
-          setUnreadCount(res.unreadCount || 0);
-        } else if (user.role === 'RETURNER') {
-          const res = await api.getHealthNotifications();
-          const unread = res.notifications?.filter((n: any) => !n.isRead && !n.isActioned)?.length || 0;
-          setUnreadCount(unread);
-        } else if (user.role === 'ADMIN') {
-          const res = await api.getAdminMetrics();
-          setUnreadCount(res.metrics?.pendingJobApprovals || 0);
+          if (isMounted) {
+            const count = res.unreadCount || 0;
+            setUnreadNotificationsCount(count);
+            setUnreadCount(count);
+          }
         } else {
-          setUnreadCount(0);
+          const res = await api.getNotifications({ filter: 'UNREAD' });
+          if (isMounted && typeof res.unreadCount === 'number') {
+            setUnreadNotificationsCount(res.unreadCount);
+            setUnreadCount(res.unreadCount);
+          }
         }
-      } catch {
-        // quiet fallback
+      } catch (err: any) {
+        console.warn('Initial notifications count check:', err?.message || err);
       }
     };
 
-    updateUnread();
-    const interval = setInterval(updateUnread, 15000);
-    return () => clearInterval(interval);
-  }, [user]);
+    fetchInitialUnread();
+
+    const authToken = token || localStorage.getItem('careerbridge_token');
+    if (!authToken) return;
+
+    let eventSource: EventSource | null = null;
+    let retryTimer: any = null;
+
+    const connectSse = () => {
+      try {
+        eventSource = new EventSource(`/api/notifications/stream?token=${encodeURIComponent(authToken)}`);
+
+        eventSource.addEventListener('NOTIFICATION', (e) => {
+          try {
+            const data = JSON.parse(e.data);
+            if (typeof data.unreadCount === 'number') {
+              setUnreadNotificationsCount(data.unreadCount);
+              setUnreadCount(data.unreadCount);
+            } else {
+              setUnreadNotificationsCount((prev) => prev + 1);
+              setUnreadCount((prev) => prev + 1);
+            }
+            window.dispatchEvent(new CustomEvent('careerbridge:notification', { detail: data }));
+          } catch (err) {
+            console.warn('SSE parse error:', err);
+          }
+        });
+
+        eventSource.addEventListener('APPOINTMENT_EVENT', (e) => {
+          try {
+            const data = JSON.parse(e.data);
+            setUnreadNotificationsCount((prev) => prev + 1);
+            setUnreadCount((prev) => prev + 1);
+            window.dispatchEvent(new CustomEvent('careerbridge:notification', { detail: data }));
+          } catch (err) {
+            console.warn('SSE appointment parse error:', err);
+          }
+        });
+
+        eventSource.onerror = () => {
+          if (eventSource) {
+            eventSource.close();
+            eventSource = null;
+          }
+          if (isMounted) {
+            retryTimer = setTimeout(connectSse, 8000);
+          }
+        };
+      } catch (err) {
+        console.warn('Could not establish notification stream:', err);
+      }
+    };
+
+    connectSse();
+
+    const handleRefresh = (e: any) => {
+      if (e?.detail && typeof e.detail.unreadCount === 'number') {
+        setUnreadNotificationsCount(e.detail.unreadCount);
+        setUnreadCount(e.detail.unreadCount);
+      } else {
+        if (isHospitalRole(user.role)) {
+          api.getHospitalNotifications().then((res) => {
+            const c = res.unreadCount || 0;
+            setUnreadNotificationsCount(c);
+            setUnreadCount(c);
+          }).catch(() => {});
+        } else {
+          api.getNotifications({ filter: 'UNREAD' })
+            .then((res) => {
+              setUnreadNotificationsCount(res.unreadCount);
+              setUnreadCount(res.unreadCount);
+            })
+            .catch(() => {});
+        }
+      }
+    };
+
+    window.addEventListener('careerbridge:refresh_notifications', handleRefresh);
+
+    return () => {
+      isMounted = false;
+      if (eventSource) eventSource.close();
+      if (retryTimer) clearTimeout(retryTimer);
+      window.removeEventListener('careerbridge:refresh_notifications', handleRefresh);
+    };
+  }, [user?.id, token, user?.role]);
 
   // Close dropdown on click outside or escape key
   useEffect(() => {
@@ -556,7 +644,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                   {/* Notifications Alert Bell */}
                   <button
                     onClick={() => setIsNotificationsOpen(true)}
-                    className="relative p-2 rounded-xl text-[#777985] hover:text-[#A84F70] hover:bg-[#F8E8ED] transition-colors"
+                    className="relative p-2 rounded-xl text-[#525666] hover:text-[#A84F70] hover:bg-[#F8E8ED] transition-colors"
                     title={
                       isHospitalRole(user.role)
                         ? `Hospital Care Team Alerts (${unreadCount} unread)`
@@ -566,13 +654,17 @@ export const Navbar: React.FC<NavbarProps> = ({
                         ? 'Recruitment & Candidate Alerts'
                         : `Maternal Health & Care Notifications (${unreadCount} unread)`
                     }
+                    aria-label="View notifications"
                   >
                     <Bell className="w-4 h-4" />
-                    {unreadCount > 0 && (
-                      <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-[#A84F70] text-white text-[10px] font-black flex items-center justify-center ring-2 ring-white shadow-xs">
-                        {unreadCount > 99 ? '99+' : unreadCount}
+                    {(unreadNotificationsCount > 0 || unreadCount > 0) ? (
+                      <span
+                        className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-[#A84F70] text-white text-[10px] font-bold flex items-center justify-center ring-2 ring-white shadow-xs animate-pulse"
+                        data-testid="notification-badge"
+                      >
+                        {(unreadNotificationsCount || unreadCount) > 99 ? '99+' : (unreadNotificationsCount || unreadCount)}
                       </span>
-                    )}
+                    ) : null}
                   </button>
 
                   {/* Settings Button */}
@@ -1070,7 +1162,15 @@ export const Navbar: React.FC<NavbarProps> = ({
       <NotificationsDrawer
         isOpen={isNotificationsOpen}
         onClose={() => setIsNotificationsOpen(false)}
+        onNavigate={(tab) => {
+          setIsNotificationsOpen(false);
+          if (tab) {
+            navigateTo(tab);
+            setActiveTab(tab);
+          }
+        }}
         onNavigateToResources={(targetTab) => {
+          setIsNotificationsOpen(false);
           if (targetTab) {
             navigateTo(targetTab);
             setActiveTab(targetTab);
@@ -1085,8 +1185,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             navigateTo(defTab);
             setActiveTab(defTab);
           }
-        }}
-      />
+        }}/>
 
       {/* Account & Profile Settings Modal */}
       <SettingsModal

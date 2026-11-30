@@ -20,7 +20,6 @@ import com.careerbridge.healthcare.HealthcareFacilityRepository;
 import com.careerbridge.healthcare.HospitalStaff;
 import com.careerbridge.healthcare.HospitalStaffRepository;
 import com.careerbridge.healthcare.MaternalPatientRepository;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import com.careerbridge.jobs.Job;
 import com.careerbridge.jobs.JobRepository;
@@ -62,6 +61,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 
 @RestController
@@ -99,12 +99,8 @@ public class AdminController {
     private final ResumeDocumentRepository resumeDocumentRepository;
     private final CandidateSkillAnalysisRepository skillAnalysisRepository;
     private final JobMatchScoreRepository jobMatchScoreRepository;
-
-    @Autowired(required = false)
-    private HospitalStaffRepository hospitalStaffRepository;
-
-    @Autowired(required = false)
-    private PasswordEncoder passwordEncoder;
+    private final HospitalStaffRepository staffRepository;
+    private final PasswordEncoder passwordEncoder;
 
     public AdminController(
             UserRepository userRepository,
@@ -133,7 +129,9 @@ public class AdminController {
             SavingsGoalRepository savingsGoalRepository,
             ResumeDocumentRepository resumeDocumentRepository,
             CandidateSkillAnalysisRepository skillAnalysisRepository,
-            JobMatchScoreRepository jobMatchScoreRepository
+            JobMatchScoreRepository jobMatchScoreRepository,
+            HospitalStaffRepository staffRepository,
+            PasswordEncoder passwordEncoder
     ) {
         this.userRepository = userRepository;
         this.profileRepository = profileRepository;
@@ -162,6 +160,8 @@ public class AdminController {
         this.resumeDocumentRepository = resumeDocumentRepository;
         this.skillAnalysisRepository = skillAnalysisRepository;
         this.jobMatchScoreRepository = jobMatchScoreRepository;
+        this.staffRepository = staffRepository;
+        this.passwordEncoder = passwordEncoder;
     }
 
     @GetMapping("/metrics")
@@ -438,12 +438,14 @@ public class AdminController {
         String reason = str(body.get("reason")) != null ? str(body.get("reason")) : str(body.get("remarks"));
 
         String resolvedStatus;
-        if (rawStatus != null && Set.of("VERIFIED", "REJECTED", "SUSPENDED").contains(rawStatus.toUpperCase())) {
-            resolvedStatus = rawStatus.toUpperCase();
+        if (rawStatus != null && Set.of("VERIFIED", "APPROVED", "REJECTED", "SUSPENDED", "PENDING").contains(rawStatus.toUpperCase())) {
+            resolvedStatus = "APPROVED".equalsIgnoreCase(rawStatus) ? "VERIFIED" : rawStatus.toUpperCase();
         } else if ("SUSPEND".equalsIgnoreCase(action) || "SUSPENDED".equalsIgnoreCase(action)) {
             resolvedStatus = "SUSPENDED";
         } else if ("REJECT".equalsIgnoreCase(action) || "REJECTED".equalsIgnoreCase(action)) {
             resolvedStatus = "REJECTED";
+        } else if ("APPROVE".equalsIgnoreCase(action) || "APPROVED".equalsIgnoreCase(action)) {
+            resolvedStatus = "VERIFIED";
         } else {
             resolvedStatus = "VERIFIED";
         }
@@ -461,6 +463,18 @@ public class AdminController {
         company.setVerifiedByAdminId(admin.getId());
         company.setVerifiedAt(Instant.now());
         companyRepository.save(company);
+
+        // Synchronize Recruiter User account status
+        if ("REJECTED".equals(resolvedStatus)) {
+            recruiter.setStatus("REJECTED");
+        } else if ("SUSPENDED".equals(resolvedStatus)) {
+            recruiter.setStatus("SUSPENDED");
+        } else if ("VERIFIED".equals(resolvedStatus)) {
+            recruiter.setStatus("ACTIVE");
+        } else if ("PENDING".equals(resolvedStatus)) {
+            recruiter.setStatus("PENDING");
+        }
+        userRepository.save(recruiter);
 
         Profile profile = profileRepository.findByUserId(recruiterUserId).orElseGet(() -> {
             Profile np = new Profile();
@@ -484,7 +498,17 @@ public class AdminController {
         String notifBody = verified
                 ? "Your recruiter account has been verified by Platform Administration."
                 : "Your recruiter verification status is " + resolvedStatus + (reason != null ? ". Remarks: " + reason : ".");
-        notificationService.notifyUser(recruiterUserId, notifTitle, notifBody, "SYSTEM");
+        notificationService.createNotification(
+                recruiterUserId,
+                notifTitle,
+                notifBody,
+                "VERIFICATION",
+                "Employer Verification",
+                "RECRUITER",
+                admin.getId(),
+                "CareerBridge Admin",
+                "EMPLOYER"
+        );
         auditService.log(admin.getId(), "RECRUITER_VERIFICATION_" + resolvedStatus,
                 "Recruiter " + recruiter.getEmail() + " verification set to " + resolvedStatus);
 
@@ -1001,7 +1025,11 @@ public class AdminController {
 
     @GetMapping({"/facilities", "/healthcare/facilities"})
     public Map<String, Object> listFacilities() {
-        return Map.of("facilities", facilityRepository.findAllByOrderByCreatedAtDesc());
+        List<HealthcareFacility> facilities = facilityRepository.findAllByOrderByCreatedAtDesc();
+        List<Map<String, Object>> enriched = facilities.stream()
+                .map(this::enrichFacility)
+                .toList();
+        return Map.of("facilities", enriched);
     }
 
     @PostMapping({"/facilities", "/healthcare/facilities"})
@@ -1013,8 +1041,28 @@ public class AdminController {
         String specialties = str(body.get("specialties")) != null ? str(body.get("specialties")) : "Maternity & Obstetrics Care";
         String phone = str(body.get("phone"));
         if (name == null || location == null || phone == null) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "name, location, and phone are required.");
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Hospital name, location, and phone are required.");
         }
+
+        String username = str(body.get("username"));
+        if (username == null) username = str(body.get("adminUsername"));
+        if (username == null) username = str(body.get("email"));
+
+        String rawPassword = str(body.get("password"));
+        if (rawPassword == null) rawPassword = str(body.get("temporaryPassword"));
+
+        String adminName = str(body.get("adminName"));
+        if (adminName == null) adminName = name + " Administrator";
+
+        boolean isActive = body.get("isActive") == null || Boolean.TRUE.equals(body.get("isActive"));
+
+        if (username != null && !username.trim().isEmpty()) {
+            username = username.trim().toLowerCase();
+            if (userRepository.findByEmailIgnoreCase(username).isPresent()) {
+                throw new ApiException(HttpStatus.BAD_REQUEST, "Username / email '" + username + "' is already in use.");
+            }
+        }
+
         HealthcareFacility f = new HealthcareFacility();
         f.setName(name);
         f.setFacilityType(str(body.get("facilityType")) != null ? str(body.get("facilityType")) : "HOSPITAL");
@@ -1028,9 +1076,68 @@ public class AdminController {
         f.setDistanceEstimate(str(body.get("distanceEstimate")));
         if (body.get("rating") instanceof Number n) f.setRating(n.doubleValue());
         f.setIsVerified(body.get("isVerified") == null || Boolean.TRUE.equals(body.get("isVerified")));
-        f.setIsActive(body.get("isActive") == null || Boolean.TRUE.equals(body.get("isActive")));
+        f.setIsActive(isActive);
+        f.setVerificationStatus(Boolean.TRUE.equals(f.getIsVerified()) ? "VERIFIED" : "PENDING");
         facilityRepository.save(f);
-        return Map.of("message", "Facility created", "facility", f);
+
+        Map<String, Object> credentials = null;
+        if (username != null && !username.trim().isEmpty()) {
+            if (rawPassword == null || rawPassword.trim().isEmpty()) {
+                rawPassword = "HospPass@" + ((int)(Math.random() * 900000) + 100000);
+            }
+
+            User u = new User();
+            u.setEmail(username);
+            u.setPassword(passwordEncoder.encode(rawPassword));
+            u.setRole("HOSPITAL_ADMIN");
+            u.setStatus(isActive ? "ACTIVE" : "SUSPENDED");
+            userRepository.save(u);
+
+            Profile p = new Profile();
+            p.setUserId(u.getId());
+            p.setFullName(adminName);
+            p.setLifeSituation("HOSPITAL");
+            p.setAdditionalSupportRequirements("MUST_CHANGE_PASSWORD");
+            profileRepository.save(p);
+
+            f.setOwnerUserId(u.getId());
+            f.setEmail(username);
+            facilityRepository.save(f);
+
+            HospitalStaff staff = new HospitalStaff();
+            staff.setHospitalId(f.getId());
+            staff.setUserId(u.getId());
+            staff.setStaffRole("HOSPITAL_ADMIN");
+            staff.setFullName(adminName);
+            staff.setDepartment("Administration");
+            staff.setSpecialization(specialties);
+            staff.setPhone(phone);
+            staff.setIsActive(isActive);
+            staffRepository.save(staff);
+
+            credentials = new LinkedHashMap<>();
+            credentials.put("hospitalName", f.getName());
+            credentials.put("hospitalId", f.getId());
+            credentials.put("username", username);
+            credentials.put("temporaryPassword", rawPassword);
+            credentials.put("adminName", adminName);
+            credentials.put("mustChangePassword", true);
+        }
+
+        AuthenticatedUser admin = SecurityUtils.requireCurrentUser();
+        auditService.log(
+                admin.getId(),
+                "HOSPITAL_PROVISIONED",
+                "Admin provisioned hospital account: " + f.getName() + (username != null ? " with admin: " + username : "")
+        );
+
+        Map<String, Object> resp = new LinkedHashMap<>();
+        resp.put("message", "Hospital successfully provisioned");
+        resp.put("facility", enrichFacility(f));
+        if (credentials != null) {
+            resp.put("credentials", credentials);
+        }
+        return resp;
     }
 
     @PutMapping({"/facilities/{id}", "/healthcare/facilities/{id}"})
@@ -1043,14 +1150,143 @@ public class AdminController {
         if (str(body.get("city")) != null) f.setCity(str(body.get("city")));
         if (str(body.get("specialties")) != null) f.setSpecialties(str(body.get("specialties")));
         if (str(body.get("phone")) != null) f.setPhone(str(body.get("phone")));
-        if (body.containsKey("isActive")) f.setIsActive(Boolean.TRUE.equals(body.get("isActive")));
+        if (str(body.get("emergencyPhone")) != null) f.setEmergencyPhone(str(body.get("emergencyPhone")));
+        if (str(body.get("websiteUrl")) != null) f.setWebsiteUrl(str(body.get("websiteUrl")));
+        if (str(body.get("facilityType")) != null) f.setFacilityType(str(body.get("facilityType")));
+
+        if (body.containsKey("isActive")) {
+            boolean active = Boolean.TRUE.equals(body.get("isActive"));
+            f.setIsActive(active);
+            if (f.getOwnerUserId() != null) {
+                userRepository.findById(f.getOwnerUserId()).ifPresent(u -> {
+                    u.setStatus(active ? "ACTIVE" : "SUSPENDED");
+                    userRepository.save(u);
+                });
+                staffRepository.findFirstByUserId(f.getOwnerUserId()).ifPresent(s -> {
+                    s.setIsActive(active);
+                    staffRepository.save(s);
+                });
+            }
+        }
         if (body.containsKey("isVerified")) {
             boolean verified = Boolean.TRUE.equals(body.get("isVerified"));
             f.setIsVerified(verified);
             f.setVerificationStatus(verified ? "VERIFIED" : "PENDING");
         }
+
+        String adminName = str(body.get("adminName"));
+        if (adminName != null && f.getOwnerUserId() != null) {
+            profileRepository.findByUserId(f.getOwnerUserId()).ifPresent(p -> {
+                p.setFullName(adminName);
+                profileRepository.save(p);
+            });
+            staffRepository.findFirstByUserId(f.getOwnerUserId()).ifPresent(s -> {
+                s.setFullName(adminName);
+                staffRepository.save(s);
+            });
+        }
+
         facilityRepository.save(f);
-        return Map.of("message", "Facility updated", "facility", f);
+        return Map.of("message", "Facility updated", "facility", enrichFacility(f));
+    }
+
+    @PostMapping({"/facilities/{id}/reset-credentials", "/healthcare/facilities/{id}/reset-credentials"})
+    @Transactional
+    public Map<String, Object> resetHospitalCredentials(@PathVariable String id, @RequestBody(required = false) Map<String, Object> body) {
+        HealthcareFacility f = facilityRepository.findById(id)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Hospital not found."));
+
+        String newPassword = body != null && str(body.get("temporaryPassword")) != null
+                ? str(body.get("temporaryPassword")).trim()
+                : ("HospPass@" + ((int)(Math.random() * 900000) + 100000));
+
+        if (newPassword.length() < 6) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Password must be at least 6 characters.");
+        }
+
+        User adminUser = null;
+        if (f.getOwnerUserId() != null) {
+            adminUser = userRepository.findById(f.getOwnerUserId()).orElse(null);
+        }
+        if (adminUser == null) {
+            Optional<HospitalStaff> staff = staffRepository.findFirstByHospitalIdAndStaffRole(f.getId(), "HOSPITAL_ADMIN");
+            if (staff.isPresent() && staff.get().getUserId() != null) {
+                adminUser = userRepository.findById(staff.get().getUserId()).orElse(null);
+                if (adminUser != null) {
+                    f.setOwnerUserId(adminUser.getId());
+                    facilityRepository.save(f);
+                }
+            }
+        }
+
+        if (adminUser == null) {
+            String username = (f.getName().toLowerCase().replaceAll("[^a-z0-9]", "") + ".admin");
+            if (userRepository.findByEmailIgnoreCase(username).isPresent()) {
+                username = username + ((int)(Math.random() * 900) + 100);
+            }
+            adminUser = new User();
+            adminUser.setEmail(username);
+            adminUser.setRole("HOSPITAL_ADMIN");
+            adminUser.setStatus("ACTIVE");
+            adminUser.setPassword(passwordEncoder.encode(newPassword));
+            userRepository.save(adminUser);
+
+            Profile p = new Profile();
+            p.setUserId(adminUser.getId());
+            p.setFullName(f.getName() + " Administrator");
+            p.setLifeSituation("HOSPITAL");
+            p.setAdditionalSupportRequirements("MUST_CHANGE_PASSWORD");
+            profileRepository.save(p);
+
+            f.setOwnerUserId(adminUser.getId());
+            f.setEmail(username);
+            facilityRepository.save(f);
+
+            HospitalStaff staff = new HospitalStaff();
+            staff.setHospitalId(f.getId());
+            staff.setUserId(adminUser.getId());
+            staff.setStaffRole("HOSPITAL_ADMIN");
+            staff.setFullName(p.getFullName());
+            staff.setDepartment("Administration");
+            staff.setPhone(f.getPhone());
+            staff.setIsActive(true);
+            staffRepository.save(staff);
+        } else {
+            adminUser.setPassword(passwordEncoder.encode(newPassword));
+            adminUser.setStatus("ACTIVE");
+            userRepository.save(adminUser);
+
+            final String adminId = adminUser.getId();
+            Profile p = profileRepository.findByUserId(adminId).orElseGet(() -> {
+                Profile newP = new Profile();
+                newP.setUserId(adminId);
+                newP.setFullName(f.getName() + " Administrator");
+                newP.setLifeSituation("HOSPITAL");
+                return newP;
+            });
+            p.setAdditionalSupportRequirements("MUST_CHANGE_PASSWORD");
+            profileRepository.save(p);
+        }
+
+        AuthenticatedUser currentAdmin = SecurityUtils.requireCurrentUser();
+        auditService.log(
+                currentAdmin.getId(),
+                "HOSPITAL_CREDENTIALS_RESET",
+                "Admin reset temporary credentials for hospital: " + f.getName() + " (username: " + adminUser.getEmail() + ")"
+        );
+
+        Map<String, Object> credentials = new LinkedHashMap<>();
+        credentials.put("hospitalName", f.getName());
+        credentials.put("hospitalId", f.getId());
+        credentials.put("username", adminUser.getEmail());
+        credentials.put("temporaryPassword", newPassword);
+        credentials.put("mustChangePassword", true);
+
+        return Map.of(
+                "message", "Temporary credentials successfully generated for " + f.getName(),
+                "credentials", credentials,
+                "facility", enrichFacility(f)
+        );
     }
 
     @PutMapping({"/facilities/{id}/verify", "/healthcare/facilities/{id}/verify"})
@@ -1085,7 +1321,7 @@ public class AdminController {
             );
         }
 
-        return Map.of("message", "Hospital verification updated to " + finalStatus, "facility", f);
+        return Map.of("message", "Hospital verification updated to " + finalStatus, "facility", enrichFacility(f));
     }
 
     @DeleteMapping({"/facilities/{id}", "/healthcare/facilities/{id}"})
@@ -1136,8 +1372,8 @@ public class AdminController {
             }
         }
 
-        if (hospitalStaffRepository != null) {
-            List<HospitalStaff> admins = hospitalStaffRepository.findByHospitalIdAndStaffRoleAndIsActiveTrueOrderByFullNameAsc(hospitalId, "HOSPITAL_ADMIN");
+        if (staffRepository != null) {
+            List<HospitalStaff> admins = staffRepository.findByHospitalIdAndStaffRoleAndIsActiveTrueOrderByFullNameAsc(hospitalId, "HOSPITAL_ADMIN");
             if (!admins.isEmpty()) {
                 throw new ApiException(HttpStatus.CONFLICT, "This hospital already has an active Hospital Administrator account. Only one account is permitted per hospital.");
             }
@@ -1168,18 +1404,15 @@ public class AdminController {
         profile.setPreferredHospitalName(facility.getName());
         profileRepository.save(profile);
 
-        HospitalStaff staff = null;
-        if (hospitalStaffRepository != null) {
-            staff = new HospitalStaff();
-            staff.setHospitalId(facility.getId());
-            staff.setUserId(user.getId());
-            staff.setStaffRole("HOSPITAL_ADMIN");
-            staff.setFullName(facility.getName() + " Admin");
-            staff.setDepartment("Hospital Administration");
-            staff.setLicenseNumber(facility.getRegistrationNumber());
-            staff.setIsActive(true);
-            staff = hospitalStaffRepository.save(staff);
-        }
+        HospitalStaff staff = new HospitalStaff();
+        staff.setHospitalId(facility.getId());
+        staff.setUserId(user.getId());
+        staff.setStaffRole("HOSPITAL_ADMIN");
+        staff.setFullName(facility.getName() + " Admin");
+        staff.setDepartment("Hospital Administration");
+        staff.setLicenseNumber(facility.getRegistrationNumber());
+        staff.setIsActive(true);
+        staff = staffRepository.save(staff);
 
         auditService.log(admin.getId(), "HOSPITAL_ACCOUNT_CREATED", "Created Hospital Portal account for " + facility.getName() + " (" + normalizedEmail + ")");
 
@@ -1194,6 +1427,58 @@ public class AdminController {
             response.put("staffId", staff.getId());
         }
         return response;
+    }
+
+    private Map<String, Object> enrichFacility(HealthcareFacility f) {
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("id", f.getId());
+        m.put("name", f.getName());
+        m.put("facilityType", f.getFacilityType());
+        m.put("location", f.getLocation());
+        m.put("city", f.getCity());
+        m.put("phone", f.getPhone());
+        m.put("emergencyPhone", f.getEmergencyPhone());
+        m.put("specialties", f.getSpecialties());
+        m.put("websiteUrl", f.getWebsiteUrl());
+        m.put("appointmentUrl", f.getAppointmentUrl());
+        m.put("distanceEstimate", f.getDistanceEstimate());
+        m.put("rating", f.getRating());
+        m.put("isVerified", f.getIsVerified());
+        m.put("isActive", f.getIsActive());
+        m.put("verificationStatus", f.getVerificationStatus());
+        m.put("ownerUserId", f.getOwnerUserId());
+        m.put("email", f.getEmail());
+        m.put("createdAt", f.getCreatedAt());
+
+        User adminUser = null;
+        if (f.getOwnerUserId() != null) {
+            adminUser = userRepository.findById(f.getOwnerUserId()).orElse(null);
+        }
+        if (adminUser == null) {
+            Optional<HospitalStaff> staff = staffRepository.findFirstByHospitalIdAndStaffRole(f.getId(), "HOSPITAL_ADMIN");
+            if (staff.isPresent() && staff.get().getUserId() != null) {
+                adminUser = userRepository.findById(staff.get().getUserId()).orElse(null);
+            }
+        }
+
+        if (adminUser != null) {
+            m.put("adminUserId", adminUser.getId());
+            m.put("adminUsername", adminUser.getEmail());
+            m.put("adminStatus", adminUser.getStatus());
+            Profile p = profileRepository.findByUserId(adminUser.getId()).orElse(null);
+            m.put("adminName", p != null && p.getFullName() != null ? p.getFullName() : f.getName() + " Administrator");
+            boolean mustChange = p != null && "MUST_CHANGE_PASSWORD".equalsIgnoreCase(p.getAdditionalSupportRequirements());
+            m.put("mustChangePassword", mustChange);
+            m.put("credentialStatus", mustChange ? "TEMPORARY" : "ACTIVE");
+        } else {
+            m.put("adminUserId", null);
+            m.put("adminUsername", f.getEmail());
+            m.put("adminStatus", Boolean.TRUE.equals(f.getIsActive()) ? "ACTIVE" : "SUSPENDED");
+            m.put("adminName", "Hospital Administrator");
+            m.put("mustChangePassword", false);
+            m.put("credentialStatus", "UNLINKED");
+        }
+        return m;
     }
 
     @GetMapping("/audit-logs")

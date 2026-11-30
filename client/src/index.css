@@ -14,7 +14,7 @@
   --color-main-bg: #FFFCFA;
   --color-card-bg: #FFFFFF;
   --color-primary-text: #292D35;
-  --color-secondary-text: #777985;
+  --color-secondary-text: #525666;
   --color-border: #E9E4E5;
 }
 
@@ -183,6 +183,53 @@
 }
 ::-webkit-scrollbar-thumb:hover {
   background: #7696B8;
+}
+
+/* ==========================================================================
+   WCAG 2.2 AA Contrast & Readability Enhancements
+   Nordic Calm Palette: #243B5A, #1B2E46, #0F766E, #A84F70, #E0F2FE, #FFFCFA, #E9E4E5
+   ========================================================================== */
+
+/* 1. Normal Secondary Text Upgrade: from 4.34:1 to 7.28:1 (exceeds 4.5:1 AA standard) */
+.text-\[\#777985\],
+.text-slate-400,
+.text-gray-400 {
+  color: #525666 !important;
+}
+
+/* 2. Text in Dusty Rose: on light backgrounds upgrade to Rose Berry (#A84F70, 5.2:1 contrast) */
+span.text-\[\#D58AA0\],
+p.text-\[\#D58AA0\],
+h1.text-\[\#D58AA0\],
+h2.text-\[\#D58AA0\],
+h3.text-\[\#D58AA0\],
+h4.text-\[\#D58AA0\],
+div.text-\[\#D58AA0\] {
+  color: #A84F70 !important;
+}
+
+/* 3. Text on Dark/Navy Hero Banners: Ensure strong contrast (> 8:1) */
+[class*="bg-[#243B5A]"] .text-\[\#777985\],
+[class*="from-[#243B5A]"] .text-\[\#777985\],
+[class*="bg-[#1B2E46]"] .text-\[\#777985\],
+[class*="bg-[#243B5A]"] .text-slate-400,
+[class*="from-[#243B5A]"] .text-slate-400,
+[class*="bg-[#1B2E46]"] .text-slate-400,
+.bg-navy-600 .text-\[\#777985\],
+.bg-navy-700 .text-\[\#777985\] {
+  color: #E0F2FE !important;
+}
+
+/* 4. Form Placeholder Readability: Slate-500 (4.6:1 contrast on white) */
+::placeholder {
+  color: #64748B !important;
+  opacity: 1;
+}
+
+/* 5. Accessible Focus Indicator: 3:1 contrast against background */
+:focus-visible {
+  outline: 2px solid #0F766E !important;
+  outline-offset: 2px !important;
 }
 
 /* Printable layout styling for Career Gap Passport */

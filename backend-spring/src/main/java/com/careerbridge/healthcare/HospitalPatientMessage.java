@@ -53,26 +53,26 @@ public class HospitalPatientMessage {
     @Column(name = "replyToMessageId", length = 191)
     private String replyToMessageId;
 
-    @Column(name = "status", length = 32)
-    private String status = "SENT"; // SENT, DELIVERED, READ
+    @Column(name = "status", length = 32, nullable = false)
+    private String status = "SENT";
 
     @Column(name = "deliveredAt")
     private Instant deliveredAt;
-
-    @Column(name = "readAt")
-    private Instant readAt;
-
-    @Column(name = "isAcknowledged")
-    private Boolean isAcknowledged = false;
-
-    @Column(name = "acknowledgedAt")
-    private Instant acknowledgedAt;
 
     @Column(name = "isReadByHospital", nullable = false)
     private Boolean isReadByHospital = false;
 
     @Column(name = "isReadByPatient", nullable = false)
     private Boolean isReadByPatient = false;
+
+    @Column(name = "isAcknowledged", nullable = false)
+    private Boolean isAcknowledged = false;
+
+    @Column(name = "acknowledgedAt")
+    private Instant acknowledgedAt;
+
+    @Column(name = "readAt")
+    private Instant readAt;
 
     @Column(name = "createdAt", nullable = false, updatable = false)
     private Instant createdAt;
@@ -84,6 +84,9 @@ public class HospitalPatientMessage {
         }
         if (this.createdAt == null) {
             this.createdAt = Instant.now();
+        }
+        if (this.status == null || this.status.isBlank()) {
+            this.status = "SENT";
         }
     }
 
@@ -150,4 +153,3 @@ public class HospitalPatientMessage {
     public Instant getCreatedAt() { return createdAt; }
     public void setCreatedAt(Instant createdAt) { this.createdAt = createdAt; }
 }
-

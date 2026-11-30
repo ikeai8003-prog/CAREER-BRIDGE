@@ -76,9 +76,41 @@ public class EmployerController {
         this.domainEventPublisher = domainEventPublisher;
     }
 
+    @GetMapping("/verification-status")
+    public Map<String, Object> getVerificationStatus() {
+        AuthenticatedUser current = SecurityUtils.requireCurrentUser();
+        Company company = companyRepository.findByOwnerUserId(current.getId()).orElse(null);
+        String compStatus = company != null && company.getVerificationStatus() != null
+                ? company.getVerificationStatus().trim().toUpperCase()
+                : "PENDING";
+        if ("REJECTED".equalsIgnoreCase(compStatus)) {
+            String remarks = company != null ? company.getVerificationRemarks() : null;
+            String reasonMsg = (remarks != null && !remarks.isBlank()) ? " Reason: " + remarks.trim() : "";
+            throw new ApiException(
+                    HttpStatus.FORBIDDEN,
+                    "Your recruiter registration has been rejected by the CareerBridge administration team. You cannot access your recruiter account. Please contact the administrator for further clarification." + reasonMsg,
+                    Map.of(
+                            "code", "RECRUITER_REJECTED",
+                            "verificationStatus", "REJECTED",
+                            "rejectionReason", remarks != null ? remarks : "",
+                            "rejectionTimestamp", company != null && company.getVerifiedAt() != null ? company.getVerifiedAt().toString() : ""
+                    )
+            );
+        }
+        boolean isVerified = "VERIFIED".equalsIgnoreCase(compStatus) || "APPROVED".equalsIgnoreCase(compStatus);
+        return Map.of(
+                "status", compStatus,
+                "verificationStatus", compStatus,
+                "isVerified", isVerified,
+                "verificationRemarks", company != null && company.getVerificationRemarks() != null ? company.getVerificationRemarks() : "",
+                "verifiedAt", company != null && company.getVerifiedAt() != null ? company.getVerifiedAt().toString() : ""
+        );
+    }
+
     @GetMapping("/metrics")
     public Map<String, Object> getMetrics() {
         AuthenticatedUser current = SecurityUtils.requireCurrentUser();
+        requireVerifiedCompany(current.getId());
         List<Job> employerJobs = jobRepository.findByEmployerIdOrderByCreatedAtDesc(current.getId());
         List<String> jobIds = employerJobs.stream().map(Job::getId).toList();
         long activeJobs = employerJobs.stream().filter(j -> "ACTIVE".equalsIgnoreCase(j.getStatus())).count();
@@ -291,11 +323,16 @@ public class EmployerController {
         }
         jobApplicationRepository.save(app);
 
-        notificationService.notifyUser(
+        notificationService.createNotification(
                 app.getUserId(),
                 "Application Update: " + job.getTitle(),
                 "Your application status at " + job.getCompanyName() + " changed to " + normalized + ".",
-                "APPLICATION"
+                "APPLICATION",
+                "Job Opportunities",
+                "CAREER_BREAK",
+                current.getId(),
+                job.getCompanyName(),
+                "RETURNER"
         );
         domainEventPublisher.publish(
                 "careerbridge.application.status_changed",
@@ -364,11 +401,16 @@ public class EmployerController {
                 + ". Link: " + meetingLink + ". Notes: " + (notes != null ? notes : ""));
         jobApplicationRepository.save(app);
 
-        notificationService.notifyUser(
+        notificationService.createNotification(
                 app.getUserId(),
                 "Interview Scheduled: " + job.getTitle(),
                 interviewType + " interview scheduled on " + interviewDate + " at " + interviewTime + ".",
-                "INTERVIEW"
+                "INTERVIEW",
+                "Interviews",
+                "CAREER_BREAK",
+                current.getId(),
+                job.getCompanyName(),
+                "RETURNER"
         );
 
         Map<String, Object> interview = new LinkedHashMap<>();
@@ -484,6 +526,32 @@ public class EmployerController {
         });
 
         return Map.of("message", "Company profile updated", "company", company);
+    }
+
+    private Company requireVerifiedCompany(String userId) {
+        Company company = companyRepository.findByOwnerUserId(userId).orElse(null);
+        String compStatus = company != null && company.getVerificationStatus() != null
+                ? company.getVerificationStatus().trim().toUpperCase()
+                : null;
+        if ("REJECTED".equalsIgnoreCase(compStatus)) {
+            String remarks = company != null ? company.getVerificationRemarks() : null;
+            String reasonMsg = (remarks != null && !remarks.isBlank()) ? " Reason: " + remarks.trim() : "";
+            throw new ApiException(
+                    HttpStatus.FORBIDDEN,
+                    "Your recruiter registration has been rejected by the CareerBridge administration team. You cannot access your recruiter account. Please contact the administrator for further clarification." + reasonMsg,
+                    Map.of(
+                            "code", "RECRUITER_REJECTED",
+                            "verificationStatus", "REJECTED",
+                            "rejectionReason", remarks != null ? remarks : "",
+                            "rejectionTimestamp", company != null && company.getVerifiedAt() != null ? company.getVerifiedAt().toString() : ""
+                    )
+            );
+        }
+        if ("SUSPENDED".equalsIgnoreCase(compStatus)) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "Your recruiter account has been suspended by administration. Access denied.",
+                    Map.of("code", "RECRUITER_SUSPENDED", "verificationStatus", "SUSPENDED"));
+        }
+        return company;
     }
 
     private void ensureOwnsJobOrAdmin(AuthenticatedUser current, Job job) {

@@ -57,18 +57,6 @@ public class MaternalPatient {
     @Column(name = "hospitalRegistrationJson", columnDefinition = "TEXT")
     private String hospitalRegistrationJson;
 
-    @Column(name = "clinicalVitalsJson", columnDefinition = "TEXT")
-    private String clinicalVitalsJson;
-
-    @Column(name = "dietPlanJson", columnDefinition = "TEXT")
-    private String dietPlanJson;
-
-    @Column(name = "medicationScheduleJson", columnDefinition = "TEXT")
-    private String medicationScheduleJson;
-
-    @Column(name = "adherenceScore", nullable = false)
-    private Integer adherenceScore = 100;
-
     @Column(name = "assignedHospitalId", length = 191)
     private String assignedHospitalId;
 
@@ -84,7 +72,7 @@ public class MaternalPatient {
     @Column(name = "hospitalAssignedAt")
     private Instant hospitalAssignedAt;
 
-    @Column(name = "hospitalRegistrationStatus", length = 64)
+    @Column(name = "hospitalRegistrationStatus", length = 64, nullable = false)
     private String hospitalRegistrationStatus = "UNREGISTERED";
 
     @Column(name = "hospitalRegistrationNotes", columnDefinition = "TEXT")
@@ -102,6 +90,18 @@ public class MaternalPatient {
     @Column(name = "hospitalApprovedByName", length = 191)
     private String hospitalApprovedByName;
 
+    @Column(name = "clinicalVitalsJson", columnDefinition = "TEXT")
+    private String clinicalVitalsJson;
+
+    @Column(name = "dietPlanJson", columnDefinition = "TEXT")
+    private String dietPlanJson;
+
+    @Column(name = "medicationScheduleJson", columnDefinition = "TEXT")
+    private String medicationScheduleJson;
+
+    @Column(name = "adherenceScore", nullable = false)
+    private Integer adherenceScore = 100;
+
     @Column(name = "createdAt", nullable = false, updatable = false)
     private Instant createdAt;
 
@@ -117,6 +117,9 @@ public class MaternalPatient {
         if (this.gestationalWeeks == null) this.gestationalWeeks = 20;
         if (this.trimester == null) this.trimester = "Second Trimester";
         if (this.adherenceScore == null) this.adherenceScore = 100;
+        if (this.hospitalRegistrationStatus == null || this.hospitalRegistrationStatus.isBlank()) {
+            this.hospitalRegistrationStatus = "UNREGISTERED";
+        }
         Instant now = Instant.now();
         if (this.createdAt == null) this.createdAt = now;
         this.updatedAt = now;
@@ -169,18 +172,6 @@ public class MaternalPatient {
     public String getHospitalRegistrationJson() { return hospitalRegistrationJson; }
     public void setHospitalRegistrationJson(String hospitalRegistrationJson) { this.hospitalRegistrationJson = hospitalRegistrationJson; }
 
-    public String getClinicalVitalsJson() { return clinicalVitalsJson; }
-    public void setClinicalVitalsJson(String clinicalVitalsJson) { this.clinicalVitalsJson = clinicalVitalsJson; }
-
-    public String getDietPlanJson() { return dietPlanJson; }
-    public void setDietPlanJson(String dietPlanJson) { this.dietPlanJson = dietPlanJson; }
-
-    public String getMedicationScheduleJson() { return medicationScheduleJson; }
-    public void setMedicationScheduleJson(String medicationScheduleJson) { this.medicationScheduleJson = medicationScheduleJson; }
-
-    public Integer getAdherenceScore() { return adherenceScore; }
-    public void setAdherenceScore(Integer adherenceScore) { this.adherenceScore = adherenceScore; }
-
     public String getAssignedHospitalId() { return assignedHospitalId; }
     public void setAssignedHospitalId(String assignedHospitalId) { this.assignedHospitalId = assignedHospitalId; }
 
@@ -213,6 +204,18 @@ public class MaternalPatient {
 
     public String getHospitalApprovedByName() { return hospitalApprovedByName; }
     public void setHospitalApprovedByName(String hospitalApprovedByName) { this.hospitalApprovedByName = hospitalApprovedByName; }
+
+    public String getClinicalVitalsJson() { return clinicalVitalsJson; }
+    public void setClinicalVitalsJson(String clinicalVitalsJson) { this.clinicalVitalsJson = clinicalVitalsJson; }
+
+    public String getDietPlanJson() { return dietPlanJson; }
+    public void setDietPlanJson(String dietPlanJson) { this.dietPlanJson = dietPlanJson; }
+
+    public String getMedicationScheduleJson() { return medicationScheduleJson; }
+    public void setMedicationScheduleJson(String medicationScheduleJson) { this.medicationScheduleJson = medicationScheduleJson; }
+
+    public Integer getAdherenceScore() { return adherenceScore; }
+    public void setAdherenceScore(Integer adherenceScore) { this.adherenceScore = adherenceScore; }
 
     public Instant getCreatedAt() { return createdAt; }
     public void setCreatedAt(Instant createdAt) { this.createdAt = createdAt; }
