@@ -39,6 +39,7 @@ import { HospitalServicesPage } from './pages/hospital/HospitalServicesPage';
 import { HospitalNotificationsPage } from './pages/hospital/HospitalNotificationsPage';
 import { HospitalAnalyticsPage } from './pages/hospital/HospitalAnalyticsPage';
 import { HospitalSettingsPage } from './pages/hospital/HospitalSettingsPage';
+import { HospitalForceChangePasswordModal } from './components/auth/HospitalForceChangePasswordModal';
 import { isHospitalRole } from './types';
 import { InitialExperienceOnboardingModal } from './components/auth/InitialExperienceOnboardingModal';
 import { SettingsModal } from './components/layout/SettingsModal';
@@ -148,6 +149,17 @@ const MainApp: React.FC = () => {
           onGetStarted={() => handleOpenAuth('register', 'RETURNER')}
           onExploreFeature={(tab) => {
             handleOpenAuth('login', 'RETURNER');
+          }}
+        />
+      );
+    }
+
+    // Mandatory first-login password change guard for Hospital Admin
+    if (user?.role === 'HOSPITAL_ADMIN' && user?.mustChangePassword) {
+      return (
+        <HospitalForceChangePasswordModal
+          onSuccess={() => {
+            handleNavigate('hospital');
           }}
         />
       );

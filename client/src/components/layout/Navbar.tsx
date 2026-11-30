@@ -1,9 +1,10 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useAuth } from '../../context/AuthContext';
+import api from '../../services/api';
 import { NotificationsDrawer } from '../notifications/NotificationsDrawer';
 import { SettingsModal } from './SettingsModal';
 import { CareerBridgeLogo } from './CareerBridgeLogo';
-import { UserRole } from '../../types';
+import { UserRole, isHospitalRole } from '../../types';
 import { navigateTo } from '../../services/router';
 import {
   Sparkles,
@@ -53,8 +54,39 @@ export const Navbar: React.FC<NavbarProps> = ({
   const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isMobileDrawerOpen, setIsMobileDrawerOpen] = useState(false);
+  const [unreadCount, setUnreadCount] = useState<number>(0);
 
   const navRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!user) {
+      setUnreadCount(0);
+      return;
+    }
+    const updateUnread = async () => {
+      try {
+        if (isHospitalRole(user.role)) {
+          const res = await api.getHospitalNotifications();
+          setUnreadCount(res.unreadCount || 0);
+        } else if (user.role === 'RETURNER') {
+          const res = await api.getHealthNotifications();
+          const unread = res.notifications?.filter((n: any) => !n.isRead && !n.isActioned)?.length || 0;
+          setUnreadCount(unread);
+        } else if (user.role === 'ADMIN') {
+          const res = await api.getAdminMetrics();
+          setUnreadCount(res.metrics?.pendingJobApprovals || 0);
+        } else {
+          setUnreadCount(0);
+        }
+      } catch {
+        // quiet fallback
+      }
+    };
+
+    updateUnread();
+    const interval = setInterval(updateUnread, 15000);
+    return () => clearInterval(interval);
+  }, [user]);
 
   // Close dropdown on click outside or escape key
   useEffect(() => {
@@ -526,15 +558,21 @@ export const Navbar: React.FC<NavbarProps> = ({
                     onClick={() => setIsNotificationsOpen(true)}
                     className="relative p-2 rounded-xl text-[#777985] hover:text-[#A84F70] hover:bg-[#F8E8ED] transition-colors"
                     title={
-                      user.role === 'ADMIN'
-                        ? 'Platform Security & Audit Notifications'
+                      isHospitalRole(user.role)
+                        ? `Hospital Care Team Alerts (${unreadCount} unread)`
+                        : user.role === 'ADMIN'
+                        ? `Platform Security & Audit Notifications (${unreadCount} pending)`
                         : user.role === 'EMPLOYER'
                         ? 'Recruitment & Candidate Alerts'
-                        : 'Maternal Health, Diet & Career Notifications'
+                        : `Maternal Health & Care Notifications (${unreadCount} unread)`
                     }
                   >
                     <Bell className="w-4 h-4" />
-                    <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-[#D58AA0] ring-2 ring-white animate-pulse" />
+                    {unreadCount > 0 && (
+                      <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-[#A84F70] text-white text-[10px] font-black flex items-center justify-center ring-2 ring-white shadow-xs">
+                        {unreadCount > 99 ? '99+' : unreadCount}
+                      </span>
+                    )}
                   </button>
 
                   {/* Settings Button */}
@@ -609,10 +647,12 @@ export const Navbar: React.FC<NavbarProps> = ({
                       </button>
 
                       <button
-                        onClick={() => handleNavigate(user.role === 'EMPLOYER' ? 'employer' : user.role === 'ADMIN' ? 'admin' : 'dashboard')}
+                        onClick={() => handleNavigate(isHospitalRole(user.role) ? 'hospital' : user.role === 'EMPLOYER' ? 'employer' : user.role === 'ADMIN' ? 'admin' : 'dashboard')}
                         className="w-full flex items-center gap-2.5 p-2 rounded-xl text-xs font-semibold text-[#243B5A] hover:bg-[#F8E8ED]/50 transition-colors"
                       >
-                        {user.role === 'EMPLOYER' ? (
+                        {isHospitalRole(user.role) ? (
+                          <Building2 className="w-4 h-4 text-[#0F766E]" />
+                        ) : user.role === 'EMPLOYER' ? (
                           <Building2 className="w-4 h-4 text-[#7696B8]" />
                         ) : user.role === 'ADMIN' ? (
                           <ShieldCheck className="w-4 h-4 text-[#A84F70]" />
@@ -620,7 +660,9 @@ export const Navbar: React.FC<NavbarProps> = ({
                           <LayoutDashboard className="w-4 h-4 text-[#243B5A]" />
                         )}
                         <span>
-                          {user.role === 'EMPLOYER'
+                          {isHospitalRole(user.role)
+                            ? 'Hospital Care Portal'
+                            : user.role === 'EMPLOYER'
                             ? 'Employer Portal'
                             : user.role === 'ADMIN'
                             ? 'Admin Console'
@@ -1028,15 +1070,22 @@ export const Navbar: React.FC<NavbarProps> = ({
       <NotificationsDrawer
         isOpen={isNotificationsOpen}
         onClose={() => setIsNotificationsOpen(false)}
-        onNavigateToResources={() =>
-          setActiveTab(
-            user?.role === 'ADMIN'
+        onNavigateToResources={(targetTab) => {
+          if (targetTab) {
+            navigateTo(targetTab);
+            setActiveTab(targetTab);
+          } else {
+            const defTab = isHospitalRole(user?.role)
+              ? 'hospital-notifications'
+              : user?.role === 'ADMIN'
               ? 'admin'
               : user?.role === 'EMPLOYER'
               ? 'employer'
-              : 'resources'
-          )
-        }
+              : 'resources';
+            navigateTo(defTab);
+            setActiveTab(defTab);
+          }
+        }}
       />
 
       {/* Account & Profile Settings Modal */}

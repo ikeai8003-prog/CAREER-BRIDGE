@@ -32,8 +32,41 @@ public class HospitalPatientMessage {
     @Column(name = "senderName", length = 191, nullable = false)
     private String senderName;
 
+    @Column(name = "recipientUserId", length = 191)
+    private String recipientUserId;
+
+    @Column(name = "recipientName", length = 191)
+    private String recipientName;
+
+    @Column(name = "recipientType", length = 32)
+    private String recipientType = "HOSPITAL"; // DOCTOR or HOSPITAL
+
     @Column(name = "messageText", columnDefinition = "TEXT", nullable = false)
     private String messageText;
+
+    @Column(name = "attachmentUrl", columnDefinition = "TEXT")
+    private String attachmentUrl;
+
+    @Column(name = "attachmentName", length = 255)
+    private String attachmentName;
+
+    @Column(name = "replyToMessageId", length = 191)
+    private String replyToMessageId;
+
+    @Column(name = "status", length = 32)
+    private String status = "SENT"; // SENT, DELIVERED, READ
+
+    @Column(name = "deliveredAt")
+    private Instant deliveredAt;
+
+    @Column(name = "readAt")
+    private Instant readAt;
+
+    @Column(name = "isAcknowledged")
+    private Boolean isAcknowledged = false;
+
+    @Column(name = "acknowledgedAt")
+    private Instant acknowledgedAt;
 
     @Column(name = "isReadByHospital", nullable = false)
     private Boolean isReadByHospital = false;
@@ -71,6 +104,39 @@ public class HospitalPatientMessage {
 
     public String getSenderName() { return senderName; }
     public void setSenderName(String senderName) { this.senderName = senderName; }
+
+    public String getRecipientUserId() { return recipientUserId; }
+    public void setRecipientUserId(String recipientUserId) { this.recipientUserId = recipientUserId; }
+
+    public String getRecipientName() { return recipientName; }
+    public void setRecipientName(String recipientName) { this.recipientName = recipientName; }
+
+    public String getRecipientType() { return recipientType; }
+    public void setRecipientType(String recipientType) { this.recipientType = recipientType; }
+
+    public String getAttachmentUrl() { return attachmentUrl; }
+    public void setAttachmentUrl(String attachmentUrl) { this.attachmentUrl = attachmentUrl; }
+
+    public String getAttachmentName() { return attachmentName; }
+    public void setAttachmentName(String attachmentName) { this.attachmentName = attachmentName; }
+
+    public String getReplyToMessageId() { return replyToMessageId; }
+    public void setReplyToMessageId(String replyToMessageId) { this.replyToMessageId = replyToMessageId; }
+
+    public String getStatus() { return status; }
+    public void setStatus(String status) { this.status = status; }
+
+    public Instant getDeliveredAt() { return deliveredAt; }
+    public void setDeliveredAt(Instant deliveredAt) { this.deliveredAt = deliveredAt; }
+
+    public Instant getReadAt() { return readAt; }
+    public void setReadAt(Instant readAt) { this.readAt = readAt; }
+
+    public Boolean getIsAcknowledged() { return isAcknowledged; }
+    public void setIsAcknowledged(Boolean isAcknowledged) { this.isAcknowledged = isAcknowledged; }
+
+    public Instant getAcknowledgedAt() { return acknowledgedAt; }
+    public void setAcknowledgedAt(Instant acknowledgedAt) { this.acknowledgedAt = acknowledgedAt; }
 
     public String getMessageText() { return messageText; }
     public void setMessageText(String messageText) { this.messageText = messageText; }

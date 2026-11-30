@@ -17,7 +17,11 @@ import com.careerbridge.healthcare.ClinicalScanReportRepository;
 import com.careerbridge.healthcare.HealthNotificationRepository;
 import com.careerbridge.healthcare.HealthcareFacility;
 import com.careerbridge.healthcare.HealthcareFacilityRepository;
+import com.careerbridge.healthcare.HospitalStaff;
+import com.careerbridge.healthcare.HospitalStaffRepository;
 import com.careerbridge.healthcare.MaternalPatientRepository;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import com.careerbridge.jobs.Job;
 import com.careerbridge.jobs.JobRepository;
 import com.careerbridge.jobs.SavedJobRepository;
@@ -95,6 +99,12 @@ public class AdminController {
     private final ResumeDocumentRepository resumeDocumentRepository;
     private final CandidateSkillAnalysisRepository skillAnalysisRepository;
     private final JobMatchScoreRepository jobMatchScoreRepository;
+
+    @Autowired(required = false)
+    private HospitalStaffRepository hospitalStaffRepository;
+
+    @Autowired(required = false)
+    private PasswordEncoder passwordEncoder;
 
     public AdminController(
             UserRepository userRepository,
@@ -1052,10 +1062,30 @@ public class AdminController {
         boolean verified = body.containsKey("isVerified")
                 ? Boolean.TRUE.equals(body.get("isVerified"))
                 : !"REJECTED".equalsIgnoreCase(status);
-        f.setIsVerified(verified);
-        f.setVerificationStatus(status != null ? status.toUpperCase() : (verified ? "VERIFIED" : "REJECTED"));
+        String finalStatus = status != null ? status.toUpperCase() : (verified ? "VERIFIED" : "REJECTED");
+        f.setIsVerified("VERIFIED".equalsIgnoreCase(finalStatus));
+        f.setVerificationStatus(finalStatus);
+        if ("REJECTED".equalsIgnoreCase(finalStatus)) {
+            f.setIsActive(false);
+            f.setRejectionReason(str(body.get("rejectionReason")) != null ? str(body.get("rejectionReason")) : "Verification requirements not met.");
+        } else if ("VERIFIED".equalsIgnoreCase(finalStatus)) {
+            f.setIsActive(true);
+            f.setRejectionReason(null);
+        }
         facilityRepository.save(f);
-        return Map.of("message", "Hospital verification updated", "facility", f);
+
+        if (f.getOwnerUserId() != null) {
+            notificationService.notifyUser(
+                    f.getOwnerUserId(),
+                    "Hospital Verification: " + finalStatus,
+                    "VERIFIED".equalsIgnoreCase(finalStatus)
+                            ? "Congratulations! Your hospital registration for " + f.getName() + " has been approved by the platform administrator. Full operational access is now enabled."
+                            : "Your hospital registration for " + f.getName() + " was reviewed and rejected. Reason: " + (f.getRejectionReason() != null ? f.getRejectionReason() : "Please contact support."),
+                    "HOSPITAL"
+            );
+        }
+
+        return Map.of("message", "Hospital verification updated to " + finalStatus, "facility", f);
     }
 
     @DeleteMapping({"/facilities/{id}", "/healthcare/facilities/{id}"})
@@ -1066,6 +1096,104 @@ public class AdminController {
         }
         facilityRepository.deleteById(id);
         return Map.of("message", "Facility deleted");
+    }
+
+    @PostMapping({"/facilities/account", "/healthcare/facilities/account", "/hospitals/account"})
+    @ResponseStatus(HttpStatus.CREATED)
+    @Transactional
+    public Map<String, Object> createHospitalAccount(@RequestBody Map<String, Object> body) {
+        AuthenticatedUser admin = SecurityUtils.requireCurrentUser();
+        if (!"ADMIN".equalsIgnoreCase(admin.getRole())) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "Only platform administrators can create hospital portal accounts.");
+        }
+
+        String hospitalId = str(body.get("hospitalId"));
+        String username = str(body.get("username"));
+        String temporaryPassword = str(body.get("temporaryPassword"));
+        String confirmPassword = str(body.get("confirmPassword"));
+
+        if (hospitalId == null) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Hospital selection is required.");
+        }
+        if (username == null || username.isBlank()) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Username / Email is required.");
+        }
+        if (temporaryPassword == null || temporaryPassword.length() < 6) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Temporary password must be at least 6 characters.");
+        }
+        if (!temporaryPassword.equals(confirmPassword)) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Temporary password and confirmation do not match.");
+        }
+
+        HealthcareFacility facility = facilityRepository.findById(hospitalId)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Selected hospital was not found."));
+
+        // Single account rule: One hospital has one Hospital Portal login account.
+        if (facility.getOwnerUserId() != null && !facility.getOwnerUserId().isBlank()) {
+            User existingOwner = userRepository.findById(facility.getOwnerUserId()).orElse(null);
+            if (existingOwner != null && "HOSPITAL_ADMIN".equalsIgnoreCase(existingOwner.getRole())) {
+                throw new ApiException(HttpStatus.CONFLICT, "This hospital already has a Hospital Portal account (" + existingOwner.getEmail() + "). Only one account is permitted per hospital.");
+            }
+        }
+
+        if (hospitalStaffRepository != null) {
+            List<HospitalStaff> admins = hospitalStaffRepository.findByHospitalIdAndStaffRoleAndIsActiveTrueOrderByFullNameAsc(hospitalId, "HOSPITAL_ADMIN");
+            if (!admins.isEmpty()) {
+                throw new ApiException(HttpStatus.CONFLICT, "This hospital already has an active Hospital Administrator account. Only one account is permitted per hospital.");
+            }
+        }
+
+        String normalizedEmail = username.trim().toLowerCase();
+        if (userRepository.findByEmailIgnoreCase(normalizedEmail).isPresent()) {
+            throw new ApiException(HttpStatus.CONFLICT, "A user account with this username/email already exists.");
+        }
+
+        User user = new User();
+        user.setEmail(normalizedEmail);
+        user.setPassword(passwordEncoder != null ? passwordEncoder.encode(temporaryPassword) : temporaryPassword);
+        user.setRole("HOSPITAL_ADMIN");
+        user.setStatus("ACTIVE");
+        user.setMustChangePassword(true);
+        user = userRepository.save(user);
+
+        facility.setOwnerUserId(user.getId());
+        facilityRepository.save(facility);
+
+        Profile profile = new Profile();
+        profile.setUserId(user.getId());
+        profile.setFullName(facility.getName() + " Admin");
+        profile.setHeadline("Hospital Administrator @ " + facility.getName());
+        profile.setPhone(facility.getPhone());
+        profile.setPreferredHospitalId(facility.getId());
+        profile.setPreferredHospitalName(facility.getName());
+        profileRepository.save(profile);
+
+        HospitalStaff staff = null;
+        if (hospitalStaffRepository != null) {
+            staff = new HospitalStaff();
+            staff.setHospitalId(facility.getId());
+            staff.setUserId(user.getId());
+            staff.setStaffRole("HOSPITAL_ADMIN");
+            staff.setFullName(facility.getName() + " Admin");
+            staff.setDepartment("Hospital Administration");
+            staff.setLicenseNumber(facility.getRegistrationNumber());
+            staff.setIsActive(true);
+            staff = hospitalStaffRepository.save(staff);
+        }
+
+        auditService.log(admin.getId(), "HOSPITAL_ACCOUNT_CREATED", "Created Hospital Portal account for " + facility.getName() + " (" + normalizedEmail + ")");
+
+        Map<String, Object> response = new LinkedHashMap<>();
+        response.put("message", "Hospital portal account created successfully.");
+        response.put("hospitalId", facility.getId());
+        response.put("hospitalName", facility.getName());
+        response.put("username", user.getEmail());
+        response.put("mustChangePassword", user.getMustChangePassword());
+        response.put("userId", user.getId());
+        if (staff != null) {
+            response.put("staffId", staff.getId());
+        }
+        return response;
     }
 
     @GetMapping("/audit-logs")

@@ -28,6 +28,8 @@ public final class AppointmentDtos {
             String status,
             String roomNumber,
             String notes,
+            String approvalType,
+            String failureReason,
             Instant createdAt,
             Instant updatedAt
     ) {

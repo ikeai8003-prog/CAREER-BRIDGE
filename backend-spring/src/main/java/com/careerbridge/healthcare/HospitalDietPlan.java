@@ -51,6 +51,12 @@ public class HospitalDietPlan {
     @Column(name = "notes", columnDefinition = "TEXT")
     private String notes;
 
+    @Column(name = "recommendations", columnDefinition = "TEXT")
+    private String recommendations;
+
+    @Column(name = "effectiveDate", length = 64)
+    private String effectiveDate;
+
     @Column(name = "status", length = 32, nullable = false)
     private String status = "ACTIVE";
 
@@ -113,6 +119,12 @@ public class HospitalDietPlan {
 
     public String getNotes() { return notes; }
     public void setNotes(String notes) { this.notes = notes; }
+
+    public String getRecommendations() { return recommendations; }
+    public void setRecommendations(String recommendations) { this.recommendations = recommendations; }
+
+    public String getEffectiveDate() { return effectiveDate; }
+    public void setEffectiveDate(String effectiveDate) { this.effectiveDate = effectiveDate; }
 
     public String getStatus() { return status; }
     public void setStatus(String status) { this.status = status; }

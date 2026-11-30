@@ -20,6 +20,12 @@ public class Notification {
     @Column(name = "userId", length = 191, nullable = false)
     private String userId;
 
+    @Column(name = "platform", length = 64)
+    private String platform;
+
+    @Column(name = "category", length = 128)
+    private String category;
+
     @Column(name = "title", length = 191, nullable = false)
     private String title;
 
@@ -29,11 +35,29 @@ public class Notification {
     @Column(name = "type", length = 191, nullable = false)
     private String type = "SYSTEM";
 
+    @Column(name = "referenceId", length = 191)
+    private String referenceId;
+
+    @Column(name = "senderId", length = 191)
+    private String senderId;
+
+    @Column(name = "senderName", length = 191)
+    private String senderName;
+
+    @Column(name = "targetRole", length = 64)
+    private String targetRole;
+
     @Column(name = "isRead", nullable = false)
     private Boolean isRead = false;
 
     @Column(name = "createdAt", nullable = false, updatable = false)
     private Instant createdAt;
+
+    @Column(name = "isDeleted", nullable = false)
+    private Boolean isDeleted = false;
+
+    @Column(name = "deletedAt")
+    private Instant deletedAt;
 
     @PrePersist
     public void onCreate() {
@@ -46,6 +70,9 @@ public class Notification {
         if (this.isRead == null) {
             this.isRead = false;
         }
+        if (this.isDeleted == null) {
+            this.isDeleted = false;
+        }
         if (this.createdAt == null) {
             this.createdAt = Instant.now();
         }
@@ -57,6 +84,12 @@ public class Notification {
     public String getUserId() { return userId; }
     public void setUserId(String userId) { this.userId = userId; }
 
+    public String getPlatform() { return platform; }
+    public void setPlatform(String platform) { this.platform = platform; }
+
+    public String getCategory() { return category; }
+    public void setCategory(String category) { this.category = category; }
+
     public String getTitle() { return title; }
     public void setTitle(String title) { this.title = title; }
 
@@ -66,10 +99,27 @@ public class Notification {
     public String getType() { return type; }
     public void setType(String type) { this.type = type; }
 
+    public String getReferenceId() { return referenceId; }
+    public void setReferenceId(String referenceId) { this.referenceId = referenceId; }
+
+    public String getSenderId() { return senderId; }
+    public void setSenderId(String senderId) { this.senderId = senderId; }
+
+    public String getSenderName() { return senderName; }
+    public void setSenderName(String senderName) { this.senderName = senderName; }
+
+    public String getTargetRole() { return targetRole; }
+    public void setTargetRole(String targetRole) { this.targetRole = targetRole; }
+
     public Boolean getIsRead() { return isRead; }
     public void setIsRead(Boolean isRead) { this.isRead = isRead; }
 
     public Instant getCreatedAt() { return createdAt; }
     public void setCreatedAt(Instant createdAt) { this.createdAt = createdAt; }
-}
 
+    public Boolean getIsDeleted() { return isDeleted; }
+    public void setIsDeleted(Boolean isDeleted) { this.isDeleted = isDeleted; }
+
+    public Instant getDeletedAt() { return deletedAt; }
+    public void setDeletedAt(Instant deletedAt) { this.deletedAt = deletedAt; }
+}

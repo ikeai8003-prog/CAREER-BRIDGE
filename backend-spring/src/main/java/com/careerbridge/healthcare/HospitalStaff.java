@@ -45,6 +45,9 @@ public class HospitalStaff {
     @Column(name = "availability", length = 191)
     private String availability;
 
+    @Column(name = "scheduleJson", columnDefinition = "TEXT")
+    private String scheduleJson;
+
     @Column(name = "isActive", nullable = false)
     private Boolean isActive = true;
 
@@ -106,6 +109,9 @@ public class HospitalStaff {
 
     public String getAvailability() { return availability; }
     public void setAvailability(String availability) { this.availability = availability; }
+
+    public String getScheduleJson() { return scheduleJson; }
+    public void setScheduleJson(String scheduleJson) { this.scheduleJson = scheduleJson; }
 
     public Boolean getIsActive() { return isActive; }
     public void setIsActive(Boolean isActive) { this.isActive = isActive; }
