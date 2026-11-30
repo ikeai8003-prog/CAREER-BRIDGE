@@ -10,6 +10,12 @@ import {
   Loader2,
   Edit3,
   Power,
+  Calendar,
+  CheckCircle,
+  Plus,
+  Trash2,
+  Sliders,
+  X,
 } from 'lucide-react';
 import api from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
@@ -36,6 +42,156 @@ export const HospitalStaffPage: React.FC = () => {
 
   const [showAddModal, setShowAddModal] = useState(false);
   const [editTarget, setEditTarget] = useState<any | null>(null);
+
+  // Doctor Availability & Auto-Approval Schedule State
+  const [scheduleDoctor, setScheduleDoctor] = useState<any | null>(null);
+  const [loadingSchedule, setLoadingSchedule] = useState(false);
+  const [scheduleSuccess, setScheduleSuccess] = useState<string | null>(null);
+  const [scheduleForm, setScheduleForm] = useState<any>({
+    isActive: true,
+    workingDays: ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY'],
+    dailyStartTime: '09:00 AM',
+    dailyEndTime: '05:00 PM',
+    workingSessions: [
+      { name: 'Morning Session', startTime: '09:00 AM', endTime: '01:00 PM' },
+      { name: 'Afternoon Session', startTime: '02:00 PM', endTime: '05:00 PM' },
+    ],
+    breakTimings: [{ label: 'Lunch Break', startTime: '01:00 PM', endTime: '02:00 PM' }],
+    weeklyOffDays: ['SUNDAY'],
+    plannedLeaveDates: [],
+    emergencyLeaveDates: [],
+    temporaryUnavailablePeriods: [],
+    consultationDuration: 30,
+    bufferTime: 5,
+    maxDailyAppointments: 20,
+    maxAppointmentsPerPeriod: 3,
+    supportedConsultationTypes: [
+      'ANTENATAL_CHECKUP',
+      'ROUTINE_CONSULTATION',
+      'HIGH_RISK_OBSTETRICS',
+      'FETAL_SCAN',
+      'POSTNATAL_CARE',
+      'EMERGENCY',
+    ],
+  });
+
+  // Leave & Block Slot inputs
+  const [newLeaveDate, setNewLeaveDate] = useState('');
+  const [newLeaveIsEmergency, setNewLeaveIsEmergency] = useState(false);
+  const [newLeaveReason, setNewLeaveReason] = useState('');
+  const [newBlockDate, setNewBlockDate] = useState('');
+  const [newBlockStartTime, setNewBlockStartTime] = useState('02:00 PM');
+  const [newBlockEndTime, setNewBlockEndTime] = useState('03:00 PM');
+  const [newBlockReason, setNewBlockReason] = useState('');
+
+  const openScheduleModal = async (doc: any) => {
+    setScheduleDoctor(doc);
+    setLoadingSchedule(true);
+    setScheduleSuccess(null);
+    setError(null);
+    try {
+      const res = await api.getDoctorSchedule(doc.id);
+      setScheduleForm({
+        isActive: res.isActive !== undefined ? res.isActive : true,
+        workingDays: res.workingDays || ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY'],
+        dailyStartTime: res.dailyStartTime || '09:00 AM',
+        dailyEndTime: res.dailyEndTime || '05:00 PM',
+        workingSessions: res.workingSessions || [
+          { name: 'Morning Session', startTime: '09:00 AM', endTime: '01:00 PM' },
+          { name: 'Afternoon Session', startTime: '02:00 PM', endTime: '05:00 PM' },
+        ],
+        breakTimings: res.breakTimings || [{ label: 'Lunch Break', startTime: '01:00 PM', endTime: '02:00 PM' }],
+        weeklyOffDays: res.weeklyOffDays || ['SUNDAY'],
+        plannedLeaveDates: res.plannedLeaveDates || [],
+        emergencyLeaveDates: res.emergencyLeaveDates || [],
+        temporaryUnavailablePeriods: res.temporaryUnavailablePeriods || [],
+        consultationDuration: res.consultationDuration || 30,
+        bufferTime: res.bufferTime || 5,
+        maxDailyAppointments: res.maxDailyAppointments || 20,
+        maxAppointmentsPerPeriod: res.maxAppointmentsPerPeriod || 3,
+        supportedConsultationTypes: res.supportedConsultationTypes || [
+          'ANTENATAL_CHECKUP',
+          'ROUTINE_CONSULTATION',
+          'HIGH_RISK_OBSTETRICS',
+          'FETAL_SCAN',
+          'POSTNATAL_CARE',
+          'EMERGENCY',
+        ],
+      });
+    } catch (err: any) {
+      setError(err?.message || 'Failed to load doctor schedule.');
+    } finally {
+      setLoadingSchedule(false);
+    }
+  };
+
+  const handleSaveSchedule = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!scheduleDoctor) return;
+    setSaving(true);
+    setError(null);
+    setScheduleSuccess(null);
+    try {
+      await api.updateDoctorSchedule(scheduleDoctor.id, scheduleForm);
+      setScheduleSuccess(`Availability & Auto-Approval rules updated for Dr. ${scheduleDoctor.fullName}.`);
+      await loadStaff();
+    } catch (err: any) {
+      setError(err?.message || 'Failed to save doctor schedule.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleAddLeave = async () => {
+    if (!scheduleDoctor || !newLeaveDate) return;
+    setSaving(true);
+    setError(null);
+    try {
+      const res = await api.addDoctorLeave(scheduleDoctor.id, {
+        date: newLeaveDate,
+        isEmergency: newLeaveIsEmergency,
+        reason: newLeaveReason || (newLeaveIsEmergency ? 'Emergency leave' : 'Planned leave'),
+      });
+      setScheduleForm((prev: any) => ({
+        ...prev,
+        plannedLeaveDates: res.schedule?.plannedLeaveDates || prev.plannedLeaveDates,
+        emergencyLeaveDates: res.schedule?.emergencyLeaveDates || prev.emergencyLeaveDates,
+      }));
+      setNewLeaveDate('');
+      setNewLeaveReason('');
+      setNewLeaveIsEmergency(false);
+      setScheduleSuccess('Leave registered successfully.');
+    } catch (err: any) {
+      setError(err?.message || 'Failed to add doctor leave.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleAddBlockSlot = async () => {
+    if (!scheduleDoctor || !newBlockDate || !newBlockStartTime || !newBlockEndTime) return;
+    setSaving(true);
+    setError(null);
+    try {
+      const res = await api.blockDoctorSlot(scheduleDoctor.id, {
+        date: newBlockDate,
+        startTime: newBlockStartTime,
+        endTime: newBlockEndTime,
+        reason: newBlockReason || 'Doctor unavailable',
+      });
+      setScheduleForm((prev: any) => ({
+        ...prev,
+        temporaryUnavailablePeriods: res.schedule?.temporaryUnavailablePeriods || prev.temporaryUnavailablePeriods,
+      }));
+      setNewBlockDate('');
+      setNewBlockReason('');
+      setScheduleSuccess('Unavailable slot period blocked.');
+    } catch (err: any) {
+      setError(err?.message || 'Failed to block doctor slot.');
+    } finally {
+      setSaving(false);
+    }
+  };
 
   const [form, setForm] = useState({
     fullName: '',
@@ -304,6 +460,24 @@ export const HospitalStaffPage: React.FC = () => {
                   </span>
                 )}
               </div>
+
+              {member.staffRole === 'DOCTOR' && (
+                <div className="pt-2.5 flex items-center justify-between gap-2 border-t border-[#E9E4E5]/70">
+                  <span className="text-[11px] font-medium text-teal-800 bg-teal-50/90 px-2.5 py-1 rounded-lg border border-teal-200/70">
+                    ⚡ Auto-Approval Configured
+                  </span>
+                  {isAdmin && (
+                    <button
+                      type="button"
+                      onClick={() => openScheduleModal(member)}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-teal-700 text-white text-xs font-bold hover:bg-teal-800 transition-colors shadow-2xs"
+                    >
+                      <Sliders className="w-3.5 h-3.5" />
+                      <span>Configure Schedule</span>
+                    </button>
+                  )}
+                </div>
+              )}
             </div>
           ))}
         </div>
@@ -661,6 +835,485 @@ export const HospitalStaffPage: React.FC = () => {
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* Doctor Schedule & Availability Management Modal */}
+      {scheduleDoctor && (
+        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl border border-[#E9E4E5] max-w-3xl w-full p-6 sm:p-7 space-y-5 shadow-2xl max-h-[92vh] overflow-y-auto">
+            <div className="flex items-start justify-between border-b border-[#E9E4E5] pb-4">
+              <div>
+                <div className="flex items-center gap-2">
+                  <h2 className="font-playfair text-xl sm:text-2xl font-bold text-[#243B5A]">
+                    Doctor Availability & Auto-Approval Schedule
+                  </h2>
+                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-teal-50 text-teal-800 border border-teal-200">
+                    Engine v2.0
+                  </span>
+                </div>
+                <p className="text-xs text-[#777985] mt-1">
+                  Configure working sessions, breaks, leaves, and capacities for <strong className="text-[#243B5A]">{scheduleDoctor.fullName}</strong>.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setScheduleDoctor(null)}
+                className="p-1.5 rounded-xl border border-[#E9E4E5] text-[#777985] hover:text-[#243B5A]"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {scheduleSuccess && (
+              <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs flex items-center gap-2">
+                <CheckCircle className="w-4 h-4 shrink-0" />
+                <span>{scheduleSuccess}</span>
+              </div>
+            )}
+
+            {loadingSchedule ? (
+              <div className="py-12 text-center">
+                <Loader2 className="w-6 h-6 animate-spin text-teal-700 mx-auto mb-2" />
+                <p className="text-xs text-[#777985]">Loading doctor availability profile...</p>
+              </div>
+            ) : (
+              <form onSubmit={handleSaveSchedule} className="space-y-5 text-xs">
+                {/* 1. Status & Basic Settings */}
+                <div className="bg-[#FFFCFA] p-4 rounded-2xl border border-[#E9E4E5] space-y-3">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <h4 className="font-bold text-sm text-[#243B5A]">Doctor Status & Daily Hours</h4>
+                      <p className="text-[#777985] text-[11px]">Controls whether doctor is active and daily working boundary.</p>
+                    </div>
+                    <label className="flex items-center gap-2 cursor-pointer">
+                      <span className="font-bold text-[11px] text-[#243B5A]">Active for Bookings:</span>
+                      <input
+                        type="checkbox"
+                        checked={scheduleForm.isActive}
+                        onChange={(e) => setScheduleForm({ ...scheduleForm, isActive: e.target.checked })}
+                        className="w-4 h-4 text-teal-600 rounded"
+                      />
+                    </label>
+                  </div>
+
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2">
+                    <div>
+                      <label className="block font-bold text-[#243B5A] mb-1">Daily Start</label>
+                      <input
+                        type="text"
+                        value={scheduleForm.dailyStartTime}
+                        onChange={(e) => setScheduleForm({ ...scheduleForm, dailyStartTime: e.target.value })}
+                        placeholder="09:00 AM"
+                        className="w-full px-3 py-1.5 rounded-xl border border-[#E9E4E5] bg-white text-xs"
+                      />
+                    </div>
+                    <div>
+                      <label className="block font-bold text-[#243B5A] mb-1">Daily End</label>
+                      <input
+                        type="text"
+                        value={scheduleForm.dailyEndTime}
+                        onChange={(e) => setScheduleForm({ ...scheduleForm, dailyEndTime: e.target.value })}
+                        placeholder="05:00 PM"
+                        className="w-full px-3 py-1.5 rounded-xl border border-[#E9E4E5] bg-white text-xs"
+                      />
+                    </div>
+                    <div>
+                      <label className="block font-bold text-[#243B5A] mb-1">Slot Duration (min)</label>
+                      <input
+                        type="number"
+                        value={scheduleForm.consultationDuration}
+                        onChange={(e) => setScheduleForm({ ...scheduleForm, consultationDuration: parseInt(e.target.value) || 30 })}
+                        className="w-full px-3 py-1.5 rounded-xl border border-[#E9E4E5] bg-white text-xs"
+                      />
+                    </div>
+                    <div>
+                      <label className="block font-bold text-[#243B5A] mb-1">Buffer Time (min)</label>
+                      <input
+                        type="number"
+                        value={scheduleForm.bufferTime}
+                        onChange={(e) => setScheduleForm({ ...scheduleForm, bufferTime: parseInt(e.target.value) || 5 })}
+                        className="w-full px-3 py-1.5 rounded-xl border border-[#E9E4E5] bg-white text-xs"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                    <div>
+                      <label className="block font-bold text-[#243B5A] mb-1">Max Daily Appointments</label>
+                      <input
+                        type="number"
+                        value={scheduleForm.maxDailyAppointments}
+                        onChange={(e) => setScheduleForm({ ...scheduleForm, maxDailyAppointments: parseInt(e.target.value) || 20 })}
+                        className="w-full px-3 py-1.5 rounded-xl border border-[#E9E4E5] bg-white text-xs"
+                      />
+                    </div>
+                    <div>
+                      <label className="block font-bold text-[#243B5A] mb-1">Max Appointments Per Period</label>
+                      <input
+                        type="number"
+                        value={scheduleForm.maxAppointmentsPerPeriod}
+                        onChange={(e) => setScheduleForm({ ...scheduleForm, maxAppointmentsPerPeriod: parseInt(e.target.value) || 3 })}
+                        className="w-full px-3 py-1.5 rounded-xl border border-[#E9E4E5] bg-white text-xs"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* 2. Working Days */}
+                <div className="bg-[#FFFCFA] p-4 rounded-2xl border border-[#E9E4E5] space-y-2">
+                  <h4 className="font-bold text-sm text-[#243B5A]">Working Days</h4>
+                  <p className="text-[#777985] text-[11px]">Select active consultation days for this doctor.</p>
+                  <div className="flex flex-wrap gap-2 pt-1">
+                    {['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY'].map((day) => {
+                      const isWorking = scheduleForm.workingDays?.includes(day);
+                      return (
+                        <button
+                          key={day}
+                          type="button"
+                          onClick={() => {
+                            const cur = scheduleForm.workingDays || [];
+                            const next = isWorking ? cur.filter((d: string) => d !== day) : [...cur, day];
+                            setScheduleForm({ ...scheduleForm, workingDays: next });
+                          }}
+                          className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition-colors ${
+                            isWorking
+                              ? 'bg-teal-700 text-white border-teal-700'
+                              : 'bg-white text-[#777985] border-[#E9E4E5] hover:border-teal-700'
+                          }`}
+                        >
+                          {day.substring(0, 3)}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* 3. Working Sessions & Breaks */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {/* Sessions */}
+                  <div className="bg-[#FFFCFA] p-4 rounded-2xl border border-[#E9E4E5] space-y-3">
+                    <div className="flex items-center justify-between">
+                      <h4 className="font-bold text-sm text-[#243B5A]">Working Sessions</h4>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const cur = scheduleForm.workingSessions || [];
+                          setScheduleForm({
+                            ...scheduleForm,
+                            workingSessions: [...cur, { name: `Session ${cur.length + 1}`, startTime: '09:00 AM', endTime: '01:00 PM' }],
+                          });
+                        }}
+                        className="inline-flex items-center gap-1 text-[11px] font-bold text-teal-700 hover:text-teal-800"
+                      >
+                        <Plus className="w-3.5 h-3.5" /> Add
+                      </button>
+                    </div>
+                    {scheduleForm.workingSessions?.map((sess: any, idx: number) => (
+                      <div key={idx} className="flex items-center gap-2 bg-white p-2.5 rounded-xl border border-[#E9E4E5]">
+                        <input
+                          type="text"
+                          value={sess.name}
+                          onChange={(e) => {
+                            const cur = [...scheduleForm.workingSessions];
+                            cur[idx].name = e.target.value;
+                            setScheduleForm({ ...scheduleForm, workingSessions: cur });
+                          }}
+                          placeholder="Session Name"
+                          className="w-1/3 px-2 py-1 rounded-lg border border-[#E9E4E5] text-[11px]"
+                        />
+                        <input
+                          type="text"
+                          value={sess.startTime}
+                          onChange={(e) => {
+                            const cur = [...scheduleForm.workingSessions];
+                            cur[idx].startTime = e.target.value;
+                            setScheduleForm({ ...scheduleForm, workingSessions: cur });
+                          }}
+                          placeholder="09:00 AM"
+                          className="w-1/4 px-2 py-1 rounded-lg border border-[#E9E4E5] text-[11px]"
+                        />
+                        <span className="text-[#777985]">-</span>
+                        <input
+                          type="text"
+                          value={sess.endTime}
+                          onChange={(e) => {
+                            const cur = [...scheduleForm.workingSessions];
+                            cur[idx].endTime = e.target.value;
+                            setScheduleForm({ ...scheduleForm, workingSessions: cur });
+                          }}
+                          placeholder="01:00 PM"
+                          className="w-1/4 px-2 py-1 rounded-lg border border-[#E9E4E5] text-[11px]"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const cur = scheduleForm.workingSessions.filter((_: any, i: number) => i !== idx);
+                            setScheduleForm({ ...scheduleForm, workingSessions: cur });
+                          }}
+                          className="p-1 text-rose-600 hover:bg-rose-50 rounded"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+
+                  {/* Breaks */}
+                  <div className="bg-[#FFFCFA] p-4 rounded-2xl border border-[#E9E4E5] space-y-3">
+                    <div className="flex items-center justify-between">
+                      <h4 className="font-bold text-sm text-[#243B5A]">Break Timings</h4>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const cur = scheduleForm.breakTimings || [];
+                          setScheduleForm({
+                            ...scheduleForm,
+                            breakTimings: [...cur, { label: 'Tea Break', startTime: '04:00 PM', endTime: '04:30 PM' }],
+                          });
+                        }}
+                        className="inline-flex items-center gap-1 text-[11px] font-bold text-teal-700 hover:text-teal-800"
+                      >
+                        <Plus className="w-3.5 h-3.5" /> Add
+                      </button>
+                    </div>
+                    {scheduleForm.breakTimings?.map((brk: any, idx: number) => (
+                      <div key={idx} className="flex items-center gap-2 bg-white p-2.5 rounded-xl border border-[#E9E4E5]">
+                        <input
+                          type="text"
+                          value={brk.label}
+                          onChange={(e) => {
+                            const cur = [...scheduleForm.breakTimings];
+                            cur[idx].label = e.target.value;
+                            setScheduleForm({ ...scheduleForm, breakTimings: cur });
+                          }}
+                          placeholder="Break Label"
+                          className="w-1/3 px-2 py-1 rounded-lg border border-[#E9E4E5] text-[11px]"
+                        />
+                        <input
+                          type="text"
+                          value={brk.startTime}
+                          onChange={(e) => {
+                            const cur = [...scheduleForm.breakTimings];
+                            cur[idx].startTime = e.target.value;
+                            setScheduleForm({ ...scheduleForm, breakTimings: cur });
+                          }}
+                          placeholder="01:00 PM"
+                          className="w-1/4 px-2 py-1 rounded-lg border border-[#E9E4E5] text-[11px]"
+                        />
+                        <span className="text-[#777985]">-</span>
+                        <input
+                          type="text"
+                          value={brk.endTime}
+                          onChange={(e) => {
+                            const cur = [...scheduleForm.breakTimings];
+                            cur[idx].endTime = e.target.value;
+                            setScheduleForm({ ...scheduleForm, breakTimings: cur });
+                          }}
+                          placeholder="02:00 PM"
+                          className="w-1/4 px-2 py-1 rounded-lg border border-[#E9E4E5] text-[11px]"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const cur = scheduleForm.breakTimings.filter((_: any, i: number) => i !== idx);
+                            setScheduleForm({ ...scheduleForm, breakTimings: cur });
+                          }}
+                          className="p-1 text-rose-600 hover:bg-rose-50 rounded"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* 4. Planned & Emergency Leaves */}
+                <div className="bg-[#FFFCFA] p-4 rounded-2xl border border-[#E9E4E5] space-y-3">
+                  <h4 className="font-bold text-sm text-[#243B5A]">Leaves Management (Planned & Emergency)</h4>
+                  <div className="flex flex-wrap gap-2">
+                    {scheduleForm.plannedLeaveDates?.map((d: string) => (
+                      <span key={d} className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-50 text-amber-800 border border-amber-200 text-[11px] font-semibold">
+                        Planned: {d}
+                        <button
+                          type="button"
+                          onClick={() => setScheduleForm({ ...scheduleForm, plannedLeaveDates: scheduleForm.plannedLeaveDates.filter((x: string) => x !== d) })}
+                          className="hover:text-amber-950"
+                        >
+                          ×
+                        </button>
+                      </span>
+                    ))}
+                    {scheduleForm.emergencyLeaveDates?.map((d: string) => (
+                      <span key={d} className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-rose-50 text-rose-800 border border-rose-200 text-[11px] font-semibold">
+                        🚨 Emergency: {d}
+                        <button
+                          type="button"
+                          onClick={() => setScheduleForm({ ...scheduleForm, emergencyLeaveDates: scheduleForm.emergencyLeaveDates.filter((x: string) => x !== d) })}
+                          className="hover:text-rose-950"
+                        >
+                          ×
+                        </button>
+                      </span>
+                    ))}
+                    {(!scheduleForm.plannedLeaveDates?.length && !scheduleForm.emergencyLeaveDates?.length) && (
+                      <span className="text-xs text-[#777985]">No active leaves recorded.</span>
+                    )}
+                  </div>
+
+                  <div className="pt-2 flex flex-wrap items-center gap-2 border-t border-[#E9E4E5]/70">
+                    <input
+                      type="date"
+                      value={newLeaveDate}
+                      onChange={(e) => setNewLeaveDate(e.target.value)}
+                      className="px-2.5 py-1.5 rounded-lg border border-[#E9E4E5] bg-white text-xs"
+                    />
+                    <input
+                      type="text"
+                      placeholder="Reason for leave"
+                      value={newLeaveReason}
+                      onChange={(e) => setNewLeaveReason(e.target.value)}
+                      className="px-2.5 py-1.5 rounded-lg border border-[#E9E4E5] bg-white text-xs flex-1 min-w-[140px]"
+                    />
+                    <label className="flex items-center gap-1.5 text-[11px] font-semibold text-[#243B5A]">
+                      <input
+                        type="checkbox"
+                        checked={newLeaveIsEmergency}
+                        onChange={(e) => setNewLeaveIsEmergency(e.target.checked)}
+                        className="rounded text-rose-600"
+                      />
+                      <span>Emergency</span>
+                    </label>
+                    <button
+                      type="button"
+                      disabled={saving || !newLeaveDate}
+                      onClick={handleAddLeave}
+                      className="px-3 py-1.5 rounded-lg bg-amber-700 text-white font-bold hover:bg-amber-800 disabled:opacity-50 text-xs"
+                    >
+                      + Add Leave
+                    </button>
+                  </div>
+                </div>
+
+                {/* 5. Temporary Unavailable Blocked Periods */}
+                <div className="bg-[#FFFCFA] p-4 rounded-2xl border border-[#E9E4E5] space-y-3">
+                  <h4 className="font-bold text-sm text-[#243B5A]">Temporary Blocked Slots</h4>
+                  <div className="space-y-1.5">
+                    {scheduleForm.temporaryUnavailablePeriods?.map((blk: any, i: number) => (
+                      <div key={i} className="flex items-center justify-between bg-white px-3 py-1.5 rounded-lg border border-[#E9E4E5] text-[11px]">
+                        <span><strong>{blk.date}</strong> ({blk.startTime} - {blk.endTime}): {blk.reason || 'Blocked'}</span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const cur = scheduleForm.temporaryUnavailablePeriods.filter((_: any, idx: number) => idx !== i);
+                            setScheduleForm({ ...scheduleForm, temporaryUnavailablePeriods: cur });
+                          }}
+                          className="text-rose-600 font-bold hover:underline"
+                        >
+                          Remove
+                        </button>
+                      </div>
+                    ))}
+                    {!scheduleForm.temporaryUnavailablePeriods?.length && (
+                      <span className="text-xs text-[#777985]">No temporary slot blocks.</span>
+                    )}
+                  </div>
+
+                  <div className="pt-2 flex flex-wrap items-center gap-2 border-t border-[#E9E4E5]/70">
+                    <input
+                      type="date"
+                      value={newBlockDate}
+                      onChange={(e) => setNewBlockDate(e.target.value)}
+                      className="px-2.5 py-1.5 rounded-lg border border-[#E9E4E5] bg-white text-xs"
+                    />
+                    <input
+                      type="text"
+                      value={newBlockStartTime}
+                      onChange={(e) => setNewBlockStartTime(e.target.value)}
+                      placeholder="02:00 PM"
+                      className="w-24 px-2.5 py-1.5 rounded-lg border border-[#E9E4E5] bg-white text-xs"
+                    />
+                    <span className="text-[#777985]">-</span>
+                    <input
+                      type="text"
+                      value={newBlockEndTime}
+                      onChange={(e) => setNewBlockEndTime(e.target.value)}
+                      placeholder="03:00 PM"
+                      className="w-24 px-2.5 py-1.5 rounded-lg border border-[#E9E4E5] bg-white text-xs"
+                    />
+                    <input
+                      type="text"
+                      placeholder="Reason (e.g. In Surgery)"
+                      value={newBlockReason}
+                      onChange={(e) => setNewBlockReason(e.target.value)}
+                      className="px-2.5 py-1.5 rounded-lg border border-[#E9E4E5] bg-white text-xs flex-1 min-w-[120px]"
+                    />
+                    <button
+                      type="button"
+                      disabled={saving || !newBlockDate}
+                      onClick={handleAddBlockSlot}
+                      className="px-3 py-1.5 rounded-lg bg-slate-800 text-white font-bold hover:bg-slate-900 disabled:opacity-50 text-xs"
+                    >
+                      + Block Slot
+                    </button>
+                  </div>
+                </div>
+
+                {/* 6. Supported Consultation Types */}
+                <div className="bg-[#FFFCFA] p-4 rounded-2xl border border-[#E9E4E5] space-y-2">
+                  <h4 className="font-bold text-sm text-[#243B5A]">Supported Consultation Types</h4>
+                  <div className="flex flex-wrap gap-2 pt-1">
+                    {[
+                      'ANTENATAL_CHECKUP',
+                      'ROUTINE_CONSULTATION',
+                      'HIGH_RISK_OBSTETRICS',
+                      'FETAL_SCAN',
+                      'POSTNATAL_CARE',
+                      'EMERGENCY',
+                    ].map((type) => {
+                      const isSupported = scheduleForm.supportedConsultationTypes?.includes(type);
+                      return (
+                        <button
+                          key={type}
+                          type="button"
+                          onClick={() => {
+                            const cur = scheduleForm.supportedConsultationTypes || [];
+                            const next = isSupported ? cur.filter((t: string) => t !== type) : [...cur, type];
+                            setScheduleForm({ ...scheduleForm, supportedConsultationTypes: next });
+                          }}
+                          className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition-colors ${
+                            isSupported
+                              ? 'bg-teal-700 text-white border-teal-700'
+                              : 'bg-white text-[#777985] border-[#E9E4E5] hover:border-teal-700'
+                          }`}
+                        >
+                          {type.replace(/_/g, ' ')}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Submit button */}
+                <div className="flex items-center justify-end gap-3 pt-3 border-t border-[#E9E4E5]">
+                  <button
+                    type="button"
+                    onClick={() => setScheduleDoctor(null)}
+                    className="px-4 py-2 rounded-xl border border-[#E9E4E5] text-xs font-bold text-[#777985]"
+                  >
+                    Close
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={saving}
+                    className="px-5 py-2 rounded-xl bg-teal-700 text-white text-xs font-bold hover:bg-teal-800 disabled:opacity-50 shadow-sm"
+                  >
+                    {saving ? 'Saving Schedule...' : 'Save Availability Schedule'}
+                  </button>
+                </div>
+              </form>
+            )}
           </div>
         </div>
       )}

@@ -1,20 +1,24 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useCallback } from 'react';
 import {
   Bell,
-  Calendar,
-  MessageSquare,
-  ShieldCheck,
+  CheckCircle2,
   AlertCircle,
-  Loader2,
-  ArrowRight,
+  Calendar,
+  Clock,
   Trash2,
+  RefreshCw,
+  ExternalLink,
+  MessageSquare,
+  FileText,
+  UserCheck,
+  CheckCheck,
+  ShieldAlert,
+  Loader2,
   CheckSquare,
   Square,
-  CheckCircle2,
-  X,
-  RefreshCw,
-  Clock,
-  Inbox,
+  Pill,
+  UtensilsCrossed,
+  Filter,
 } from 'lucide-react';
 import api from '../../services/api';
 
@@ -22,22 +26,32 @@ interface HospitalNotificationsPageProps {
   onNavigate: (tab: string) => void;
 }
 
+const CATEGORIES = [
+  'All',
+  'Patient Registrations',
+  'Appointments',
+  'Patient Messages',
+  'Prescriptions',
+  'Diet Plans',
+  'Medical Reports',
+] as const;
+
 export const HospitalNotificationsPage: React.FC<HospitalNotificationsPageProps> = ({ onNavigate }) => {
   const [notifications, setNotifications] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [actionLoading, setActionLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [success, setSuccess] = useState<string | null>(null);
+  const [unreadCount, setUnreadCount] = useState<number>(0);
+  const [loading, setLoading] = useState<boolean>(true);
+  const [refreshing, setRefreshing] = useState<boolean>(false);
+  const [activeCategory, setActiveCategory] = useState<string>('All');
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
-  const [filterType, setFilterType] = useState<string>('ALL');
+  const [success, setSuccess] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
-  // Confirmation Modal
+  // Confirmation Modal state
   const [confirmModal, setConfirmModal] = useState<{
     isOpen: boolean;
     type: 'SINGLE' | 'SELECTED' | 'CLEAR_ALL';
     targetId?: string;
     targetTitle?: string;
-    count?: number;
   }>({ isOpen: false, type: 'SINGLE' });
 
   const showSuccess = (msg: string) => {
@@ -50,13 +64,17 @@ export const HospitalNotificationsPage: React.FC<HospitalNotificationsPageProps>
     setTimeout(() => setError(null), 4000);
   };
 
-  const loadNotifications = async () => {
+  const loadNotifications = useCallback(async (isRefresh = false) => {
+    if (isRefresh) setRefreshing(true);
+    else setLoading(true);
+
     try {
-      setLoading(true);
-      setError(null);
       const res = await api.getHospitalNotifications();
-      const list = res.notifications || [];
+      const list = Array.isArray(res.notifications) ? res.notifications : ((res as any).alerts || []);
       setNotifications(list);
+      setUnreadCount(typeof res.unreadCount === 'number' ? res.unreadCount : list.filter((n: any) => !n.isRead).length);
+
+      // Clean up selection
       setSelectedIds((prev) => {
         const next = new Set<string>();
         const validIds = new Set(list.map((n: any) => n.id));
@@ -66,17 +84,50 @@ export const HospitalNotificationsPage: React.FC<HospitalNotificationsPageProps>
         return next;
       });
     } catch (err: any) {
-      showError(err?.message || 'Unable to load hospital notifications.');
+      console.error('Failed to load notifications:', err);
+      showError('Unable to refresh notifications. Please try again.');
     } finally {
       setLoading(false);
+      setRefreshing(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
     loadNotifications();
-  }, []);
+    const interval = setInterval(() => {
+      loadNotifications(true);
+    }, 15000);
+    return () => clearInterval(interval);
+  }, [loadNotifications]);
 
-  const handleToggleSelect = (id: string) => {
+  const handleMarkAsRead = async (id: string, e?: React.MouseEvent) => {
+    if (e) e.stopPropagation();
+    try {
+      await api.markHospitalNotificationRead(id);
+      setNotifications((prev) =>
+        prev.map((n) => (n.id === id ? { ...n, isRead: true } : n))
+      );
+      setUnreadCount((c) => Math.max(0, c - 1));
+      showSuccess('Notification marked as read.');
+    } catch {
+      showError('Failed to mark notification as read.');
+    }
+  };
+
+  const handleMarkAllRead = async () => {
+    try {
+      await api.markAllHospitalNotificationsRead();
+      setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
+      setUnreadCount(0);
+      showSuccess('All notifications marked as read.');
+    } catch {
+      showError('Failed to mark all as read.');
+    }
+  };
+
+  // Checkbox multi-select helpers
+  const handleToggleSelect = (id: string, e?: React.MouseEvent) => {
+    if (e) e.stopPropagation();
     setSelectedIds((prev) => {
       const next = new Set(prev);
       if (next.has(id)) next.delete(id);
@@ -86,8 +137,30 @@ export const HospitalNotificationsPage: React.FC<HospitalNotificationsPageProps>
   };
 
   const filteredNotifs = notifications.filter((n) => {
-    if (filterType === 'ALL') return true;
-    return n.type === filterType;
+    if (activeCategory === 'All') return true;
+    const cat = (n.category || '').toLowerCase();
+    const type = (n.type || '').toLowerCase();
+    const target = activeCategory.toLowerCase();
+
+    if (target.includes('registration')) {
+      return cat.includes('registration') || type.includes('registration') || type === 'consent';
+    }
+    if (target.includes('appointment')) {
+      return cat.includes('appointment') || type.includes('appointment');
+    }
+    if (target.includes('message')) {
+      return cat.includes('message') || type.includes('message');
+    }
+    if (target.includes('prescription')) {
+      return cat.includes('prescription') || type.includes('medication');
+    }
+    if (target.includes('diet')) {
+      return cat.includes('diet') || type.includes('diet');
+    }
+    if (target.includes('report')) {
+      return cat.includes('report') || type.includes('report');
+    }
+    return cat === target || type === target;
   });
 
   const handleSelectAll = () => {
@@ -98,9 +171,9 @@ export const HospitalNotificationsPage: React.FC<HospitalNotificationsPageProps>
     }
   };
 
+  // Execution of Deletions
   const executeDeleteOne = async (id: string) => {
     try {
-      setActionLoading(true);
       await api.deleteHospitalNotification(id);
       setNotifications((prev) => prev.filter((n) => n.id !== id));
       setSelectedIds((prev) => {
@@ -108,11 +181,10 @@ export const HospitalNotificationsPage: React.FC<HospitalNotificationsPageProps>
         next.delete(id);
         return next;
       });
-      showSuccess('Operational alert dismissed.');
-    } catch (err: any) {
-      showError(err?.message || 'Failed to dismiss notification.');
+      showSuccess('Notification deleted.');
+    } catch {
+      showError('Failed to delete notification.');
     } finally {
-      setActionLoading(false);
       setConfirmModal({ isOpen: false, type: 'SINGLE' });
     }
   };
@@ -120,228 +192,241 @@ export const HospitalNotificationsPage: React.FC<HospitalNotificationsPageProps>
   const executeDeleteSelected = async () => {
     const ids = Array.from(selectedIds);
     if (ids.length === 0) return;
+
     try {
-      setActionLoading(true);
       const res = await api.deleteSelectedHospitalNotifications(ids);
       setNotifications((prev) => prev.filter((n) => !selectedIds.has(n.id)));
+      showSuccess(res.message || `Deleted ${ids.length} notifications.`);
       setSelectedIds(new Set());
-      showSuccess(res.message || `${ids.length} alert(s) dismissed.`);
-    } catch (err: any) {
-      showError(err?.message || 'Failed to dismiss selected alerts.');
+    } catch {
+      showError('Failed to delete selected notifications.');
     } finally {
-      setActionLoading(false);
       setConfirmModal({ isOpen: false, type: 'SELECTED' });
     }
   };
 
   const executeClearAll = async () => {
     try {
-      setActionLoading(true);
       await api.clearAllHospitalNotifications();
       setNotifications([]);
       setSelectedIds(new Set());
-      showSuccess('All operational alerts cleared.');
-    } catch (err: any) {
-      showError(err?.message || 'Failed to clear hospital alerts.');
+      setUnreadCount(0);
+      showSuccess('All notifications cleared.');
+    } catch {
+      showError('Failed to clear notifications.');
     } finally {
-      setActionLoading(false);
       setConfirmModal({ isOpen: false, type: 'CLEAR_ALL' });
     }
   };
 
-  const iconForType = (type: string) => {
-    if (type === 'APPOINTMENT') return <Calendar className="w-4 h-4 text-amber-600" />;
-    if (type === 'MESSAGE') return <MessageSquare className="w-4 h-4 text-[#243B5A]" />;
-    return <ShieldCheck className="w-4 h-4 text-emerald-600" />;
+  const iconForCategory = (category?: string, type?: string) => {
+    const c = (category || '').toLowerCase();
+    const t = (type || '').toLowerCase();
+
+    if (c.includes('registration') || t.includes('registration') || t === 'consent') {
+      return <UserCheck className="w-4 h-4 text-emerald-600" />;
+    }
+    if (c.includes('appointment') || t.includes('appointment')) {
+      return <Calendar className="w-4 h-4 text-sky-600" />;
+    }
+    if (c.includes('message') || t.includes('message')) {
+      return <MessageSquare className="w-4 h-4 text-indigo-600" />;
+    }
+    if (c.includes('prescription') || t.includes('prescription') || t.includes('medication')) {
+      return <Pill className="w-4 h-4 text-[#D58AA0]" />;
+    }
+    if (c.includes('diet') || t.includes('diet')) {
+      return <UtensilsCrossed className="w-4 h-4 text-amber-600" />;
+    }
+    if (c.includes('report') || t.includes('report')) {
+      return <FileText className="w-4 h-4 text-purple-600" />;
+    }
+    return <AlertCircle className="w-4 h-4 text-[#243B5A]" />;
+  };
+
+  const formatTimestamp = (ts?: string) => {
+    if (!ts) return 'Just now';
+    try {
+      const d = new Date(ts);
+      return d.toLocaleDateString([], {
+        month: 'short',
+        day: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+      });
+    } catch {
+      return ts;
+    }
   };
 
   return (
-    <div className="space-y-6 animate-fade-in font-sans">
+    <div className="space-y-6 animate-fade-in pb-16 font-sans">
       {/* Header Banner */}
-      <div className="bg-white rounded-3xl border border-[#E9E4E5] p-6 sm:p-7 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2">
             <h1 className="font-serif text-2xl sm:text-3xl font-bold text-[#243B5A]">
               Hospital Notifications & Operational Alerts
             </h1>
-            {notifications.length > 0 && (
+            {unreadCount > 0 ? (
+              <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-[#A84F70] text-white animate-pulse">
+                {unreadCount} unread
+              </span>
+            ) : notifications.length > 0 ? (
               <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-[#E0F2FE] text-[#0F766E] border border-[#0F766E]/20">
                 {notifications.length} Active
               </span>
-            )}
+            ) : null}
           </div>
-          <p className="text-sm text-[#777985] mt-1">
-            Live clinical alerts for pending appointment bookings, unread patient messages, and patient authorizations.
+          <p className="text-xs sm:text-sm text-[#777985] mt-1">
+            Real-time feed for patient appointments, messaging, registrations, prescriptions, and transfer requests.
           </p>
         </div>
 
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex items-center gap-2 self-start sm:self-auto">
+          {unreadCount > 0 && (
+            <button
+              type="button"
+              onClick={handleMarkAllRead}
+              className="px-3.5 py-2 rounded-xl border border-[#E7E5E4] bg-white text-xs font-bold text-[#243B5A] hover:bg-[#FFFCFA] transition-colors flex items-center gap-1.5 shadow-xs"
+            >
+              <CheckCheck className="w-4 h-4 text-[#0F766E]" />
+              <span>Mark All Read</span>
+            </button>
+          )}
+
           <button
             type="button"
-            onClick={loadNotifications}
-            disabled={loading || actionLoading}
-            className="px-3.5 py-2 rounded-xl bg-white border border-[#E9E4E5] text-[#243B5A] text-xs font-bold hover:bg-slate-50 transition-colors flex items-center gap-1.5"
-            title="Refresh alerts"
+            onClick={() => loadNotifications(true)}
+            disabled={refreshing || loading}
+            className="p-2 rounded-xl border border-[#E7E5E4] bg-white text-[#243B5A] hover:bg-[#FFFCFA] transition-colors shadow-xs"
+            title="Refresh notifications"
           >
-            <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
-            <span>Refresh</span>
+            <RefreshCw className={`w-4 h-4 ${refreshing ? 'animate-spin text-[#0F766E]' : ''}`} />
           </button>
         </div>
       </div>
 
-      {/* Success / Error Banners */}
+      {/* Status Messages */}
       {success && (
-        <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm flex items-center justify-between shadow-xs">
-          <div className="flex items-center gap-2">
-            <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-            <span className="font-medium">{success}</span>
-          </div>
-          <button type="button" onClick={() => setSuccess(null)}>
-            <X className="w-4 h-4 text-emerald-700" />
+        <div className="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-xs font-bold text-emerald-800 flex items-center justify-between">
+          <span>{success}</span>
+          <button type="button" onClick={() => setSuccess(null)} className="text-emerald-600 hover:text-emerald-900 ml-2">
+            &times;
           </button>
         </div>
       )}
 
       {error && (
-        <div className="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 text-sm flex items-center justify-between shadow-xs">
-          <div className="flex items-center gap-2">
-            <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
-            <span className="font-medium">{error}</span>
-          </div>
-          <button type="button" onClick={() => setError(null)}>
-            <X className="w-4 h-4 text-rose-700" />
+        <div className="p-3.5 rounded-2xl bg-rose-50 border border-rose-200 text-xs font-bold text-rose-800 flex items-center justify-between">
+          <span>{error}</span>
+          <button type="button" onClick={() => setError(null)} className="text-rose-600 hover:text-rose-900 ml-2">
+            &times;
           </button>
         </div>
       )}
 
-      {/* Control Bar: Filters & Multi-Selection */}
-      <div className="bg-white rounded-2xl border border-[#E9E4E5] p-3 sm:p-4 shadow-2xs flex flex-wrap items-center justify-between gap-3">
+      {/* Control Bar: Filters & Multi-Selection Actions */}
+      <div className="p-4 rounded-3xl bg-white border border-[#E7E5E4] shadow-xs space-y-3">
         {/* Category Filter Pills */}
-        <div className="flex items-center gap-1.5 overflow-x-auto text-xs">
-          <button
-            type="button"
-            onClick={() => setFilterType('ALL')}
-            className={`px-3 py-1.5 rounded-xl font-bold transition-all shrink-0 ${
-              filterType === 'ALL'
-                ? 'bg-[#243B5A] text-white shadow-xs'
-                : 'bg-slate-50 text-[#555A64] hover:bg-slate-100'
-            }`}
-          >
-            All Alerts ({notifications.length})
-          </button>
-          <button
-            type="button"
-            onClick={() => setFilterType('APPOINTMENT')}
-            className={`px-3 py-1.5 rounded-xl font-bold transition-all shrink-0 flex items-center gap-1 ${
-              filterType === 'APPOINTMENT'
-                ? 'bg-amber-600 text-white shadow-xs'
-                : 'bg-slate-50 text-[#555A64] hover:bg-slate-100'
-            }`}
-          >
-            <Calendar className="w-3.5 h-3.5" />
-            <span>Appointments</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setFilterType('MESSAGE')}
-            className={`px-3 py-1.5 rounded-xl font-bold transition-all shrink-0 flex items-center gap-1 ${
-              filterType === 'MESSAGE'
-                ? 'bg-[#243B5A] text-white shadow-xs'
-                : 'bg-slate-50 text-[#555A64] hover:bg-slate-100'
-            }`}
-          >
-            <MessageSquare className="w-3.5 h-3.5" />
-            <span>Patient Messages</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setFilterType('CONSENT')}
-            className={`px-3 py-1.5 rounded-xl font-bold transition-all shrink-0 flex items-center gap-1 ${
-              filterType === 'CONSENT'
-                ? 'bg-emerald-600 text-white shadow-xs'
-                : 'bg-slate-50 text-[#555A64] hover:bg-slate-100'
-            }`}
-          >
-            <ShieldCheck className="w-3.5 h-3.5" />
-            <span>Authorizations</span>
-          </button>
+        <div className="flex items-center justify-between gap-2 overflow-x-auto pb-1">
+          <div className="flex items-center gap-1.5">
+            {CATEGORIES.map((cat) => {
+              const isActive = activeCategory === cat;
+              return (
+                <button
+                  key={cat}
+                  type="button"
+                  onClick={() => setActiveCategory(cat)}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all ${isActive
+                      ? 'bg-[#243B5A] text-white shadow-xs'
+                      : 'bg-[#FFFCFA] text-[#777985] border border-[#E7E5E4] hover:text-[#243B5A]'
+                    }`}
+                >
+                  {cat}
+                </button>
+              );
+            })}
+          </div>
         </div>
 
-        {/* Multi-Select & Clear All Controls */}
-        <div className="flex items-center gap-2.5 text-xs">
-          <button
-            type="button"
-            onClick={handleSelectAll}
-            className="flex items-center gap-1.5 font-bold text-[#243B5A] hover:text-[#0F766E] transition-colors"
-          >
-            {filteredNotifs.length > 0 && selectedIds.size === filteredNotifs.length ? (
-              <CheckSquare className="w-4 h-4 text-[#0F766E]" />
-            ) : (
-              <Square className="w-4 h-4 text-slate-300" />
+        {/* Selection Action Bar */}
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-[#E7E5E4]">
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={handleSelectAll}
+              className="inline-flex items-center gap-2 text-xs font-bold text-[#243B5A] hover:text-[#0F766E] transition-colors"
+            >
+              {filteredNotifs.length > 0 && selectedIds.size === filteredNotifs.length ? (
+                <CheckSquare className="w-4 h-4 text-[#0F766E]" />
+              ) : (
+                <Square className="w-4 h-4 text-[#777985]" />
+              )}
+              <span>
+                {selectedIds.size > 0 ? `Selected (${selectedIds.size})` : 'Select All'}
+              </span>
+            </button>
+          </div>
+
+          <div className="flex items-center gap-2">
+            {selectedIds.size > 0 && (
+              <button
+                type="button"
+                onClick={() =>
+                  setConfirmModal({
+                    isOpen: true,
+                    type: 'SELECTED',
+                  })
+                }
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-50 text-rose-700 border border-rose-200 text-xs font-bold hover:bg-rose-100 transition-colors shadow-xs"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                <span>Delete Selected ({selectedIds.size})</span>
+              </button>
             )}
-            <span>Select All</span>
-          </button>
 
-          {selectedIds.size > 0 && (
-            <button
-              type="button"
-              onClick={() =>
-                setConfirmModal({
-                  isOpen: true,
-                  type: 'SELECTED',
-                  count: selectedIds.size,
-                })
-              }
-              disabled={actionLoading}
-              className="px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs flex items-center gap-1.5 shadow-xs transition-colors"
-            >
-              <Trash2 className="w-3.5 h-3.5" />
-              <span>Delete Selected ({selectedIds.size})</span>
-            </button>
-          )}
-
-          {notifications.length > 0 && (
-            <button
-              type="button"
-              onClick={() =>
-                setConfirmModal({
-                  isOpen: true,
-                  type: 'CLEAR_ALL',
-                  count: notifications.length,
-                })
-              }
-              disabled={actionLoading}
-              className="px-3 py-1.5 rounded-xl border border-[#E9E4E5] hover:bg-rose-50 hover:text-rose-700 hover:border-rose-300 text-[#555A64] font-semibold text-xs flex items-center gap-1.5 transition-colors"
-            >
-              <Trash2 className="w-3.5 h-3.5 text-slate-400 hover:text-rose-600" />
-              <span>Clear All</span>
-            </button>
-          )}
+            {notifications.length > 0 && (
+              <button
+                type="button"
+                onClick={() =>
+                  setConfirmModal({
+                    isOpen: true,
+                    type: 'CLEAR_ALL',
+                  })
+                }
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-[#E7E5E4] bg-white text-xs font-bold text-[#777985] hover:text-rose-700 hover:border-rose-300 transition-colors"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                <span>Clear All Alerts</span>
+              </button>
+            )}
+          </div>
         </div>
       </div>
 
       {/* Notifications List */}
       {loading ? (
-        <div className="bg-white rounded-3xl border border-[#E9E4E5] p-16 text-center">
-          <Loader2 className="w-8 h-8 animate-spin text-[#243B5A] mx-auto mb-3" />
-          <p className="text-sm text-[#777985]">Loading operational alerts...</p>
+        <div className="p-12 rounded-3xl bg-white border border-[#E7E5E4] flex flex-col items-center justify-center space-y-3">
+          <Loader2 className="w-6 h-6 animate-spin text-[#0F766E]" />
+          <p className="text-xs text-[#777985]">Loading real-time hospital notifications...</p>
         </div>
       ) : filteredNotifs.length === 0 ? (
-        <div className="bg-white rounded-3xl border border-[#E9E4E5] p-14 text-center space-y-3 shadow-xs">
-          <div className="w-14 h-14 rounded-2xl bg-[#E0F2FE] text-[#0F766E] flex items-center justify-center mx-auto shadow-xs">
-            <Inbox className="w-7 h-7" />
+        <div className="p-12 rounded-3xl bg-white border border-[#E7E5E4] text-center space-y-3 shadow-xs">
+          <div className="w-12 h-12 rounded-2xl bg-[#E0F2FE] text-[#0F766E] flex items-center justify-center mx-auto">
+            <Bell className="w-6 h-6" />
           </div>
-          <h3 className="font-serif text-xl font-bold text-[#243B5A]">All Caught Up</h3>
-          <p className="text-sm text-[#777985] max-w-sm mx-auto">
+          <h3 className="font-serif text-lg font-bold text-[#243B5A]">No Notifications</h3>
+          <p className="text-xs text-[#777985] max-w-sm mx-auto">
             No active operational alerts or pending requests in this category. New requests will appear here in real time.
           </p>
-          {filterType !== 'ALL' && (
+          {activeCategory !== 'All' && (
             <button
               type="button"
-              onClick={() => setFilterType('ALL')}
-              className="px-4 py-2 rounded-xl bg-[#243B5A] text-white text-xs font-bold"
+              onClick={() => setActiveCategory('All')}
+              className="text-xs font-bold text-[#0F766E] hover:underline"
             >
-              Show All Alerts
+              Clear filter
             </button>
           )}
         </div>
@@ -349,59 +434,88 @@ export const HospitalNotificationsPage: React.FC<HospitalNotificationsPageProps>
         <div className="space-y-3">
           {filteredNotifs.map((n) => {
             const isSelected = selectedIds.has(n.id);
+            const isRead = Boolean(n.isRead);
 
             return (
               <div
                 key={n.id}
-                className={`bg-white rounded-2xl border transition-all p-5 shadow-2xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 ${
-                  isSelected ? 'border-[#0F766E] ring-1 ring-[#0F766E]/40 bg-[#E0F2FE]/20' : 'border-[#E9E4E5]'
-                }`}
+                className={`p-4 sm:p-5 rounded-2xl border transition-all flex items-start gap-3.5 ${isSelected
+                    ? 'bg-[#E0F2FE]/40 border-[#0F766E]'
+                    : isRead
+                      ? 'bg-white border-[#E7E5E4]'
+                      : 'bg-[#F8E8ED]/20 border-[#A84F70]/30 shadow-xs'
+                  }`}
               >
-                <div className="flex items-start gap-3.5 flex-1 min-w-0">
-                  {/* Selection Checkbox */}
-                  <button
-                    type="button"
-                    onClick={() => handleToggleSelect(n.id)}
-                    className="mt-1 text-slate-400 hover:text-[#0F766E] shrink-0"
-                  >
-                    {isSelected ? (
-                      <CheckSquare className="w-4 h-4 text-[#0F766E]" />
-                    ) : (
-                      <Square className="w-4 h-4 text-slate-300" />
-                    )}
-                  </button>
+                {/* Select Checkbox */}
+                <button
+                  type="button"
+                  onClick={(e) => handleToggleSelect(n.id, e)}
+                  className="mt-0.5 text-[#777985] hover:text-[#0F766E] transition-colors"
+                >
+                  {isSelected ? (
+                    <CheckSquare className="w-4 h-4 text-[#0F766E]" />
+                  ) : (
+                    <Square className="w-4 h-4" />
+                  )}
+                </button>
 
-                  <div className="w-10 h-10 rounded-xl bg-[#F8FAFC] border border-[#E9E4E5] flex items-center justify-center shrink-0 mt-0.5">
-                    {iconForType(n.type)}
+                {/* Category Icon */}
+                <div className="w-9 h-9 rounded-xl bg-white border border-[#E7E5E4] flex items-center justify-center shrink-0 shadow-xs">
+                  {iconForCategory(n.category, n.type)}
+                </div>
+
+                {/* Main Content */}
+                <div className="flex-1 min-w-0 space-y-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-bold text-sm text-[#243B5A]">
+                      {n.title || 'Hospital Care Alert'}
+                    </span>
+                    {n.category && (
+                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#FFFCFA] text-[#777985] border border-[#E7E5E4]">
+                        {n.category}
+                      </span>
+                    )}
+                    {!isRead && (
+                      <span className="w-2 h-2 rounded-full bg-[#A84F70]" title="Unread" />
+                    )}
                   </div>
 
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <h3 className="font-bold text-sm text-[#243B5A]">{n.title}</h3>
-                      <span className="px-2 py-0.2 rounded-full text-[10px] font-bold bg-slate-100 text-slate-600 border border-slate-200">
-                        {n.type}
-                      </span>
-                    </div>
-                    <p className="text-xs text-[#555A64] mt-1 leading-relaxed whitespace-pre-wrap">{n.message}</p>
-                    {n.timestamp && (
-                      <p className="text-[10px] text-[#777985] mt-1.5 flex items-center gap-1">
-                        <Clock className="w-3 h-3" />
-                        <span>{new Date(n.timestamp).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</span>
-                      </p>
+                  <p className="text-xs text-[#525666] leading-relaxed">
+                    {n.message}
+                  </p>
+
+                  <div className="flex items-center gap-3 text-[11px] text-[#777985] pt-1">
+                    <span className="flex items-center gap-1">
+                      <Clock className="w-3 h-3" />
+                      {formatTimestamp(n.timestamp || n.createdAt)}
+                    </span>
+                    {n.patientName && (
+                      <span>• Patient: <strong className="text-[#243B5A]">{n.patientName}</strong></span>
                     )}
                   </div>
                 </div>
 
-                {/* Actions: Open and Delete */}
-                <div className="flex items-center gap-2 self-end sm:self-center shrink-0">
+                {/* Actions */}
+                <div className="flex items-center gap-1.5 shrink-0 self-center sm:self-auto">
+                  {!isRead && (
+                    <button
+                      type="button"
+                      onClick={(e) => handleMarkAsRead(n.id, e)}
+                      className="p-1.5 rounded-xl border border-[#E7E5E4] bg-white text-xs font-bold text-[#777985] hover:text-[#0F766E] hover:bg-[#E0F2FE] transition-colors shadow-xs"
+                      title="Mark as read"
+                    >
+                      <CheckCheck className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+
                   {n.targetTab && (
                     <button
                       type="button"
                       onClick={() => onNavigate(n.targetTab as string)}
-                      className="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-xl border border-[#E9E4E5] text-xs font-bold text-[#243B5A] hover:bg-[#F8FAFC] transition-colors shadow-2xs"
+                      className="px-2.5 py-1.5 rounded-xl bg-[#243B5A] text-white text-xs font-bold hover:bg-[#1B2E46] transition-colors flex items-center gap-1 shadow-xs"
                     >
-                      <span>Open</span>
-                      <ArrowRight className="w-3.5 h-3.5" />
+                      <span>View</span>
+                      <ExternalLink className="w-3 h-3" />
                     </button>
                   )}
 
@@ -415,10 +529,10 @@ export const HospitalNotificationsPage: React.FC<HospitalNotificationsPageProps>
                         targetTitle: n.title,
                       })
                     }
-                    className="p-2 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors"
-                    title="Dismiss alert"
+                    className="p-1.5 rounded-xl border border-transparent text-[#777985] hover:text-rose-600 hover:bg-rose-50 transition-colors"
+                    title="Delete alert"
                   >
-                    <Trash2 className="w-4 h-4" />
+                    <Trash2 className="w-3.5 h-3.5" />
                   </button>
                 </div>
               </div>
@@ -429,35 +543,34 @@ export const HospitalNotificationsPage: React.FC<HospitalNotificationsPageProps>
 
       {/* Confirmation Modal */}
       {confirmModal.isOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#243B5A]/60 backdrop-blur-xs animate-fade-in font-sans">
-          <div className="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-[#E9E4E5] space-y-4 animate-scale-up">
-            <div className="w-12 h-12 rounded-2xl bg-rose-50 border border-rose-200 flex items-center justify-center text-rose-600 mx-auto">
-              <Trash2 className="w-6 h-6" />
+        <div className="fixed inset-0 z-50 overflow-hidden flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs animate-fade-in">
+          <div className="w-full max-w-sm rounded-3xl bg-white p-6 shadow-2xl border border-[#E7E5E4] space-y-4">
+            <div className="w-10 h-10 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center mx-auto">
+              <ShieldAlert className="w-5 h-5" />
             </div>
 
             <div className="text-center space-y-1">
-              <h3 className="font-bold text-base text-[#243B5A]">
+              <h3 className="font-serif text-lg font-bold text-[#243B5A]">
                 {confirmModal.type === 'SINGLE'
-                  ? 'Dismiss Alert?'
+                  ? 'Delete Notification?'
                   : confirmModal.type === 'SELECTED'
-                  ? `Dismiss ${confirmModal.count} Alerts?`
-                  : 'Clear All Operational Alerts?'}
+                    ? `Delete ${selectedIds.size} Notifications?`
+                    : 'Clear All Notifications?'}
               </h3>
               <p className="text-xs text-[#777985] leading-relaxed">
                 {confirmModal.type === 'SINGLE'
-                  ? `Are you sure you want to dismiss "${confirmModal.targetTitle || 'this alert'}"? The underlying appointment or patient communication will remain safe.`
+                  ? `Are you sure you want to dismiss "${confirmModal.targetTitle || 'this notification'}"? This action cannot be undone.`
                   : confirmModal.type === 'SELECTED'
-                  ? `Are you sure you want to dismiss the ${confirmModal.count} selected alerts from this list?`
-                  : 'Are you sure you want to clear all active operational alerts? All patient records, appointments, and messages remain completely untouched.'}
+                    ? 'Are you sure you want to delete all selected notifications? This action cannot be undone.'
+                    : 'Are you sure you want to clear all active hospital notifications? This action cannot be undone.'}
               </p>
             </div>
 
-            <div className="flex items-center gap-3 pt-2">
+            <div className="flex gap-2 pt-2">
               <button
                 type="button"
                 onClick={() => setConfirmModal({ isOpen: false, type: 'SINGLE' })}
-                disabled={actionLoading}
-                className="flex-1 py-2 px-3 rounded-xl border border-[#E9E4E5] text-[#243B5A] hover:bg-slate-50 font-bold text-xs transition-colors"
+                className="flex-1 py-2.5 rounded-xl border border-[#E7E5E4] text-xs font-bold text-[#777985] hover:bg-[#FFFCFA] transition-colors"
               >
                 Cancel
               </button>
@@ -472,11 +585,9 @@ export const HospitalNotificationsPage: React.FC<HospitalNotificationsPageProps>
                     executeClearAll();
                   }
                 }}
-                disabled={actionLoading}
-                className="flex-1 py-2 px-3 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs transition-colors shadow-xs flex items-center justify-center gap-1.5"
+                className="flex-1 py-2.5 rounded-xl bg-rose-600 text-white text-xs font-bold hover:bg-rose-700 transition-colors shadow-xs"
               >
-                {actionLoading && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-                <span>Dismiss</span>
+                Confirm Delete
               </button>
             </div>
           </div>

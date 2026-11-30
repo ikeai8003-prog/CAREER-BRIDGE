@@ -11,6 +11,8 @@ import com.careerbridge.profiles.Profile;
 import com.careerbridge.profiles.ProfileRepository;
 import com.careerbridge.users.User;
 import com.careerbridge.users.UserRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -28,6 +30,8 @@ import java.util.stream.Collectors;
 
 @Service
 public class NotificationService {
+
+    private static final Logger log = LoggerFactory.getLogger(NotificationService.class);
 
     private final NotificationRepository notificationRepository;
     private final HealthNotificationRepository healthNotificationRepository;
@@ -371,6 +375,10 @@ public class NotificationService {
             String senderName
     ) {
         if (userId == null || userId.isBlank()) {
+            return null;
+        }
+        if (!userRepository.existsById(userId)) {
+            log.warn("Cannot create notification for non-existent userId: title={}, userId={}", title, userId);
             return null;
         }
 
@@ -1049,4 +1057,208 @@ public class NotificationService {
         return t.contains("interview") || t.contains("resume") || t.contains("application")
                 || t.contains("recruiter") || t.contains("job opportunity") || t.contains("returnship");
     }
+
+    @Transactional
+    public Notification createNotification(
+            String userId,
+            String platform,
+            String category,
+            String title,
+            String message,
+            String type,
+            String referenceId,
+            String senderId,
+            String senderName,
+            String targetRole
+    ) {
+        Notification n = createNotification(userId, platform, category, title, message, type, referenceId, senderId, senderName);
+        if (n != null && targetRole != null) {
+            n.setTargetRole(targetRole);
+            return notificationRepository.save(n);
+        }
+        return n;
+    }
+
+    /**
+     * Notify hospital care team (Hospital Admins and/or specific Assigned Doctor) for hospital events.
+     */
+    @Transactional
+    public List<Notification> notifyHospitalCareTeam(
+            String hospitalId,
+            String targetRole,
+            String assignedDoctorStaffId,
+            String category,
+            String title,
+            String message,
+            String type,
+            String referenceId,
+            String senderId,
+            String senderName
+    ) {
+        List<Notification> created = new ArrayList<>();
+        if (hospitalId == null || hospitalId.isBlank()) return created;
+
+        Set<String> recipientUserIds = new HashSet<>();
+
+        // 1. If assigned doctor staff ID is provided, notify that doctor
+        if (assignedDoctorStaffId != null && !assignedDoctorStaffId.isBlank()) {
+            staffRepository.findByIdAndHospitalId(assignedDoctorStaffId, hospitalId)
+                    .filter(HospitalStaff::getIsActive)
+                    .ifPresent(s -> recipientUserIds.add(s.getUserId()));
+        }
+
+        // 2. If targetRole includes DOCTOR and no specific doctor, or if target is ALL
+        if ("DOCTOR".equalsIgnoreCase(targetRole) && (assignedDoctorStaffId == null || assignedDoctorStaffId.isBlank())) {
+            staffRepository.findByHospitalIdAndStaffRoleAndIsActiveTrueOrderByFullNameAsc(hospitalId, "DOCTOR")
+                    .forEach(s -> recipientUserIds.add(s.getUserId()));
+        }
+
+        // 3. If targetRole is HOSPITAL_ADMIN or ALL, notify all hospital admins
+        if (targetRole == null || "HOSPITAL_ADMIN".equalsIgnoreCase(targetRole) || "ALL".equalsIgnoreCase(targetRole)) {
+            staffRepository.findByHospitalIdAndStaffRoleAndIsActiveTrueOrderByFullNameAsc(hospitalId, "HOSPITAL_ADMIN")
+                    .forEach(s -> recipientUserIds.add(s.getUserId()));
+
+            facilityRepository.findById(hospitalId).ifPresent(facility -> {
+                if (facility.getOwnerUserId() != null && !facility.getOwnerUserId().isBlank()) {
+                    recipientUserIds.add(facility.getOwnerUserId());
+                }
+            });
+        }
+
+        // Create notification for each resolved recipient
+        for (String rUserId : recipientUserIds) {
+            Notification n = createNotification(
+                    rUserId,
+                    "HOSPITAL",
+                    category != null ? category : "Appointments",
+                    title,
+                    message,
+                    type,
+                    referenceId,
+                    senderId,
+                    senderName,
+                    targetRole != null ? targetRole : "HOSPITAL_ADMIN"
+            );
+            if (n != null) created.add(n);
+        }
+
+        return created;
+    }
+
+    /**
+     * Notify pregnant/maternity patient across both universal notification table and health notification table.
+     */
+    @Transactional
+    public Notification notifyPatient(
+            String patientUserId,
+            String patientEmail,
+            String category,
+            String title,
+            String message,
+            String type,
+            String referenceId,
+            String hospitalId,
+            String hospitalName
+    ) {
+        if (patientUserId == null && patientEmail != null) {
+            patientUserId = userRepository.findByEmailIgnoreCase(patientEmail)
+                    .map(User::getId)
+                    .orElse(null);
+        }
+
+        Notification notification = null;
+        if (patientUserId != null) {
+            notification = createNotification(
+                    patientUserId,
+                    "PREGNANT_WOMEN",
+                    category,
+                    title,
+                    message,
+                    type,
+                    referenceId,
+                    hospitalId,
+                    hospitalName,
+                    "PATIENT"
+            );
+        }
+
+        try {
+            HealthNotification hn = new HealthNotification();
+            hn.setUserId(patientUserId);
+            hn.setUserEmail(patientEmail != null ? patientEmail.toLowerCase() : "patient@careerbridge.org");
+            hn.setType(type != null ? type : "APPOINTMENT");
+            hn.setTitle(title != null ? title : "Care Update");
+            hn.setMessage(message != null ? message : "");
+            hn.setScheduledTime("Now");
+            hn.setIsRead(false);
+            hn.setIsActioned(false);
+            healthNotificationRepository.save(hn);
+        } catch (Exception e) {
+            log.warn("Could not save to healthnotification: {}", e.getMessage());
+        }
+
+        return notification;
+    }
+
+    public List<Notification> getHospitalNotifications(String userId, String category) {
+        if (category != null && !category.isBlank() && !"ALL".equalsIgnoreCase(category)) {
+            return notificationRepository.findByUserIdAndPlatformAndCategoryAndIsDeletedFalseOrderByCreatedAtDesc(
+                    userId, "HOSPITAL", category
+            );
+        }
+        return notificationRepository.findByUserIdAndPlatformAndIsDeletedFalseOrderByCreatedAtDesc(userId, "HOSPITAL");
+    }
+
+    public long getHospitalUnreadCount(String userId) {
+        return notificationRepository.countByUserIdAndPlatformAndIsReadFalseAndIsDeletedFalse(userId, "HOSPITAL");
+    }
+
+    @Transactional
+    public void markRead(String notificationId, String userId) {
+        notificationRepository.findByIdAndUserId(notificationId, userId).ifPresent(n -> {
+            n.setIsRead(true);
+            notificationRepository.save(n);
+        });
+    }
+
+    @Transactional
+    public void markAllRead(String userId) {
+        List<Notification> unread = notificationRepository.findByUserIdAndIsReadFalseAndIsDeletedFalse(userId);
+        unread.forEach(n -> n.setIsRead(true));
+        if (!unread.isEmpty()) {
+            notificationRepository.saveAll(unread);
+        }
+    }
+
+    @Transactional
+    public void markAllHospitalRead(String userId) {
+        List<Notification> unread = notificationRepository.findByUserIdAndPlatformAndIsReadFalseAndIsDeletedFalse(userId, "HOSPITAL");
+        unread.forEach(n -> n.setIsRead(true));
+        if (!unread.isEmpty()) {
+            notificationRepository.saveAll(unread);
+        }
+    }
+
+    @Transactional
+    public void deleteNotification(String notificationId, String userId) {
+        notificationRepository.findByIdAndUserId(notificationId, userId).ifPresent(n -> {
+            n.setIsDeleted(true);
+            n.setDeletedAt(Instant.now());
+            notificationRepository.save(n);
+        });
+    }
+
+    @Transactional
+    public void clearAllHospitalNotifications(String userId) {
+        List<Notification> all = notificationRepository.findByUserIdAndPlatformAndIsDeletedFalseOrderByCreatedAtDesc(userId, "HOSPITAL");
+        Instant now = Instant.now();
+        all.forEach(n -> {
+            n.setIsDeleted(true);
+            n.setDeletedAt(now);
+        });
+        if (!all.isEmpty()) {
+            notificationRepository.saveAll(all);
+        }
+    }
+
 }

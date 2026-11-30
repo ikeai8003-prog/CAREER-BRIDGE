@@ -51,6 +51,9 @@ public class HospitalStaff {
     @Column(name = "availability", length = 191)
     private String availability;
 
+    @Column(name = "scheduleJson", columnDefinition = "TEXT")
+    private String scheduleJson;
+
     @Column(name = "consultationDays", length = 191)
     private String consultationDays;
 
@@ -133,6 +136,9 @@ public class HospitalStaff {
 
     public String getAvailability() { return availability; }
     public void setAvailability(String availability) { this.availability = availability; }
+
+    public String getScheduleJson() { return scheduleJson; }
+    public void setScheduleJson(String scheduleJson) { this.scheduleJson = scheduleJson; }
 
     public String getConsultationDays() { return consultationDays; }
     public void setConsultationDays(String consultationDays) { this.consultationDays = consultationDays; }

@@ -1,6 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import api from '../../services/api';
+import { HealthNotification, isHospitalRole } from '../../types';
 import {
   Bell,
   BellRing,
@@ -40,6 +41,9 @@ import {
   HeartHandshake,
   PiggyBank,
   Compass,
+  UtensilsCrossed,
+  UserPlus,
+  ArrowRight,
 } from 'lucide-react';
 
 export interface NotificationCategoryMeta {
@@ -53,7 +57,7 @@ export interface NotificationCategoryMeta {
 interface NotificationsDrawerProps {
   isOpen: boolean;
   onClose: () => void;
-  onNavigateToResources?: () => void;
+  onNavigateToResources?: (targetTab?: string) => void;
   onNavigate?: (tab: string) => void;
 }
 
@@ -158,6 +162,15 @@ export const NotificationsDrawer: React.FC<NotificationsDrawerProps> = ({
       window.removeEventListener('careerbridge:notification', handleLiveEvent);
     };
   }, [isOpen, user?.id]);
+
+  // Poll periodically for new hospital notifications while drawer is open
+  useEffect(() => {
+    if (!user?.id || !isHospitalRole(user?.role) || !isOpen) return;
+    const interval = setInterval(() => {
+      fetchNotifications();
+    }, 12000);
+    return () => clearInterval(interval);
+  }, [user?.id, user?.role, isOpen]);
 
   if (!isOpen) return null;
 

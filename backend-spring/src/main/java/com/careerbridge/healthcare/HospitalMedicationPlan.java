@@ -51,6 +51,12 @@ public class HospitalMedicationPlan {
     @Column(name = "instructions", columnDefinition = "TEXT")
     private String instructions;
 
+    @Column(name = "prescriptionUrl", columnDefinition = "TEXT")
+    private String prescriptionUrl;
+
+    @Column(name = "prescribedByDoctorId", length = 191)
+    private String prescribedByDoctorId;
+
     @Column(name = "status", length = 32, nullable = false)
     private String status = "ACTIVE";
 
@@ -110,6 +116,12 @@ public class HospitalMedicationPlan {
 
     public String getInstructions() { return instructions; }
     public void setInstructions(String instructions) { this.instructions = instructions; }
+
+    public String getPrescriptionUrl() { return prescriptionUrl; }
+    public void setPrescriptionUrl(String prescriptionUrl) { this.prescriptionUrl = prescriptionUrl; }
+
+    public String getPrescribedByDoctorId() { return prescribedByDoctorId; }
+    public void setPrescribedByDoctorId(String prescribedByDoctorId) { this.prescribedByDoctorId = prescribedByDoctorId; }
 
     public String getStatus() { return status; }
     public void setStatus(String status) { this.status = status; }

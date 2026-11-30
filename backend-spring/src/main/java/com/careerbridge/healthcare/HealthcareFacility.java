@@ -69,6 +69,21 @@ public class HealthcareFacility {
     @Column(name = "verificationStatus", length = 64, nullable = false)
     private String verificationStatus = "VERIFIED";
 
+    @Column(name = "contactPersonName", length = 191)
+    private String contactPersonName;
+
+    @Column(name = "state", length = 191)
+    private String state;
+
+    @Column(name = "registrationCertificateUrl", columnDefinition = "TEXT")
+    private String registrationCertificateUrl;
+
+    @Column(name = "verificationDocumentsUrl", columnDefinition = "TEXT")
+    private String verificationDocumentsUrl;
+
+    @Column(name = "rejectionReason", columnDefinition = "TEXT")
+    private String rejectionReason;
+
     @Column(name = "maternityServicesJson", columnDefinition = "TEXT")
     private String maternityServicesJson;
 
@@ -155,6 +170,21 @@ public class HealthcareFacility {
 
     public String getVerificationStatus() { return verificationStatus; }
     public void setVerificationStatus(String verificationStatus) { this.verificationStatus = verificationStatus; }
+
+    public String getContactPersonName() { return contactPersonName; }
+    public void setContactPersonName(String contactPersonName) { this.contactPersonName = contactPersonName; }
+
+    public String getState() { return state; }
+    public void setState(String state) { this.state = state; }
+
+    public String getRegistrationCertificateUrl() { return registrationCertificateUrl; }
+    public void setRegistrationCertificateUrl(String registrationCertificateUrl) { this.registrationCertificateUrl = registrationCertificateUrl; }
+
+    public String getVerificationDocumentsUrl() { return verificationDocumentsUrl; }
+    public void setVerificationDocumentsUrl(String verificationDocumentsUrl) { this.verificationDocumentsUrl = verificationDocumentsUrl; }
+
+    public String getRejectionReason() { return rejectionReason; }
+    public void setRejectionReason(String rejectionReason) { this.rejectionReason = rejectionReason; }
 
     public String getMaternityServicesJson() { return maternityServicesJson; }
     public void setMaternityServicesJson(String maternityServicesJson) { this.maternityServicesJson = maternityServicesJson; }

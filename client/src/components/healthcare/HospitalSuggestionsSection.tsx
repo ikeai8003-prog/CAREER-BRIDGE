@@ -74,6 +74,10 @@ export const HospitalSuggestionsSection: React.FC<HospitalSuggestionsSectionProp
   const [rescheduleDate, setRescheduleDate] = useState('');
   const [rescheduleTime, setRescheduleTime] = useState('');
 
+  // Alternatives State (when doctor is unavailable or fully booked)
+  const [alternatives, setAlternatives] = useState<any | null>(null);
+  const [loadingAlternatives, setLoadingAlternatives] = useState(false);
+
   const fetchMyAppointments = async () => {
     try {
       setLoadingAppointments(true);
@@ -98,6 +102,11 @@ export const HospitalSuggestionsSection: React.FC<HospitalSuggestionsSectionProp
       setFacilitySlots(slots);
       const firstOpen = slots.find((s: any) => s.available);
       setBookingTime(firstOpen ? firstOpen.time : '');
+
+      // Check alternatives in parallel
+      api.getAppointmentAlternatives({ hospitalId, doctorStaffId: doctorStaffId || undefined, date })
+        .then((alt) => setAlternatives(alt))
+        .catch(() => {});
     } catch (err: any) {
       setBookingError(err?.message || 'Unable to load doctor slots.');
     } finally {
@@ -116,6 +125,7 @@ export const HospitalSuggestionsSection: React.FC<HospitalSuggestionsSectionProp
     setBookingNotes('');
     setBookingError(null);
     setBookingSuccessResult(null);
+    setAlternatives(null);
     loadDoctorsAndSlots(facility.id, today);
   };
 
@@ -144,6 +154,7 @@ export const HospitalSuggestionsSection: React.FC<HospitalSuggestionsSectionProp
         notes: bookingNotes || undefined,
       });
       const apptId = res.appointmentId || res.appointment?.id;
+      const isAutoApproved = res.appointment?.approvalType === 'AUTO_APPROVED' || res.appointment?.status === 'CONFIRMED';
       setBookingSuccessResult({
         id: apptId,
         hospitalName: bookingFacility.name,
@@ -152,10 +163,14 @@ export const HospitalSuggestionsSection: React.FC<HospitalSuggestionsSectionProp
         time: bookingTime,
         visitType: bookingVisitType,
         purpose: bookingPurpose,
-        status: res.appointment?.status || 'REQUESTED',
+        status: res.appointment?.status || (isAutoApproved ? 'CONFIRMED' : 'REQUESTED'),
+        approvalType: res.appointment?.approvalType || (isAutoApproved ? 'AUTO_APPROVED' : 'PENDING_MANUAL_REVIEW'),
+        failureReason: res.appointment?.failureReason,
       });
       setSaveSuccessNotice(
-        `Appointment #${apptId} requested at ${bookingFacility.name} for ${bookingDate} at ${bookingTime}.`
+        isAutoApproved
+          ? `Appointment #${apptId} AUTO-APPROVED at ${bookingFacility.name} for ${bookingDate} at ${bookingTime}!`
+          : `Appointment #${apptId} requested at ${bookingFacility.name} for ${bookingDate} at ${bookingTime}.`
       );
       await fetchMyAppointments();
     } catch (err: any) {
@@ -759,6 +774,23 @@ export const HospitalSuggestionsSection: React.FC<HospitalSuggestionsSectionProp
                     <span className="text-[#777985]">Reason:</span>
                     <span className="font-semibold">{bookingSuccessResult.purpose}</span>
                   </div>
+                  <div className="flex justify-between items-center border-b border-[#E9E4E5] pb-1.5">
+                    <span className="text-[#777985]">Approval Decision:</span>
+                    {bookingSuccessResult.approvalType === 'AUTO_APPROVED' ? (
+                      <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 font-bold text-[11px]">
+                        ⚡ Auto-Approved (Dr Available)
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200 font-bold text-[11px]">
+                        📋 Pending Manual Review
+                      </span>
+                    )}
+                  </div>
+                  {bookingSuccessResult.failureReason && (
+                    <div className="p-2.5 rounded-xl bg-amber-50/90 border border-amber-200 text-amber-900 text-[11px]">
+                      <strong>Review Note:</strong> {bookingSuccessResult.failureReason}
+                    </div>
+                  )}
                   <div className="flex justify-between">
                     <span className="text-[#777985]">Initial Status:</span>
                     <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200 font-bold text-[10px]">
@@ -851,6 +883,69 @@ export const HospitalSuggestionsSection: React.FC<HospitalSuggestionsSectionProp
                     ))}
                   </div>
                 </div>
+
+                {/* Alternative Doctors & Dates (Never Silently Reassigned) */}
+                {alternatives && (
+                  <div className="p-3.5 rounded-2xl bg-[#FFFCFA] border border-[#E9E4E5] space-y-2.5">
+                    <div className="flex items-center justify-between">
+                      <span className="font-bold text-xs text-[#243B5A]">
+                        Doctor Schedule & Alternatives
+                      </span>
+                      <span className="text-[10px] font-semibold text-teal-700 bg-teal-50 px-2 py-0.5 rounded border border-teal-200">
+                        Zero Silent Reassignments
+                      </span>
+                    </div>
+
+                    {/* Next Available Dates for Selected Doctor */}
+                    {alternatives.nextAvailableDates && alternatives.nextAvailableDates.length > 0 && (
+                      <div className="space-y-1">
+                        <span className="text-[11px] font-semibold text-[#777985]">
+                          Next Open Dates for this Doctor:
+                        </span>
+                        <div className="flex flex-wrap gap-1.5">
+                          {alternatives.nextAvailableDates.map((item: any) => (
+                            <button
+                              key={item.date}
+                              type="button"
+                              onClick={() => {
+                                setBookingDate(item.date);
+                                loadDoctorsAndSlots(bookingFacility.id, item.date, bookingDoctorStaffId);
+                              }}
+                              className="px-2.5 py-1 rounded-xl bg-white border border-[#E9E4E5] text-[11px] font-semibold text-[#243B5A] hover:border-teal-600 hover:bg-teal-50"
+                            >
+                              {item.date} ({item.dayOfWeek?.slice(0, 3)} • {item.availableSlotsCount} open)
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Alternative Available Doctors in Hospital */}
+                    {alternatives.alternativeDoctors && alternatives.alternativeDoctors.length > 0 && (
+                      <div className="space-y-1 pt-1 border-t border-[#E9E4E5]/60">
+                        <span className="text-[11px] font-semibold text-[#777985]">
+                          Other Available Doctors on {bookingDate}:
+                        </span>
+                        <div className="flex flex-wrap gap-2">
+                          {alternatives.alternativeDoctors.map((doc: any) => (
+                            <button
+                              key={doc.doctorId}
+                              type="button"
+                              onClick={() => {
+                                setBookingDoctorStaffId(doc.doctorId);
+                                loadDoctorsAndSlots(bookingFacility.id, bookingDate, doc.doctorId);
+                              }}
+                              className="px-3 py-1.5 rounded-xl bg-white border border-[#E9E4E5] text-[11px] text-left hover:border-teal-600 hover:bg-teal-50"
+                            >
+                              <div className="font-bold text-[#243B5A]">{doc.doctorName}</div>
+                              <div className="text-[10px] text-[#777985]">{doc.specialization || 'Obstetrician'} • {doc.availableSlotsCount} slots open</div>
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>

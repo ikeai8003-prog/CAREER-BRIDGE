@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -73,6 +74,31 @@ public class AppointmentController {
         AuthenticatedUser current = SecurityUtils.requireCurrentUser();
         AppointmentDto dto = appointmentService.requestRescheduleAsPatient(current, appointmentId, request);
         return Map.of("message", "Reschedule request submitted.", "appointment", dto);
+    }
+
+    @GetMapping("/alternatives")
+    public Map<String, Object> getAlternatives(
+            @RequestParam String hospitalId,
+            @RequestParam(required = false) String doctorStaffId,
+            @RequestParam String date,
+            @RequestParam(required = false, defaultValue = "ANTENATAL_CHECKUP") String visitType
+    ) {
+        return appointmentService.getAlternatives(hospitalId, doctorStaffId, date, visitType);
+    }
+
+    @GetMapping("/doctor-schedule")
+    public Map<String, Object> getDoctorSchedule(
+            @RequestParam String hospitalId,
+            @RequestParam String doctorStaffId
+    ) {
+        return appointmentService.getDoctorSchedule(hospitalId, doctorStaffId);
+    }
+
+    @GetMapping("/{appointmentId}/audit")
+    public Map<String, Object> getAppointmentAudit(@PathVariable String appointmentId) {
+        AuthenticatedUser current = SecurityUtils.requireCurrentUser();
+        List<AppointmentApprovalAudit> audits = appointmentService.getPatientAppointmentAudits(current.getId(), appointmentId);
+        return Map.of("appointmentId", appointmentId, "audits", audits, "total", audits.size());
     }
 }
 

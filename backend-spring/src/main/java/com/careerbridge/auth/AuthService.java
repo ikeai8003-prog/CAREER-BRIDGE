@@ -12,7 +12,9 @@ import com.careerbridge.healthcare.HospitalStaffRepository;
 import com.careerbridge.notifications.NotificationService;
 import com.careerbridge.profiles.Profile;
 import com.careerbridge.profiles.ProfileRepository;
+import com.careerbridge.security.AuthenticatedUser;
 import com.careerbridge.security.JwtService;
+import com.careerbridge.security.SecurityUtils;
 import com.careerbridge.users.User;
 import com.careerbridge.users.UserRepository;
 import io.jsonwebtoken.Claims;
@@ -519,6 +521,41 @@ public class AuthService {
         userRepository.save(user);
         auditService.log(user.getId(), "PASSWORD_RESET_COMPLETED", "Password updated via recovery token.");
         return Map.of("message", "Password updated successfully. You can now sign in.");
+    }
+
+    public Map<String, Object> changePassword(Map<String, String> body) {
+        AuthenticatedUser current = SecurityUtils.requireCurrentUser();
+        User user = userRepository.findById(current.getId())
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "User not found."));
+
+        String currentPassword = body.get("currentPassword");
+        String newPassword = body.get("newPassword");
+        String confirmPassword = body.get("confirmPassword");
+
+        if (newPassword == null || newPassword.trim().length() < 6) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "New password must be at least 6 characters.");
+        }
+
+        if (confirmPassword != null && !confirmPassword.isBlank() && !newPassword.trim().equals(confirmPassword.trim())) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "New password and confirmation do not match.");
+        }
+
+        if (currentPassword != null && !currentPassword.isBlank()) {
+            if (!passwordEncoder.matches(currentPassword, user.getPassword())) {
+                throw new ApiException(HttpStatus.BAD_REQUEST, "Current temporary password is incorrect.");
+            }
+        }
+
+        user.setPassword(passwordEncoder.encode(newPassword.trim()));
+        user.setMustChangePassword(false);
+        userRepository.save(user);
+
+        auditService.log(user.getId(), "PASSWORD_CHANGED", "User updated password.");
+        Profile profile = profileRepository.findByUserId(user.getId()).orElse(null);
+        return Map.of(
+                "message", "Password changed successfully.",
+                "user", ResponseMapper.userWithProfile(user, profile)
+        );
     }
 
     private void validateRegistrationRequirements(AuthDtos.RegisterRequest req, String role, String lifeSituation) {

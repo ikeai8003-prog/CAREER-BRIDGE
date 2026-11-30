@@ -38,7 +38,7 @@ public class HospitalPatientTransferLog {
     @Column(name = "transferReason", columnDefinition = "TEXT")
     private String transferReason;
 
-    @Column(name = "transferredAt", nullable = false)
+    @Column(name = "transferredAt", nullable = false, updatable = false)
     private Instant transferredAt;
 
     @Column(name = "transferredByUserId", length = 191, nullable = false)

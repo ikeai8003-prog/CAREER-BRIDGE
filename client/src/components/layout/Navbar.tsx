@@ -1,11 +1,11 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useAuth } from '../../context/AuthContext';
+import api from '../../services/api';
 import { NotificationsDrawer } from '../notifications/NotificationsDrawer';
 import { SettingsModal } from './SettingsModal';
 import { CareerBridgeLogo } from './CareerBridgeLogo';
-import { UserRole } from '../../types';
+import { UserRole, isHospitalRole } from '../../types';
 import { navigateTo } from '../../services/router';
-import api from '../../services/api';
 import {
   Sparkles,
   LogOut,
@@ -55,6 +55,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   const [unreadNotificationsCount, setUnreadNotificationsCount] = useState<number>(0);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isMobileDrawerOpen, setIsMobileDrawerOpen] = useState(false);
+  const [unreadCount, setUnreadCount] = useState<number>(0);
 
   const navRef = useRef<HTMLDivElement>(null);
 
@@ -62,19 +63,33 @@ export const Navbar: React.FC<NavbarProps> = ({
   useEffect(() => {
     if (!user) {
       setUnreadNotificationsCount(0);
+      setUnreadCount(0);
       return;
     }
 
     let isMounted = true;
-    api.getNotifications({ filter: 'UNREAD' })
-      .then((res) => {
-        if (isMounted && typeof res.unreadCount === 'number') {
-          setUnreadNotificationsCount(res.unreadCount);
+    const fetchInitialUnread = async () => {
+      try {
+        if (isHospitalRole(user.role)) {
+          const res = await api.getHospitalNotifications();
+          if (isMounted) {
+            const count = res.unreadCount || 0;
+            setUnreadNotificationsCount(count);
+            setUnreadCount(count);
+          }
+        } else {
+          const res = await api.getNotifications({ filter: 'UNREAD' });
+          if (isMounted && typeof res.unreadCount === 'number') {
+            setUnreadNotificationsCount(res.unreadCount);
+            setUnreadCount(res.unreadCount);
+          }
         }
-      })
-      .catch((err) => {
+      } catch (err: any) {
         console.warn('Initial notifications count check:', err?.message || err);
-      });
+      }
+    };
+
+    fetchInitialUnread();
 
     const authToken = token || localStorage.getItem('careerbridge_token');
     if (!authToken) return;
@@ -91,8 +106,10 @@ export const Navbar: React.FC<NavbarProps> = ({
             const data = JSON.parse(e.data);
             if (typeof data.unreadCount === 'number') {
               setUnreadNotificationsCount(data.unreadCount);
+              setUnreadCount(data.unreadCount);
             } else {
               setUnreadNotificationsCount((prev) => prev + 1);
+              setUnreadCount((prev) => prev + 1);
             }
             window.dispatchEvent(new CustomEvent('careerbridge:notification', { detail: data }));
           } catch (err) {
@@ -104,6 +121,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           try {
             const data = JSON.parse(e.data);
             setUnreadNotificationsCount((prev) => prev + 1);
+            setUnreadCount((prev) => prev + 1);
             window.dispatchEvent(new CustomEvent('careerbridge:notification', { detail: data }));
           } catch (err) {
             console.warn('SSE appointment parse error:', err);
@@ -129,10 +147,22 @@ export const Navbar: React.FC<NavbarProps> = ({
     const handleRefresh = (e: any) => {
       if (e?.detail && typeof e.detail.unreadCount === 'number') {
         setUnreadNotificationsCount(e.detail.unreadCount);
+        setUnreadCount(e.detail.unreadCount);
       } else {
-        api.getNotifications({ filter: 'UNREAD' })
-          .then((res) => setUnreadNotificationsCount(res.unreadCount))
-          .catch(() => {});
+        if (isHospitalRole(user.role)) {
+          api.getHospitalNotifications().then((res) => {
+            const c = res.unreadCount || 0;
+            setUnreadNotificationsCount(c);
+            setUnreadCount(c);
+          }).catch(() => {});
+        } else {
+          api.getNotifications({ filter: 'UNREAD' })
+            .then((res) => {
+              setUnreadNotificationsCount(res.unreadCount);
+              setUnreadCount(res.unreadCount);
+            })
+            .catch(() => {});
+        }
       }
     };
 
@@ -144,7 +174,7 @@ export const Navbar: React.FC<NavbarProps> = ({
       if (retryTimer) clearTimeout(retryTimer);
       window.removeEventListener('careerbridge:refresh_notifications', handleRefresh);
     };
-  }, [user?.id, token]);
+  }, [user?.id, token, user?.role]);
 
   // Close dropdown on click outside or escape key
   useEffect(() => {
@@ -616,21 +646,23 @@ export const Navbar: React.FC<NavbarProps> = ({
                     onClick={() => setIsNotificationsOpen(true)}
                     className="relative p-2 rounded-xl text-[#525666] hover:text-[#A84F70] hover:bg-[#F8E8ED] transition-colors"
                     title={
-                      user.role === 'ADMIN'
-                        ? 'Platform Security & Audit Notifications'
+                      isHospitalRole(user.role)
+                        ? `Hospital Care Team Alerts (${unreadCount} unread)`
+                        : user.role === 'ADMIN'
+                        ? `Platform Security & Audit Notifications (${unreadCount} pending)`
                         : user.role === 'EMPLOYER'
                         ? 'Recruitment & Candidate Alerts'
-                        : 'Maternal Health, Diet & Career Notifications'
+                        : `Maternal Health & Care Notifications (${unreadCount} unread)`
                     }
                     aria-label="View notifications"
                   >
                     <Bell className="w-4 h-4" />
-                    {unreadNotificationsCount > 0 ? (
+                    {(unreadNotificationsCount > 0 || unreadCount > 0) ? (
                       <span
                         className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-[#A84F70] text-white text-[10px] font-bold flex items-center justify-center ring-2 ring-white shadow-xs animate-pulse"
                         data-testid="notification-badge"
                       >
-                        {unreadNotificationsCount > 99 ? '99+' : unreadNotificationsCount}
+                        {(unreadNotificationsCount || unreadCount) > 99 ? '99+' : (unreadNotificationsCount || unreadCount)}
                       </span>
                     ) : null}
                   </button>
@@ -707,10 +739,12 @@ export const Navbar: React.FC<NavbarProps> = ({
                       </button>
 
                       <button
-                        onClick={() => handleNavigate(user.role === 'EMPLOYER' ? 'employer' : user.role === 'ADMIN' ? 'admin' : 'dashboard')}
+                        onClick={() => handleNavigate(isHospitalRole(user.role) ? 'hospital' : user.role === 'EMPLOYER' ? 'employer' : user.role === 'ADMIN' ? 'admin' : 'dashboard')}
                         className="w-full flex items-center gap-2.5 p-2 rounded-xl text-xs font-semibold text-[#243B5A] hover:bg-[#F8E8ED]/50 transition-colors"
                       >
-                        {user.role === 'EMPLOYER' ? (
+                        {isHospitalRole(user.role) ? (
+                          <Building2 className="w-4 h-4 text-[#0F766E]" />
+                        ) : user.role === 'EMPLOYER' ? (
                           <Building2 className="w-4 h-4 text-[#7696B8]" />
                         ) : user.role === 'ADMIN' ? (
                           <ShieldCheck className="w-4 h-4 text-[#A84F70]" />
@@ -718,7 +752,9 @@ export const Navbar: React.FC<NavbarProps> = ({
                           <LayoutDashboard className="w-4 h-4 text-[#243B5A]" />
                         )}
                         <span>
-                          {user.role === 'EMPLOYER'
+                          {isHospitalRole(user.role)
+                            ? 'Hospital Care Portal'
+                            : user.role === 'EMPLOYER'
                             ? 'Employer Portal'
                             : user.role === 'ADMIN'
                             ? 'Admin Console'
@@ -1128,18 +1164,28 @@ export const Navbar: React.FC<NavbarProps> = ({
         onClose={() => setIsNotificationsOpen(false)}
         onNavigate={(tab) => {
           setIsNotificationsOpen(false);
-          setActiveTab(tab);
+          if (tab) {
+            navigateTo(tab);
+            setActiveTab(tab);
+          }
         }}
-        onNavigateToResources={() =>
-          setActiveTab(
-            user?.role === 'ADMIN'
+        onNavigateToResources={(targetTab) => {
+          setIsNotificationsOpen(false);
+          if (targetTab) {
+            navigateTo(targetTab);
+            setActiveTab(targetTab);
+          } else {
+            const defTab = isHospitalRole(user?.role)
+              ? 'hospital-notifications'
+              : user?.role === 'ADMIN'
               ? 'admin'
               : user?.role === 'EMPLOYER'
               ? 'employer'
-              : 'resources'
-          )
-        }
-      />
+              : 'resources';
+            navigateTo(defTab);
+            setActiveTab(defTab);
+          }
+        }}/>
 
       {/* Account & Profile Settings Modal */}
       <SettingsModal

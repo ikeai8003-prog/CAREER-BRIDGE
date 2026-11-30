@@ -32,6 +32,9 @@ public class User {
     @Column(name = "status", length = 191, nullable = false)
     private String status = "ACTIVE";
 
+    @Column(name = "mustChangePassword", nullable = false)
+    private Boolean mustChangePassword = false;
+
     @Column(name = "createdAt", nullable = false, updatable = false)
     private Instant createdAt;
 
@@ -99,6 +102,14 @@ public class User {
 
     public void setStatus(String status) {
         this.status = status;
+    }
+
+    public Boolean getMustChangePassword() {
+        return mustChangePassword != null && mustChangePassword;
+    }
+
+    public void setMustChangePassword(Boolean mustChangePassword) {
+        this.mustChangePassword = mustChangePassword != null && mustChangePassword;
     }
 
     public Instant getCreatedAt() {

@@ -69,5 +69,10 @@ public class AuthController {
     public Map<String, Object> resetPassword(@Valid @RequestBody AuthDtos.ResetPasswordRequest req) {
         return authService.resetPassword(req);
     }
+
+    @PostMapping("/change-password")
+    public Map<String, Object> changePassword(@RequestBody Map<String, String> body) {
+        return authService.changePassword(body);
+    }
 }
 

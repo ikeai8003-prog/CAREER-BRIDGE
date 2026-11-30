@@ -23,7 +23,7 @@ describe('Universal Cross-Platform Notification System Tests', () => {
     vi.clearAllMocks();
   });
 
-  const mockUser = {
+  const mockUser: any = {
     id: 'user-pregnant-1',
     email: 'priya.sharma@example.com',
     role: 'RETURNER' as const,
@@ -67,13 +67,12 @@ describe('Universal Cross-Platform Notification System Tests', () => {
           isLoading: false,
           login: vi.fn(),
           adminLogin: vi.fn(),
-          loginHospitalAccount: vi.fn(),
           register: vi.fn(),
           demoLogin: vi.fn(),
           logout: vi.fn(),
           refreshUser: vi.fn(),
           updateProfile: vi.fn(),
-        }}
+        } as any}
       >
         <NotificationsDrawer
           isOpen={true}
@@ -106,13 +105,12 @@ describe('Universal Cross-Platform Notification System Tests', () => {
           isLoading: false,
           login: vi.fn(),
           adminLogin: vi.fn(),
-          loginHospitalAccount: vi.fn(),
           register: vi.fn(),
           demoLogin: vi.fn(),
           logout: vi.fn(),
           refreshUser: vi.fn(),
           updateProfile: vi.fn(),
-        }}
+        } as any}
       >
         <Navbar
           onOpenMobileMenu={vi.fn()}

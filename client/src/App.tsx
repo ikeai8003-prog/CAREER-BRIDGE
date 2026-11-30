@@ -7,7 +7,6 @@ import { AuthModal } from './components/auth/AuthModal';
 import { ShieldCheck, Building2 } from 'lucide-react';
 
 import { LandingPage } from './pages/LandingPage';
-
 // Lazy-loaded pages for optimized bundle splitting & route performance
 const DashboardPage = lazy(() => import('./pages/DashboardPage').then((m) => ({ default: m.DashboardPage })));
 const CareerGapPassportPage = lazy(() => import('./pages/CareerGapPassportPage').then((m) => ({ default: m.CareerGapPassportPage })));
@@ -52,6 +51,7 @@ const HospitalNotificationsPage = lazy(() => import('./pages/hospital/HospitalNo
 const HospitalAnalyticsPage = lazy(() => import('./pages/hospital/HospitalAnalyticsPage').then((m) => ({ default: m.HospitalAnalyticsPage })));
 const HospitalSettingsPage = lazy(() => import('./pages/hospital/HospitalSettingsPage').then((m) => ({ default: m.HospitalSettingsPage })));
 const HospitalLoginPage = lazy(() => import('./pages/hospital/HospitalLoginPage').then((m) => ({ default: m.HospitalLoginPage })));
+import { HospitalForceChangePasswordModal } from './components/auth/HospitalForceChangePasswordModal';
 import { isHospitalRole } from './types';
 import { InitialExperienceOnboardingModal } from './components/auth/InitialExperienceOnboardingModal';
 import { SettingsModal } from './components/layout/SettingsModal';
@@ -204,6 +204,17 @@ const MainApp: React.FC = () => {
           onGetStarted={() => handleOpenAuth('register', 'RETURNER')}
           onExploreFeature={(tab) => {
             handleOpenAuth('login', 'RETURNER');
+          }}
+        />
+      );
+    }
+
+    // Mandatory first-login password change guard for Hospital Admin
+    if (user?.role === 'HOSPITAL_ADMIN' && user?.mustChangePassword) {
+      return (
+        <HospitalForceChangePasswordModal
+          onSuccess={() => {
+            handleNavigate('hospital');
           }}
         />
       );

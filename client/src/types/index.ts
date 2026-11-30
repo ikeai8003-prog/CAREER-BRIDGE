@@ -34,6 +34,7 @@ export interface User {
   email: string;
   role: UserRole;
   status?: AccountStatus;
+  mustChangePassword?: boolean;
   profile?: Profile;
 }
 
@@ -175,6 +176,13 @@ export interface HealthcareFacility {
   rating: number;
   isVerified: boolean;
   isActive: boolean;
+  verificationStatus?: 'VERIFIED' | 'PENDING' | 'REJECTED';
+  registrationNumber?: string | null;
+  contactPersonName?: string | null;
+  state?: string | null;
+  registrationCertificateUrl?: string | null;
+  verificationDocumentsUrl?: string | null;
+  rejectionReason?: string | null;
   createdAt: string;
   adminUserId?: string | null;
   adminUsername?: string | null;

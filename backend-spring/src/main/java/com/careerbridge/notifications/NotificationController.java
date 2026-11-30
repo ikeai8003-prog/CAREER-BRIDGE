@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.time.Instant;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
@@ -94,9 +95,13 @@ public class NotificationController {
     }
 
     @PatchMapping("/read-all")
-    public Map<String, Object> markAllRead() {
+    public Map<String, Object> markAllRead(@RequestParam(required = false) String platform) {
         AuthenticatedUser user = SecurityUtils.requireCurrentUser();
-        notificationService.markAllRead(user.getId(), user.getEmail());
+        if ("HOSPITAL".equalsIgnoreCase(platform)) {
+            notificationService.markAllHospitalRead(user.getId());
+        } else {
+            notificationService.markAllRead(user.getId(), user.getEmail());
+        }
         return Map.of("message", "All notifications marked as read.", "success", true);
     }
 
@@ -162,5 +167,16 @@ public class NotificationController {
             return ((List<?>) raw).stream().map(Object::toString).toList();
         }
         return Collections.emptyList();
+    }
+    @DeleteMapping("/clear")
+    public Map<String, Object> clearNotifications(@RequestParam(required = false) String platform) {
+        AuthenticatedUser user = SecurityUtils.requireCurrentUser();
+        if ("HOSPITAL".equalsIgnoreCase(platform)) {
+            notificationService.clearAllHospitalNotifications(user.getId());
+            return Map.of("message", "Hospital notifications cleared.", "success", true);
+        } else {
+            int count = notificationService.clearAllForUser(user.getId(), user.getEmail());
+            return Map.of("message", "Notifications cleared.", "clearedCount", count, "success", true);
+        }
     }
 }

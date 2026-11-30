@@ -29,6 +29,8 @@ public final class AppointmentDtos {
             String status,
             String roomNumber,
             String notes,
+            String approvalType,
+            String failureReason,
             Instant createdAt,
             Instant updatedAt
     ) {
@@ -55,7 +57,7 @@ public final class AppointmentDtos {
                 Instant createdAt,
                 Instant updatedAt
         ) {
-            this(id, hospitalId, hospitalName, hospitalCity, null, patientUserId, patientName, patientEmail, patientPhone, gestationalWeeks, trimester, doctorStaffId, doctorName, appointmentDate, appointmentTime, visitType, purpose, status, roomNumber, notes, createdAt, updatedAt);
+            this(id, hospitalId, hospitalName, hospitalCity, null, patientUserId, patientName, patientEmail, patientPhone, gestationalWeeks, trimester, doctorStaffId, doctorName, appointmentDate, appointmentTime, visitType, purpose, status, roomNumber, notes, null, null, createdAt, updatedAt);
         }
     }
 

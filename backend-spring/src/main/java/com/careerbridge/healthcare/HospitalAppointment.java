@@ -51,6 +51,15 @@ public class HospitalAppointment {
     @Column(name = "notes", columnDefinition = "TEXT")
     private String notes;
 
+    @Column(name = "approvalType", length = 64)
+    private String approvalType;
+
+    @Column(name = "autoApprovalEvaluationJson", columnDefinition = "TEXT")
+    private String autoApprovalEvaluationJson;
+
+    @Column(name = "failureReason", columnDefinition = "TEXT")
+    private String failureReason;
+
     @Column(name = "createdAt", nullable = false)
     private Instant createdAt;
 
@@ -166,6 +175,30 @@ public class HospitalAppointment {
 
     public void setNotes(String notes) {
         this.notes = notes;
+    }
+
+    public String getApprovalType() {
+        return approvalType;
+    }
+
+    public void setApprovalType(String approvalType) {
+        this.approvalType = approvalType;
+    }
+
+    public String getAutoApprovalEvaluationJson() {
+        return autoApprovalEvaluationJson;
+    }
+
+    public void setAutoApprovalEvaluationJson(String autoApprovalEvaluationJson) {
+        this.autoApprovalEvaluationJson = autoApprovalEvaluationJson;
+    }
+
+    public String getFailureReason() {
+        return failureReason;
+    }
+
+    public void setFailureReason(String failureReason) {
+        this.failureReason = failureReason;
     }
 
     public Instant getCreatedAt() {

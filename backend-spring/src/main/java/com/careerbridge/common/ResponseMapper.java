@@ -17,6 +17,7 @@ public final class ResponseMapper {
         map.put("email", user.getEmail());
         map.put("role", user.getRole());
         map.put("status", user.getStatus());
+        map.put("mustChangePassword", Boolean.TRUE.equals(user.getMustChangePassword()));
         map.put("createdAt", user.getCreatedAt());
         map.put("updatedAt", user.getUpdatedAt());
         map.put("profile", profile == null ? null : profileMap(profile));
