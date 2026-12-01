@@ -28,6 +28,7 @@ export const TAB_TO_PATH: Record<string, string> = {
   'learning-saved': '/learning/saved',
   'schemes': '/schemes',
   'resources': '/resources',
+  'healthcare-visits': '/healthcare/visits',
   'childcare-creche': '/childcare-creche',
   'finance': '/finance',
   'community': '/community',

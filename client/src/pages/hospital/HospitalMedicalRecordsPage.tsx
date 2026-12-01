@@ -100,7 +100,7 @@ export const HospitalMedicalRecordsPage: React.FC = () => {
             <h1 className="font-playfair text-2xl sm:text-3xl font-bold text-[#243B5A]">
               Patient Medical Records
             </h1>
-            <p className="text-sm text-[#777985] mt-1">
+            <p className="text-sm text-[#525666] mt-1">
               Review authorized ultrasound scans, lab results, and record clinical visit notes.
             </p>
           </div>
@@ -124,7 +124,7 @@ export const HospitalMedicalRecordsPage: React.FC = () => {
                 className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition-colors ${
                   typeFilter === t
                     ? 'bg-[#243B5A] text-white border-[#243B5A]'
-                    : 'bg-[#FFFCFA] text-[#777985] border-[#E9E4E5] hover:text-[#243B5A]'
+                    : 'bg-[#FFFCFA] text-[#525666] border-[#E9E4E5] hover:text-[#243B5A]'
                 }`}
               >
                 {t.replace('_', ' ')}
@@ -164,7 +164,7 @@ export const HospitalMedicalRecordsPage: React.FC = () => {
       {loading ? (
         <div className="bg-white rounded-3xl border border-[#E9E4E5] p-12 text-center">
           <Loader2 className="w-7 h-7 animate-spin text-[#243B5A] mx-auto mb-3" />
-          <p className="text-sm text-[#777985]">Loading medical records...</p>
+          <p className="text-sm text-[#525666]">Loading medical records...</p>
         </div>
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -174,7 +174,7 @@ export const HospitalMedicalRecordsPage: React.FC = () => {
               Clinical Notes & Lab Results ({notes.length})
             </h2>
             {notes.length === 0 ? (
-              <div className="bg-white rounded-2xl border border-[#E9E4E5] p-8 text-center text-sm text-[#777985]">
+              <div className="bg-white rounded-2xl border border-[#E9E4E5] p-8 text-center text-sm text-[#525666]">
                 No clinical notes recorded yet.
               </div>
             ) : (
@@ -184,7 +184,7 @@ export const HospitalMedicalRecordsPage: React.FC = () => {
                     <span className="px-2.5 py-0.5 rounded-full bg-[#E8F0F8] text-[#243B5A] text-[11px] font-bold">
                       {n.recordType.replace('_', ' ')}
                     </span>
-                    <span className="text-xs text-[#777985] inline-flex items-center gap-1">
+                    <span className="text-xs text-[#525666] inline-flex items-center gap-1">
                       <Calendar className="w-3.5 h-3.5" /> {n.recordedDate}
                       {n.gestationalWeek != null ? ` • Wk ${n.gestationalWeek}` : ''}
                     </span>
@@ -195,7 +195,7 @@ export const HospitalMedicalRecordsPage: React.FC = () => {
                   </p>
                   <p className="text-xs text-[#243B5A] leading-relaxed">{n.summary}</p>
                   {n.observations && (
-                    <p className="text-xs text-[#777985]"><strong>Observations:</strong> {n.observations}</p>
+                    <p className="text-xs text-[#525666]"><strong>Observations:</strong> {n.observations}</p>
                   )}
                   {n.recommendations && (
                     <p className="text-xs text-teal-800 bg-teal-50 border border-teal-200/60 rounded-xl px-3 py-2">
@@ -213,8 +213,8 @@ export const HospitalMedicalRecordsPage: React.FC = () => {
               Shared Ultrasound & Scan Reports ({scans.length})
             </h2>
             {scans.length === 0 ? (
-              <div className="bg-white rounded-2xl border border-[#E9E4E5] p-8 text-center text-sm text-[#777985]">
-                <FileText className="w-8 h-8 text-[#7696B8] mx-auto mb-2" />
+              <div className="bg-white rounded-2xl border border-[#E9E4E5] p-8 text-center text-sm text-[#525666]">
+                <FileText className="w-8 h-8 text-[#46617E] mx-auto mb-2" />
                 No shared scan reports available.
               </div>
             ) : (
@@ -227,7 +227,7 @@ export const HospitalMedicalRecordsPage: React.FC = () => {
                     <span className="text-xs font-bold text-[#243B5A]">Week {s.gestationalWeek}</span>
                   </div>
                   <h3 className="font-bold text-base text-[#243B5A]">{s.title}</h3>
-                  <p className="text-xs text-[#777985]">
+                  <p className="text-xs text-[#525666]">
                     {s.patientName} • {s.scanDate} • {s.hospitalName}
                   </p>
                   {s.impression && (
@@ -339,7 +339,7 @@ export const HospitalMedicalRecordsPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setShowModal(false)}
-                  className="px-4 py-2 rounded-xl border border-[#E9E4E5] text-xs font-bold text-[#777985]"
+                  className="px-4 py-2 rounded-xl border border-[#E9E4E5] text-xs font-bold text-[#525666]"
                 >
                   Cancel
                 </button>

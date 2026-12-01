@@ -71,8 +71,12 @@ export const HospitalNotificationsPage: React.FC<HospitalNotificationsPageProps>
     try {
       const res = await api.getHospitalNotifications();
       const list = Array.isArray(res.notifications) ? res.notifications : ((res as any).alerts || []);
+      const unreadTotal = typeof res.unreadCount === 'number'
+        ? res.unreadCount
+        : list.filter((n: any) => !n.isRead).length;
       setNotifications(list);
-      setUnreadCount(typeof res.unreadCount === 'number' ? res.unreadCount : list.filter((n: any) => !n.isRead).length);
+      setUnreadCount(unreadTotal);
+      window.dispatchEvent(new CustomEvent('careerbridge:refresh_notifications', { detail: { unreadCount: unreadTotal } }));
 
       // Clean up selection
       setSelectedIds((prev) => {
@@ -97,17 +101,26 @@ export const HospitalNotificationsPage: React.FC<HospitalNotificationsPageProps>
     const interval = setInterval(() => {
       loadNotifications(true);
     }, 15000);
-    return () => clearInterval(interval);
+    const handleLiveNotification = () => {
+      loadNotifications(true);
+    };
+    window.addEventListener('careerbridge:notification', handleLiveNotification);
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener('careerbridge:notification', handleLiveNotification);
+    };
   }, [loadNotifications]);
 
   const handleMarkAsRead = async (id: string, e?: React.MouseEvent) => {
     if (e) e.stopPropagation();
     try {
-      await api.markHospitalNotificationRead(id);
+      const res: any = await api.markHospitalNotificationRead(id);
+      const nextUnread = typeof res?.unreadCount === 'number' ? res.unreadCount : Math.max(0, unreadCount - 1);
       setNotifications((prev) =>
         prev.map((n) => (n.id === id ? { ...n, isRead: true } : n))
       );
-      setUnreadCount((c) => Math.max(0, c - 1));
+      setUnreadCount(nextUnread);
+      window.dispatchEvent(new CustomEvent('careerbridge:refresh_notifications', { detail: { unreadCount: nextUnread } }));
       showSuccess('Notification marked as read.');
     } catch {
       showError('Failed to mark notification as read.');
@@ -119,6 +132,7 @@ export const HospitalNotificationsPage: React.FC<HospitalNotificationsPageProps>
       await api.markAllHospitalNotificationsRead();
       setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
       setUnreadCount(0);
+      window.dispatchEvent(new CustomEvent('careerbridge:refresh_notifications', { detail: { unreadCount: 0 } }));
       showSuccess('All notifications marked as read.');
     } catch {
       showError('Failed to mark all as read.');
@@ -175,7 +189,11 @@ export const HospitalNotificationsPage: React.FC<HospitalNotificationsPageProps>
   const executeDeleteOne = async (id: string) => {
     try {
       await api.deleteHospitalNotification(id);
-      setNotifications((prev) => prev.filter((n) => n.id !== id));
+      const remaining = notifications.filter((n) => n.id !== id);
+      const nextUnread = remaining.filter((n) => !n.isRead).length;
+      setNotifications(remaining);
+      setUnreadCount(nextUnread);
+      window.dispatchEvent(new CustomEvent('careerbridge:refresh_notifications', { detail: { unreadCount: nextUnread } }));
       setSelectedIds((prev) => {
         const next = new Set(prev);
         next.delete(id);
@@ -195,7 +213,11 @@ export const HospitalNotificationsPage: React.FC<HospitalNotificationsPageProps>
 
     try {
       const res = await api.deleteSelectedHospitalNotifications(ids);
-      setNotifications((prev) => prev.filter((n) => !selectedIds.has(n.id)));
+      const remaining = notifications.filter((n) => !selectedIds.has(n.id));
+      const nextUnread = remaining.filter((n) => !n.isRead).length;
+      setNotifications(remaining);
+      setUnreadCount(nextUnread);
+      window.dispatchEvent(new CustomEvent('careerbridge:refresh_notifications', { detail: { unreadCount: nextUnread } }));
       showSuccess(res.message || `Deleted ${ids.length} notifications.`);
       setSelectedIds(new Set());
     } catch {
@@ -211,6 +233,7 @@ export const HospitalNotificationsPage: React.FC<HospitalNotificationsPageProps>
       setNotifications([]);
       setSelectedIds(new Set());
       setUnreadCount(0);
+      window.dispatchEvent(new CustomEvent('careerbridge:refresh_notifications', { detail: { unreadCount: 0 } }));
       showSuccess('All notifications cleared.');
     } catch {
       showError('Failed to clear notifications.');
@@ -233,7 +256,7 @@ export const HospitalNotificationsPage: React.FC<HospitalNotificationsPageProps>
       return <MessageSquare className="w-4 h-4 text-indigo-600" />;
     }
     if (c.includes('prescription') || t.includes('prescription') || t.includes('medication')) {
-      return <Pill className="w-4 h-4 text-[#D58AA0]" />;
+      return <Pill className="w-4 h-4 text-[#A84F70]" />;
     }
     if (c.includes('diet') || t.includes('diet')) {
       return <UtensilsCrossed className="w-4 h-4 text-amber-600" />;
@@ -278,7 +301,7 @@ export const HospitalNotificationsPage: React.FC<HospitalNotificationsPageProps>
               </span>
             ) : null}
           </div>
-          <p className="text-xs sm:text-sm text-[#777985] mt-1">
+          <p className="text-xs sm:text-sm text-[#525666] mt-1">
             Real-time feed for patient appointments, messaging, registrations, prescriptions, and transfer requests.
           </p>
         </div>
@@ -340,7 +363,7 @@ export const HospitalNotificationsPage: React.FC<HospitalNotificationsPageProps>
                   onClick={() => setActiveCategory(cat)}
                   className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all ${isActive
                       ? 'bg-[#243B5A] text-white shadow-xs'
-                      : 'bg-[#FFFCFA] text-[#777985] border border-[#E7E5E4] hover:text-[#243B5A]'
+                      : 'bg-[#FFFCFA] text-[#525666] border border-[#E7E5E4] hover:text-[#243B5A]'
                     }`}
                 >
                   {cat}
@@ -361,7 +384,7 @@ export const HospitalNotificationsPage: React.FC<HospitalNotificationsPageProps>
               {filteredNotifs.length > 0 && selectedIds.size === filteredNotifs.length ? (
                 <CheckSquare className="w-4 h-4 text-[#0F766E]" />
               ) : (
-                <Square className="w-4 h-4 text-[#777985]" />
+                <Square className="w-4 h-4 text-[#525666]" />
               )}
               <span>
                 {selectedIds.size > 0 ? `Selected (${selectedIds.size})` : 'Select All'}
@@ -395,7 +418,7 @@ export const HospitalNotificationsPage: React.FC<HospitalNotificationsPageProps>
                     type: 'CLEAR_ALL',
                   })
                 }
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-[#E7E5E4] bg-white text-xs font-bold text-[#777985] hover:text-rose-700 hover:border-rose-300 transition-colors"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-[#E7E5E4] bg-white text-xs font-bold text-[#525666] hover:text-rose-700 hover:border-rose-300 transition-colors"
               >
                 <Trash2 className="w-3.5 h-3.5" />
                 <span>Clear All Alerts</span>
@@ -409,7 +432,7 @@ export const HospitalNotificationsPage: React.FC<HospitalNotificationsPageProps>
       {loading ? (
         <div className="p-12 rounded-3xl bg-white border border-[#E7E5E4] flex flex-col items-center justify-center space-y-3">
           <Loader2 className="w-6 h-6 animate-spin text-[#0F766E]" />
-          <p className="text-xs text-[#777985]">Loading real-time hospital notifications...</p>
+          <p className="text-xs text-[#525666]">Loading real-time hospital notifications...</p>
         </div>
       ) : filteredNotifs.length === 0 ? (
         <div className="p-12 rounded-3xl bg-white border border-[#E7E5E4] text-center space-y-3 shadow-xs">
@@ -417,7 +440,7 @@ export const HospitalNotificationsPage: React.FC<HospitalNotificationsPageProps>
             <Bell className="w-6 h-6" />
           </div>
           <h3 className="font-serif text-lg font-bold text-[#243B5A]">No Notifications</h3>
-          <p className="text-xs text-[#777985] max-w-sm mx-auto">
+          <p className="text-xs text-[#525666] max-w-sm mx-auto">
             No active operational alerts or pending requests in this category. New requests will appear here in real time.
           </p>
           {activeCategory !== 'All' && (
@@ -450,7 +473,7 @@ export const HospitalNotificationsPage: React.FC<HospitalNotificationsPageProps>
                 <button
                   type="button"
                   onClick={(e) => handleToggleSelect(n.id, e)}
-                  className="mt-0.5 text-[#777985] hover:text-[#0F766E] transition-colors"
+                  className="mt-0.5 text-[#525666] hover:text-[#0F766E] transition-colors"
                 >
                   {isSelected ? (
                     <CheckSquare className="w-4 h-4 text-[#0F766E]" />
@@ -471,7 +494,7 @@ export const HospitalNotificationsPage: React.FC<HospitalNotificationsPageProps>
                       {n.title || 'Hospital Care Alert'}
                     </span>
                     {n.category && (
-                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#FFFCFA] text-[#777985] border border-[#E7E5E4]">
+                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#FFFCFA] text-[#525666] border border-[#E7E5E4]">
                         {n.category}
                       </span>
                     )}
@@ -484,7 +507,7 @@ export const HospitalNotificationsPage: React.FC<HospitalNotificationsPageProps>
                     {n.message}
                   </p>
 
-                  <div className="flex items-center gap-3 text-[11px] text-[#777985] pt-1">
+                  <div className="flex items-center gap-3 text-[11px] text-[#525666] pt-1">
                     <span className="flex items-center gap-1">
                       <Clock className="w-3 h-3" />
                       {formatTimestamp(n.timestamp || n.createdAt)}
@@ -501,7 +524,7 @@ export const HospitalNotificationsPage: React.FC<HospitalNotificationsPageProps>
                     <button
                       type="button"
                       onClick={(e) => handleMarkAsRead(n.id, e)}
-                      className="p-1.5 rounded-xl border border-[#E7E5E4] bg-white text-xs font-bold text-[#777985] hover:text-[#0F766E] hover:bg-[#E0F2FE] transition-colors shadow-xs"
+                      className="p-1.5 rounded-xl border border-[#E7E5E4] bg-white text-xs font-bold text-[#525666] hover:text-[#0F766E] hover:bg-[#E0F2FE] transition-colors shadow-xs"
                       title="Mark as read"
                     >
                       <CheckCheck className="w-3.5 h-3.5" />
@@ -529,7 +552,7 @@ export const HospitalNotificationsPage: React.FC<HospitalNotificationsPageProps>
                         targetTitle: n.title,
                       })
                     }
-                    className="p-1.5 rounded-xl border border-transparent text-[#777985] hover:text-rose-600 hover:bg-rose-50 transition-colors"
+                    className="p-1.5 rounded-xl border border-transparent text-[#525666] hover:text-rose-800 hover:bg-rose-50 transition-colors"
                     title="Delete alert"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
@@ -545,7 +568,7 @@ export const HospitalNotificationsPage: React.FC<HospitalNotificationsPageProps>
       {confirmModal.isOpen && (
         <div className="fixed inset-0 z-50 overflow-hidden flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs animate-fade-in">
           <div className="w-full max-w-sm rounded-3xl bg-white p-6 shadow-2xl border border-[#E7E5E4] space-y-4">
-            <div className="w-10 h-10 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center mx-auto">
+            <div className="w-10 h-10 rounded-2xl bg-rose-50 text-rose-800 flex items-center justify-center mx-auto">
               <ShieldAlert className="w-5 h-5" />
             </div>
 
@@ -557,7 +580,7 @@ export const HospitalNotificationsPage: React.FC<HospitalNotificationsPageProps>
                     ? `Delete ${selectedIds.size} Notifications?`
                     : 'Clear All Notifications?'}
               </h3>
-              <p className="text-xs text-[#777985] leading-relaxed">
+              <p className="text-xs text-[#525666] leading-relaxed">
                 {confirmModal.type === 'SINGLE'
                   ? `Are you sure you want to dismiss "${confirmModal.targetTitle || 'this notification'}"? This action cannot be undone.`
                   : confirmModal.type === 'SELECTED'
@@ -570,7 +593,7 @@ export const HospitalNotificationsPage: React.FC<HospitalNotificationsPageProps>
               <button
                 type="button"
                 onClick={() => setConfirmModal({ isOpen: false, type: 'SINGLE' })}
-                className="flex-1 py-2.5 rounded-xl border border-[#E7E5E4] text-xs font-bold text-[#777985] hover:bg-[#FFFCFA] transition-colors"
+                className="flex-1 py-2.5 rounded-xl border border-[#E7E5E4] text-xs font-bold text-[#525666] hover:bg-[#FFFCFA] transition-colors"
               >
                 Cancel
               </button>

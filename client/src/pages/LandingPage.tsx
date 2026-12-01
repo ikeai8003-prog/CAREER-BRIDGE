@@ -61,7 +61,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               </span>
             </h1>
 
-            <p className="mt-6 text-lg sm:text-xl text-[#777985] font-medium leading-relaxed">
+            <p className="mt-6 text-lg sm:text-xl text-[#525666] font-medium leading-relaxed">
               Empowering women returning after childcare, maternity, or caregiving pauses.
               Connect your professional identity, upskilling, returnships, maternal healthcare,
               and community in <strong className="text-[#243B5A] font-semibold">one unified ecosystem</strong>.
@@ -86,7 +86,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             </div>
 
             {/* Micro-trust indicators */}
-            <div className="mt-10 flex flex-wrap items-center justify-center gap-6 text-xs text-[#777985] font-medium">
+            <div className="mt-10 flex flex-wrap items-center justify-center gap-6 text-xs text-[#525666] font-medium">
               <div className="flex items-center gap-1.5">
                 <CheckCircle2 className="w-4 h-4 text-emerald-500" />
                 <span>One Identity, One Timeline</span>
@@ -106,19 +106,19 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           <div className="mt-14 max-w-4xl mx-auto grid grid-cols-2 md:grid-cols-4 gap-4 p-5 rounded-3xl bg-white/90 backdrop-blur-xl border border-[#E9E4E5] shadow-soft">
             <div className="text-center p-3 border-r border-[#E9E4E5] last:border-none">
               <div className="text-2xl sm:text-3xl font-black text-[#243B5A]">92%</div>
-              <div className="text-xs font-semibold text-[#777985] mt-0.5">Returnship Conversion</div>
+              <div className="text-xs font-semibold text-[#525666] mt-0.5">Returnship Conversion</div>
             </div>
             <div className="text-center p-3 border-r border-[#E9E4E5] last:border-none">
               <div className="text-2xl sm:text-3xl font-black text-[#A84F70]">100%</div>
-              <div className="text-xs font-semibold text-[#777985] mt-0.5">Zero-Stigma Reframing</div>
+              <div className="text-xs font-semibold text-[#525666] mt-0.5">Zero-Stigma Reframing</div>
             </div>
             <div className="text-center p-3 border-r border-[#E9E4E5] last:border-none">
               <div className="text-2xl sm:text-3xl font-black text-emerald-600">₹55K/mo</div>
-              <div className="text-xs font-semibold text-[#777985] mt-0.5">Govt Grants & Aid</div>
+              <div className="text-xs font-semibold text-[#525666] mt-0.5">Govt Grants & Aid</div>
             </div>
             <div className="text-center p-3">
-              <div className="text-2xl sm:text-3xl font-black text-[#7696B8]">500+</div>
-              <div className="text-xs font-semibold text-[#777985] mt-0.5">Inclusive Employers</div>
+              <div className="text-2xl sm:text-3xl font-black text-[#46617E]">500+</div>
+              <div className="text-xs font-semibold text-[#525666] mt-0.5">Inclusive Employers</div>
             </div>
           </div>
 
@@ -136,7 +136,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 <h3 className="font-serif text-lg font-bold text-[#243B5A]">Career Gap Passport™</h3>
                 <span className="text-[10px] bg-[#F8E8ED] text-[#A84F70] font-bold px-2 py-0.5 rounded-full">Hero Feature</span>
               </div>
-              <p className="text-sm text-[#777985] mb-4 leading-relaxed">
+              <p className="text-sm text-[#525666] mb-4 leading-relaxed">
                 Transform employment pauses from an apology into evidence of transferable resilience, certifications, project practice, and leadership.
               </p>
               <span className="text-xs font-bold text-[#243B5A] group-hover:text-[#A84F70] flex items-center gap-1 group-hover:gap-2 transition-all">
@@ -153,10 +153,10 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 <Bot className="w-6 h-6" />
               </div>
               <h3 className="font-serif text-lg font-bold text-[#243B5A] mb-1">AI Career Coach</h3>
-              <p className="text-sm text-[#777985] mb-4 leading-relaxed">
+              <p className="text-sm text-[#525666] mb-4 leading-relaxed">
                 Get tailored 30-60-90 day comeback action plans, skill-gap analysis, resume reframing, and interview answers with deterministic fallback.
               </p>
-              <span className="text-xs font-bold text-[#243B5A] group-hover:text-[#7696B8] flex items-center gap-1 group-hover:gap-2 transition-all">
+              <span className="text-xs font-bold text-[#243B5A] group-hover:text-[#46617E] flex items-center gap-1 group-hover:gap-2 transition-all">
                 Try AI Coaching <ArrowRight className="w-3.5 h-3.5" />
               </span>
             </div>
@@ -170,7 +170,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 <Briefcase className="w-6 h-6" />
               </div>
               <h3 className="font-serif text-lg font-bold text-[#243B5A] mb-1">Returnships Marketplace</h3>
-              <p className="text-sm text-[#777985] mb-4 leading-relaxed">
+              <p className="text-sm text-[#525666] mb-4 leading-relaxed">
                 Apply to vetted programs offering 1-on-1 mentorship, flexible core hours, childcare stipends, and pathways to permanent positions.
               </p>
               <span className="text-xs font-bold text-[#A84F70] group-hover:text-[#243B5A] flex items-center gap-1 group-hover:gap-2 transition-all">
@@ -189,7 +189,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             <h2 className="font-serif text-3xl font-bold text-[#243B5A] mt-2">
               The Complete Comeback Infrastructure
             </h2>
-            <p className="text-sm text-[#777985] mt-2">
+            <p className="text-sm text-[#525666] mt-2">
               Career re-entry isn't just about sending resumes—it involves family balance, upskilling, and community strength.
             </p>
           </div>
@@ -201,7 +201,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             >
               <BookOpen className="w-7 h-7 text-[#243B5A] mb-3 group-hover:scale-110 transition-transform" />
               <h4 className="font-serif font-bold text-[#243B5A] text-base mb-1">Skills & Learning</h4>
-              <p className="text-xs text-[#777985] leading-relaxed">
+              <p className="text-xs text-[#525666] leading-relaxed">
                 Fast-track micro-courses targeting exact skill gaps in modern tech, React, and leadership.
               </p>
             </div>
@@ -215,7 +215,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               </div>
               <Landmark className="w-7 h-7 text-emerald-600 mb-3 group-hover:scale-110 transition-transform" />
               <h4 className="font-serif font-bold text-[#243B5A] text-base mb-1">Government Schemes</h4>
-              <p className="text-xs text-[#777985] leading-relaxed">
+              <p className="text-xs text-[#525666] leading-relaxed">
                 Central & global fellowships up to ₹55,000/mo, PMMVY maternity DBT, and Palna crèches.
               </p>
             </div>
@@ -224,12 +224,12 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               onClick={() => onExploreFeature('resources')}
               className="p-5 rounded-2xl bg-[#F8E8ED]/60 border border-[#D58AA0]/40 hover:border-[#D58AA0] transition-all cursor-pointer group hover:-translate-y-0.5 relative shadow-soft"
             >
-              <div className="absolute top-3 right-3 text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#D58AA0] text-white">
+              <div className="absolute top-3 right-3 text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#A84F70] text-white">
                 Scans & Health
               </div>
               <HeartHandshake className="w-7 h-7 text-[#A84F70] mb-3 group-hover:scale-110 transition-transform" />
               <h4 className="font-serif font-bold text-[#243B5A] text-base mb-1">Healthcare & Family</h4>
-              <p className="text-xs text-[#777985] leading-relaxed">
+              <p className="text-xs text-[#525666] leading-relaxed">
                 Clinical ultrasound report uploader, medication schedules, and accredited hospitals.
               </p>
             </div>
@@ -240,7 +240,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             >
               <PiggyBank className="w-7 h-7 text-[#243B5A] mb-3 group-hover:scale-110 transition-transform" />
               <h4 className="font-serif font-bold text-[#243B5A] text-base mb-1">Financial Planning</h4>
-              <p className="text-xs text-[#777985] leading-relaxed">
+              <p className="text-xs text-[#525666] leading-relaxed">
                 Childcare vs return salary calculator, savings reserve milestones, and monthly budgeters.
               </p>
             </div>
@@ -249,9 +249,9 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               onClick={() => onExploreFeature('community')}
               className="p-5 rounded-2xl bg-white border border-[#E9E4E5] hover:border-[#D58AA0] transition-all cursor-pointer group hover:-translate-y-0.5 shadow-soft"
             >
-              <Users className="w-7 h-7 text-[#D58AA0] mb-3 group-hover:scale-110 transition-transform" />
+              <Users className="w-7 h-7 text-[#A84F70] mb-3 group-hover:scale-110 transition-transform" />
               <h4 className="font-serif font-bold text-[#243B5A] text-base mb-1">Community & Mentors</h4>
-              <p className="text-xs text-[#777985] leading-relaxed">
+              <p className="text-xs text-[#525666] leading-relaxed">
                 Real comeback stories, peer encouragement circles, and advice from women who returned.
               </p>
             </div>
@@ -283,13 +283,13 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               </div>
 
               <div className="p-4 rounded-2xl bg-[#1B2E46] border border-[#3D5E82] text-center">
-                <Lock className="w-6 h-6 text-[#D58AA0] mx-auto mb-1.5" />
+                <Lock className="w-6 h-6 text-[#A84F70] mx-auto mb-1.5" />
                 <div className="text-xs font-bold text-white">Secure Vault</div>
                 <div className="text-[10px] text-slate-300 mt-0.5">Scans & Documents</div>
               </div>
 
               <div className="p-4 rounded-2xl bg-[#1B2E46] border border-[#3D5E82] text-center">
-                <Cpu className="w-6 h-6 text-[#7696B8] mx-auto mb-1.5" />
+                <Cpu className="w-6 h-6 text-[#46617E] mx-auto mb-1.5" />
                 <div className="text-xs font-bold text-white">Comeback Coach</div>
                 <div className="text-[10px] text-slate-300 mt-0.5">Tailored 30-60-90 Days</div>
               </div>
@@ -314,7 +314,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             <h3 className="font-serif text-2xl sm:text-3xl font-bold text-[#243B5A] mt-1">
               Experience Every Perspective
             </h3>
-            <p className="text-xs sm:text-sm text-[#777985] mt-1">
+            <p className="text-xs sm:text-sm text-[#525666] mt-1">
               Switch roles seamlessly without typing passwords.
             </p>
           </div>
@@ -332,7 +332,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                     <span className="text-[11px] font-semibold text-[#A84F70]">Career Returner Role</span>
                   </div>
                 </div>
-                <p className="text-xs text-[#777985] leading-relaxed">
+                <p className="text-xs text-[#525666] leading-relaxed">
                   Software engineer returning after a 3-year parenting break. Explore her Career Gap Passport, tailored AI coaching, and returnship applications.
                 </p>
               </div>
@@ -355,10 +355,10 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   </div>
                   <div>
                     <h4 className="font-serif text-sm font-bold text-[#243B5A]">Sarah Jenkins</h4>
-                    <span className="text-[11px] font-semibold text-[#7696B8]">Employer Recruiter Role</span>
+                    <span className="text-[11px] font-semibold text-[#46617E]">Employer Recruiter Role</span>
                   </div>
                 </div>
-                <p className="text-xs text-[#777985] leading-relaxed">
+                <p className="text-xs text-[#525666] leading-relaxed">
                   Talent acquisition leader at InnovateTech. Post inclusive returnships, review candidate Career Gap Passports, and schedule comeback interviews.
                 </p>
               </div>
@@ -384,7 +384,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                     <span className="text-[11px] font-semibold text-[#A84F70]">Platform Admin Role</span>
                   </div>
                 </div>
-                <p className="text-xs text-[#777985] leading-relaxed">
+                <p className="text-xs text-[#525666] leading-relaxed">
                   Ecosystem administrator managing platform metrics, community post moderation queues, user role elevation, and security audit logs.
                 </p>
               </div>

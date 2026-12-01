@@ -106,7 +106,9 @@ export const NotificationsDrawer: React.FC<NotificationsDrawerProps> = ({
     try {
       setLoading(true);
       setErrorMessage(null);
-      const res = await api.getNotifications();
+      const res = isHospitalRole(user.role)
+        ? await api.getNotifications({ platform: 'HOSPITAL' })
+        : await api.getNotifications();
       const list = Array.isArray(res.notifications) ? res.notifications : [];
       setNotifications(list);
       if (Array.isArray(res.categories)) {
@@ -126,14 +128,23 @@ export const NotificationsDrawer: React.FC<NotificationsDrawerProps> = ({
         return next;
       });
 
-      const unreadTotal = list.filter((n: any) => !n.isRead).length;
+      const unreadTotal = typeof res.unreadCount === 'number'
+        ? res.unreadCount
+        : list.filter((n: any) => !n.isRead).length;
       window.dispatchEvent(new CustomEvent('careerbridge:refresh_notifications', { detail: { unreadCount: unreadTotal } }));
     } catch (err: any) {
       console.warn('Failed to fetch unified notifications:', err);
       try {
-        const fallback = await api.getHealthNotifications();
-        setNotifications(fallback.notifications || []);
-      } catch (e: any) {
+        const fallback = isHospitalRole(user.role)
+          ? await api.getHospitalNotifications()
+          : await api.getHealthNotifications();
+        const fallbackList = fallback.notifications || [];
+        setNotifications(fallbackList);
+        const unreadTotal = typeof fallback.unreadCount === 'number'
+          ? fallback.unreadCount
+          : fallbackList.filter((n: any) => !n.isRead).length;
+        window.dispatchEvent(new CustomEvent('careerbridge:refresh_notifications', { detail: { unreadCount: unreadTotal } }));
+      } catch {
         setErrorMessage(err?.message || 'Failed to load notifications.');
       }
     } finally {
@@ -313,6 +324,8 @@ export const NotificationsDrawer: React.FC<NotificationsDrawerProps> = ({
         setNotifications((prev) =>
           prev.map((item) => (item.id === n.id ? { ...item, isRead: true } : item))
         );
+        const nextUnread = notifications.filter((item) => item.id !== n.id && !item.isRead).length;
+        window.dispatchEvent(new CustomEvent('careerbridge:refresh_notifications', { detail: { unreadCount: nextUnread } }));
       } catch (err) {
         console.warn('Silent read error on click:', err);
       }
@@ -613,7 +626,7 @@ export const NotificationsDrawer: React.FC<NotificationsDrawerProps> = ({
                 {filteredNotifications.length > 0 && selectedIds.size === filteredNotifications.length ? (
                   <CheckSquare className="w-4 h-4 text-[#0F766E]" />
                 ) : (
-                  <Square className="w-4 h-4 text-slate-400" />
+                  <Square className="w-4 h-4 text-[#525666]" />
                 )}
                 <span>Select All</span>
               </button>
@@ -659,7 +672,7 @@ export const NotificationsDrawer: React.FC<NotificationsDrawerProps> = ({
                   disabled={actionLoading}
                   className="px-2.5 py-1 rounded-lg bg-white border border-[#E7E5E4] hover:bg-rose-50 hover:text-rose-700 hover:border-rose-300 text-[#555A64] font-semibold text-xs flex items-center gap-1 transition-colors"
                 >
-                  <Trash2 className="w-3.5 h-3.5 text-slate-400 hover:text-rose-600" />
+                  <Trash2 className="w-3.5 h-3.5 text-[#525666] hover:text-rose-600" />
                   <span>Clear All</span>
                 </button>
               )}
@@ -679,7 +692,7 @@ export const NotificationsDrawer: React.FC<NotificationsDrawerProps> = ({
                   <Inbox className="w-6 h-6" />
                 </div>
                 <h4 className="text-sm font-bold text-[#243B5A]">No notifications found</h4>
-                <p className="text-xs text-[#777985] max-w-xs mx-auto">
+                <p className="text-xs text-[#525666] max-w-xs mx-auto">
                   {readFilter === 'UNREAD'
                     ? 'You have caught up with all your unread alerts!'
                     : categoryFilter !== 'ALL'
@@ -719,12 +732,12 @@ export const NotificationsDrawer: React.FC<NotificationsDrawerProps> = ({
                     <button
                       type="button"
                       onClick={(e) => handleToggleSelect(n.id, e)}
-                      className="mt-0.5 text-slate-400 hover:text-[#0F766E] shrink-0"
+                      className="mt-0.5 text-[#525666] hover:text-[#0F766E] shrink-0"
                     >
                       {isSelected ? (
                         <CheckSquare className="w-4 h-4 text-[#0F766E]" />
                       ) : (
-                        <Square className="w-4 h-4 text-slate-300" />
+                        <Square className="w-4 h-4 text-[#525666]" />
                       )}
                     </button>
 
@@ -762,7 +775,7 @@ export const NotificationsDrawer: React.FC<NotificationsDrawerProps> = ({
                         {n.description || n.message}
                       </p>
 
-                      <div className="flex items-center gap-3 mt-2 text-[10px] text-[#777985]">
+                      <div className="flex items-center gap-3 mt-2 text-[10px] text-[#525666]">
                         {n.scheduledTime && (
                           <span className="flex items-center gap-1 font-semibold text-[#0F766E]">
                             <Clock className="w-3 h-3" />
@@ -789,7 +802,7 @@ export const NotificationsDrawer: React.FC<NotificationsDrawerProps> = ({
                         <button
                           type="button"
                           onClick={(e) => handleMarkOneRead(n.id, e)}
-                          className="p-1 rounded-lg text-slate-400 hover:text-[#0F766E] hover:bg-[#E0F2FE]/50 transition-colors"
+                          className="p-1 rounded-lg text-[#525666] hover:text-[#0F766E] hover:bg-[#E0F2FE]/50 transition-colors"
                           title="Mark as read"
                         >
                           <Check className="w-3.5 h-3.5" />
@@ -808,7 +821,7 @@ export const NotificationsDrawer: React.FC<NotificationsDrawerProps> = ({
                             targetTitle: n.title,
                           });
                         }}
-                        className="p-1 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors"
+                        className="p-1 rounded-lg text-[#525666] hover:text-rose-800 hover:bg-rose-50 transition-colors"
                         title="Delete notification"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
@@ -822,7 +835,7 @@ export const NotificationsDrawer: React.FC<NotificationsDrawerProps> = ({
                             e.stopPropagation();
                             setActiveMenuId(activeMenuId === n.id ? null : n.id);
                           }}
-                          className="p-1 rounded-lg text-slate-400 hover:text-[#243B5A] hover:bg-slate-100 transition-colors"
+                          className="p-1 rounded-lg text-[#525666] hover:text-[#243B5A] hover:bg-slate-100 transition-colors"
                           title="Options"
                         >
                           <MoreVertical className="w-3.5 h-3.5" />
@@ -851,7 +864,7 @@ export const NotificationsDrawer: React.FC<NotificationsDrawerProps> = ({
                                   targetTitle: n.title,
                                 });
                               }}
-                              className="w-full px-3 py-1.5 text-left text-rose-600 hover:bg-rose-50 flex items-center gap-2 font-medium"
+                              className="w-full px-3 py-1.5 text-left text-rose-800 hover:bg-rose-50 flex items-center gap-2 font-medium"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
                               <span>Delete notification</span>
@@ -914,7 +927,7 @@ export const NotificationsDrawer: React.FC<NotificationsDrawerProps> = ({
       {confirmModal.isOpen && (
         <div className="fixed inset-0 z-60 flex items-center justify-center p-4 bg-[#243B5A]/60 backdrop-blur-xs animate-fade-in">
           <div className="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-[#E7E5E4] space-y-4 animate-scale-up">
-            <div className="w-12 h-12 rounded-2xl bg-rose-50 border border-rose-200 flex items-center justify-center text-rose-600 mx-auto">
+            <div className="w-12 h-12 rounded-2xl bg-rose-50 border border-rose-200 flex items-center justify-center text-rose-800 mx-auto">
               <Trash2 className="w-6 h-6" />
             </div>
 
@@ -926,7 +939,7 @@ export const NotificationsDrawer: React.FC<NotificationsDrawerProps> = ({
                     ? `Delete ${confirmModal.count} Notifications?`
                     : 'Clear All Notifications?'}
               </h3>
-              <p className="text-xs text-[#777985] leading-relaxed">
+              <p className="text-xs text-[#525666] leading-relaxed">
                 {confirmModal.type === 'SINGLE'
                   ? `Are you sure you want to delete "${confirmModal.targetTitle || 'this notification'}"? This action cannot be undone.`
                   : confirmModal.type === 'SELECTED'

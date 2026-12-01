@@ -181,13 +181,13 @@ export const HospitalPatientsPage: React.FC = () => {
             <h1 className="font-playfair text-2xl sm:text-3xl font-bold text-[#243B5A]">
               Patient Management & Onboarding
             </h1>
-            <p className="text-sm text-[#777985] mt-1">
+            <p className="text-sm text-[#525666] mt-1">
               Verify incoming patient registration requests and manage your hospital's approved maternity care roster.
             </p>
           </div>
           <div className="flex items-center gap-3">
             <div className="px-4 py-2.5 rounded-2xl bg-[#FFFCFA] border border-[#E9E4E5] text-right">
-              <p className="text-[11px] font-bold uppercase tracking-wider text-[#777985]">Approved Patients</p>
+              <p className="text-[11px] font-bold uppercase tracking-wider text-[#525666]">Approved Patients</p>
               <p className="text-xl font-bold text-[#243B5A]">{patients.length}</p>
             </div>
             <div className="px-4 py-2.5 rounded-2xl bg-amber-50 border border-amber-200 text-right">
@@ -204,7 +204,7 @@ export const HospitalPatientsPage: React.FC = () => {
             onClick={() => setActiveTab('APPROVED')}
             className={`pb-3 flex items-center gap-2 transition-colors ${activeTab === 'APPROVED'
                 ? 'text-[#243B5A] border-b-2 border-[#243B5A]'
-                : 'text-[#777985] hover:text-[#243B5A]'
+                : 'text-[#525666] hover:text-[#243B5A]'
               }`}
           >
             <Users className="w-4 h-4" />
@@ -215,7 +215,7 @@ export const HospitalPatientsPage: React.FC = () => {
             onClick={() => setActiveTab('REQUESTS')}
             className={`pb-3 flex items-center gap-2 transition-colors ${activeTab === 'REQUESTS'
                 ? 'text-amber-800 border-b-2 border-amber-600'
-                : 'text-[#777985] hover:text-[#243B5A]'
+                : 'text-[#525666] hover:text-[#243B5A]'
               }`}
           >
             <Clock className="w-4 h-4 text-amber-600" />
@@ -229,7 +229,7 @@ export const HospitalPatientsPage: React.FC = () => {
         {/* Search & Filter */}
         <form onSubmit={handleSearchSubmit} className="mt-4 flex flex-col sm:flex-row gap-3">
           <div className="relative flex-1">
-            <Search className="w-4 h-4 text-[#777985] absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <Search className="w-4 h-4 text-[#525666] absolute left-3.5 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={search}
@@ -284,7 +284,7 @@ export const HospitalPatientsPage: React.FC = () => {
           {requestsLoading ? (
             <div className="bg-white rounded-3xl border border-[#E9E4E5] p-12 text-center">
               <Loader2 className="w-7 h-7 animate-spin text-amber-600 mx-auto mb-3" />
-              <p className="text-sm text-[#777985]">Loading pending patient registration requests...</p>
+              <p className="text-sm text-[#525666]">Loading pending patient registration requests...</p>
             </div>
           ) : requests.length === 0 ? (
             <div className="bg-white rounded-3xl border border-[#E9E4E5] p-10 text-center">
@@ -292,7 +292,7 @@ export const HospitalPatientsPage: React.FC = () => {
                 <Clock className="w-7 h-7" />
               </div>
               <h3 className="font-playfair text-xl font-bold text-[#243B5A]">No Pending Registration Requests</h3>
-              <p className="text-sm text-[#777985] max-w-md mx-auto mt-1.5">
+              <p className="text-sm text-[#525666] max-w-md mx-auto mt-1.5">
                 When pregnant patients choose your hospital facility from the CareerBridge directory, their registration requests will appear here for verification and approval.
               </p>
             </div>
@@ -312,7 +312,7 @@ export const HospitalPatientsPage: React.FC = () => {
                             Pending Verification
                           </span>
                         </div>
-                        <div className="flex items-center gap-3 text-xs text-[#777985] mt-1 flex-wrap">
+                        <div className="flex items-center gap-3 text-xs text-[#525666] mt-1 flex-wrap">
                           <span className="flex items-center gap-1">
                             <Mail className="w-3.5 h-3.5" />
                             {req.email}
@@ -329,27 +329,27 @@ export const HospitalPatientsPage: React.FC = () => {
 
                     <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 p-3 rounded-2xl bg-[#FFFCFA] border border-[#E9E4E5] text-xs">
                       <div>
-                        <p className="text-[10px] uppercase font-bold text-[#777985]">Stage</p>
+                        <p className="text-[10px] uppercase font-bold text-[#525666]">Stage</p>
                         <p className="font-semibold text-[#243B5A]">{req.trimester || 'First Trimester'}</p>
                       </div>
                       <div>
-                        <p className="text-[10px] uppercase font-bold text-[#777985]">Gestational</p>
+                        <p className="text-[10px] uppercase font-bold text-[#525666]">Gestational</p>
                         <p className="font-semibold text-[#243B5A]">Week {req.gestationalWeeks ?? 20}</p>
                       </div>
                       <div>
-                        <p className="text-[10px] uppercase font-bold text-[#777985]">Due Date</p>
+                        <p className="text-[10px] uppercase font-bold text-[#525666]">Due Date</p>
                         <p className="font-semibold text-[#243B5A]">{req.expectedDueDate || 'Not specified'}</p>
                       </div>
                       <div>
-                        <p className="text-[10px] uppercase font-bold text-[#777985]">Blood Group</p>
+                        <p className="text-[10px] uppercase font-bold text-[#525666]">Blood Group</p>
                         <p className="font-semibold text-[#243B5A]">{req.bloodGroup || 'Not recorded'}</p>
                       </div>
                       <div>
-                        <p className="text-[10px] uppercase font-bold text-[#777985]">Allergies</p>
+                        <p className="text-[10px] uppercase font-bold text-[#525666]">Allergies</p>
                         <p className="font-semibold text-[#243B5A] truncate">{req.allergies || 'None'}</p>
                       </div>
                       <div>
-                        <p className="text-[10px] uppercase font-bold text-[#777985]">Requested</p>
+                        <p className="text-[10px] uppercase font-bold text-[#525666]">Requested</p>
                         <p className="font-semibold text-[#243B5A]">
                           {req.requestedAt ? new Date(req.requestedAt).toLocaleDateString() : 'Recent'}
                         </p>
@@ -359,12 +359,12 @@ export const HospitalPatientsPage: React.FC = () => {
                     {req.registrationNotes && (
                       <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs">
                         <span className="font-bold text-[#243B5A]">Patient Note: </span>
-                        <span className="text-[#777985]">{req.registrationNotes}</span>
+                        <span className="text-[#525666]">{req.registrationNotes}</span>
                       </div>
                     )}
 
                     {req.emergencyContact && req.emergencyContact.name && (
-                      <div className="text-xs text-[#777985] flex items-center gap-2">
+                      <div className="text-xs text-[#525666] flex items-center gap-2">
                         <span className="font-bold text-[#243B5A]">Emergency:</span>
                         <span>
                           {req.emergencyContact.name} ({req.emergencyContact.relation || 'Contact'}) – {req.emergencyContact.phone}
@@ -411,7 +411,7 @@ export const HospitalPatientsPage: React.FC = () => {
             {loading ? (
               <div className="bg-white rounded-3xl border border-[#E9E4E5] p-12 text-center">
                 <Loader2 className="w-7 h-7 animate-spin text-[#243B5A] mx-auto mb-3" />
-                <p className="text-sm text-[#777985]">Loading authorized patient roster...</p>
+                <p className="text-sm text-[#525666]">Loading authorized patient roster...</p>
               </div>
             ) : patients.length === 0 ? (
               <div className="bg-white rounded-3xl border border-[#E9E4E5] p-10 text-center">
@@ -419,7 +419,7 @@ export const HospitalPatientsPage: React.FC = () => {
                   <Users className="w-7 h-7" />
                 </div>
                 <h3 className="font-playfair text-xl font-bold text-[#243B5A]">No Approved Patients Found</h3>
-                <p className="text-sm text-[#777985] max-w-md mx-auto mt-1.5">
+                <p className="text-sm text-[#525666] max-w-md mx-auto mt-1.5">
                   Patients appear here once your hospital approves their registration requests from the Registration Requests tab.
                 </p>
               </div>
@@ -456,7 +456,7 @@ export const HospitalPatientsPage: React.FC = () => {
                               </span>
                             )}
                           </div>
-                          <div className="flex items-center gap-3 text-xs text-[#777985] mt-1.5 flex-wrap">
+                          <div className="flex items-center gap-3 text-xs text-[#525666] mt-1.5 flex-wrap">
                             <span className="flex items-center gap-1">
                               <Mail className="w-3.5 h-3.5" />
                               {p.email}
@@ -504,7 +504,7 @@ export const HospitalPatientsPage: React.FC = () => {
                       setSelectedUserId(null);
                       setDetail(null);
                     }}
-                    className="p-1 rounded-lg text-[#777985] hover:text-[#243B5A] hover:bg-slate-100"
+                    className="p-1 rounded-lg text-[#525666] hover:text-[#243B5A] hover:bg-slate-100"
                   >
                     <X className="w-4 h-4" />
                   </button>
@@ -513,14 +513,14 @@ export const HospitalPatientsPage: React.FC = () => {
                 {detailLoading ? (
                   <div className="py-12 text-center">
                     <Loader2 className="w-6 h-6 animate-spin text-[#243B5A] mx-auto mb-2" />
-                    <p className="text-xs text-[#777985]">Loading clinical record...</p>
+                    <p className="text-xs text-[#525666]">Loading clinical record...</p>
                   </div>
                 ) : detail ? (
                   <div className="space-y-4 text-xs">
                     {/* Patient Summary */}
                     <div className="rounded-2xl bg-[#FFFCFA] border border-[#E9E4E5] p-4 space-y-2">
                       <p className="font-bold text-sm text-[#243B5A]">{detail.patient.fullName}</p>
-                      <p className="text-[#777985]">{detail.patient.email}</p>
+                      <p className="text-[#525666]">{detail.patient.email}</p>
                       {detail.patient.hospitalUHID && (
                         <p className="text-[11px] font-mono text-[#0F766E] font-bold">
                           Official UHID: {detail.patient.hospitalUHID}
@@ -533,19 +533,19 @@ export const HospitalPatientsPage: React.FC = () => {
                       )}
                       <div className="grid grid-cols-2 gap-2 pt-2 border-t border-[#E9E4E5]">
                         <div>
-                          <span className="text-[#777985]">Trimester: </span>
+                          <span className="text-[#525666]">Trimester: </span>
                           <span className="font-bold text-[#243B5A]">{detail.patient.trimester || '—'}</span>
                         </div>
                         <div>
-                          <span className="text-[#777985]">Week: </span>
+                          <span className="text-[#525666]">Week: </span>
                           <span className="font-bold text-[#243B5A]">{detail.patient.gestationalWeeks ?? '—'}</span>
                         </div>
                         <div>
-                          <span className="text-[#777985]">Due Date: </span>
+                          <span className="text-[#525666]">Due Date: </span>
                           <span className="font-bold text-[#243B5A]">{detail.patient.expectedDueDate || '—'}</span>
                         </div>
                         <div>
-                          <span className="text-[#777985]">Blood Group: </span>
+                          <span className="text-[#525666]">Blood Group: </span>
                           <span className="font-bold text-[#243B5A]">{detail.patient.bloodGroup || '—'}</span>
                         </div>
                       </div>
@@ -568,14 +568,14 @@ export const HospitalPatientsPage: React.FC = () => {
                         <span>Appointment History</span>
                       </div>
                       {detail.appointmentHistory.length === 0 ? (
-                        <p className="text-xs text-[#777985]">No scheduled appointments recorded yet.</p>
+                        <p className="text-xs text-[#525666]">No scheduled appointments recorded yet.</p>
                       ) : (
                         <div className="space-y-2">
                           {detail.appointmentHistory.map((appt, idx) => (
                             <div key={idx} className="p-3 rounded-xl bg-white border border-[#E9E4E5] text-xs space-y-1">
                               <p className="font-bold text-[#243B5A]">{appt.hospitalName || 'Hospital Registration'}</p>
-                              {appt.hospitalUHID && <p className="text-[#777985]">UHID: {appt.hospitalUHID}</p>}
-                              {appt.assignedDoctor && <p className="text-[#777985]">Doctor: {appt.assignedDoctor}</p>}
+                              {appt.hospitalUHID && <p className="text-[#525666]">UHID: {appt.hospitalUHID}</p>}
+                              {appt.assignedDoctor && <p className="text-[#525666]">Doctor: {appt.assignedDoctor}</p>}
                               {appt.nextAppointment && (
                                 <p className="text-teal-700 font-semibold">
                                   Next Visit: {appt.nextAppointment.date} at {appt.nextAppointment.time} ({appt.nextAppointment.purpose})
@@ -599,7 +599,7 @@ export const HospitalPatientsPage: React.FC = () => {
                           <span>Patient has restricted access to medical scan documents.</span>
                         </div>
                       ) : detail.medicalDocuments.length === 0 ? (
-                        <p className="text-xs text-[#777985]">No scan or lab documents uploaded yet.</p>
+                        <p className="text-xs text-[#525666]">No scan or lab documents uploaded yet.</p>
                       ) : (
                         <div className="space-y-2 max-h-60 overflow-y-auto pr-1">
                           {detail.medicalDocuments.map((doc: any) => (
@@ -610,7 +610,7 @@ export const HospitalPatientsPage: React.FC = () => {
                                   Week {doc.gestationalWeek}
                                 </span>
                               </div>
-                              <p className="text-[#777985]">
+                              <p className="text-[#525666]">
                                 {doc.scanType} • {doc.scanDate} • {doc.hospitalName}
                               </p>
                               {doc.impression && (

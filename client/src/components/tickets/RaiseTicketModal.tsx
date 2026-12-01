@@ -355,14 +355,14 @@ export const RaiseTicketModal: React.FC<RaiseTicketModalProps> = ({
               <h3 className="font-serif text-lg font-bold text-[#243B5A]">
                 Raise a Platform Request
               </h3>
-              <p className="text-xs text-[#777985]">
+              <p className="text-xs text-[#525666]">
                 Support Ticket for Administrator Review & Verification
               </p>
             </div>
           </div>
           <button
             onClick={handleReset}
-            className="p-1.5 rounded-xl hover:bg-[#F8E8ED] text-[#777985] hover:text-[#243B5A] transition-colors"
+            className="p-1.5 rounded-xl hover:bg-[#F8E8ED] text-[#525666] hover:text-[#243B5A] transition-colors"
           >
             <X className="w-5 h-5" />
           </button>
@@ -375,7 +375,7 @@ export const RaiseTicketModal: React.FC<RaiseTicketModalProps> = ({
             <div className="font-bold text-xs text-[#243B5A]">
               Retrieving verified user journey from database...
             </div>
-            <p className="text-[11px] text-[#777985]">
+            <p className="text-[11px] text-[#525666]">
               Loading permitted ticket categories for your profile.
             </p>
           </div>
@@ -414,7 +414,7 @@ export const RaiseTicketModal: React.FC<RaiseTicketModalProps> = ({
               <h4 className="font-serif text-xl font-bold text-[#243B5A] mt-2">
                 Request Submitted for Administrator Review
               </h4>
-              <p className="text-xs text-[#777985] max-w-md mx-auto leading-relaxed">
+              <p className="text-xs text-[#525666] max-w-md mx-auto leading-relaxed">
                 Your request has been forwarded to the Administrator Support Console with status{' '}
                 <strong className="text-[#243B5A]">Pending</strong>. Once an administrator verifies and approves the request, your profile or placement status will be updated.
               </p>
@@ -422,15 +422,15 @@ export const RaiseTicketModal: React.FC<RaiseTicketModalProps> = ({
 
             <div className="p-4 rounded-2xl bg-[#FFFCFA] border border-[#E9E4E5] text-left text-xs space-y-2 max-w-md mx-auto">
               <div className="flex justify-between">
-                <span className="text-[#777985]">Request Type:</span>
+                <span className="text-[#525666]">Request Type:</span>
                 <span className="font-bold text-[#243B5A]">{successTicket.category.replace(/_/g, ' ')}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-[#777985]">Requested Value:</span>
+                <span className="text-[#525666]">Requested Value:</span>
                 <span className="font-bold text-[#A84F70]">{successTicket.requestedValue}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-[#777985]">Submission Date:</span>
+                <span className="text-[#525666]">Submission Date:</span>
                 <span className="font-medium text-[#243B5A]">
                   {new Date(successTicket.createdAt).toLocaleDateString()}
                 </span>
@@ -464,7 +464,7 @@ export const RaiseTicketModal: React.FC<RaiseTicketModalProps> = ({
                     {verifiedJourney ? getJourneyLabel(verifiedJourney) : 'Verified Returner'}
                   </span>
                 </div>
-                <p className="text-[11px] text-[#777985] leading-relaxed">
+                <p className="text-[11px] text-[#525666] leading-relaxed">
                   Platform request options are strictly personalized for your authenticated journey. All requests require administrator verification before profile changes take effect.
                 </p>
               </div>
@@ -501,11 +501,11 @@ export const RaiseTicketModal: React.FC<RaiseTicketModalProps> = ({
                             {opt.label}
                           </span>
                         </div>
-                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white border border-[#E9E4E5] text-[#777985]">
+                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white border border-[#E9E4E5] text-[#525666]">
                           {opt.badge}
                         </span>
                       </div>
-                      <p className="text-[11px] text-[#777985] mt-1 pl-5.5 leading-relaxed">
+                      <p className="text-[11px] text-[#525666] mt-1 pl-5.5 leading-relaxed">
                         {opt.description}
                       </p>
                     </div>
@@ -555,14 +555,14 @@ export const RaiseTicketModal: React.FC<RaiseTicketModalProps> = ({
                       Company Name <span className="text-rose-500">*</span>
                     </label>
                     <div className="relative">
-                      <Building className="w-3.5 h-3.5 text-[#777985] absolute left-3 top-3" />
+                      <Building className="w-3.5 h-3.5 text-[#525666] absolute left-3 top-3" />
                       <input
                         type="text"
                         required
                         placeholder="e.g. Infosys, TCS, Microsoft"
                         value={employerName}
                         onChange={(e) => setEmployerName(e.target.value)}
-                        className="w-full pl-8 pr-3 py-2 rounded-xl border border-[#E9E4E5] bg-white text-[#243B5A] text-xs focus:outline-none focus:border-[#7696B8]"
+                        className="w-full pl-9 pr-3 py-2 rounded-xl border border-[#E9E4E5] bg-white text-[#243B5A] text-xs focus:outline-none focus:border-[#7696B8]"
                       />
                     </div>
                   </div>
@@ -572,14 +572,14 @@ export const RaiseTicketModal: React.FC<RaiseTicketModalProps> = ({
                       Job Title <span className="text-rose-500">*</span>
                     </label>
                     <div className="relative">
-                      <Briefcase className="w-3.5 h-3.5 text-[#777985] absolute left-3 top-3" />
+                      <Briefcase className="w-3.5 h-3.5 text-[#525666] absolute left-3 top-3" />
                       <input
                         type="text"
                         required
                         placeholder="e.g. Senior Frontend Developer"
                         value={jobTitle}
                         onChange={(e) => setJobTitle(e.target.value)}
-                        className="w-full pl-8 pr-3 py-2 rounded-xl border border-[#E9E4E5] bg-white text-[#243B5A] text-xs focus:outline-none focus:border-[#7696B8]"
+                        className="w-full pl-9 pr-3 py-2 rounded-xl border border-[#E9E4E5] bg-white text-[#243B5A] text-xs focus:outline-none focus:border-[#7696B8]"
                       />
                     </div>
                   </div>
@@ -589,13 +589,13 @@ export const RaiseTicketModal: React.FC<RaiseTicketModalProps> = ({
                       Date of Joining <span className="text-rose-500">*</span>
                     </label>
                     <div className="relative">
-                      <Calendar className="w-3.5 h-3.5 text-[#777985] absolute left-3 top-3" />
+                      <Calendar className="w-3.5 h-3.5 text-[#525666] absolute left-3 top-3" />
                       <input
                         type="date"
                         required
                         value={joiningDate}
                         onChange={(e) => setJoiningDate(e.target.value)}
-                        className="w-full pl-8 pr-3 py-2 rounded-xl border border-[#E9E4E5] bg-white text-[#243B5A] text-xs focus:outline-none focus:border-[#7696B8]"
+                        className="w-full pl-9 pr-3 py-2 rounded-xl border border-[#E9E4E5] bg-white text-[#243B5A] text-xs focus:outline-none focus:border-[#7696B8]"
                       />
                     </div>
                   </div>
@@ -699,10 +699,10 @@ export const RaiseTicketModal: React.FC<RaiseTicketModalProps> = ({
               <div>
                 <label className="block font-bold text-[#243B5A] mb-1 flex items-center justify-between">
                   <span className="flex items-center gap-1.5">
-                    <Upload className="w-3.5 h-3.5 text-[#7696B8]" />
+                    <Upload className="w-3.5 h-3.5 text-[#46617E]" />
                     <span>Supporting Document / Reference Note (Optional)</span>
                   </span>
-                  <span className="text-[10px] font-normal text-[#777985]">Encrypted & Private</span>
+                  <span className="text-[10px] font-normal text-[#525666]">Encrypted & Private</span>
                 </label>
                 <input
                   type="text"
@@ -719,7 +719,7 @@ export const RaiseTicketModal: React.FC<RaiseTicketModalProps> = ({
               <button
                 type="button"
                 onClick={handleReset}
-                className="px-4 py-2.5 text-[#777985] hover:text-[#243B5A] font-bold text-xs"
+                className="px-4 py-2.5 text-[#525666] hover:text-[#243B5A] font-bold text-xs"
               >
                 Cancel
               </button>

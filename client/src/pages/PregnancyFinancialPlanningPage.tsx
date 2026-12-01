@@ -188,24 +188,24 @@ export const PregnancyFinancialPlanningPage: React.FC<PregnancyFinancialPlanning
 
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-6 pt-6 border-t border-white/15 text-xs">
             <div>
-              <div className="text-white/70 text-[11px] uppercase tracking-wider font-semibold">Total Spent So Far</div>
+              <div className="text-[#E8F0F8] text-[11px] uppercase tracking-wider font-semibold">Total Spent So Far</div>
               <div className="font-bold text-lg text-white mt-0.5">₹{totalSpentSoFar.toLocaleString()}</div>
-              <div className="text-[11px] text-white/80">{expenses.length} tracked expenses</div>
+              <div className="text-[11px] text-[#E0F2FE]">{expenses.length} tracked expenses</div>
             </div>
             <div>
-              <div className="text-white/70 text-[11px] uppercase tracking-wider font-semibold">Delivery Estimate</div>
+              <div className="text-[#E8F0F8] text-[11px] uppercase tracking-wider font-semibold">Delivery Estimate</div>
               <div className="font-bold text-lg text-white mt-0.5">₹{deliveryBudget.toLocaleString()}</div>
-              <div className="text-[11px] text-emerald-300">₹{insuranceCover.toLocaleString()} insured</div>
+              <div className="text-[11px] text-emerald-200">₹{insuranceCover.toLocaleString()} insured</div>
             </div>
             <div>
-              <div className="text-white/70 text-[11px] uppercase tracking-wider font-semibold">Out-of-Pocket Goal</div>
+              <div className="text-[#E8F0F8] text-[11px] uppercase tracking-wider font-semibold">Out-of-Pocket Goal</div>
               <div className="font-bold text-lg text-white mt-0.5">₹{totalFinancialGoal.toLocaleString()}</div>
-              <div className="text-[11px] text-white/80">Incl. ₹{savingsTarget.toLocaleString()} buffer</div>
+              <div className="text-[11px] text-[#E0F2FE]">Incl. ₹{savingsTarget.toLocaleString()} buffer</div>
             </div>
             <div>
-              <div className="text-white/70 text-[11px] uppercase tracking-wider font-semibold">Available Schemes</div>
+              <div className="text-[#E8F0F8] text-[11px] uppercase tracking-wider font-semibold">Available Schemes</div>
               <div className="font-bold text-lg text-white mt-0.5">{schemes.length} Verified</div>
-              <div className="text-[11px] text-emerald-300">Central & State Portals</div>
+              <div className="text-[11px] text-emerald-200">Central & State Portals</div>
             </div>
           </div>
         </div>
@@ -223,7 +223,7 @@ export const PregnancyFinancialPlanningPage: React.FC<PregnancyFinancialPlanning
                 <Coins className="w-5 h-5 text-[#A84F70]" />
                 Prenatal Medical Expense Log
               </h2>
-              <p className="text-xs text-[#777985] mt-0.5">
+              <p className="text-xs text-[#525666] mt-0.5">
                 Log prenatal consults, ultrasound scans, blood markers, and nutritional supplements.
               </p>
             </div>
@@ -316,7 +316,7 @@ export const PregnancyFinancialPlanningPage: React.FC<PregnancyFinancialPlanning
               >
                 <div>
                   <div className="font-bold text-[#243B5A]">{item.description}</div>
-                  <div className="text-[11px] text-[#777985] mt-0.5">
+                  <div className="text-[11px] text-[#525666] mt-0.5">
                     {item.category} • {item.date}
                   </div>
                 </div>
@@ -325,7 +325,7 @@ export const PregnancyFinancialPlanningPage: React.FC<PregnancyFinancialPlanning
                   <button
                     type="button"
                     onClick={() => handleDeleteExpense(item.id)}
-                    className="text-[#777985] hover:text-rose-600 transition-colors"
+                    className="text-[#525666] hover:text-rose-600 transition-colors"
                     title="Delete expense"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
@@ -340,7 +340,7 @@ export const PregnancyFinancialPlanningPage: React.FC<PregnancyFinancialPlanning
         <div className="p-6 rounded-3xl bg-white border border-[#E9E4E5] shadow-xs space-y-4">
           <div>
             <h3 className="font-serif text-base font-bold text-[#243B5A]">Delivery Package Estimator</h3>
-            <p className="text-xs text-[#777985]">Adjust projections based on your hospital preference</p>
+            <p className="text-xs text-[#525666]">Adjust projections based on your hospital preference</p>
           </div>
 
           <div className="space-y-3 text-xs">
@@ -352,7 +352,7 @@ export const PregnancyFinancialPlanningPage: React.FC<PregnancyFinancialPlanning
                 onChange={(e) => setDeliveryBudget(parseFloat(e.target.value) || 0)}
                 className="w-full px-3 py-2 rounded-xl border border-[#E9E4E5] bg-[#FFFCFA] text-[#243B5A] font-bold"
               />
-              <span className="text-[10px] text-[#777985]">Avg in Metro Cities: Normal ₹45k–₹65k • C-Sec ₹75k–₹1.1L</span>
+              <span className="text-[10px] text-[#525666]">Avg in Metro Cities: Normal ₹45k–₹65k • C-Sec ₹75k–₹1.1L</span>
             </div>
 
             <div>
@@ -363,7 +363,7 @@ export const PregnancyFinancialPlanningPage: React.FC<PregnancyFinancialPlanning
                 onChange={(e) => setInsuranceCover(parseFloat(e.target.value) || 0)}
                 className="w-full px-3 py-2 rounded-xl border border-[#E9E4E5] bg-[#FFFCFA] text-[#243B5A] font-bold"
               />
-              <span className="text-[10px] text-[#777985]">Corporate insurance typically covers ₹50,000 standard delivery</span>
+              <span className="text-[10px] text-[#525666]">Corporate insurance typically covers ₹50,000 standard delivery</span>
             </div>
 
             <div>
@@ -374,16 +374,16 @@ export const PregnancyFinancialPlanningPage: React.FC<PregnancyFinancialPlanning
                 onChange={(e) => setSavingsTarget(parseFloat(e.target.value) || 0)}
                 className="w-full px-3 py-2 rounded-xl border border-[#E9E4E5] bg-[#FFFCFA] text-[#243B5A] font-bold"
               />
-              <span className="text-[10px] text-[#777985]">Recommended reserve for pediatric & newborn emergencies</span>
+              <span className="text-[10px] text-[#525666]">Recommended reserve for pediatric & newborn emergencies</span>
             </div>
           </div>
 
           <div className="p-4 rounded-2xl bg-[#F8E8ED]/30 border border-[#D58AA0]/30 text-xs space-y-1.5">
             <div className="font-bold text-[#243B5A]">Insurance Checklist:</div>
-            <div className="text-[11px] text-[#777985] flex items-center gap-1.5">
+            <div className="text-[11px] text-[#525666] flex items-center gap-1.5">
               <CheckCircle2 className="w-3.5 h-3.5 text-[#A84F70] shrink-0" /> Submit pre-authorization 48 hours prior
             </div>
-            <div className="text-[11px] text-[#777985] flex items-center gap-1.5">
+            <div className="text-[11px] text-[#525666] flex items-center gap-1.5">
               <CheckCircle2 className="w-3.5 h-3.5 text-[#A84F70] shrink-0" /> Verify cashless tie-up with chosen facility
             </div>
           </div>
@@ -402,7 +402,7 @@ export const PregnancyFinancialPlanningPage: React.FC<PregnancyFinancialPlanning
                 Verified Pregnancy & Maternity Government Schemes
               </h2>
             </div>
-            <p className="text-xs text-[#777985] max-w-2xl">
+            <p className="text-xs text-[#525666] max-w-2xl">
               Verified statutory frameworks, direct benefit cash grants (PMMVY), and health protection schemes.
               Click <span className="font-bold text-[#243B5A]">View Details</span> for document checklists, or{' '}
               <span className="font-bold text-[#243B5A]">Apply Now</span> to open the official application portal.
@@ -412,13 +412,13 @@ export const PregnancyFinancialPlanningPage: React.FC<PregnancyFinancialPlanning
           <div className="flex flex-wrap items-center gap-2">
             {/* Search */}
             <div className="relative">
-              <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-[#777985]" />
+              <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-[#525666]" />
               <input
                 type="text"
                 placeholder="Search schemes or benefits..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="pl-8 pr-3 py-1.5 rounded-xl border border-[#E9E4E5] bg-white text-xs text-[#243B5A] placeholder-[#777985] focus:outline-hidden focus:border-[#A84F70] w-48 sm:w-60"
+                className="pl-9 pr-3 py-1.5 rounded-xl border border-[#E9E4E5] bg-white text-xs text-[#243B5A] placeholder-[#5E6475] focus:outline-none focus:border-[#A84F70] w-48 sm:w-60"
               />
             </div>
 
@@ -426,7 +426,7 @@ export const PregnancyFinancialPlanningPage: React.FC<PregnancyFinancialPlanning
             <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
-              className="px-3 py-1.5 rounded-xl border border-[#E9E4E5] bg-white text-xs text-[#243B5A] font-semibold focus:outline-hidden focus:border-[#A84F70]"
+              className="px-3 py-1.5 rounded-xl border border-[#E9E4E5] bg-white text-xs text-[#243B5A] font-semibold focus:outline-none focus:border-[#A84F70]"
             >
               <option value="ALL">All Application Statuses</option>
               <option value="NOT_APPLIED">Not Applied</option>
@@ -452,13 +452,13 @@ export const PregnancyFinancialPlanningPage: React.FC<PregnancyFinancialPlanning
               className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-colors flex items-center gap-1.5 ${
                 selectedCategory === cat.id
                   ? 'bg-[#A84F70] text-white shadow-xs'
-                  : 'bg-white text-[#777985] border border-[#E9E4E5] hover:border-[#A84F70] hover:text-[#243B5A]'
+                  : 'bg-white text-[#525666] border border-[#E9E4E5] hover:border-[#A84F70] hover:text-[#243B5A]'
               }`}
             >
               <span>{cat.label}</span>
               <span
                 className={`px-1.5 py-0.2 rounded-full text-[10px] ${
-                  selectedCategory === cat.id ? 'bg-white/20 text-white' : 'bg-[#E9E4E5] text-[#777985]'
+                  selectedCategory === cat.id ? 'bg-white/20 text-white' : 'bg-[#E9E4E5] text-[#525666]'
                 }`}
               >
                 {cat.count}
@@ -471,7 +471,7 @@ export const PregnancyFinancialPlanningPage: React.FC<PregnancyFinancialPlanning
         {loadingSchemes ? (
           <div className="p-12 text-center space-y-3 bg-white rounded-3xl border border-[#E9E4E5]">
             <div className="w-8 h-8 border-3 border-[#A84F70]/20 border-t-[#A84F70] rounded-full animate-spin mx-auto" />
-            <p className="text-xs font-semibold text-[#777985]">Loading verified government schemes...</p>
+            <p className="text-xs font-semibold text-[#525666]">Loading verified government schemes...</p>
           </div>
         ) : schemesError ? (
           <div className="p-6 rounded-3xl bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-center justify-between">
@@ -489,9 +489,9 @@ export const PregnancyFinancialPlanningPage: React.FC<PregnancyFinancialPlanning
           </div>
         ) : filteredSchemes.length === 0 ? (
           <div className="p-12 text-center space-y-2 bg-white rounded-3xl border border-[#E9E4E5]">
-            <Landmark className="w-10 h-10 text-[#777985]/40 mx-auto" />
+            <Landmark className="w-10 h-10 text-[#525666]/40 mx-auto" />
             <div className="font-bold text-[#243B5A] text-sm">No matching government schemes found</div>
-            <p className="text-xs text-[#777985] max-w-sm mx-auto">
+            <p className="text-xs text-[#525666] max-w-sm mx-auto">
               Try adjusting your category filter, search keyword, or status filter to find verified schemes.
             </p>
             <button

@@ -286,7 +286,7 @@ export const PregnancyJourneyTrackerPage: React.FC<PregnancyJourneyTrackerPagePr
               <Activity className="w-3.5 h-3.5 text-[#F8E8ED]" />
               <span>Pregnancy Journey Tracker (Weeks 1–40)</span>
             </div>
-            <h1 className="font-serif text-2xl sm:text-3xl font-bold tracking-tight">
+            <h1 className="font-serif text-2xl sm:text-3xl font-bold tracking-tight text-white">
               Week-by-Week Antenatal Timeline & Journal
             </h1>
             <p className="mt-1.5 text-sm text-[#E8F0F8]">
@@ -331,7 +331,7 @@ export const PregnancyJourneyTrackerPage: React.FC<PregnancyJourneyTrackerPagePr
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div>
             <h2 className="text-base font-bold text-[#243B5A]">40-Week Gestational Timeline</h2>
-            <p className="text-xs text-[#777985]">
+            <p className="text-xs text-[#525666]">
               Select any week to review baby development, maternal body changes, and medical milestones.
             </p>
           </div>
@@ -370,7 +370,7 @@ export const PregnancyJourneyTrackerPage: React.FC<PregnancyJourneyTrackerPagePr
             <div key={tri.id} className="p-3 rounded-2xl bg-[#FFFCFA] border border-[#E9E4E5]/80 space-y-2">
               <div className="flex items-center justify-between text-xs font-bold text-[#243B5A]">
                 <span>{tri.name}</span>
-                <span className="text-[11px] text-[#777985] font-normal">{tri.label}</span>
+                <span className="text-[11px] text-[#525666] font-normal">{tri.label}</span>
               </div>
               <div className="flex flex-wrap gap-1.5">
                 {tri.weeks.map((w) => {
@@ -441,7 +441,7 @@ export const PregnancyJourneyTrackerPage: React.FC<PregnancyJourneyTrackerPagePr
               <h3 className="text-xs font-bold text-[#243B5A] uppercase tracking-wider">
                 Key Developmental Milestones (Week {selectedWeek})
               </h3>
-              <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-[#777985]">
+              <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-[#525666]">
                 {weekData.keyMilestones.map((m, idx) => (
                   <li key={idx} className="flex items-start gap-1.5">
                     <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5" />
@@ -464,7 +464,7 @@ export const PregnancyJourneyTrackerPage: React.FC<PregnancyJourneyTrackerPagePr
               {weekData.recommendedCheckups && (
                 <div className="mt-2 pt-2 border-t border-[#7696B8]/20 text-[11px] text-[#243B5A]">
                   <strong>Recommended Clinical Event:</strong>
-                  <p className="mt-0.5 text-[#777985]">{weekData.recommendedCheckups}</p>
+                  <p className="mt-0.5 text-[#525666]">{weekData.recommendedCheckups}</p>
                 </div>
               )}
             </div>
@@ -485,7 +485,7 @@ export const PregnancyJourneyTrackerPage: React.FC<PregnancyJourneyTrackerPagePr
             </div>
             <div>
               <h3 className="text-sm font-bold text-[#243B5A]">Mother’s Body Changes (Week {selectedWeek})</h3>
-              <p className="text-[11px] text-[#777985]">Common physical & hormonal adjustments</p>
+              <p className="text-[11px] text-[#525666]">Common physical & hormonal adjustments</p>
             </div>
           </div>
           <p className="text-xs text-[#292D35] leading-relaxed p-3.5 rounded-2xl bg-[#FFFCFA] border border-[#E9E4E5]">
@@ -495,12 +495,12 @@ export const PregnancyJourneyTrackerPage: React.FC<PregnancyJourneyTrackerPagePr
 
         <div className="p-6 rounded-3xl bg-white border border-[#E9E4E5] shadow-xs space-y-3">
           <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center">
+            <div className="w-8 h-8 rounded-xl bg-rose-50 text-rose-800 flex items-center justify-center">
               <ShieldAlert className="w-4 h-4" />
             </div>
             <div>
               <h3 className="text-sm font-bold text-[#243B5A]">Important Warning Signs</h3>
-              <p className="text-[11px] text-[#777985]">Symptoms requiring immediate obstetric assessment</p>
+              <p className="text-[11px] text-[#525666]">Symptoms requiring immediate obstetric assessment</p>
             </div>
           </div>
           <ul className="space-y-1.5 p-3.5 rounded-2xl bg-rose-50/40 border border-rose-200/60 text-xs text-rose-900">
@@ -522,13 +522,13 @@ export const PregnancyJourneyTrackerPage: React.FC<PregnancyJourneyTrackerPagePr
               <FileText className="w-4 h-4 text-[#A84F70]" />
               <h2 className="text-base font-bold text-[#243B5A]">Personal Pregnancy Journal</h2>
             </div>
-            <p className="text-xs text-[#777985]">
+            <p className="text-xs text-[#525666]">
               Document your reflections, symptoms, and feelings for each pregnancy week. Persisted securely in your account.
             </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <div className="flex items-center gap-1.5 text-xs text-[#777985]">
+            <div className="flex items-center gap-1.5 text-xs text-[#525666]">
               <span>Filter:</span>
               <select
                 value={journalFilterWeek}
@@ -601,7 +601,7 @@ export const PregnancyJourneyTrackerPage: React.FC<PregnancyJourneyTrackerPagePr
                   setShowJournalForm(false);
                   setEditingJournalId(null);
                 }}
-                className="text-[#777985] hover:text-[#243B5A]"
+                className="text-[#525666] hover:text-[#243B5A]"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -669,7 +669,7 @@ export const PregnancyJourneyTrackerPage: React.FC<PregnancyJourneyTrackerPagePr
                   setShowJournalForm(false);
                   setEditingJournalId(null);
                 }}
-                className="px-4 py-2 rounded-xl border border-[#E9E4E5] text-xs font-bold text-[#777985] hover:bg-white"
+                className="px-4 py-2 rounded-xl border border-[#E9E4E5] text-xs font-bold text-[#525666] hover:bg-white"
               >
                 Cancel
               </button>
@@ -687,7 +687,7 @@ export const PregnancyJourneyTrackerPage: React.FC<PregnancyJourneyTrackerPagePr
 
         {/* Journal Entries List */}
         {journalLoading ? (
-          <div className="py-8 text-center text-xs text-[#777985] flex items-center justify-center gap-2">
+          <div className="py-8 text-center text-xs text-[#525666] flex items-center justify-center gap-2">
             <Loader2 className="w-4 h-4 animate-spin text-[#A84F70]" />
             <span>Loading journal entries...</span>
           </div>
@@ -703,13 +703,13 @@ export const PregnancyJourneyTrackerPage: React.FC<PregnancyJourneyTrackerPagePr
                     <span className="px-2.5 py-0.5 rounded-md bg-[#F8E8ED] text-[#A84F70] text-[11px] font-bold">
                       Week {entry.pregnancyWeek}
                     </span>
-                    <span className="text-[11px] text-[#777985]">{entry.entryDate}</span>
+                    <span className="text-[11px] text-[#525666]">{entry.entryDate}</span>
                   </div>
                   <div className="flex items-center gap-1">
                     <button
                       type="button"
                       onClick={() => handleEditJournal(entry)}
-                      className="p-1.5 rounded-lg text-[#777985] hover:text-[#243B5A] hover:bg-white"
+                      className="p-1.5 rounded-lg text-[#525666] hover:text-[#243B5A] hover:bg-white"
                       title="Edit Entry"
                     >
                       <Edit2 className="w-3.5 h-3.5" />
@@ -717,7 +717,7 @@ export const PregnancyJourneyTrackerPage: React.FC<PregnancyJourneyTrackerPagePr
                     <button
                       type="button"
                       onClick={() => handleDeleteJournal(entry.id)}
-                      className="p-1.5 rounded-lg text-[#777985] hover:text-rose-600 hover:bg-rose-50"
+                      className="p-1.5 rounded-lg text-[#525666] hover:text-rose-800 hover:bg-rose-50"
                       title="Delete Entry"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
@@ -734,7 +734,7 @@ export const PregnancyJourneyTrackerPage: React.FC<PregnancyJourneyTrackerPagePr
           <div className="p-8 text-center rounded-2xl bg-[#FFFCFA] border border-[#E9E4E5] space-y-2">
             <FileText className="w-7 h-7 text-[#A84F70] mx-auto opacity-70" />
             <h4 className="text-sm font-bold text-[#243B5A]">No journal entries found</h4>
-            <p className="text-xs text-[#777985] max-w-sm mx-auto">
+            <p className="text-xs text-[#525666] max-w-sm mx-auto">
               {journalFilterWeek === 'ALL'
                 ? 'Your pregnancy journal is empty. Capture special moments and sensations throughout your 40 weeks.'
                 : `No entries recorded for Week ${journalFilterWeek}. Click "Write Entry" to record your thoughts.`}
@@ -768,7 +768,7 @@ export const PregnancyJourneyTrackerPage: React.FC<PregnancyJourneyTrackerPagePr
         >
           <div className="flex items-center justify-between">
             <h2 className="text-base font-bold text-[#243B5A]">Log Antenatal Checkup or Ultrasound Scan</h2>
-            <button type="button" onClick={() => setShowAddScan(false)} className="text-[#777985]">
+            <button type="button" onClick={() => setShowAddScan(false)} className="text-[#525666]">
               <X className="w-4 h-4" />
             </button>
           </div>
@@ -843,7 +843,7 @@ export const PregnancyJourneyTrackerPage: React.FC<PregnancyJourneyTrackerPagePr
             <button
               type="button"
               onClick={() => setShowAddScan(false)}
-              className="px-4 py-2 rounded-xl border border-[#E9E4E5] text-xs font-bold text-[#777985]"
+              className="px-4 py-2 rounded-xl border border-[#E9E4E5] text-xs font-bold text-[#525666]"
             >
               Cancel
             </button>
@@ -863,10 +863,10 @@ export const PregnancyJourneyTrackerPage: React.FC<PregnancyJourneyTrackerPagePr
         <div className="flex items-center justify-between">
           <div>
             <h2 className="text-base font-bold text-[#243B5A] flex items-center gap-2">
-              <Calendar className="w-4 h-4 text-[#D58AA0]" />
+              <Calendar className="w-4 h-4 text-[#A84F70]" />
               Recorded Antenatal Checkups & Scan Reports
             </h2>
-            <p className="text-xs text-[#777985]">
+            <p className="text-xs text-[#525666]">
               {profile?.preferredHospitalName
                 ? `Preferred facility: ${profile.preferredHospitalName}`
                 : 'All clinical scan records synced with your Maternal Health profile'}
@@ -878,7 +878,7 @@ export const PregnancyJourneyTrackerPage: React.FC<PregnancyJourneyTrackerPagePr
         </div>
 
         {loading ? (
-          <div className="p-8 text-center text-xs text-[#777985]">Loading clinical records...</div>
+          <div className="p-8 text-center text-xs text-[#525666]">Loading clinical records...</div>
         ) : scanReports.length > 0 ? (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             {scanReports.map((scan: any) => (
@@ -892,7 +892,7 @@ export const PregnancyJourneyTrackerPage: React.FC<PregnancyJourneyTrackerPagePr
                   </div>
                   <div>
                     <h3 className="text-sm font-bold text-[#243B5A]">{scan.title}</h3>
-                    <p className="text-xs text-[#777985]">
+                    <p className="text-xs text-[#525666]">
                       {scan.hospitalName} • {scan.radiologistName || 'Attending Staff'}
                     </p>
                     <div className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-[#A84F70] font-semibold">
@@ -915,7 +915,7 @@ export const PregnancyJourneyTrackerPage: React.FC<PregnancyJourneyTrackerPagePr
           <div className="p-6 text-center rounded-2xl bg-[#FFFCFA] border border-[#E9E4E5] space-y-2">
             <Baby className="w-7 h-7 text-[#A84F70] mx-auto opacity-70" />
             <p className="text-sm font-bold text-[#243B5A]">No antenatal checkups logged yet</p>
-            <p className="text-xs text-[#777985]">
+            <p className="text-xs text-[#525666]">
               Log your ultrasound scans or register with an accredited maternity center to build your timeline.
             </p>
             <div className="pt-2 flex flex-wrap justify-center gap-2">

@@ -5,6 +5,7 @@ interface CareerBridgeLogoProps {
   size?: 'sm' | 'md' | 'lg' | 'xl';
   showText?: boolean;
   showTagline?: boolean;
+  variant?: 'light' | 'dark';
 }
 
 export const CareerBridgeLogo: React.FC<CareerBridgeLogoProps> = ({
@@ -12,6 +13,7 @@ export const CareerBridgeLogo: React.FC<CareerBridgeLogoProps> = ({
   size = 'md',
   showText = true,
   showTagline = false,
+  variant = 'light',
 }) => {
   const iconSizeClasses = {
     sm: 'w-7 h-7',
@@ -92,16 +94,30 @@ export const CareerBridgeLogo: React.FC<CareerBridgeLogoProps> = ({
         <div className="flex flex-col">
           <div className="flex items-center gap-1.5">
             <span
-              className={`font-serif ${textSizeClasses[size]} font-bold tracking-tight text-[#243B5A] group-hover:text-[#1B2E46] transition-colors leading-tight`}
+              className={`font-serif ${textSizeClasses[size]} font-bold tracking-tight transition-colors leading-tight ${
+                variant === 'dark'
+                  ? 'text-white group-hover:text-[#F8E8ED]'
+                  : 'text-[#243B5A] group-hover:text-[#1B2E46]'
+              }`}
             >
               Career Bridge
             </span>
-            <span className="hidden xl:inline-block text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full bg-[#F8E8ED] text-[#A84F70] border border-[#D58AA0]/40">
+            <span
+              className={`hidden xl:inline-block text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full border ${
+                variant === 'dark'
+                  ? 'bg-white/15 text-white border-white/25'
+                  : 'bg-[#F8E8ED] text-[#A84F70] border-[#D58AA0]/40'
+              }`}
+            >
               Comeback Hub
             </span>
           </div>
           {showTagline && (
-            <span className="text-[11px] font-medium text-[#777985] -mt-0.5 tracking-tight">
+            <span
+              className={`text-[11px] font-medium -mt-0.5 tracking-tight ${
+                variant === 'dark' ? 'text-[#E0F2FE]' : 'text-[#525666]'
+              }`}
+            >
               Career Break to Career Comeback
             </span>
           )}

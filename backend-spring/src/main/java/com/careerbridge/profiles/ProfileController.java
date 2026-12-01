@@ -3,6 +3,7 @@ package com.careerbridge.profiles;
 import com.careerbridge.admin.AuditService;
 import com.careerbridge.common.ResponseMapper;
 import com.careerbridge.config.ApiException;
+import com.careerbridge.dashboard.DashboardConfigurationService;
 import com.careerbridge.security.AuthenticatedUser;
 import com.careerbridge.security.SecurityUtils;
 import com.careerbridge.tickets.SupportTicket;
@@ -28,17 +29,20 @@ public class ProfileController {
     private final ProfileRepository profileRepository;
     private final PassportRepository passportRepository;
     private final SupportTicketRepository supportTicketRepository;
+    private final UserSupportRequirementRepository supportRequirementRepository;
     private final AuditService auditService;
 
     public ProfileController(
             ProfileRepository profileRepository,
             PassportRepository passportRepository,
             SupportTicketRepository supportTicketRepository,
+            UserSupportRequirementRepository supportRequirementRepository,
             AuditService auditService
     ) {
         this.profileRepository = profileRepository;
         this.passportRepository = passportRepository;
         this.supportTicketRepository = supportTicketRepository;
+        this.supportRequirementRepository = supportRequirementRepository;
         this.auditService = auditService;
     }
 
@@ -59,10 +63,12 @@ public class ProfileController {
                 .orElseGet(() -> createDefaultProfile(user));
 
         Object requestedSituation = body.get("lifeSituation");
+        boolean isOnboarding = Boolean.TRUE.equals(body.get("isOnboarding"));
         if (requestedSituation != null
                 && !requestedSituation.toString().isBlank()
                 && !requestedSituation.toString().equals(existing.getLifeSituation())
-                && !"ADMIN".equalsIgnoreCase(user.getRole())) {
+                && !"ADMIN".equalsIgnoreCase(user.getRole())
+                && !isOnboarding) {
             throw new ApiException(HttpStatus.FORBIDDEN,
                     "Lifecycle Journey Stage is locked and cannot be edited directly. Please submit a Support & Change Request Ticket to the Platform Admin for review.");
         }
@@ -73,14 +79,34 @@ public class ProfileController {
         if (body.containsKey("phone")) existing.setPhone(asNullableStr(body.get("phone")));
         if (body.containsKey("headline")) existing.setHeadline(asNullableStr(body.get("headline")));
         if (body.containsKey("bio")) existing.setBio(asNullableStr(body.get("bio")));
-        if ("ADMIN".equalsIgnoreCase(user.getRole()) && requestedSituation != null && !requestedSituation.toString().isBlank()) {
+        if (("ADMIN".equalsIgnoreCase(user.getRole()) || isOnboarding) && requestedSituation != null && !requestedSituation.toString().isBlank()) {
             existing.setLifeSituation(requestedSituation.toString().trim());
         }
         if (body.containsKey("pregnancyStage")) existing.setPregnancyStage(asNullableStr(body.get("pregnancyStage")));
         if (body.containsKey("expectedDeliveryDate")) existing.setExpectedDeliveryDate(asNullableStr(body.get("expectedDeliveryDate")));
         if (body.containsKey("healthcareSupportPreferences")) existing.setHealthcareSupportPreferences(asNullableStr(body.get("healthcareSupportPreferences")));
         if (body.containsKey("postpartumSupportPreferences")) existing.setPostpartumSupportPreferences(asNullableStr(body.get("postpartumSupportPreferences")));
-        if (body.containsKey("additionalSupportRequirements")) existing.setAdditionalSupportRequirements(asNullableStr(body.get("additionalSupportRequirements")));
+        if (body.containsKey("additionalSupportRequirements")) {
+            String rawReqs = asNullableStr(body.get("additionalSupportRequirements"));
+            existing.setAdditionalSupportRequirements(rawReqs);
+            if (rawReqs != null) {
+                java.util.List<String> parsed = DashboardConfigurationService.parseSupportRequirements(rawReqs);
+                supportRequirementRepository.deleteByUserId(user.getId());
+                supportRequirementRepository.flush();
+                for (String code : parsed) {
+                    UserSupportRequirement req = new UserSupportRequirement();
+                    req.setUserId(user.getId());
+                    req.setRequirementCode(code);
+                    supportRequirementRepository.save(req);
+                }
+            }
+        }
+        if (isOnboarding) {
+            existing.setOnboardingStatus("COMPLETED");
+            existing.setOnboardingCompleted(true);
+            existing.setPrivacyAccepted(true);
+            existing.setTermsAccepted(true);
+        }
         if (body.containsKey("leaveStartDate")) existing.setLeaveStartDate(asNullableStr(body.get("leaveStartDate")));
         if (body.containsKey("expectedReturnDate")) existing.setExpectedReturnDate(asNullableStr(body.get("expectedReturnDate")));
         if (body.containsKey("childcarePreference")) existing.setChildcarePreference(asNullableStr(body.get("childcarePreference")));

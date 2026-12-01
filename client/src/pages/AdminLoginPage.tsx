@@ -69,7 +69,7 @@ export const AdminLoginPage: React.FC<AdminLoginPageProps> = ({
             <button
               type="button"
               onClick={onBackToHome}
-              className="inline-flex items-center gap-1.5 text-xs font-bold text-[#777985] hover:text-[#243B5A] transition-colors"
+              className="inline-flex items-center gap-1.5 text-xs font-bold text-[#525666] hover:text-[#243B5A] transition-colors"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
               <span>Back to Public Platform</span>
@@ -82,9 +82,9 @@ export const AdminLoginPage: React.FC<AdminLoginPageProps> = ({
           {/* Header Banner */}
           <div className="p-6 sm:p-7 bg-gradient-to-br from-[#243B5A] via-[#1B2E46] to-[#A84F70] text-white relative">
             <div className="flex items-center justify-between mb-3">
-              <CareerBridgeLogo size="sm" showText={true} showTagline={false} />
+              <CareerBridgeLogo size="sm" showText={true} showTagline={false} variant="dark" />
               <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/15 backdrop-blur-md text-[10px] font-bold text-[#F8E8ED] border border-white/20">
-                <ShieldCheck className="w-3.5 h-3.5 text-[#D58AA0]" />
+                <ShieldCheck className="w-3.5 h-3.5 text-[#A84F70]" />
                 Admin Portal
               </span>
             </div>
@@ -99,7 +99,7 @@ export const AdminLoginPage: React.FC<AdminLoginPageProps> = ({
 
           {/* Quick Demo Access Bar */}
           <div className="px-6 py-2.5 bg-[#F8E8ED]/40 border-b border-[#E9E4E5] flex items-center justify-between text-xs">
-            <span className="text-[11px] font-bold text-[#777985]">
+            <span className="text-[11px] font-bold text-[#525666]">
               Quick Demo Access (Elena Rostova):
             </span>
             <button
@@ -128,7 +128,7 @@ export const AdminLoginPage: React.FC<AdminLoginPageProps> = ({
                 Username
               </label>
               <div className="relative">
-                <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-[#7696B8]">
+                <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-[#46617E]">
                   <UserIcon className="w-4 h-4" />
                 </div>
                 <input
@@ -142,7 +142,7 @@ export const AdminLoginPage: React.FC<AdminLoginPageProps> = ({
                   className="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-[#E9E4E5] text-xs text-[#292D35] focus:outline-none focus:ring-2 focus:ring-[#243B5A] bg-[#FFFCFA] transition-all font-medium"
                 />
               </div>
-              <p className="text-[10px] text-[#777985] mt-1">
+              <p className="text-[10px] text-[#525666] mt-1">
                 Authorized administrator ID (e.g. <span className="font-mono text-[#243B5A]">admin.elena@careerbridge.org</span> or <span className="font-mono text-[#243B5A]">admin</span>)
               </p>
             </div>
@@ -153,7 +153,7 @@ export const AdminLoginPage: React.FC<AdminLoginPageProps> = ({
                 Password
               </label>
               <div className="relative">
-                <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-[#7696B8]">
+                <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-[#46617E]">
                   <Lock className="w-4 h-4" />
                 </div>
                 <input
@@ -168,7 +168,7 @@ export const AdminLoginPage: React.FC<AdminLoginPageProps> = ({
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-[#777985] hover:text-[#243B5A]"
+                  className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-[#525666] hover:text-[#243B5A]"
                   tabIndex={-1}
                 >
                   {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -188,7 +188,7 @@ export const AdminLoginPage: React.FC<AdminLoginPageProps> = ({
                 ) : (
                   <>
                     <span>Sign In to Admin Dashboard</span>
-                    <ArrowRight className="w-4 h-4 text-[#D58AA0]" />
+                    <ArrowRight className="w-4 h-4 text-[#A84F70]" />
                   </>
                 )}
               </button>
@@ -196,11 +196,11 @@ export const AdminLoginPage: React.FC<AdminLoginPageProps> = ({
 
             {/* Security Notice */}
             <div className="pt-3 border-t border-[#E9E4E5] text-center space-y-1">
-              <div className="inline-flex items-center gap-1.5 text-[10px] font-bold text-[#777985]">
+              <div className="inline-flex items-center gap-1.5 text-[10px] font-bold text-[#525666]">
                 <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
                 <span>Protected Administrative Area</span>
               </div>
-              <p className="text-[10px] text-[#777985] leading-relaxed">
+              <p className="text-[10px] text-[#525666] leading-relaxed">
                 Role-Based Access Control enforced. Non-admin accounts will be automatically rejected. Public registration is disabled.
               </p>
             </div>

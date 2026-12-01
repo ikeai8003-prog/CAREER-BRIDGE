@@ -128,7 +128,7 @@ export const CommunityPage: React.FC = () => {
           <h2 className="font-serif text-2xl sm:text-3xl font-bold text-[#243B5A] tracking-tight">
             Community & Comeback Stories
           </h2>
-          <p className="mt-1 text-xs text-[#777985] max-w-2xl">
+          <p className="mt-1 text-xs text-[#525666] max-w-2xl">
             Real stories, interview tactics, and transparent advice from women who successfully returned to their careers.
           </p>
         </div>
@@ -162,7 +162,7 @@ export const CommunityPage: React.FC = () => {
       {/* Posts Feed */}
       <div className="space-y-6">
         {posts.length === 0 ? (
-          <div className="p-12 text-center rounded-3xl bg-white border border-[#E9E4E5] text-xs text-[#777985] shadow-xs">
+          <div className="p-12 text-center rounded-3xl bg-white border border-[#E9E4E5] text-xs text-[#525666] shadow-xs">
             No community conversations yet in this channel. Share your return journey experience or ask a question to start the dialogue!
           </div>
         ) : (
@@ -193,7 +193,7 @@ export const CommunityPage: React.FC = () => {
                 </span>
                 <button
                   onClick={() => setReportingPostId(post.id)}
-                  className="p-1.5 text-slate-400 hover:text-rose-600 rounded-lg"
+                  className="p-1.5 text-[#525666] hover:text-rose-600 rounded-lg"
                   title="Report inappropriate content"
                 >
                   <Flag className="w-3.5 h-3.5" />
@@ -213,13 +213,13 @@ export const CommunityPage: React.FC = () => {
             <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
               <button
                 onClick={() => handleLike(post.id)}
-                className="flex items-center gap-1.5 font-bold text-rose-600 hover:text-rose-700 px-3 py-1.5 rounded-xl bg-rose-50 border border-rose-100 transition-colors"
+                className="flex items-center gap-1.5 font-bold text-rose-800 hover:text-rose-700 px-3 py-1.5 rounded-xl bg-rose-50 border border-rose-100 transition-colors"
               >
                 <Heart className="w-4 h-4 fill-rose-500 text-rose-500" />
                 <span>{post.likesCount} Helpful</span>
               </button>
 
-              <span className="text-slate-400 font-medium">
+              <span className="text-[#525666] font-medium">
                 {post.comments?.length || 0} Comments
               </span>
             </div>
@@ -271,7 +271,7 @@ export const CommunityPage: React.FC = () => {
               <h3 className="text-base font-bold text-slate-900">Share with the Returner Circle</h3>
               <button
                 onClick={() => setIsPostModalOpen(false)}
-                className="p-1 rounded-full text-slate-400 hover:bg-slate-100"
+                className="p-1 rounded-full text-[#525666] hover:bg-slate-100"
               >
                 <X className="w-5 h-5" />
               </button>

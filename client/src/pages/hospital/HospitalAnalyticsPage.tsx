@@ -34,7 +34,7 @@ export const HospitalAnalyticsPage: React.FC = () => {
     return (
       <div className="bg-white rounded-3xl border border-[#E9E4E5] p-12 text-center">
         <Loader2 className="w-7 h-7 animate-spin text-[#243B5A] mx-auto mb-3" />
-        <p className="text-sm text-[#777985]">Computing clinical KPIs...</p>
+        <p className="text-sm text-[#525666]">Computing clinical KPIs...</p>
       </div>
     );
   }
@@ -52,7 +52,7 @@ export const HospitalAnalyticsPage: React.FC = () => {
         <h1 className="font-playfair text-2xl sm:text-3xl font-bold text-[#243B5A]">
           Reports & Analytics
         </h1>
-        <p className="text-sm text-[#777985] mt-1">
+        <p className="text-sm text-[#525666] mt-1">
           Real-time metrics across authorized patients, antenatal appointments, active prescriptions, and nutrition plans.
         </p>
       </div>
@@ -75,7 +75,7 @@ export const HospitalAnalyticsPage: React.FC = () => {
           const Icon = kpi.icon;
           return (
             <div key={kpi.label} className="bg-white rounded-2xl border border-[#E9E4E5] p-5 shadow-2xs">
-              <div className="flex items-center justify-between text-[#777985] text-xs font-semibold">
+              <div className="flex items-center justify-between text-[#525666] text-xs font-semibold">
                 <span>{kpi.label}</span>
                 <Icon className="w-4 h-4 text-[#A84F70]" />
               </div>

@@ -23,18 +23,102 @@ export type AccountStatus = 'ACTIVE' | 'SUSPENDED' | 'DEACTIVATED' | 'DELETED';
 
 export type LifeSituation =
   | 'PREGNANT'
+  | 'CURRENTLY_PREGNANT'
   | 'MATERNITY_LEAVE'
   | 'CAREER_BREAK_RETURN'
+  | 'CAREER_BREAK'
   | 'MATERNITY_RETURN'
+  | 'NEW_MOTHER'
+  | 'RECENTLY_BECAME_A_MOTHER'
   | 'CAREGIVER_BREAK'
-  | 'CAREER_BREAK';
+  | 'CAREGIVER_FAMILY'
+  | 'CHILDCARE_FAMILY'
+  | 'PLANNING_RETURN'
+  | 'RETURN_TO_WORK'
+  | 'CURRENTLY_WORKING'
+  | 'OTHER';
 
 export interface User {
   id: string;
   email: string;
+  phone?: string | null;
+  phoneVerified?: boolean;
   role: UserRole;
   status?: AccountStatus;
   mustChangePassword?: boolean;
+  profile?: Profile;
+}
+
+export type PersonalizedDashboardType =
+  | 'PREGNANCY_DASHBOARD'
+  | 'MATERNITY_LEAVE_DASHBOARD'
+  | 'MOTHERHOOD_DASHBOARD'
+  | 'FAMILY_CHILDCARE_DASHBOARD'
+  | 'CAREER_COMEBACK_DASHBOARD'
+  | 'RETURN_TO_WORK_DASHBOARD'
+  | 'PROFESSIONAL_GROWTH_DASHBOARD'
+  | 'GENERAL_PERSONALIZED_DASHBOARD'
+  | 'ADMIN_COMMAND_CENTER'
+  | 'HOSPITAL_PORTAL_DASHBOARD'
+  | 'EMPLOYER_PORTAL_DASHBOARD';
+
+export interface DashboardSectionConfig {
+  key: string;
+  code: string;
+  title: string;
+  description: string;
+  order?: number;
+  visible: boolean;
+}
+
+export interface DynamicSidebarItemConfig {
+  id: string;
+  label: string;
+  icon: string;
+  tag?: string | null;
+  needCode?: string | null;
+}
+
+export interface WidgetConfig {
+  widgetId: string;
+  sectionKey: string;
+  type: string;
+  title: string;
+}
+
+export interface UserPreferencesConfig {
+  location?: string | null;
+  education?: string | null;
+  language?: string | null;
+  workPreference?: string | null;
+  mainGoal?: string | null;
+}
+
+export interface PersonalizedDashboardConfig {
+  userId: string;
+  email: string;
+  role: string;
+  isOnboardingCompleted: boolean;
+  dashboardType: PersonalizedDashboardType;
+  dashboardTitle: string;
+  dashboardSubtitle: string;
+  welcomeMessage?: string;
+  primarySituation: string;
+  lifeSituation?: string;
+  situationTitle?: string;
+  situationDescription?: string;
+  preferences?: UserPreferencesConfig;
+  supportRequirements: string[];
+  selectedNeeds?: string[];
+  dashboardSections?: DashboardSectionConfig[];
+  widgetConfigs?: WidgetConfig[];
+  sidebarItems?: DynamicSidebarItemConfig[];
+  routeIds?: string[];
+  activeWidgets: string[];
+  recommendedModules: Array<{ id: string; title: string; tab: string; badge: string }>;
+  quickActions: Array<{ id: string; label: string; action: string }>;
+  priorityActions?: Array<{ id: string; label: string; action: string }>;
+  user: User;
   profile?: Profile;
 }
 
@@ -81,6 +165,12 @@ export interface Profile {
   workPreference?: 'REMOTE' | 'HYBRID' | 'ONSITE' | 'FLEXIBLE';
   availability?: string | null;
   preferredLearning?: string | null;
+  education?: string | null;
+  preferredLanguage?: string | null;
+  privacyAccepted?: boolean;
+  termsAccepted?: boolean;
+  onboardingStatus?: string | null;
+  onboardingCompleted?: boolean;
   readinessScore: number;
   profileVisibility: 'PUBLIC' | 'EMPLOYERS_ONLY' | 'PRIVATE';
   consentAccepted: boolean;

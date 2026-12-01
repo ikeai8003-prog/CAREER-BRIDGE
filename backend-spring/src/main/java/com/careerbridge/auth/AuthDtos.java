@@ -136,12 +136,15 @@ public final class AuthDtos {
 
     public static class DemoLoginRequest {
         private String role;
+        private String email;
         private String journey;
         private String roleKey;
         private String persona;
 
         public String getRole() { return role; }
         public void setRole(String role) { this.role = role; }
+        public String getEmail() { return email; }
+        public void setEmail(String email) { this.email = email; }
         public String getJourney() { return journey; }
         public void setJourney(String journey) { this.journey = journey; }
         public String getRoleKey() { return roleKey; }

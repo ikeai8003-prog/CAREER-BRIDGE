@@ -29,6 +29,8 @@ import {
 import { CareerBridgeLogo } from '../layout/CareerBridgeLogo';
 import { UserRole, LifeSituation, CAREER_BREAK_REASONS } from '../../types';
 import api from '../../services/api';
+import { SignupWizard } from './wizard/SignupWizard';
+import { OtpVerificationPanel } from './OtpVerificationPanel';
 
 interface AuthModalProps {
   isOpen: boolean;
@@ -45,10 +47,22 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   initialRole = 'RETURNER',
   onSuccess,
 }) => {
-  const { login, register, demoLogin, recruiterNotice, clearRecruiterNotice } = useAuth();
+  const { login, verifyOtpLogin, register, demoLogin, recruiterNotice, clearRecruiterNotice } = useAuth();
   const [mode, setMode] = useState<'login' | 'register' | 'forgot_password'>(initialMode);
   const [role, setRole] = useState<UserRole>(initialRole);
   const [resetSent, setResetSent] = useState(false);
+  const [loginMethod, setLoginMethod] = useState<'password' | 'otp'>('password');
+  const [loginOtpPhone, setLoginOtpPhone] = useState('');
+  const [loginMaskedPhone, setLoginMaskedPhone] = useState('');
+  const [loginOtpCode, setLoginOtpCode] = useState('');
+  const [loginOtpSent, setLoginOtpSent] = useState(false);
+  const [loginOtpMode, setLoginOtpMode] = useState<'DEMO' | 'SMS' | undefined>(undefined);
+  const [loginDemoOtp, setLoginDemoOtp] = useState<string | null>(null);
+  const [loginOtpExpiresIn, setLoginOtpExpiresIn] = useState(300);
+  const [loginOtpCooldown, setLoginOtpCooldown] = useState(30);
+  const [loginOtpNonce, setLoginOtpNonce] = useState(0);
+  const [loginOtpExpired, setLoginOtpExpired] = useState(false);
+  const [loginOtpMessage, setLoginOtpMessage] = useState<string | null>(null);
 
   // Dynamic Registration Step (1: Basic Details, 2: Situation Selection, 3: Category Profile, 4: Review & Confirm)
   const [regStep, setRegStep] = useState<1 | 2 | 3 | 4>(1);
@@ -244,6 +258,12 @@ export const AuthModal: React.FC<AuthModalProps> = ({
       setFieldErrors({});
       setResetSent(false);
       setRegStep(1);
+      setLoginOtpSent(false);
+      setLoginOtpCode('');
+      setLoginOtpMessage(null);
+      setLoginDemoOtp(null);
+      setLoginOtpMode(undefined);
+      setLoginOtpExpired(false);
     }
   }, [isOpen, initialMode, initialRole]);
 
@@ -605,8 +625,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({
             )
           )}
 
-          {/* Registration Step Progress Indicator */}
-          {mode === 'register' && role === 'RETURNER' && (
+          {/* Registration Step Progress Indicator (for Employer legacy flow) */}
+          {mode === 'register' && role === 'EMPLOYER' && (
             <div className="mt-4 pt-3 border-t border-white/15">
               <div className="flex items-center justify-between text-[11px] font-bold text-white/90 mb-1.5">
                 <span>
@@ -619,7 +639,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                         ? 'Category Profile'
                         : 'Review & Confirm'}
                 </span>
-                <span className="text-white/70">{regStep * 25}%</span>
+                <span className="text-white/95 font-bold">{regStep * 25}%</span>
               </div>
               <div className="w-full bg-white/20 h-1.5 rounded-full overflow-hidden">
                 <div
@@ -634,7 +654,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         {/* 1-Click Demo Login Bar */}
         {mode !== 'forgot_password' && (
           <div className="px-6 py-2 bg-[#F8E8ED]/30 border-b border-[#E9E4E5] shrink-0">
-            <div className="text-[10px] font-bold text-[#777985] uppercase tracking-wider mb-1.5 flex items-center justify-between">
+            <div className="text-[10px] font-bold text-[#525666] uppercase tracking-wider mb-1.5 flex items-center justify-between">
               <span>{role === 'ADMIN' ? 'Admin Access:' : 'Instant Demo Sign In (Evaluator Testing):'}</span>
               <span className="text-[10px] text-[#A84F70] font-semibold">1-Click</span>
             </div>
@@ -689,7 +709,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                     onClick={() => handleDemo('EMPLOYER')}
                     className="px-2.5 py-1 rounded-lg border border-[#7696B8]/40 bg-white hover:bg-[#E8F0F8] text-[#243B5A] text-[10px] font-bold transition-colors flex items-center gap-1 shadow-2xs"
                   >
-                    <Briefcase className="w-3 h-3 text-[#7696B8]" />
+                    <Briefcase className="w-3 h-3 text-[#46617E]" />
                     <span>Recruiter Demo</span>
                   </button>
                   <button
@@ -804,7 +824,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                     placeholder="Enter admin username or email"
                     className="w-full pl-9 pr-3.5 py-2.5 rounded-xl border border-[#E9E4E5] text-xs focus:ring-2 focus:ring-[#243B5A] bg-[#FFFCFA] font-medium"
                   />
-                  <User className="w-4 h-4 text-[#777985] absolute left-3 top-3" />
+                  <User className="w-4 h-4 text-[#525666] absolute left-3 top-3" />
                 </div>
               </div>
 
@@ -822,7 +842,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                     placeholder="••••••••"
                     className="w-full pl-9 pr-3.5 py-2.5 rounded-xl border border-[#E9E4E5] text-xs focus:ring-2 focus:ring-[#243B5A] bg-[#FFFCFA] font-medium"
                   />
-                  <Lock className="w-4 h-4 text-[#777985] absolute left-3 top-3" />
+                  <Lock className="w-4 h-4 text-[#525666] absolute left-3 top-3" />
                 </div>
               </div>
 
@@ -837,14 +857,14 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                   ) : (
                     <>
                       <span>Sign In to Admin Dashboard</span>
-                      <ArrowRight className="w-4 h-4 text-[#D58AA0]" />
+                      <ArrowRight className="w-4 h-4 text-[#A84F70]" />
                     </>
                   )}
                 </button>
               </div>
 
               <div className="pt-1 text-center">
-                <span className="inline-flex items-center gap-1.5 text-[10px] font-semibold text-slate-400">
+                <span className="inline-flex items-center gap-1.5 text-[10px] font-semibold text-[#525666]">
                   <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
                   Administrative Portal • Role-Based Access Control Enforced
                 </span>
@@ -856,12 +876,12 @@ export const AuthModal: React.FC<AuthModalProps> = ({
             /* ========================================================================= */
             resetSent ? (
               <div className="text-center py-6 space-y-4">
-                <div className="w-12 h-12 rounded-full bg-emerald-50 text-emerald-600 border border-emerald-200 flex items-center justify-center mx-auto">
+                <div className="w-12 h-12 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 flex items-center justify-center mx-auto">
                   <CheckCircle2 className="w-6 h-6" />
                 </div>
                 <div>
                   <h4 className="font-playfair font-bold text-base text-[#243B5A]">Password Recovery Dispatched</h4>
-                  <p className="text-xs text-[#777985] mt-1.5 leading-relaxed">
+                  <p className="text-xs text-[#525666] mt-1.5 leading-relaxed">
                     Password recovery instructions have been dispatched to <strong>{email}</strong>. Please check your inbox.
                   </p>
                 </div>
@@ -886,7 +906,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                       placeholder="you@example.com"
                       className="w-full pl-9 pr-3.5 py-2.5 rounded-xl border border-[#E9E4E5] text-xs focus:ring-2 focus:ring-[#243B5A] bg-[#FFFCFA]"
                     />
-                    <Mail className="w-4 h-4 text-[#777985] absolute left-3 top-3" />
+                    <Mail className="w-4 h-4 text-[#525666] absolute left-3 top-3" />
                   </div>
                 </div>
                 <button
@@ -906,92 +926,243 @@ export const AuthModal: React.FC<AuthModalProps> = ({
             /* ========================================================================= */
             /* 3. RETURNING PROFESSIONAL / RECRUITER SIGN IN                            */
             /* ========================================================================= */
-            <form onSubmit={handleFinalSubmit} className="space-y-4">
+            <div className="space-y-4">
               <div className="flex bg-[#F1EBE7] p-1 rounded-xl text-xs font-bold mb-2">
                 <button
                   type="button"
-                  onClick={() => { setRole('RETURNER'); }}
-                  className={`flex-1 py-1.5 rounded-lg flex items-center justify-center gap-1.5 transition-all ${
-                    role === 'RETURNER'
+                  onClick={() => { setRole('RETURNER'); setError(null); }}
+                  className={`flex-1 py-1.5 rounded-lg flex items-center justify-center gap-1.5 transition-all ${role === 'RETURNER'
                       ? 'bg-white text-[#243B5A] shadow-xs'
-                      : 'text-[#777985] hover:text-[#243B5A]'
-                  }`}
+                      : 'text-[#525666] hover:text-[#243B5A]'
+                    }`}
                 >
-                  <GraduationCap className="w-3.5 h-3.5 text-[#D58AA0]" />
+                  <GraduationCap className="w-3.5 h-3.5 text-[#A84F70]" />
                   <span>Career Returner</span>
                 </button>
                 <button
                   type="button"
-                  onClick={() => { setRole('EMPLOYER'); }}
-                  className={`flex-1 py-1.5 rounded-lg flex items-center justify-center gap-1.5 transition-all ${
-                    role === 'EMPLOYER'
+                  onClick={() => { setRole('EMPLOYER'); setLoginMethod('password'); setError(null); }}
+                  className={`flex-1 py-1.5 rounded-lg flex items-center justify-center gap-1.5 transition-all ${role === 'EMPLOYER'
                       ? 'bg-white text-[#243B5A] shadow-xs'
-                      : 'text-[#777985] hover:text-[#243B5A]'
-                  }`}
+                      : 'text-[#525666] hover:text-[#243B5A]'
+                    }`}
                 >
-                  <Briefcase className="w-3.5 h-3.5 text-[#7696B8]" />
+                  <Briefcase className="w-3.5 h-3.5 text-[#46617E]" />
                   <span>Employer / Recruiter</span>
                 </button>
               </div>
 
-              <div>
-                <label className="block text-xs font-bold text-[#243B5A] mb-1">
-                  {role === 'EMPLOYER' ? 'Recruiter / Corporate Email Address' : 'Email Address'}
-                </label>
-                <div className="relative">
-                  <input
-                    type="email"
-                    required
-                    autoComplete="email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="you@example.com"
-                    className="w-full pl-9 pr-3.5 py-2.5 rounded-xl border border-[#E9E4E5] text-xs focus:ring-2 focus:ring-[#243B5A] bg-[#FFFCFA]"
-                  />
-                  <Mail className="w-4 h-4 text-[#777985] absolute left-3 top-3" />
-                </div>
-              </div>
-
-              <div>
-                <div className="flex items-center justify-between mb-1">
-                  <label className="block text-xs font-bold text-[#243B5A]">Password</label>
+              {role === 'RETURNER' && (
+                <div className="flex items-center gap-2 text-xs font-semibold">
                   <button
                     type="button"
-                    onClick={() => { setMode('forgot_password'); setError(null); setResetSent(false); }}
-                    className="text-[11px] font-semibold text-[#A84F70] hover:text-[#243B5A] hover:underline"
+                    onClick={() => { setLoginMethod('password'); setError(null); }}
+                    className={`px-3 py-1.5 rounded-lg border transition-all ${loginMethod === 'password'
+                        ? 'bg-[#F8E8ED] border-[#D58AA0] text-[#A84F70] font-bold'
+                        : 'bg-white border-[#E9E4E5] text-[#525666]'
+                      }`}
                   >
-                    Forgot Password?
+                    Password Sign In
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => { setLoginMethod('otp'); setError(null); }}
+                    className={`px-3 py-1.5 rounded-lg border transition-all flex items-center gap-1.5 ${loginMethod === 'otp'
+                        ? 'bg-[#F8E8ED] border-[#D58AA0] text-[#A84F70] font-bold'
+                        : 'bg-white border-[#E9E4E5] text-[#525666]'
+                      }`}
+                  >
+                    <Phone className="w-3.5 h-3.5" />
+                    <span>Mobile OTP Login</span>
                   </button>
                 </div>
-                <div className="relative">
-                  <input
-                    type="password"
-                    required
-                    autoComplete="current-password"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder="••••••••"
-                    className="w-full pl-9 pr-3.5 py-2.5 rounded-xl border border-[#E9E4E5] text-xs focus:ring-2 focus:ring-[#243B5A] bg-[#FFFCFA]"
-                  />
-                  <Lock className="w-4 h-4 text-[#777985] absolute left-3 top-3" />
-                </div>
-              </div>
+              )}
 
-              <button
-                type="submit"
-                disabled={loading}
-                className="w-full py-3 px-4 rounded-xl bg-[#243B5A] hover:bg-[#1B2E46] text-white font-bold text-xs uppercase tracking-wider shadow-md transition-all flex items-center justify-center gap-2 disabled:opacity-50 mt-2"
-              >
-                {loading ? (
-                  <span className="animate-spin inline-block w-4 h-4 border-2 border-white border-t-transparent rounded-full" />
-                ) : (
-                  <>
-                    <span>Sign In to Dashboard</span>
-                    <ArrowRight className="w-4 h-4 text-[#D58AA0]" />
-                  </>
-                )}
-              </button>
-            </form>
+              {role === 'RETURNER' && loginMethod === 'otp' ? (
+                <form
+                  onSubmit={async (e) => {
+                    e.preventDefault();
+                    setError(null);
+                    if (loginOtpSent && loginOtpExpired) {
+                      setError('This OTP has expired. Please request a new code.');
+                      return;
+                    }
+                    if (loginOtpSent && !/^[0-9]{6}$/.test(loginOtpCode.trim())) {
+                      setError('Please enter the 6-digit OTP code.');
+                      return;
+                    }
+                    setLoading(true);
+                    try {
+                      if (!loginOtpSent) {
+                        const res = await api.sendOtp(loginOtpPhone.trim(), 'LOGIN');
+                        setLoginOtpSent(true);
+                        setLoginOtpCode('');
+                        setLoginMaskedPhone(res.maskedPhone || loginOtpPhone.trim());
+                        setLoginOtpMode(res.otpMode);
+                        setLoginDemoOtp(res.otpMode === 'DEMO' ? res.demoOtp || null : null);
+                        setLoginOtpExpiresIn(res.expiresInSeconds ?? 300);
+                        setLoginOtpCooldown(res.resendCooldownSeconds ?? 30);
+                        setLoginOtpExpired(false);
+                        setLoginOtpNonce((n) => n + 1);
+                        setLoginOtpMessage(res.message || 'OTP sent to your registered mobile number.');
+                      } else {
+                        await verifyOtpLogin(loginOtpPhone.trim(), loginOtpCode.trim());
+                        onClose();
+                        if (onSuccess) onSuccess();
+                      }
+                    } catch (err: any) {
+                      setError(err.message || 'OTP authentication failed.');
+                    } finally {
+                      setLoading(false);
+                    }
+                  }}
+                  className="space-y-3.5"
+                >
+                  {loginOtpMessage && (
+                    <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-medium">
+                      {loginOtpMessage}
+                    </div>
+                  )}
+
+                  <div>
+                    <label className="block text-xs font-bold text-[#243B5A] mb-1">Registered Mobile Number</label>
+                    <div className="relative">
+                      <input
+                        type="tel"
+                        required
+                        disabled={loginOtpSent}
+                        value={loginOtpPhone}
+                        onChange={(e) => setLoginOtpPhone(e.target.value)}
+                        placeholder="+91 98765 43210"
+                        className="w-full pl-9 pr-3.5 py-2.5 rounded-xl border border-[#E9E4E5] text-xs focus:ring-2 focus:ring-[#243B5A] bg-[#FFFCFA] disabled:opacity-60"
+                      />
+                      <Phone className="w-4 h-4 text-[#525666] absolute left-3 top-3" />
+                    </div>
+                  </div>
+
+                  {loginOtpSent && (
+                    <OtpVerificationPanel
+                      maskedPhone={loginMaskedPhone || loginOtpPhone.trim()}
+                      otpCode={loginOtpCode}
+                      onOtpCodeChange={setLoginOtpCode}
+                      otpMode={loginOtpMode}
+                      demoOtp={loginDemoOtp}
+                      expiresInSeconds={loginOtpExpiresIn}
+                      resendCooldownSeconds={loginOtpCooldown}
+                      otpNonce={loginOtpNonce}
+                      loading={loading}
+                      editButtonLabel="Change Number"
+                      labelText="Enter 6-Digit Login OTP"
+                      onExpiryChange={setLoginOtpExpired}
+                      onResend={async () => {
+                        setError(null);
+                        setLoading(true);
+                        try {
+                          const res = await api.sendOtp(loginOtpPhone.trim(), 'LOGIN');
+                          setLoginOtpCode('');
+                          setLoginMaskedPhone(res.maskedPhone || loginOtpPhone.trim());
+                          setLoginOtpMode(res.otpMode);
+                          setLoginDemoOtp(res.otpMode === 'DEMO' ? res.demoOtp || null : null);
+                          setLoginOtpExpiresIn(res.expiresInSeconds ?? 300);
+                          setLoginOtpCooldown(res.resendCooldownSeconds ?? 30);
+                          setLoginOtpExpired(false);
+                          setLoginOtpNonce((n) => n + 1);
+                          setLoginOtpMessage(res.message || 'New OTP dispatched.');
+                        } catch (err: any) {
+                          setError(err.message || 'Failed to resend OTP.');
+                        } finally {
+                          setLoading(false);
+                        }
+                      }}
+                      onEditNumber={() => {
+                        setLoginOtpSent(false);
+                        setLoginOtpCode('');
+                        setLoginDemoOtp(null);
+                        setLoginOtpMode(undefined);
+                        setLoginOtpExpired(false);
+                        setLoginOtpMessage(null);
+                        setError(null);
+                      }}
+                    />
+                  )}
+
+                  <button
+                    type="submit"
+                    disabled={loading}
+                    className="w-full py-3 px-4 rounded-xl bg-[#243B5A] hover:bg-[#1B2E46] text-white font-bold text-xs uppercase tracking-wider shadow-md transition-all flex items-center justify-center gap-2 disabled:opacity-50"
+                  >
+                    {loading ? (
+                      <span className="animate-spin inline-block w-4 h-4 border-2 border-white border-t-transparent rounded-full" />
+                    ) : (
+                      <>
+                        <span>{loginOtpSent ? 'Verify OTP & Sign In' : 'Send Login OTP'}</span>
+                        <ArrowRight className="w-4 h-4 text-[#A84F70]" />
+                      </>
+                    )}
+                  </button>
+                </form>
+              ) : (
+                <form onSubmit={handleFinalSubmit} className="space-y-4">
+                  <div>
+                    <label className="block text-xs font-bold text-[#243B5A] mb-1">
+                      {role === 'EMPLOYER' ? 'Recruiter / Corporate Email Address' : 'Email Address or Mobile Number'}
+                    </label>
+                    <div className="relative">
+                      <input
+                        type={role === 'EMPLOYER' ? 'email' : 'text'}
+                        required
+                        autoComplete="username"
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                        placeholder={role === 'EMPLOYER' ? 'you@company.com' : 'you@example.com or +91 9876543210'}
+                        className="w-full pl-9 pr-3.5 py-2.5 rounded-xl border border-[#E9E4E5] text-xs focus:ring-2 focus:ring-[#243B5A] bg-[#FFFCFA]"
+                      />
+                      <Mail className="w-4 h-4 text-[#525666] absolute left-3 top-3" />
+                    </div>
+                  </div>
+
+                  <div>
+                    <div className="flex items-center justify-between mb-1">
+                      <label className="block text-xs font-bold text-[#243B5A]">Password</label>
+                      <button
+                        type="button"
+                        onClick={() => { setMode('forgot_password'); setError(null); setResetSent(false); }}
+                        className="text-[11px] font-semibold text-[#A84F70] hover:text-[#243B5A] hover:underline"
+                      >
+                        Forgot Password?
+                      </button>
+                    </div>
+                    <div className="relative">
+                      <input
+                        type="password"
+                        required
+                        autoComplete="current-password"
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        placeholder="••••••••"
+                        className="w-full pl-9 pr-3.5 py-2.5 rounded-xl border border-[#E9E4E5] text-xs focus:ring-2 focus:ring-[#243B5A] bg-[#FFFCFA]"
+                      />
+                      <Lock className="w-4 h-4 text-[#525666] absolute left-3 top-3" />
+                    </div>
+                  </div>
+
+                  <button
+                    type="submit"
+                    disabled={loading}
+                    className="w-full py-3 px-4 rounded-xl bg-[#243B5A] hover:bg-[#1B2E46] text-white font-bold text-xs uppercase tracking-wider shadow-md transition-all flex items-center justify-center gap-2 disabled:opacity-50 mt-2"
+                  >
+                    {loading ? (
+                      <span className="animate-spin inline-block w-4 h-4 border-2 border-white border-t-transparent rounded-full" />
+                    ) : (
+                      <>
+                        <span>Sign In to Dashboard</span>
+                        <ArrowRight className="w-4 h-4 text-[#A84F70]" />
+                      </>
+                    )}
+                  </button>
+                </form>
+              )}
+            </div>
           ) : (
             /* ========================================================================= */
             /* 4. DYNAMIC REGISTRATION STEP-BY-STEP FORM                                  */
@@ -1005,7 +1176,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                       <h4 className="text-xs font-bold text-[#243B5A] uppercase tracking-wider">
                         {role === 'HOSPITAL_ADMIN' ? 'Hospital Partner Registration' : 'Step 1: Account Information'}
                       </h4>
-                      <p className="text-[11px] text-[#777985]">
+                      <p className="text-[11px] text-[#525666]">
                         {role === 'HOSPITAL_ADMIN'
                           ? 'Register your hospital or medical institution with official credentials and verification documents.'
                           : 'Enter your baseline credentials to create your secure Career Bridge account.'}
@@ -1021,30 +1192,30 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                         type="button"
                         onClick={() => { setRole('RETURNER'); setError(null); }}
                         className={`p-2.5 rounded-xl border text-xs font-bold flex items-center justify-center gap-1.5 transition-all ${role === 'RETURNER'
-                            ? 'border-[#243B5A] bg-[#243B5A]/5 text-[#243B5A] ring-1 ring-[#243B5A]'
-                            : 'border-[#E9E4E5] bg-white text-[#777985] hover:bg-[#FFFCFA]'
+                          ? 'border-[#243B5A] bg-[#243B5A]/5 text-[#243B5A] ring-1 ring-[#243B5A]'
+                          : 'border-[#E9E4E5] bg-white text-[#525666] hover:bg-[#FFFCFA]'
                           }`}
                       >
-                        <GraduationCap className="w-4 h-4 text-[#D58AA0]" />
+                        <GraduationCap className="w-4 h-4 text-[#A84F70]" />
                         <span>Career Returner</span>
                       </button>
                       <button
                         type="button"
                         onClick={() => { setRole('EMPLOYER'); setError(null); }}
                         className={`p-2.5 rounded-xl border text-xs font-bold flex items-center justify-center gap-1.5 transition-all ${role === 'EMPLOYER'
-                            ? 'border-[#243B5A] bg-[#243B5A]/5 text-[#243B5A] ring-1 ring-[#243B5A]'
-                            : 'border-[#E9E4E5] bg-white text-[#777985] hover:bg-[#FFFCFA]'
+                          ? 'border-[#243B5A] bg-[#243B5A]/5 text-[#243B5A] ring-1 ring-[#243B5A]'
+                          : 'border-[#E9E4E5] bg-white text-[#525666] hover:bg-[#FFFCFA]'
                           }`}
                       >
-                        <Briefcase className="w-4 h-4 text-[#7696B8]" />
+                        <Briefcase className="w-4 h-4 text-[#46617E]" />
                         <span>Employer / Recruiter</span>
                       </button>
                       <button
                         type="button"
                         onClick={() => { setRole('HOSPITAL_ADMIN'); setError(null); }}
                         className={`p-2.5 rounded-xl border text-xs font-bold flex items-center justify-center gap-1.5 transition-all ${role === 'HOSPITAL_ADMIN'
-                            ? 'border-teal-700 bg-teal-50 text-teal-800 ring-1 ring-teal-700 shadow-2xs'
-                            : 'border-[#E9E4E5] bg-white text-[#777985] hover:bg-[#FFFCFA]'
+                          ? 'border-teal-700 bg-teal-50 text-teal-800 ring-1 ring-teal-700 shadow-2xs'
+                          : 'border-[#E9E4E5] bg-white text-[#525666] hover:bg-[#FFFCFA]'
                           }`}
                       >
                         <Building2 className="w-4 h-4 text-teal-600" />
@@ -1075,7 +1246,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                           <p className="font-semibold text-teal-900 text-xs leading-relaxed">
                             "Your hospital registration has been submitted successfully. Your account is awaiting Admin verification."
                           </p>
-                          <div className="pt-2 border-t border-teal-100/60 grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px] text-[#777985]">
+                          <div className="pt-2 border-t border-teal-100/60 grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px] text-[#525666]">
                             <div>
                               <span className="font-bold text-[#243B5A]">Hospital:</span>{' '}
                               {hospSubmittedSuccess?.hospitalName || hospName}
@@ -1150,7 +1321,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                               className={`w-full pl-9 pr-3.5 py-2 rounded-xl border text-xs focus:ring-2 focus:ring-teal-600 bg-[#FFFCFA] transition-colors ${fieldErrors.hospName ? 'border-rose-400 bg-rose-50/20 ring-1 ring-rose-400' : 'border-[#E9E4E5]'
                                 }`}
                             />
-                            <Building2 className="w-4 h-4 text-[#777985] absolute left-3 top-2.5" />
+                            <Building2 className="w-4 h-4 text-[#525666] absolute left-3 top-2.5" />
                           </div>
                           {fieldErrors.hospName && (
                             <p className="mt-1 text-xs text-rose-600 flex items-center gap-1 font-medium">
@@ -1178,7 +1349,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                                 className={`w-full pl-9 pr-3.5 py-2 rounded-xl border text-xs focus:ring-2 focus:ring-teal-600 bg-[#FFFCFA] font-mono transition-colors ${fieldErrors.hospRegNumber ? 'border-rose-400 bg-rose-50/20 ring-1 ring-rose-400' : 'border-[#E9E4E5]'
                                   }`}
                               />
-                              <FileText className="w-4 h-4 text-[#777985] absolute left-3 top-2.5" />
+                              <FileText className="w-4 h-4 text-[#525666] absolute left-3 top-2.5" />
                             </div>
                             {fieldErrors.hospRegNumber && (
                               <p className="mt-1 text-xs text-rose-600 flex items-center gap-1 font-medium">
@@ -1204,7 +1375,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                                 className={`w-full pl-9 pr-3.5 py-2 rounded-xl border text-xs focus:ring-2 focus:ring-teal-600 bg-[#FFFCFA] transition-colors ${fieldErrors.hospContactPerson ? 'border-rose-400 bg-rose-50/20 ring-1 ring-rose-400' : 'border-[#E9E4E5]'
                                   }`}
                               />
-                              <User className="w-4 h-4 text-[#777985] absolute left-3 top-2.5" />
+                              <User className="w-4 h-4 text-[#525666] absolute left-3 top-2.5" />
                             </div>
                             {fieldErrors.hospContactPerson && (
                               <p className="mt-1 text-xs text-rose-600 flex items-center gap-1 font-medium">
@@ -1233,7 +1404,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                                 className={`w-full pl-9 pr-3.5 py-2 rounded-xl border text-xs focus:ring-2 focus:ring-teal-600 bg-[#FFFCFA] transition-colors ${fieldErrors.hospEmail ? 'border-rose-400 bg-rose-50/20 ring-1 ring-rose-400' : 'border-[#E9E4E5]'
                                   }`}
                               />
-                              <Mail className="w-4 h-4 text-[#777985] absolute left-3 top-2.5" />
+                              <Mail className="w-4 h-4 text-[#525666] absolute left-3 top-2.5" />
                             </div>
                             {fieldErrors.hospEmail && (
                               <p className="mt-1 text-xs text-rose-600 flex items-center gap-1 font-medium">
@@ -1259,7 +1430,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                                 className={`w-full pl-9 pr-3.5 py-2 rounded-xl border text-xs focus:ring-2 focus:ring-teal-600 bg-[#FFFCFA] transition-colors ${fieldErrors.hospPhone ? 'border-rose-400 bg-rose-50/20 ring-1 ring-rose-400' : 'border-[#E9E4E5]'
                                   }`}
                               />
-                              <Phone className="w-4 h-4 text-[#777985] absolute left-3 top-2.5" />
+                              <Phone className="w-4 h-4 text-[#525666] absolute left-3 top-2.5" />
                             </div>
                             {fieldErrors.hospPhone && (
                               <p className="mt-1 text-xs text-rose-600 flex items-center gap-1 font-medium">
@@ -1287,7 +1458,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                               className={`w-full pl-9 pr-3.5 py-2 rounded-xl border text-xs focus:ring-2 focus:ring-teal-600 bg-[#FFFCFA] transition-colors ${fieldErrors.hospAddress ? 'border-rose-400 bg-rose-50/20 ring-1 ring-rose-400' : 'border-[#E9E4E5]'
                                 }`}
                             />
-                            <MapPin className="w-4 h-4 text-[#777985] absolute left-3 top-2.5" />
+                            <MapPin className="w-4 h-4 text-[#525666] absolute left-3 top-2.5" />
                           </div>
                           {fieldErrors.hospAddress && (
                             <p className="mt-1 text-xs text-rose-600 flex items-center gap-1 font-medium">
@@ -1363,7 +1534,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                               className={`w-full pl-9 pr-3.5 py-2 rounded-xl border text-xs focus:ring-2 focus:ring-teal-600 bg-[#FFFCFA] font-mono transition-colors ${fieldErrors.hospUsername ? 'border-rose-400 bg-rose-50/20 ring-1 ring-rose-400' : 'border-[#E9E4E5]'
                                 }`}
                             />
-                            <User className="w-4 h-4 text-[#777985] absolute left-3 top-2.5" />
+                            <User className="w-4 h-4 text-[#525666] absolute left-3 top-2.5" />
                           </div>
                           {fieldErrors.hospUsername && (
                             <p className="mt-1 text-xs text-rose-600 flex items-center gap-1 font-medium">
@@ -1391,7 +1562,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                                 className={`w-full pl-9 pr-3.5 py-2 rounded-xl border text-xs focus:ring-2 focus:ring-teal-600 bg-[#FFFCFA] transition-colors ${fieldErrors.hospPassword ? 'border-rose-400 bg-rose-50/20 ring-1 ring-rose-400' : 'border-[#E9E4E5]'
                                   }`}
                               />
-                              <Lock className="w-4 h-4 text-[#777985] absolute left-3 top-2.5" />
+                              <Lock className="w-4 h-4 text-[#525666] absolute left-3 top-2.5" />
                             </div>
                             {fieldErrors.hospPassword && (
                               <p className="mt-1 text-xs text-rose-600 flex items-center gap-1 font-medium">
@@ -1417,7 +1588,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                                 className={`w-full pl-9 pr-3.5 py-2 rounded-xl border text-xs focus:ring-2 focus:ring-teal-600 bg-[#FFFCFA] transition-colors ${fieldErrors.hospConfirmPassword ? 'border-rose-400 bg-rose-50/20 ring-1 ring-rose-400' : 'border-[#E9E4E5]'
                                   }`}
                               />
-                              <Lock className="w-4 h-4 text-[#777985] absolute left-3 top-2.5" />
+                              <Lock className="w-4 h-4 text-[#525666] absolute left-3 top-2.5" />
                             </div>
                             {fieldErrors.hospConfirmPassword && (
                               <p className="mt-1 text-xs text-rose-600 flex items-center gap-1 font-medium">
@@ -1434,7 +1605,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                             <label className="block text-xs font-bold text-[#243B5A]">
                               12. Hospital Registration Certificate Upload <span className="text-rose-500">*</span>
                             </label>
-                            <span className="text-[10px] text-[#777985]">PDF, PNG, JPG (Max 5MB)</span>
+                            <span className="text-[10px] text-[#525666]">PDF, PNG, JPG (Max 5MB)</span>
                           </div>
                           <div className="flex items-center gap-2">
                             <label className="cursor-pointer px-3 py-1.5 rounded-lg bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold transition-colors flex items-center gap-1.5 shrink-0">
@@ -1447,7 +1618,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                                 className="hidden"
                               />
                             </label>
-                            <span className="text-xs text-[#777985] truncate">
+                            <span className="text-xs text-[#525666] truncate">
                               {hospCertFileName ? (
                                 <span className="text-emerald-700 font-semibold flex items-center gap-1">
                                   <Check className="w-3.5 h-3.5 text-emerald-600" />
@@ -1472,11 +1643,11 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                             <label className="block text-xs font-bold text-[#243B5A]">
                               13. Other Applicable Verification Documents (Optional)
                             </label>
-                            <span className="text-[10px] text-[#777985]">NABH / ISO / State Clinical Reg</span>
+                            <span className="text-[10px] text-[#525666]">NABH / ISO / State Clinical Reg</span>
                           </div>
                           <div className="flex items-center gap-2">
                             <label className="cursor-pointer px-3 py-1.5 rounded-lg bg-white border border-[#E9E4E5] hover:bg-[#F8E8ED] text-[#243B5A] text-xs font-bold transition-colors flex items-center gap-1.5 shrink-0">
-                              <Upload className="w-3.5 h-3.5 text-[#777985]" />
+                              <Upload className="w-3.5 h-3.5 text-[#525666]" />
                               <span>Attach Documents</span>
                               <input
                                 type="file"
@@ -1485,7 +1656,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                                 className="hidden"
                               />
                             </label>
-                            <span className="text-xs text-[#777985] truncate">
+                            <span className="text-xs text-[#525666] truncate">
                               {hospOtherDocsFileName ? (
                                 <span className="text-teal-700 font-semibold flex items-center gap-1">
                                   <Check className="w-3.5 h-3.5 text-teal-600" />
@@ -1500,7 +1671,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
                         {/* Declarations & Accuracy Checkbox */}
                         <div className="pt-1">
-                          <label className="flex items-start gap-2 text-xs text-[#777985] cursor-pointer">
+                          <label className="flex items-start gap-2 text-xs text-[#525666] cursor-pointer">
                             <input
                               type="checkbox"
                               checked={hospConsent}
@@ -1540,8 +1711,16 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                         </div>
                       </form>
                     )
+                  ) : role === 'RETURNER' ? (
+                    <SignupWizard
+                      initialStep={1}
+                      onCompleted={() => {
+                        onClose();
+                        if (onSuccess) onSuccess();
+                      }}
+                    />
                   ) : (
-                    /* REGULAR RETURNER / EMPLOYER STEP 1 FIELDS */
+                    /* REGULAR EMPLOYER STEP 1 FIELDS */
                     <form onSubmit={handleValidateStep1} className="space-y-3.5">
                       <div>
                         <label className="block text-xs font-bold text-[#243B5A] mb-1">
@@ -1559,7 +1738,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                             className={`w-full pl-9 pr-3.5 py-2 rounded-xl border text-xs focus:ring-2 focus:ring-[#243B5A] bg-[#FFFCFA] transition-colors ${fieldErrors.fullName ? 'border-rose-400 bg-rose-50/20 ring-1 ring-rose-400' : 'border-[#E9E4E5]'
                               }`}
                           />
-                          <User className="w-4 h-4 text-[#777985] absolute left-3 top-2.5" />
+                          <User className="w-4 h-4 text-[#525666] absolute left-3 top-2.5" />
                         </div>
                         {fieldErrors.fullName && (
                           <p className="mt-1 text-xs text-rose-600 flex items-center gap-1 font-medium animate-fade-in">
@@ -1586,7 +1765,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                               className={`w-full pl-9 pr-3.5 py-2 rounded-xl border text-xs focus:ring-2 focus:ring-[#243B5A] bg-[#FFFCFA] transition-colors ${fieldErrors.email ? 'border-rose-400 bg-rose-50/20 ring-1 ring-rose-400' : 'border-[#E9E4E5]'
                                 }`}
                             />
-                            <Mail className="w-4 h-4 text-[#777985] absolute left-3 top-2.5" />
+                            <Mail className="w-4 h-4 text-[#525666] absolute left-3 top-2.5" />
                           </div>
                           {fieldErrors.email && (
                             <p className="mt-1 text-xs text-rose-600 flex items-center gap-1 font-medium animate-fade-in">
@@ -1612,7 +1791,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                               className={`w-full pl-9 pr-3.5 py-2 rounded-xl border text-xs focus:ring-2 focus:ring-[#243B5A] bg-[#FFFCFA] transition-colors ${fieldErrors.phone ? 'border-rose-400 bg-rose-50/20 ring-1 ring-rose-400' : 'border-[#E9E4E5]'
                                 }`}
                             />
-                            <Phone className="w-4 h-4 text-[#777985] absolute left-3 top-2.5" />
+                            <Phone className="w-4 h-4 text-[#525666] absolute left-3 top-2.5" />
                           </div>
                           {fieldErrors.phone && (
                             <p className="mt-1 text-xs text-rose-600 flex items-center gap-1 font-medium animate-fade-in">
@@ -1640,7 +1819,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                               className={`w-full pl-9 pr-3.5 py-2 rounded-xl border text-xs focus:ring-2 focus:ring-[#243B5A] bg-[#FFFCFA] transition-colors ${fieldErrors.password ? 'border-rose-400 bg-rose-50/20 ring-1 ring-rose-400' : 'border-[#E9E4E5]'
                                 }`}
                             />
-                            <Lock className="w-4 h-4 text-[#777985] absolute left-3 top-2.5" />
+                            <Lock className="w-4 h-4 text-[#525666] absolute left-3 top-2.5" />
                           </div>
                           {fieldErrors.password && (
                             <p className="mt-1 text-xs text-rose-600 flex items-center gap-1 font-medium animate-fade-in">
@@ -1666,7 +1845,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                               className={`w-full pl-9 pr-3.5 py-2 rounded-xl border text-xs focus:ring-2 focus:ring-[#243B5A] bg-[#FFFCFA] transition-colors ${fieldErrors.confirmPassword ? 'border-rose-400 bg-rose-50/20 ring-1 ring-rose-400' : 'border-[#E9E4E5]'
                                 }`}
                             />
-                            <Lock className="w-4 h-4 text-[#777985] absolute left-3 top-2.5" />
+                            <Lock className="w-4 h-4 text-[#525666] absolute left-3 top-2.5" />
                           </div>
                           {fieldErrors.confirmPassword && (
                             <p className="mt-1 text-xs text-rose-600 flex items-center gap-1 font-medium animate-fade-in">
@@ -1698,7 +1877,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                     <h4 className="text-xs font-bold text-[#243B5A] uppercase tracking-wider">
                       Step 2: What is your current situation?
                     </h4>
-                    <p className="text-[11px] text-[#777985] mt-0.5">
+                    <p className="text-[11px] text-[#525666] mt-0.5">
                       Select the category that reflects your current situation. Your signup questions and dashboard will adapt specifically to your choice.
                     </p>
                   </div>
@@ -1708,8 +1887,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                     <div
                       onClick={() => setLifeSituation('PREGNANT')}
                       className={`p-3.5 rounded-2xl border transition-all cursor-pointer flex items-start gap-3.5 ${lifeSituation === 'PREGNANT'
-                          ? 'border-[#243B5A] bg-[#243B5A]/5 ring-2 ring-[#243B5A]/20 shadow-xs'
-                          : 'border-[#E9E4E5] bg-white hover:bg-[#FFFCFA]'
+                        ? 'border-[#243B5A] bg-[#243B5A]/5 ring-2 ring-[#243B5A]/20 shadow-xs'
+                        : 'border-[#E9E4E5] bg-white hover:bg-[#FFFCFA]'
                         }`}
                     >
                       <div className="w-9 h-9 rounded-xl bg-[#F8E8ED] text-[#A84F70] flex items-center justify-center shrink-0 border border-[#D58AA0]/30 mt-0.5">
@@ -1722,7 +1901,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                             <CheckCircle2 className="w-4 h-4 text-[#A84F70] shrink-0" />
                           )}
                         </div>
-                        <p className="text-[11px] text-[#777985] mt-0.5 leading-relaxed">
+                        <p className="text-[11px] text-[#525666] mt-0.5 leading-relaxed">
                           Healthcare support, prenatal nutrition, maternity leave rights, delivery budgeting & government benefits.
                         </p>
                       </div>
@@ -1732,8 +1911,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                     <div
                       onClick={() => setLifeSituation('MATERNITY_LEAVE')}
                       className={`p-3.5 rounded-2xl border transition-all cursor-pointer flex items-start gap-3.5 ${lifeSituation === 'MATERNITY_LEAVE'
-                          ? 'border-[#243B5A] bg-[#243B5A]/5 ring-2 ring-[#243B5A]/20 shadow-xs'
-                          : 'border-[#E9E4E5] bg-white hover:bg-[#FFFCFA]'
+                        ? 'border-[#243B5A] bg-[#243B5A]/5 ring-2 ring-[#243B5A]/20 shadow-xs'
+                        : 'border-[#E9E4E5] bg-white hover:bg-[#FFFCFA]'
                         }`}
                     >
                       <div className="w-9 h-9 rounded-xl bg-[#E8F0F8] text-[#243B5A] flex items-center justify-center shrink-0 border border-[#7696B8]/30 mt-0.5">
@@ -1746,7 +1925,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                             <CheckCircle2 className="w-4 h-4 text-[#243B5A] shrink-0" />
                           )}
                         </div>
-                        <p className="text-[11px] text-[#777985] mt-0.5 leading-relaxed">
+                        <p className="text-[11px] text-[#525666] mt-0.5 leading-relaxed">
                           Childcare planning, paid leave tracking, postpartum recovery, creche search & gradual return planning.
                         </p>
                       </div>
@@ -1756,8 +1935,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                     <div
                       onClick={() => setLifeSituation('CAREER_BREAK_RETURN')}
                       className={`p-3.5 rounded-2xl border transition-all cursor-pointer flex items-start gap-3.5 ${lifeSituation === 'CAREER_BREAK_RETURN'
-                          ? 'border-[#243B5A] bg-[#243B5A]/5 ring-2 ring-[#243B5A]/20 shadow-xs'
-                          : 'border-[#E9E4E5] bg-white hover:bg-[#FFFCFA]'
+                        ? 'border-[#243B5A] bg-[#243B5A]/5 ring-2 ring-[#243B5A]/20 shadow-xs'
+                        : 'border-[#E9E4E5] bg-white hover:bg-[#FFFCFA]'
                         }`}
                     >
                       <div className="w-9 h-9 rounded-xl bg-[#F8E8ED] text-[#243B5A] flex items-center justify-center shrink-0 border border-[#D58AA0]/30 mt-0.5">
@@ -1770,7 +1949,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                             <CheckCircle2 className="w-4 h-4 text-[#A84F70] shrink-0" />
                           )}
                         </div>
-                        <p className="text-[11px] text-[#777985] mt-0.5 leading-relaxed">
+                        <p className="text-[11px] text-[#525666] mt-0.5 leading-relaxed">
                           Career Gap Passport™, transferable skills reframing, AI interview coach, returnships & flexible job roles.
                         </p>
                       </div>
@@ -1813,7 +1992,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                       <h4 className="text-xs font-bold text-[#243B5A] uppercase tracking-wider">
                         Step 3: {lifeSituation === 'PREGNANT' ? 'Pregnancy Healthcare Details' : lifeSituation === 'MATERNITY_LEAVE' ? 'Maternity Leave & Return Timeline' : 'Pre-Break Career Experience'}
                       </h4>
-                      <p className="text-[11px] text-[#777985]">
+                      <p className="text-[11px] text-[#525666]">
                         All fields in this step are mandatory for your selected category to customize your support.
                       </p>
                     </div>
@@ -1948,7 +2127,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                         )}
                       </div>
 
-                      <div className="p-2.5 rounded-xl bg-white border border-[#E9E4E5] text-[11px] text-[#777985] flex items-start gap-2">
+                      <div className="p-2.5 rounded-xl bg-white border border-[#E9E4E5] text-[11px] text-[#525666] flex items-start gap-2">
                         <span className="text-base">🏥</span>
                         <span>
                           <strong>Hospital details are not requested during signup.</strong> You can explore and register accredited maternity hospitals separately through the <em>Find Hospitals & Healthcare Facilities</em> dashboard section.
@@ -2420,7 +2599,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                     <h4 className="text-xs font-bold text-[#243B5A] uppercase tracking-wider">
                       Step 4: Review & Confirm Registration
                     </h4>
-                    <p className="text-[11px] text-[#777985] mt-0.5">
+                    <p className="text-[11px] text-[#525666] mt-0.5">
                       Verify your details before completing registration. Your information is securely encrypted and role-protected.
                     </p>
                   </div>
@@ -2430,7 +2609,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                     <div className="flex items-center justify-between pb-2 border-b border-[#E9E4E5]">
                       <div>
                         <div className="text-sm font-bold text-[#243B5A]">{fullName || 'Candidate'}</div>
-                        <div className="text-xs text-[#777985]">{email} • {phone}</div>
+                        <div className="text-xs text-[#525666]">{email} • {phone}</div>
                       </div>
                       <span className="text-[10px] font-bold px-2.5 py-1 rounded-full bg-[#F8E8ED] text-[#A84F70] border border-[#D58AA0]/30">
                         {role === 'EMPLOYER'
@@ -2447,19 +2626,19 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                       <div className="space-y-1.5 text-xs">
                         {lifeSituation === 'PREGNANT' && (
                           <>
-                            <div className="flex justify-between text-[#777985]">
+                            <div className="flex justify-between text-[#525666]">
                               <span>Pregnancy Stage:</span>
                               <span className="font-semibold text-[#243B5A]">{pregnancyStage}</span>
                             </div>
-                            <div className="flex justify-between text-[#777985]">
+                            <div className="flex justify-between text-[#525666]">
                               <span>Due Date:</span>
                               <span className="font-semibold text-[#243B5A]">{expectedDeliveryDate}</span>
                             </div>
-                            <div className="flex justify-between text-[#777985]">
+                            <div className="flex justify-between text-[#525666]">
                               <span>Location:</span>
                               <span className="font-semibold text-[#243B5A]">{pregnantLocation}</span>
                             </div>
-                            <div className="flex justify-between text-[#777985]">
+                            <div className="flex justify-between text-[#525666]">
                               <span>Support Focus:</span>
                               <span className="font-semibold text-[#243B5A] truncate max-w-[200px]">{healthcareSupportPreferences}</span>
                             </div>
@@ -2468,19 +2647,19 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
                         {lifeSituation === 'MATERNITY_LEAVE' && (
                           <>
-                            <div className="flex justify-between text-[#777985]">
+                            <div className="flex justify-between text-[#525666]">
                               <span>Leave Started:</span>
                               <span className="font-semibold text-[#243B5A]">{leaveStartDate}</span>
                             </div>
-                            <div className="flex justify-between text-[#777985]">
+                            <div className="flex justify-between text-[#525666]">
                               <span>Expected Return:</span>
                               <span className="font-semibold text-[#243B5A]">{expectedReturnDate}</span>
                             </div>
-                            <div className="flex justify-between text-[#777985]">
+                            <div className="flex justify-between text-[#525666]">
                               <span>Location:</span>
                               <span className="font-semibold text-[#243B5A]">{maternityLocation}</span>
                             </div>
-                            <div className="flex justify-between text-[#777985]">
+                            <div className="flex justify-between text-[#525666]">
                               <span>Childcare Preference:</span>
                               <span className="font-semibold text-[#243B5A] truncate max-w-[200px]">{childcarePreference}</span>
                             </div>
@@ -2489,27 +2668,27 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
                         {lifeSituation === 'CAREER_BREAK_RETURN' && (
                           <>
-                            <div className="flex justify-between text-[#777985]">
+                            <div className="flex justify-between text-[#525666]">
                               <span>Primary Break Reason:</span>
                               <span className="font-semibold text-[#243B5A]">{breakReason === 'Other' && breakReasonOther ? breakReasonOther : breakReason}</span>
                             </div>
-                            <div className="flex justify-between text-[#777985]">
+                            <div className="flex justify-between text-[#525666]">
                               <span>Prior Role / Company:</span>
                               <span className="font-semibold text-[#243B5A]">
                                 {previousRole} @ {previousCompany}
                               </span>
                             </div>
-                            <div className="flex justify-between text-[#777985]">
+                            <div className="flex justify-between text-[#525666]">
                               <span>Experience & Industry:</span>
                               <span className="font-semibold text-[#243B5A]">
                                 {yearsExperience} Years • {previousIndustry}
                               </span>
                             </div>
-                            <div className="flex justify-between text-[#777985]">
+                            <div className="flex justify-between text-[#525666]">
                               <span>Expected Salary:</span>
                               <span className="font-semibold text-[#243B5A]">{expectedSalary}</span>
                             </div>
-                            <div className="flex justify-between text-[#777985]">
+                            <div className="flex justify-between text-[#525666]">
                               <span>Work Preference & Location:</span>
                               <span className="font-semibold text-[#243B5A]">{workPreference} • {preferredLocation}</span>
                             </div>
@@ -2528,7 +2707,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                       onChange={(e) => setConsentAccepted(e.target.checked)}
                       className="mt-1 w-4 h-4 text-[#243B5A] rounded border-[#E9E4E5] focus:ring-[#D58AA0]"
                     />
-                    <label htmlFor="dataConsentCheck" className="text-[11px] text-[#777985] leading-relaxed cursor-pointer">
+                    <label htmlFor="dataConsentCheck" className="text-[11px] text-[#525666] leading-relaxed cursor-pointer">
                       I agree to Career Bridge terms and privacy policies. My sensitive healthcare, leave dates, and personal details are encrypted and protected under role-based access control.
                     </label>
                   </div>
@@ -2552,7 +2731,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                       ) : (
                         <>
                           <span>Complete Registration</span>
-                          <CheckCircle2 className="w-4 h-4 text-[#D58AA0]" />
+                          <CheckCircle2 className="w-4 h-4 text-[#A84F70]" />
                         </>
                       )}
                     </button>
@@ -2563,7 +2742,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           )}
 
           <div className="mt-4 pt-3 border-t border-[#E9E4E5] text-center">
-            <span className="inline-flex items-center gap-1.5 text-[10px] font-semibold text-slate-400">
+            <span className="inline-flex items-center gap-1.5 text-[10px] font-semibold text-[#525666]">
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
               Role-Based Access Control • Transparent Data Privacy Protected
             </span>

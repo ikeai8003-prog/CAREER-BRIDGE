@@ -172,7 +172,7 @@ export const FinancePage: React.FC = () => {
           <h2 className="font-serif text-2xl sm:text-3xl font-bold text-[#243B5A] tracking-tight">
             Financial Planning & Budgeting
           </h2>
-          <p className="mt-1 text-xs text-[#777985] max-w-2xl">
+          <p className="mt-1 text-xs text-[#525666] max-w-2xl">
             Evaluate your true net take-home salary after childcare expenses, plan monthly budgets, and set transition reserves.
           </p>
         </div>
@@ -246,7 +246,7 @@ export const FinancePage: React.FC = () => {
             <div className="lg:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="p-4 rounded-2xl bg-white border border-emerald-100 shadow-sm flex flex-col justify-between">
                 <div>
-                  <span className="text-[11px] font-bold text-slate-400 uppercase">Gross Monthly Return</span>
+                  <span className="text-[11px] font-bold text-[#525666] uppercase">Gross Monthly Return</span>
                   <h4 className="text-xl font-extrabold text-slate-900 mt-1">
                     ${formatCurrency(projection.monthlyGross)} / mo
                   </h4>
@@ -386,7 +386,7 @@ export const FinancePage: React.FC = () => {
         </div>
       ) : (
         <div className="p-8 rounded-3xl bg-white border border-[#E9E4E5] shadow-card text-center space-y-3">
-          <div className="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center mx-auto">
+          <div className="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-800 flex items-center justify-center mx-auto">
             <PiggyBank className="w-6 h-6" />
           </div>
           <h3 className="text-base font-bold text-slate-900">No Monthly Budget Configured Yet</h3>
@@ -472,7 +472,7 @@ export const FinancePage: React.FC = () => {
                       <h4 className="text-sm font-bold text-slate-800">{goal.title}</h4>
                       <button
                         onClick={() => handleDeleteGoal(goal.id)}
-                        className="text-slate-400 hover:text-rose-600 p-1"
+                        className="text-[#525666] hover:text-rose-600 p-1"
                         aria-label="Delete Goal"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
@@ -505,7 +505,7 @@ export const FinancePage: React.FC = () => {
 
       {/* Financial Literacy Guide */}
       <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 text-xs text-slate-600 flex items-start gap-2.5">
-        <ShieldAlert className="w-4 h-4 text-slate-400 flex-shrink-0 mt-0.5" />
+        <ShieldAlert className="w-4 h-4 text-[#525666] flex-shrink-0 mt-0.5" />
         <p className="leading-relaxed">
           <strong>Transparency Notice:</strong> All calculators and budgets utilize transparent mathematical formulas based exclusively on user-entered values. Career Bridge does not connect to bank accounts or execute transactions. This tool is for illustrative planning and does not constitute certified financial advisory advice.
         </p>

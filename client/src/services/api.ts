@@ -27,7 +27,10 @@ class ApiClient {
   }
 
   private async request<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
-    const url = `${API_BASE}${endpoint}`;
+    const url =
+      typeof window !== 'undefined' && window.location?.origin && !API_BASE.startsWith('http')
+        ? `${window.location.origin}${API_BASE}${endpoint}`
+        : `${API_BASE}${endpoint}`;
     let response: Response;
     try {
       response = await fetch(url, {
@@ -131,6 +134,77 @@ class ApiClient {
     return res;
   }
 
+  async sendOtp(phone: string, purpose: 'SIGNUP' | 'LOGIN' = 'SIGNUP') {
+    return this.request<{
+      message: string;
+      phone: string;
+      maskedPhone: string;
+      purpose: string;
+      expiresInSeconds: number;
+      resendCooldownSeconds?: number;
+      provider: string;
+      otpMode?: 'DEMO' | 'SMS';
+      demoOtp?: string;
+    }>('/auth/otp/send', {
+      method: 'POST',
+      body: JSON.stringify({ phone, purpose }),
+    });
+  }
+
+  async verifyOtp(phone: string, otp: string, purpose: 'SIGNUP' | 'LOGIN' = 'SIGNUP') {
+    const res = await this.request<{
+      message: string;
+      verified: boolean;
+      phone?: string;
+      otpVerificationToken?: string;
+      token?: string;
+      user?: any;
+    }>('/auth/otp/verify', {
+      method: 'POST',
+      body: JSON.stringify({ phone, otp, purpose }),
+    });
+    if (purpose === 'LOGIN' && res.token && res.user) {
+      this.persistSession(res.token, res.user);
+    }
+    return res;
+  }
+
+  async registerWithMobile(payload: {
+    fullName: string;
+    phone: string;
+    otpVerificationToken: string;
+    email?: string;
+    password?: string;
+  }) {
+    const res = await this.request<{ message: string; token: string; user: any }>('/auth/register-mobile', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+    this.persistSession(res.token, res.user);
+    return res;
+  }
+
+  async completeOnboarding(payload: {
+    lifeSituation: string;
+    selectedNeeds: string[];
+    location: string;
+    education: string;
+    preferredLanguage: string;
+    workPreference: string;
+    mainGoal?: string;
+    privacyAccepted: boolean;
+    termsAccepted: boolean;
+    pregnancyStage?: string;
+    expectedDeliveryDate?: string;
+    leaveStartDate?: string;
+    expectedReturnDate?: string;
+  }) {
+    return this.request<any>('/onboarding/complete', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  }
+
   async login(body: any) {
     const res = await this.request<{ message: string; token: string; user: any }>('/auth/login', {
       method: 'POST',
@@ -180,7 +254,7 @@ class ApiClient {
 
   async demoLogin(
     role: UserRole,
-    journey?: 'PREGNANT' | 'MATERNITY_LEAVE' | 'CAREER_BREAK' | 'MATERNITY_RETURN'
+    journey?: string
   ) {
     const res = await this.request<{ message: string; token: string; user: any }>('/auth/demo-login', {
       method: 'POST',
@@ -233,6 +307,50 @@ class ApiClient {
 
   async getProfile() {
     return this.request<{ profile: any }>('/profile');
+  }
+
+  async getPersonalizedDashboard() {
+    return this.request<any>('/dashboard/personalized');
+  }
+
+  async getDashboardConfiguration() {
+    return this.request<any>('/dashboard/configuration');
+  }
+
+  async updateDashboardPreferences(payload: {
+    lifeSituation?: string;
+    selectedNeeds?: string[];
+    supportRequirements?: string[];
+    location?: string;
+    education?: string;
+    language?: string;
+    workPreference?: string;
+    mainGoal?: string;
+  }) {
+    return this.request<any>('/dashboard/preferences', {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  async getOnboardingProfile() {
+    return this.request<any>('/onboarding/profile');
+  }
+
+  async updateOnboardingProfile(payload: {
+    lifeSituation?: string;
+    selectedNeeds?: string[];
+    supportRequirements?: string[];
+    location?: string;
+    education?: string;
+    language?: string;
+    workPreference?: string;
+    mainGoal?: string;
+  }) {
+    return this.request<any>('/onboarding/profile', {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    });
   }
 
   async updateProfile(profileData: any) {
@@ -2128,6 +2246,10 @@ class ApiClient {
       method: 'PUT',
       body: JSON.stringify(payload),
     });
+  }
+
+  async getHospitalUnreadCount() {
+    return this.request<{ unreadCount: number }>('/notifications/hospital/unread-count');
   }
 
   async getHospitalNotifications(params?: { category?: string }) {

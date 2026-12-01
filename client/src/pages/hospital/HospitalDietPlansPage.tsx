@@ -206,7 +206,7 @@ export const HospitalDietPlansPage: React.FC = () => {
             <h1 className="font-playfair text-2xl sm:text-3xl font-bold text-[#243B5A]">
               Patient Nutrition & Diet Plans
             </h1>
-            <p className="text-sm text-[#777985] mt-1">
+            <p className="text-sm text-[#525666] mt-1">
               Create and manage doctor-prescribed daily maternal meal schedules, hydration goals, and dietary guidelines.
             </p>
           </div>
@@ -231,7 +231,7 @@ export const HospitalDietPlansPage: React.FC = () => {
                 className={`px-3.5 py-1.5 rounded-xl text-xs font-bold border transition-colors ${
                   statusFilter === tab
                     ? 'bg-[#243B5A] text-white border-[#243B5A]'
-                    : 'bg-[#FFFCFA] text-[#777985] border-[#E9E4E5] hover:text-[#243B5A]'
+                    : 'bg-[#FFFCFA] text-[#525666] border-[#E9E4E5] hover:text-[#243B5A]'
                 }`}
               >
                 {tab}
@@ -271,13 +271,13 @@ export const HospitalDietPlansPage: React.FC = () => {
       {loading ? (
         <div className="bg-white rounded-3xl border border-[#E9E4E5] p-12 text-center">
           <Loader2 className="w-7 h-7 animate-spin text-[#243B5A] mx-auto mb-3" />
-          <p className="text-sm text-[#777985]">Loading clinical nutrition plans...</p>
+          <p className="text-sm text-[#525666]">Loading clinical nutrition plans...</p>
         </div>
       ) : plans.length === 0 ? (
         <div className="bg-white rounded-3xl border border-[#E9E4E5] p-10 text-center">
           <Utensils className="w-10 h-10 text-emerald-600 mx-auto mb-3" />
           <h3 className="font-playfair text-xl font-bold text-[#243B5A]">No Diet Plans Prescribed</h3>
-          <p className="text-sm text-[#777985] mt-1">
+          <p className="text-sm text-[#525666] mt-1">
             Create a custom pregnancy meal schedule for any assigned patient to sync directly to their Nutrition & Wellness page.
           </p>
         </div>
@@ -304,13 +304,13 @@ export const HospitalDietPlansPage: React.FC = () => {
                       </span>
                     )}
                     {plan.effectiveDate && (
-                      <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#777985]">
+                      <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#525666]">
                         <Calendar className="w-3 h-3 text-[#A84F70]" /> Effective: {plan.effectiveDate}
                       </span>
                     )}
                   </div>
                   <h3 className="font-bold text-base text-[#243B5A]">{plan.planTitle}</h3>
-                  <div className="flex items-center gap-3 text-xs text-[#777985] flex-wrap">
+                  <div className="flex items-center gap-3 text-xs text-[#525666] flex-wrap">
                     <span className="inline-flex items-center gap-1">
                       <User className="w-3.5 h-3.5 text-[#A84F70]" /> Patient: <strong>{plan.patientName}</strong>
                     </span>
@@ -333,7 +333,7 @@ export const HospitalDietPlansPage: React.FC = () => {
                     type="button"
                     disabled={saving}
                     onClick={() => toggleStatus(plan)}
-                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-[#E9E4E5] text-xs font-bold text-[#777985] hover:bg-[#FFFCFA] transition-colors"
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-[#E9E4E5] text-xs font-bold text-[#525666] hover:bg-[#FFFCFA] transition-colors"
                   >
                     <Archive className="w-3.5 h-3.5" />
                     <span>{plan.status === 'ACTIVE' ? 'Archive' : 'Restore'}</span>
@@ -378,7 +378,7 @@ export const HospitalDietPlansPage: React.FC = () => {
               {/* Meals Schedule */}
               {Array.isArray(plan.meals) && plan.meals.length > 0 && (
                 <div className="space-y-1.5 pt-2 border-t border-[#F2EFEF]">
-                  <div className="text-[11px] font-bold text-[#777985] uppercase tracking-wider mb-1 flex items-center gap-1">
+                  <div className="text-[11px] font-bold text-[#525666] uppercase tracking-wider mb-1 flex items-center gap-1">
                     <Clock className="w-3 h-3 text-[#243B5A]" /> Daily Meal Schedule
                   </div>
                   {plan.meals.map((m: any, idx: number) => (
@@ -421,7 +421,7 @@ export const HospitalDietPlansPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setShowModal(false)}
-                className="text-gray-400 hover:text-gray-600 text-lg font-bold"
+                className="text-[#525666] hover:text-gray-600 text-lg font-bold"
               >
                 &times;
               </button>
@@ -532,7 +532,7 @@ export const HospitalDietPlansPage: React.FC = () => {
                 <label className="block text-xs font-bold text-[#243B5A]">Daily Meal Schedule (5 Daily Slots)</label>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                   <div>
-                    <label className="block text-[11px] font-semibold text-[#777985] mb-0.5">Breakfast (08:30 AM)</label>
+                    <label className="block text-[11px] font-semibold text-[#525666] mb-0.5">Breakfast (08:30 AM)</label>
                     <input
                       type="text"
                       value={form.breakfast}
@@ -541,7 +541,7 @@ export const HospitalDietPlansPage: React.FC = () => {
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-semibold text-[#777985] mb-0.5">Morning Snacks (11:00 AM)</label>
+                    <label className="block text-[11px] font-semibold text-[#525666] mb-0.5">Morning Snacks (11:00 AM)</label>
                     <input
                       type="text"
                       value={form.morningSnack}
@@ -550,7 +550,7 @@ export const HospitalDietPlansPage: React.FC = () => {
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-semibold text-[#777985] mb-0.5">Lunch (01:00 PM)</label>
+                    <label className="block text-[11px] font-semibold text-[#525666] mb-0.5">Lunch (01:00 PM)</label>
                     <input
                       type="text"
                       value={form.lunch}
@@ -559,7 +559,7 @@ export const HospitalDietPlansPage: React.FC = () => {
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-semibold text-[#777985] mb-0.5">Evening Snacks (05:00 PM)</label>
+                    <label className="block text-[11px] font-semibold text-[#525666] mb-0.5">Evening Snacks (05:00 PM)</label>
                     <input
                       type="text"
                       value={form.eveningSnack}
@@ -568,7 +568,7 @@ export const HospitalDietPlansPage: React.FC = () => {
                     />
                   </div>
                   <div className="sm:col-span-2">
-                    <label className="block text-[11px] font-semibold text-[#777985] mb-0.5">Dinner (08:00 PM)</label>
+                    <label className="block text-[11px] font-semibold text-[#525666] mb-0.5">Dinner (08:00 PM)</label>
                     <input
                       type="text"
                       value={form.dinner}
@@ -594,7 +594,7 @@ export const HospitalDietPlansPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setShowModal(false)}
-                  className="px-4 py-2 rounded-xl border border-[#E9E4E5] text-xs font-bold text-[#777985] hover:bg-[#FFFCFA]"
+                  className="px-4 py-2 rounded-xl border border-[#E9E4E5] text-xs font-bold text-[#525666] hover:bg-[#FFFCFA]"
                 >
                   Cancel
                 </button>

@@ -385,8 +385,6 @@ public class HospitalAppointmentService {
                 patientDisplayName
         );
 
-        notificationService.onPatientBookedAppointment(appt, patientDisplayName);
-
         auditService.log(currentUser.getId(), "PATIENT_APPOINTMENT_" + status,
                 "Patient booked appointment " + appt.getId() + " at " + facility.getName() + " [Status: " + status + ", ApprovalType: " + approvalType + "]");
 
@@ -880,9 +878,12 @@ public class HospitalAppointmentService {
     }
 
     private void notifyPatient(String userId, String email, String title, String message, String scheduledTime) {
+        String safeEmail = (email != null && !email.isBlank())
+                ? email.trim().toLowerCase()
+                : ("mobile-" + (userId != null ? userId : "user") + "@mobile.local");
         HealthNotification notif = new HealthNotification();
         notif.setUserId(userId);
-        notif.setUserEmail(email != null ? email.toLowerCase() : null);
+        notif.setUserEmail(safeEmail);
         notif.setType("APPOINTMENT");
         notif.setTitle(title);
         notif.setMessage(message);
@@ -892,7 +893,7 @@ public class HospitalAppointmentService {
         // Also record in central notification table
         notificationService.notifyPatient(
                 userId,
-                email,
+                safeEmail,
                 "Appointments",
                 title,
                 message,
@@ -909,7 +910,8 @@ public class HospitalAppointmentService {
         MaternalPatient mat = pu != null ? maternalPatientRepository.findByUserId(pu.getId()).orElse(null) : null;
         String patientName = mat != null && mat.getPatientName() != null
                 ? mat.getPatientName()
-                : (prof != null && prof.getFullName() != null ? prof.getFullName() : (pu != null ? pu.getEmail() : "Patient"));
+                : (prof != null && prof.getFullName() != null ? prof.getFullName()
+                        : (pu != null ? (pu.getEmail() != null ? pu.getEmail() : pu.getPhone()) : "Patient"));
 
         return new AppointmentDto(
                 a.getId(),

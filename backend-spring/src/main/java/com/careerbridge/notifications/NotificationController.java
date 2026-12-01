@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -85,6 +86,29 @@ public class NotificationController {
                 user.getId(), user.getEmail(), user.getRole(), filter, platform, category);
     }
 
+    @GetMapping("/hospital")
+    public Map<String, Object> listHospitalNotifications(
+            @RequestParam(required = false) String filter,
+            @RequestParam(required = false) String category
+    ) {
+        AuthenticatedUser user = SecurityUtils.requireCurrentUser();
+        if (!isHospitalOrAdminRole(user.getRole())) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "Hospital access is required.");
+        }
+        return notificationService.getUnifiedNotificationsForUser(
+                user.getId(), user.getEmail(), user.getRole(), filter, "HOSPITAL", category);
+    }
+
+    @GetMapping("/hospital/unread-count")
+    public Map<String, Object> getHospitalUnreadCount() {
+        AuthenticatedUser user = SecurityUtils.requireCurrentUser();
+        if (!isHospitalOrAdminRole(user.getRole())) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "Hospital access is required.");
+        }
+        long unreadCount = notificationService.getHospitalUnreadCount(user.getId());
+        return Map.of("unreadCount", unreadCount);
+    }
+
     @GetMapping("/categories")
     public Map<String, Object> getMyCategories(
             @RequestParam(required = false) String platform
@@ -94,18 +118,18 @@ public class NotificationController {
                 user.getId(), user.getEmail(), user.getRole(), platform);
     }
 
-    @PatchMapping("/read-all")
+    @RequestMapping(value = "/read-all", method = {RequestMethod.PATCH, RequestMethod.PUT})
     public Map<String, Object> markAllRead(@RequestParam(required = false) String platform) {
         AuthenticatedUser user = SecurityUtils.requireCurrentUser();
-        if ("HOSPITAL".equalsIgnoreCase(platform)) {
+        if ("HOSPITAL".equalsIgnoreCase(platform) || isHospitalStaffRole(user.getRole())) {
             notificationService.markAllHospitalRead(user.getId());
         } else {
             notificationService.markAllRead(user.getId(), user.getEmail());
         }
-        return Map.of("message", "All notifications marked as read.", "success", true);
+        return Map.of("message", "All notifications marked as read.", "success", true, "unreadCount", 0);
     }
 
-    @PatchMapping("/{id}/read")
+    @RequestMapping(value = "/{id}/read", method = {RequestMethod.PATCH, RequestMethod.PUT})
     public Map<String, Object> markOneRead(@PathVariable String id) {
         AuthenticatedUser user = SecurityUtils.requireCurrentUser();
         boolean marked = notificationService.markOneRead(user.getId(), user.getEmail(), id);
@@ -171,12 +195,24 @@ public class NotificationController {
     @DeleteMapping("/clear")
     public Map<String, Object> clearNotifications(@RequestParam(required = false) String platform) {
         AuthenticatedUser user = SecurityUtils.requireCurrentUser();
-        if ("HOSPITAL".equalsIgnoreCase(platform)) {
+        if ("HOSPITAL".equalsIgnoreCase(platform) || isHospitalStaffRole(user.getRole())) {
             notificationService.clearAllHospitalNotifications(user.getId());
             return Map.of("message", "Hospital notifications cleared.", "success", true);
         } else {
             int count = notificationService.clearAllForUser(user.getId(), user.getEmail());
             return Map.of("message", "Notifications cleared.", "clearedCount", count, "success", true);
         }
+    }
+
+    private boolean isHospitalStaffRole(String role) {
+        if (role == null) return false;
+        String r = role.trim().toUpperCase();
+        return "HOSPITAL_ADMIN".equals(r) || "DOCTOR".equals(r) || "RECEPTIONIST".equals(r)
+                || "NURSE".equals(r) || "NUTRITIONIST".equals(r);
+    }
+
+    private boolean isHospitalOrAdminRole(String role) {
+        if (role == null) return false;
+        return isHospitalStaffRole(role) || "ADMIN".equalsIgnoreCase(role.trim());
     }
 }

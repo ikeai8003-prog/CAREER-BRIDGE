@@ -223,7 +223,7 @@ export const MaternityLeaveDashboardPage: React.FC<MaternityLeaveDashboardPagePr
         {/* Planned Leave Start */}
         <div className="p-5 rounded-3xl bg-white border border-[#E9E4E5] shadow-xs flex flex-col justify-between">
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-[#777985]">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-[#525666]">
               Leave Start Date
             </span>
             <div className="w-8 h-8 rounded-xl bg-[#E0F2FE] text-[#0F766E] flex items-center justify-center">
@@ -234,7 +234,7 @@ export const MaternityLeaveDashboardPage: React.FC<MaternityLeaveDashboardPagePr
             <div className="text-lg font-bold text-[#243B5A]">
               {progress.startDateFormatted || 'Not Configured'}
             </div>
-            <div className="text-xs text-[#777985] mt-0.5">
+            <div className="text-xs text-[#525666] mt-0.5">
               {progress.hasValidStartDate ? 'Officially recorded in profile' : 'Set to unlock dynamic timeline'}
             </div>
           </div>
@@ -243,7 +243,7 @@ export const MaternityLeaveDashboardPage: React.FC<MaternityLeaveDashboardPagePr
         {/* Expected Delivery Date */}
         <div className="p-5 rounded-3xl bg-white border border-[#E9E4E5] shadow-xs flex flex-col justify-between">
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-[#777985]">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-[#525666]">
               Expected Delivery
             </span>
             <div className="w-8 h-8 rounded-xl bg-[#F8E8ED] text-[#A84F70] flex items-center justify-center">
@@ -254,7 +254,7 @@ export const MaternityLeaveDashboardPage: React.FC<MaternityLeaveDashboardPagePr
             <div className="text-lg font-bold text-[#243B5A]">
               {progress.deliveryDateFormatted || 'Recorded at Birth'}
             </div>
-            <div className="text-xs text-[#777985] mt-0.5">
+            <div className="text-xs text-[#525666] mt-0.5">
               {progress.deliveryDateFormatted ? 'Delivery reference milestone' : 'Optional prenatal anchor'}
             </div>
           </div>
@@ -263,7 +263,7 @@ export const MaternityLeaveDashboardPage: React.FC<MaternityLeaveDashboardPagePr
         {/* Expected Return Date */}
         <div className="p-5 rounded-3xl bg-white border border-[#E9E4E5] shadow-xs flex flex-col justify-between">
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-[#777985]">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-[#525666]">
               Planned Return Date
             </span>
             <div className="w-8 h-8 rounded-xl bg-[#E8F0F8] text-[#243B5A] flex items-center justify-center">
@@ -274,7 +274,7 @@ export const MaternityLeaveDashboardPage: React.FC<MaternityLeaveDashboardPagePr
             <div className="text-lg font-bold text-[#243B5A]">
               {progress.returnDateFormatted || progress.statutoryEndDateFormatted || '26-Week Calibrated'}
             </div>
-            <div className="text-xs text-[#777985] mt-0.5">
+            <div className="text-xs text-[#525666] mt-0.5">
               {progress.isCustomReturnDate ? 'Custom agreed return date' : '26-week statutory window'}
             </div>
           </div>
@@ -283,7 +283,7 @@ export const MaternityLeaveDashboardPage: React.FC<MaternityLeaveDashboardPagePr
         {/* Statutory Leave Duration */}
         <div className="p-5 rounded-3xl bg-white border border-[#E9E4E5] shadow-xs flex flex-col justify-between">
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-[#777985]">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-[#525666]">
               Statutory Duration
             </span>
             <div className="w-8 h-8 rounded-xl bg-[#E0F2FE] text-[#0F766E] flex items-center justify-center">
@@ -312,7 +312,7 @@ export const MaternityLeaveDashboardPage: React.FC<MaternityLeaveDashboardPagePr
             </div>
             <div>
               <h3 className="text-sm font-bold text-[#243B5A]">Set your maternity leave schedule</h3>
-              <p className="text-xs text-[#777985] mt-0.5 max-w-xl">
+              <p className="text-xs text-[#525666] mt-0.5 max-w-xl">
                 Add your planned leave start date to automatically calculate your 26-week return date, track milestone phases, and ensure benefits alignment.
               </p>
             </div>
@@ -338,7 +338,7 @@ export const MaternityLeaveDashboardPage: React.FC<MaternityLeaveDashboardPagePr
                 <Calendar className="w-4 h-4 text-[#0F766E]" />
                 <span>Maternity Leave Roadmap (26 Weeks Statutory)</span>
               </h2>
-              <p className="text-xs text-[#777985] mt-0.5">
+              <p className="text-xs text-[#525666] mt-0.5">
                 Calibrated step-by-step progress from postpartum recovery to return-to-work reintegration
               </p>
             </div>
@@ -380,7 +380,7 @@ export const MaternityLeaveDashboardPage: React.FC<MaternityLeaveDashboardPagePr
                             {milestone.weekRange}: {milestone.title}
                           </span>
                         </div>
-                        <div className="text-[11px] text-[#777985] mt-0.5 leading-relaxed">
+                        <div className="text-[11px] text-[#525666] mt-0.5 leading-relaxed">
                           {milestone.description}
                         </div>
                       </div>
@@ -398,7 +398,7 @@ export const MaternityLeaveDashboardPage: React.FC<MaternityLeaveDashboardPagePr
                         </span>
                       )}
                       {!isDone && !isCurrent && (
-                        <span className="text-[10px] font-bold text-[#777985] bg-white px-2 py-0.5 rounded border border-[#E9E4E5]">
+                        <span className="text-[10px] font-bold text-[#525666] bg-white px-2 py-0.5 rounded border border-[#E9E4E5]">
                           Upcoming
                         </span>
                       )}
@@ -433,7 +433,7 @@ export const MaternityLeaveDashboardPage: React.FC<MaternityLeaveDashboardPagePr
         <div className="space-y-6 flex flex-col justify-between">
           <div className="p-6 rounded-3xl bg-white border border-[#E9E4E5] shadow-xs space-y-4">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-bold uppercase tracking-wider text-[#777985]">
+              <span className="text-xs font-bold uppercase tracking-wider text-[#525666]">
                 Legal Security
               </span>
               <span className="text-xs font-bold text-[#0F766E] bg-[#E0F2FE] px-2.5 py-0.5 rounded-full border border-[#0F766E]/20">
@@ -445,7 +445,7 @@ export const MaternityLeaveDashboardPage: React.FC<MaternityLeaveDashboardPagePr
               <h3 className="font-playfair text-lg font-bold text-[#243B5A]">
                 Maternity Benefit Act 2017 Highlights
               </h3>
-              <p className="text-xs text-[#777985] mt-1 leading-relaxed">
+              <p className="text-xs text-[#525666] mt-1 leading-relaxed">
                 Key workplace protections every returning mother in India is legally entitled to receive.
               </p>
             </div>
@@ -456,7 +456,7 @@ export const MaternityLeaveDashboardPage: React.FC<MaternityLeaveDashboardPagePr
                   <Shield className="w-3.5 h-3.5 text-[#0F766E]" />
                   <span>Section 12: Absolute Job Protection</span>
                 </div>
-                <p className="text-[#777985] mt-1 text-[11px]">
+                <p className="text-[#525666] mt-1 text-[11px]">
                   Employers cannot terminate or alter terms of employment during statutory maternity leave.
                 </p>
               </div>
@@ -466,7 +466,7 @@ export const MaternityLeaveDashboardPage: React.FC<MaternityLeaveDashboardPagePr
                   <Building2 className="w-3.5 h-3.5 text-[#243B5A]" />
                   <span>Section 11A: Mandatory Creche Facility</span>
                 </div>
-                <p className="text-[#777985] mt-1 text-[11px]">
+                <p className="text-[#525666] mt-1 text-[11px]">
                   Firms with 50+ staff must provide an accessible crèche and 4 permitted daily nursing visits.
                 </p>
               </div>
@@ -476,7 +476,7 @@ export const MaternityLeaveDashboardPage: React.FC<MaternityLeaveDashboardPagePr
                   <Sparkles className="w-3.5 h-3.5 text-[#A84F70]" />
                   <span>Section 5(5): Work-from-Home Agreements</span>
                 </div>
-                <p className="text-[#777985] mt-1 text-[11px]">
+                <p className="text-[#525666] mt-1 text-[11px]">
                   Right to mutually negotiate remote or hybrid work following leave completion.
                 </p>
               </div>
@@ -502,7 +502,7 @@ export const MaternityLeaveDashboardPage: React.FC<MaternityLeaveDashboardPagePr
             <h4 className="font-playfair text-base font-bold text-[#243B5A]">
               Corporate & Local Daycare Search
             </h4>
-            <p className="text-xs text-[#777985] mt-1 leading-relaxed">
+            <p className="text-xs text-[#525666] mt-1 leading-relaxed">
               Find vetted creches with CCTV parent access, pediatric first aid, and government accreditation.
             </p>
             <button
@@ -524,7 +524,7 @@ export const MaternityLeaveDashboardPage: React.FC<MaternityLeaveDashboardPagePr
           <h2 className="text-base sm:text-lg font-bold text-[#243B5A]">
             Maternity Leave & Recovery Toolkit
           </h2>
-          <p className="text-xs text-[#777985] mt-0.5">
+          <p className="text-xs text-[#525666] mt-0.5">
             Dedicated resources to support your physical healing, baby care essentials, and gradual career transition
           </p>
         </div>
@@ -539,7 +539,7 @@ export const MaternityLeaveDashboardPage: React.FC<MaternityLeaveDashboardPagePr
             </div>
             <div>
               <div className="text-xs font-bold text-[#243B5A]">Leave Planner</div>
-              <div className="text-[10px] text-[#777985] mt-0.5">Statutory Dates</div>
+              <div className="text-[10px] text-[#525666] mt-0.5">Statutory Dates</div>
             </div>
           </button>
 
@@ -552,7 +552,7 @@ export const MaternityLeaveDashboardPage: React.FC<MaternityLeaveDashboardPagePr
             </div>
             <div>
               <div className="text-xs font-bold text-[#243B5A]">Postpartum Prep</div>
-              <div className="text-[10px] text-[#777985] mt-0.5">Recovery Support</div>
+              <div className="text-[10px] text-[#525666] mt-0.5">Recovery Support</div>
             </div>
           </button>
 
@@ -565,7 +565,7 @@ export const MaternityLeaveDashboardPage: React.FC<MaternityLeaveDashboardPagePr
             </div>
             <div>
               <div className="text-xs font-bold text-[#243B5A]">Legal Rights</div>
-              <div className="text-[10px] text-[#777985] mt-0.5">2017 Benefit Act</div>
+              <div className="text-[10px] text-[#525666] mt-0.5">2017 Benefit Act</div>
             </div>
           </button>
 
@@ -578,7 +578,7 @@ export const MaternityLeaveDashboardPage: React.FC<MaternityLeaveDashboardPagePr
             </div>
             <div>
               <div className="text-xs font-bold text-[#243B5A]">Creches & Daycare</div>
-              <div className="text-[10px] text-[#777985] mt-0.5">Vetted Centers</div>
+              <div className="text-[10px] text-[#525666] mt-0.5">Vetted Centers</div>
             </div>
           </button>
 
@@ -591,7 +591,7 @@ export const MaternityLeaveDashboardPage: React.FC<MaternityLeaveDashboardPagePr
             </div>
             <div>
               <div className="text-xs font-bold text-[#243B5A]">Mental Wellbeing</div>
-              <div className="text-[10px] text-[#777985] mt-0.5">Emotional Health</div>
+              <div className="text-[10px] text-[#525666] mt-0.5">Emotional Health</div>
             </div>
           </button>
 
@@ -604,7 +604,7 @@ export const MaternityLeaveDashboardPage: React.FC<MaternityLeaveDashboardPagePr
             </div>
             <div>
               <div className="text-xs font-bold text-[#243B5A]">Leave Pay & Budget</div>
-              <div className="text-[10px] text-[#777985] mt-0.5">Financial Shield</div>
+              <div className="text-[10px] text-[#525666] mt-0.5">Financial Shield</div>
             </div>
           </button>
         </div>

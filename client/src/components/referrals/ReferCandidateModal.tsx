@@ -114,12 +114,12 @@ export const ReferCandidateModal: React.FC<ReferCandidateModalProps> = ({
             <X className="w-5 h-5" />
           </button>
 
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 text-[10px] font-bold uppercase tracking-wider mb-2">
-            <Sparkles className="w-3.5 h-3.5 text-[#D58AA0]" />
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 text-[10px] font-bold uppercase tracking-wider mb-2 text-white">
+            <Sparkles className="w-3.5 h-3.5 text-[#F8E8ED]" />
             <span>Placed Employee Alumni Contribution</span>
           </div>
 
-          <h3 className="font-playfair text-xl sm:text-2xl font-bold">
+          <h3 className="font-playfair text-xl sm:text-2xl font-bold text-white">
             Refer a Candidate
           </h3>
           <p className="text-xs text-[#E8F0F8] mt-1 leading-relaxed">
@@ -197,7 +197,7 @@ export const ReferCandidateModal: React.FC<ReferCandidateModalProps> = ({
           {/* Section 2: Opportunity Details */}
           <div className="space-y-3 pt-2">
             <h4 className="text-xs font-bold text-[#243B5A] uppercase tracking-wider flex items-center gap-1.5 pb-1 border-b border-[#E9E4E5]">
-              <Briefcase className="w-3.5 h-3.5 text-[#7696B8]" />
+              <Briefcase className="w-3.5 h-3.5 text-[#46617E]" />
               <span>2. Job Opportunity Details</span>
             </h4>
 
@@ -291,7 +291,7 @@ export const ReferCandidateModal: React.FC<ReferCandidateModalProps> = ({
               <ShieldCheck className="w-4 h-4 text-[#A84F70]" />
               <span>Administrator Review & Privacy Notice</span>
             </div>
-            <p className="text-[11px] text-[#777985] leading-relaxed">
+            <p className="text-[11px] text-[#525666] leading-relaxed">
               Your referral will be formally reviewed and verified by the Career Bridge Administrator before matching. Submitting a referral does not count as proof of hiring. Candidate contact details are strictly kept private and only processed with candidate consent.
             </p>
           </div>
@@ -301,7 +301,7 @@ export const ReferCandidateModal: React.FC<ReferCandidateModalProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2.5 rounded-xl text-xs font-bold text-[#777985] hover:bg-[#F8E8ED] transition-colors"
+              className="px-4 py-2.5 rounded-xl text-xs font-bold text-[#525666] hover:bg-[#F8E8ED] transition-colors"
             >
               Cancel
             </button>

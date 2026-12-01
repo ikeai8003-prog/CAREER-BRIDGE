@@ -176,7 +176,7 @@ export const HospitalAppointmentsPage: React.FC = () => {
             <h1 className="font-playfair text-2xl sm:text-3xl font-bold text-[#243B5A]">
               Appointment Management
             </h1>
-            <p className="text-sm text-[#777985] mt-1">
+            <p className="text-sm text-[#525666] mt-1">
               Confirm bookings, assign obstetricians, reschedule visits, and notify patients in real time.
             </p>
           </div>
@@ -201,7 +201,7 @@ export const HospitalAppointmentsPage: React.FC = () => {
                 className={`px-3.5 py-1.5 rounded-xl text-xs font-bold border transition-colors ${
                   statusFilter === tab
                     ? 'bg-[#243B5A] text-white border-[#243B5A]'
-                    : 'bg-[#FFFCFA] text-[#777985] border-[#E9E4E5] hover:text-[#243B5A]'
+                    : 'bg-[#FFFCFA] text-[#525666] border-[#E9E4E5] hover:text-[#243B5A]'
                 }`}
               >
                 {tab}
@@ -217,7 +217,7 @@ export const HospitalAppointmentsPage: React.FC = () => {
             className="flex gap-2"
           >
             <div className="relative">
-              <Search className="w-4 h-4 text-[#777985] absolute left-3 top-1/2 -translate-y-1/2" />
+              <Search className="w-4 h-4 text-[#525666] absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 value={search}
@@ -246,13 +246,13 @@ export const HospitalAppointmentsPage: React.FC = () => {
       {loading ? (
         <div className="bg-white rounded-3xl border border-[#E9E4E5] p-12 text-center">
           <Loader2 className="w-7 h-7 animate-spin text-[#243B5A] mx-auto mb-3" />
-          <p className="text-sm text-[#777985]">Loading appointments...</p>
+          <p className="text-sm text-[#525666]">Loading appointments...</p>
         </div>
       ) : appointments.length === 0 ? (
         <div className="bg-white rounded-3xl border border-[#E9E4E5] p-10 text-center">
           <Calendar className="w-10 h-10 text-[#A84F70] mx-auto mb-3" />
           <h3 className="font-playfair text-xl font-bold text-[#243B5A]">No Appointments Found</h3>
-          <p className="text-sm text-[#777985] mt-1">
+          <p className="text-sm text-[#525666] mt-1">
             Bookings from the Pregnant Women Portal and hospital-scheduled visits will appear here.
           </p>
         </div>
@@ -298,7 +298,7 @@ export const HospitalAppointmentsPage: React.FC = () => {
                     <strong>Review Reason:</strong> {appt.failureReason}
                   </p>
                 )}
-                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[#777985]">
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[#525666]">
                   <span className="inline-flex items-center gap-1">
                     <Calendar className="w-3.5 h-3.5" /> {appt.appointmentDate}
                   </span>
@@ -478,7 +478,7 @@ export const HospitalAppointmentsPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setShowCreateModal(false)}
-                  className="px-4 py-2 rounded-xl border border-[#E9E4E5] text-xs font-bold text-[#777985]"
+                  className="px-4 py-2 rounded-xl border border-[#E9E4E5] text-xs font-bold text-[#525666]"
                 >
                   Cancel
                 </button>
@@ -502,7 +502,7 @@ export const HospitalAppointmentsPage: React.FC = () => {
             <h2 className="font-playfair text-xl font-bold text-[#243B5A]">
               Reschedule / Assign Doctor
             </h2>
-            <p className="text-xs text-[#777985]">Patient: {rescheduleTarget.patientName}</p>
+            <p className="text-xs text-[#525666]">Patient: {rescheduleTarget.patientName}</p>
             <form onSubmit={handleRescheduleSubmit} className="space-y-3 text-sm">
               <div className="grid grid-cols-2 gap-3">
                 <div>
@@ -549,7 +549,7 @@ export const HospitalAppointmentsPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setRescheduleTarget(null)}
-                  className="px-4 py-2 rounded-xl border border-[#E9E4E5] text-xs font-bold text-[#777985]"
+                  className="px-4 py-2 rounded-xl border border-[#E9E4E5] text-xs font-bold text-[#525666]"
                 >
                   Cancel
                 </button>
@@ -578,14 +578,14 @@ export const HospitalAppointmentsPage: React.FC = () => {
                     Auto-Approval Evaluation Audit
                   </h3>
                 </div>
-                <p className="text-xs text-[#777985] mt-0.5">
+                <p className="text-xs text-[#525666] mt-0.5">
                   Inspection history of the 13 mandatory doctor availability checks for Appointment #{auditTargetId}.
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setAuditTargetId(null)}
-                className="p-1 rounded-xl text-[#777985] hover:text-[#243B5A]"
+                className="p-1 rounded-xl text-[#525666] hover:text-[#243B5A]"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -594,10 +594,10 @@ export const HospitalAppointmentsPage: React.FC = () => {
             {loadingAudits ? (
               <div className="py-8 text-center">
                 <Loader2 className="w-6 h-6 animate-spin text-teal-700 mx-auto mb-2" />
-                <p className="text-xs text-[#777985]">Loading decision audit records...</p>
+                <p className="text-xs text-[#525666]">Loading decision audit records...</p>
               </div>
             ) : auditRecords.length === 0 ? (
-              <div className="py-8 text-center text-xs text-[#777985] bg-[#FFFCFA] rounded-2xl border border-[#E9E4E5]">
+              <div className="py-8 text-center text-xs text-[#525666] bg-[#FFFCFA] rounded-2xl border border-[#E9E4E5]">
                 No explicit rule audit records found for this appointment.
               </div>
             ) : (
@@ -625,7 +625,7 @@ export const HospitalAppointmentsPage: React.FC = () => {
                             Type: {audit.approvalType}
                           </span>
                         </div>
-                        <span className="text-[11px] text-[#777985]">
+                        <span className="text-[11px] text-[#525666]">
                           Rule: {audit.ruleVersion || 'v2.0'} • {audit.createdAt ? new Date(audit.createdAt).toLocaleString() : ''}
                         </span>
                       </div>
@@ -658,7 +658,7 @@ export const HospitalAppointmentsPage: React.FC = () => {
                                 )}
                                 <div className="text-[10px]">
                                   <div className="font-bold">{chk.name}</div>
-                                  <div className="text-[#777985]">{chk.message}</div>
+                                  <div className="text-[#525666]">{chk.message}</div>
                                 </div>
                               </div>
                             ))}

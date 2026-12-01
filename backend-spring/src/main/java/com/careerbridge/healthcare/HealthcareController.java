@@ -207,11 +207,12 @@ public class HealthcareController {
     @Transactional
     public Map<String, Object> getPatientRecord() {
         AuthenticatedUser current = SecurityUtils.requireCurrentUser();
+        String emailKey = patientEmailKey(current);
         MaternalPatient patient = getOrCreatePatient(current);
-        List<HealthNotification> notifications = healthNotificationRepository.findByUserEmailAndIsDeletedFalseOrderByCreatedAtDesc(current.getEmail().toLowerCase());
+        List<HealthNotification> notifications = healthNotificationRepository.findByUserEmailAndIsDeletedFalseOrderByCreatedAtDesc(emailKey);
         long hospitalsCount = facilityRepository.count();
         return Map.of(
-                "email", current.getEmail().toLowerCase(),
+                "email", emailKey,
                 "patient", toPatientDto(patient),
                 "notifications", notifications,
                 "hospitalsCount", hospitalsCount > 0 ? hospitalsCount : MaternalDefaults.hospitals().size()
@@ -248,7 +249,7 @@ public class HealthcareController {
 
         HealthNotification notif = new HealthNotification();
         notif.setUserId(current.getId());
-        notif.setUserEmail(current.getEmail().toLowerCase());
+        notif.setUserEmail(patientEmailKey(current));
         notif.setType("MEDICATION");
         notif.setTitle("Maternal Care Plan Activated");
         notif.setMessage("Your " + trimester + " nutrition plan and prenatal medication schedule are now active.");
@@ -355,7 +356,7 @@ public class HealthcareController {
 
         HealthNotification notif = new HealthNotification();
         notif.setUserId(current.getId());
-        notif.setUserEmail(current.getEmail().toLowerCase());
+        notif.setUserEmail(patientEmailKey(current));
         notif.setType("HOSPITAL_REGISTRATION");
         notif.setTitle("Registration Request Submitted: " + hospitalName);
         notif.setMessage("Your hospital registration request has been submitted to " + hospitalName + ". Consultations, care-team messaging, and prescriptions will be activated once hospital staff verify your registration.");
@@ -364,7 +365,7 @@ public class HealthcareController {
 
         notificationService.notifyPatient(
                 current.getId(),
-                current.getEmail(),
+                patientEmailKey(current),
                 "Patient Registrations",
                 "Hospital Registration Confirmed: " + hospital.get("name"),
                 "UHID " + reg.get("hospitalUHID") + " assigned with " + reg.get("assignedDoctor") + ".",
@@ -499,7 +500,7 @@ public class HealthcareController {
         // 8. Add patient notification
         HealthNotification notif = new HealthNotification();
         notif.setUserId(current.getId());
-        notif.setUserEmail(current.getEmail().toLowerCase());
+        notif.setUserEmail(patientEmailKey(current));
         notif.setType("TRANSFER");
         notif.setTitle("Hospital Transfer Confirmed: " + targetFacility.getName());
         notif.setMessage("Your maternal care has been transferred to " + targetFacility.getName() + " under " + doctorName + ". New UHID: " + newUhid + ".");
@@ -881,7 +882,7 @@ public class HealthcareController {
         String senderName = profileRepository.findByUserId(current.getId())
                 .map(Profile::getFullName)
                 .filter(n -> n != null && !n.isBlank())
-                .orElse(current.getEmail());
+                .orElse(patientDisplayName(current));
 
         String recipientType = str(body.get("recipientType")) != null ? str(body.get("recipientType")).toUpperCase() : "HOSPITAL";
         String recipientUserId = str(body.get("recipientUserId"));
@@ -1062,7 +1063,7 @@ public class HealthcareController {
         String senderName = profileRepository.findByUserId(current.getId())
                 .map(Profile::getFullName)
                 .filter(n -> n != null && !n.isBlank())
-                .orElse(current.getEmail());
+                .orElse(patientDisplayName(current));
 
         HospitalPatientMessage msg = new HospitalPatientMessage();
         msg.setHospitalId(hospitalId);
@@ -1116,7 +1117,7 @@ public class HealthcareController {
             String patientName = profileRepository.findByUserId(current.getId())
                     .map(Profile::getFullName)
                     .filter(n -> n != null && !n.isBlank())
-                    .orElse(current.getEmail());
+                    .orElse(patientDisplayName(current));
 
             ack = new HospitalMessageAcknowledgement();
             ack.setMessageId(messageId);
@@ -1267,7 +1268,7 @@ public class HealthcareController {
         }
 
         boolean consent = !(body.get("medicalRecordConsent") instanceof Boolean b) || b;
-        String patientName = patient != null && patient.getPatientName() != null ? patient.getPatientName() : (profile != null && profile.getFullName() != null ? profile.getFullName() : current.getEmail());
+        String patientName = patient != null && patient.getPatientName() != null ? patient.getPatientName() : (profile != null && profile.getFullName() != null ? profile.getFullName() : patientDisplayName(current));
 
         HospitalTransferRequest req = new HospitalTransferRequest();
         req.setPatientUserId(current.getId());
@@ -1284,7 +1285,7 @@ public class HealthcareController {
         // Notify patient
         notificationService.notifyPatient(
                 current.getId(),
-                current.getEmail(),
+                patientEmailKey(current),
                 "Follow-ups",
                 "Hospital Transfer Request Submitted",
                 "Your transfer request to " + toFac.getName() + " has been submitted and is pending review. Your active care remains with " + fromHospName + " in the interim.",
@@ -1352,7 +1353,7 @@ public class HealthcareController {
 
         notificationService.notifyPatient(
                 current.getId(),
-                current.getEmail(),
+                patientEmailKey(current),
                 "Follow-ups",
                 "Hospital Transfer Request Cancelled",
                 "You have cancelled your transfer request to " + req.getToHospitalName() + ". Your registered hospital remains " + req.getFromHospitalName() + ".",
@@ -1625,7 +1626,7 @@ public class HealthcareController {
     @GetMapping("/notifications")
     public Map<String, Object> listHealthNotifications() {
         AuthenticatedUser current = SecurityUtils.requireCurrentUser();
-        List<HealthNotification> list = healthNotificationRepository.findByUserEmailAndIsDeletedFalseOrderByCreatedAtDesc(current.getEmail().toLowerCase());
+        List<HealthNotification> list = healthNotificationRepository.findByUserEmailAndIsDeletedFalseOrderByCreatedAtDesc(patientEmailKey(current));
         long unreadCount = list.stream().filter(n -> Boolean.FALSE.equals(n.getIsRead())).count();
         return Map.of("notifications", list, "unreadCount", unreadCount, "total", list.size());
     }
@@ -1647,7 +1648,7 @@ public class HealthcareController {
 
         HealthNotification notif = new HealthNotification();
         notif.setUserId(current.getId());
-        notif.setUserEmail(current.getEmail().toLowerCase());
+        notif.setUserEmail(patientEmailKey(current));
         notif.setType(type);
         notif.setTitle(title);
         notif.setMessage(message);
@@ -1661,7 +1662,7 @@ public class HealthcareController {
     @Transactional
     public Map<String, Object> readAllHealthNotifications() {
         AuthenticatedUser current = SecurityUtils.requireCurrentUser();
-        List<HealthNotification> list = healthNotificationRepository.findByUserEmailAndIsDeletedFalseOrderByCreatedAtDesc(current.getEmail().toLowerCase());
+        List<HealthNotification> list = healthNotificationRepository.findByUserEmailAndIsDeletedFalseOrderByCreatedAtDesc(patientEmailKey(current));
         list.forEach(n -> n.setIsRead(true));
         healthNotificationRepository.saveAll(list);
         return Map.of("message", "All health notifications marked read.", "success", true);
@@ -1673,7 +1674,8 @@ public class HealthcareController {
         AuthenticatedUser current = SecurityUtils.requireCurrentUser();
         HealthNotification notif = healthNotificationRepository.findById(id)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Health notification not found."));
-        if (!current.getEmail().equalsIgnoreCase(notif.getUserEmail())) {
+        String key = patientEmailKey(current);
+        if (!key.equalsIgnoreCase(notif.getUserEmail()) && !current.getId().equals(notif.getUserId())) {
             throw new ApiException(HttpStatus.FORBIDDEN, "Not authorized.");
         }
         notif.setIsRead(true);
@@ -1689,7 +1691,8 @@ public class HealthcareController {
         AuthenticatedUser current = SecurityUtils.requireCurrentUser();
         HealthNotification notif = healthNotificationRepository.findById(id)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Health notification not found."));
-        if (!current.getEmail().equalsIgnoreCase(notif.getUserEmail())) {
+        String key = patientEmailKey(current);
+        if (!key.equalsIgnoreCase(notif.getUserEmail()) && !current.getId().equals(notif.getUserId())) {
             throw new ApiException(HttpStatus.FORBIDDEN, "Not authorized to delete this notification.");
         }
         notif.setIsDeleted(true);
@@ -1703,7 +1706,7 @@ public class HealthcareController {
     public Map<String, Object> deleteSelectedHealthNotifications(@RequestBody(required = false) Map<String, Object> body) {
         AuthenticatedUser current = SecurityUtils.requireCurrentUser();
         List<String> ids = extractIdsFromMap(body);
-        List<HealthNotification> list = healthNotificationRepository.findByIdInAndUserEmailIgnoreCase(ids, current.getEmail().toLowerCase());
+        List<HealthNotification> list = healthNotificationRepository.findByIdInAndUserEmailIgnoreCase(ids, patientEmailKey(current));
         Instant now = Instant.now();
         for (HealthNotification hn : list) {
             hn.setIsDeleted(true);
@@ -1724,7 +1727,7 @@ public class HealthcareController {
     @Transactional
     public Map<String, Object> clearAllHealthNotifications() {
         AuthenticatedUser current = SecurityUtils.requireCurrentUser();
-        List<HealthNotification> list = healthNotificationRepository.findByUserEmailAndIsDeletedFalseOrderByCreatedAtDesc(current.getEmail().toLowerCase());
+        List<HealthNotification> list = healthNotificationRepository.findByUserEmailAndIsDeletedFalseOrderByCreatedAtDesc(patientEmailKey(current));
         Instant now = Instant.now();
         for (HealthNotification hn : list) {
             hn.setIsDeleted(true);
@@ -1756,19 +1759,37 @@ public class HealthcareController {
     @Transactional
     public Map<String, Object> resetDemo() {
         AuthenticatedUser current = SecurityUtils.requireCurrentUser();
-        String email = current.getEmail().toLowerCase();
+        String email = patientEmailKey(current);
         healthNotificationRepository.deleteByUserEmail(email);
-        patientRepository.findByUserEmail(email).ifPresent(p -> {
-            scanReportRepository.deleteByPatientId(p.getId());
-            patientRepository.delete(p);
-        });
+        patientRepository.findByUserId(current.getId())
+                .or(() -> patientRepository.findByUserEmail(email))
+                .ifPresent(p -> {
+                    scanReportRepository.deleteByPatientId(p.getId());
+                    patientRepository.delete(p);
+                });
         MaternalPatient fresh = getOrCreatePatient(current);
         return Map.of("message", "Healthcare data reset to baseline for " + email, "patient", toPatientDto(fresh));
     }
 
+    private String patientEmailKey(AuthenticatedUser current) {
+        if (current.getEmail() != null && !current.getEmail().isBlank()) {
+            return current.getEmail().trim().toLowerCase();
+        }
+        return "mobile-" + current.getId() + "@mobile.local";
+    }
+
+    private String patientDisplayName(AuthenticatedUser current) {
+        if (current.getEmail() != null && !current.getEmail().isBlank()) {
+            return current.getEmail().trim();
+        }
+        return "CareerBridge Member";
+    }
+
     private MaternalPatient getOrCreatePatient(AuthenticatedUser current) {
-        String email = current.getEmail().toLowerCase();
-        return patientRepository.findByUserEmail(email).orElseGet(() -> {
+        String email = patientEmailKey(current);
+        return patientRepository.findByUserId(current.getId())
+                .or(() -> patientRepository.findByUserEmail(email))
+                .orElseGet(() -> {
             Profile profile = profileRepository.findByUserId(current.getId()).orElse(null);
             MaternalPatient p = new MaternalPatient();
             p.setUserId(current.getId());

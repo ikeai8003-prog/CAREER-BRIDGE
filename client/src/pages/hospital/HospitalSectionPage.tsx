@@ -40,7 +40,7 @@ export const HospitalSectionPage: React.FC<HospitalSectionPageProps> = ({
         </div>
         <div className="space-y-1.5">
           <h2 className="text-base font-bold text-[#243B5A]">{title} Module Ready</h2>
-          <p className="text-xs text-[#777985] leading-relaxed">
+          <p className="text-xs text-[#525666] leading-relaxed">
             This dedicated Hospital Portal route is active and isolated to authenticated hospital staff. Full interactive workflows and database tables for this module will be enabled in {phaseLabel}.
           </p>
         </div>

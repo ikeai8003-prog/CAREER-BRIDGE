@@ -246,7 +246,7 @@ export const CareerGapPassportPage: React.FC<CareerGapPassportPageProps> = ({
     BREAK_LEARNING: { label: 'Break Upskilling', icon: BookOpen, color: 'text-emerald-700 bg-emerald-50 border-emerald-200' },
     CERTIFICATION: { label: 'Certification', icon: Award, color: 'text-[#243B5A] bg-[#E8F0F8] border-[#7696B8]/40' },
     PRACTICE_PROJECT: { label: 'Practice Project', icon: Sparkles, color: 'text-[#243B5A] bg-[#F8E8ED] border-[#D58AA0]/40' },
-    VOLUNTEERING: { label: 'Community & Volunteer', icon: Users, color: 'text-[#7696B8] bg-[#E8F0F8] border-[#7696B8]/30' },
+    VOLUNTEERING: { label: 'Community & Volunteer', icon: Users, color: 'text-[#46617E] bg-[#E8F0F8] border-[#7696B8]/30' },
     CAREER_GOAL: { label: 'Career Comeback Target', icon: Target, color: 'text-[#A84F70] bg-[#F8E8ED] border-[#D58AA0]/40' },
   };
 
@@ -260,13 +260,13 @@ export const CareerGapPassportPage: React.FC<CareerGapPassportPageProps> = ({
       <div className="p-6 sm:p-8 rounded-3xl bg-white border border-[#E9E4E5] shadow-card flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
         <div>
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#F8E8ED] text-[#243B5A] text-xs font-bold mb-3 border border-[#D58AA0]/30">
-            <Compass className="w-3.5 h-3.5 text-[#D58AA0]" />
+            <Compass className="w-3.5 h-3.5 text-[#A84F70]" />
             <span>Hero Differentiating Feature</span>
           </div>
           <h2 className="font-serif text-2xl sm:text-3xl font-bold text-[#243B5A] tracking-tight">
             Career Gap Passport™
           </h2>
-          <p className="mt-1 text-sm text-[#777985] max-w-2xl leading-relaxed">
+          <p className="mt-1 text-sm text-[#525666] max-w-2xl leading-relaxed">
             Your career break isn't empty space—it is evidence of adaptability, crisis management, and continuous growth.
             Present your full journey with confidence to verified returnship employers.
           </p>
@@ -304,7 +304,7 @@ export const CareerGapPassportPage: React.FC<CareerGapPassportPageProps> = ({
                   Verified Prior Experience
                 </span>
               </div>
-              <p className="text-xs text-[#777985]">
+              <p className="text-xs text-[#525666]">
                 Baseline experience, compensation, and core skill credentials established before career pause
               </p>
             </div>
@@ -313,41 +313,41 @@ export const CareerGapPassportPage: React.FC<CareerGapPassportPageProps> = ({
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 pt-2">
           <div className="p-3.5 rounded-2xl bg-slate-50/80 border border-slate-200/60">
-            <div className="flex items-center gap-1.5 text-slate-400 mb-1">
+            <div className="flex items-center gap-1.5 text-[#525666] mb-1">
               <Building2 className="w-3.5 h-3.5 text-slate-500" />
               <p className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Previous Employer</p>
             </div>
             <p className="mt-1 text-sm font-bold text-slate-900 truncate">
-              {user?.profile?.previousCompany || <span className="text-slate-400 font-normal italic">Not specified</span>}
+              {user?.profile?.previousCompany || <span className="text-[#525666] font-normal italic">Not specified</span>}
             </p>
-            <p className="text-[11px] text-slate-400 mt-0.5">Pre-break organization</p>
+            <p className="text-[11px] text-[#525666] mt-0.5">Pre-break organization</p>
           </div>
 
           <div className="p-3.5 rounded-2xl bg-slate-50/80 border border-slate-200/60">
-            <div className="flex items-center gap-1.5 text-slate-400 mb-1">
+            <div className="flex items-center gap-1.5 text-[#525666] mb-1">
               <Clock className="w-3.5 h-3.5 text-brand-600" />
               <p className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Experience Before Leave</p>
             </div>
             <p className="mt-1 text-sm font-bold text-brand-700">
-              {user?.profile?.yearsExperience != null ? `${user.profile.yearsExperience} Years` : <span className="text-slate-400 font-normal italic">Not specified</span>}
+              {user?.profile?.yearsExperience != null ? `${user.profile.yearsExperience} Years` : <span className="text-[#525666] font-normal italic">Not specified</span>}
             </p>
-            <p className="text-[11px] text-slate-400 mt-0.5">Proven professional track record</p>
+            <p className="text-[11px] text-[#525666] mt-0.5">Proven professional track record</p>
           </div>
 
           <div className="p-3.5 rounded-2xl bg-slate-50/80 border border-slate-200/60">
-            <div className="flex items-center gap-1.5 text-slate-400 mb-1">
+            <div className="flex items-center gap-1.5 text-[#525666] mb-1">
               <Coins className="w-3.5 h-3.5 text-emerald-600" />
               <p className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Previous CTC / Salary</p>
             </div>
             <p className="mt-1 text-sm font-bold text-emerald-700">
-              {user?.profile?.previousCTC || <span className="text-slate-400 font-normal italic">Confidential / Private</span>}
+              {user?.profile?.previousCTC || <span className="text-[#525666] font-normal italic">Confidential / Private</span>}
             </p>
-            <p className="text-[11px] text-slate-400 mt-0.5">Baseline compensation tier</p>
+            <p className="text-[11px] text-[#525666] mt-0.5">Baseline compensation tier</p>
           </div>
 
           <div className="p-3.5 rounded-2xl bg-slate-50/80 border border-slate-200/60">
-            <div className="flex items-center gap-1.5 text-slate-400 mb-1">
-              <Award className="w-3.5 h-3.5 text-[#D58AA0]" />
+            <div className="flex items-center gap-1.5 text-[#525666] mb-1">
+              <Award className="w-3.5 h-3.5 text-[#A84F70]" />
               <p className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Core Pre-Break Skills</p>
             </div>
             <div className="mt-1 flex flex-wrap gap-1">
@@ -361,10 +361,10 @@ export const CareerGapPassportPage: React.FC<CareerGapPassportPageProps> = ({
                     </span>
                   ))
               ) : (
-                <span className="text-slate-400 text-xs italic">Not added yet</span>
+                <span className="text-[#525666] text-xs italic">Not added yet</span>
               )}
             </div>
-            <p className="text-[11px] text-slate-400 mt-0.5">Technical foundation</p>
+            <p className="text-[11px] text-[#525666] mt-0.5">Technical foundation</p>
           </div>
         </div>
       </div>
@@ -619,7 +619,7 @@ export const CareerGapPassportPage: React.FC<CareerGapPassportPageProps> = ({
                   </div>
 
                   <div className="flex items-center gap-3">
-                    <div className="flex items-center gap-1 text-xs text-slate-400">
+                    <div className="flex items-center gap-1 text-xs text-[#525666]">
                       <Clock className="w-3.5 h-3.5" />
                       <span>{entry.startDate || '2021'} — {entry.isOngoing ? 'Present' : entry.endDate || '2024'}</span>
                     </div>
@@ -627,14 +627,14 @@ export const CareerGapPassportPage: React.FC<CareerGapPassportPageProps> = ({
                     <div className="flex items-center gap-1">
                       <button
                         onClick={() => handleOpenEditModal(entry)}
-                        className="p-1.5 text-slate-400 hover:text-brand-600 hover:bg-brand-50 rounded-lg transition-colors"
+                        className="p-1.5 text-[#525666] hover:text-brand-600 hover:bg-brand-50 rounded-lg transition-colors"
                         title="Edit entry"
                       >
                         <Edit2 className="w-3.5 h-3.5" />
                       </button>
                       <button
                         onClick={() => handleDeleteEntry(entry.id)}
-                        className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors"
+                        className="p-1.5 text-[#525666] hover:text-rose-800 hover:bg-rose-50 rounded-lg transition-colors"
                         title="Delete entry"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
@@ -683,7 +683,7 @@ export const CareerGapPassportPage: React.FC<CareerGapPassportPageProps> = ({
           })
         ) : (
           <div className="p-12 text-center rounded-3xl bg-white border border-slate-200">
-            <Compass className="w-8 h-8 text-slate-400 mx-auto mb-2" />
+            <Compass className="w-8 h-8 text-[#525666] mx-auto mb-2" />
             <h4 className="text-sm font-bold text-slate-700">No entries in this category yet</h4>
             <p className="text-xs text-slate-500 mt-1">Add details to enrich your Career Gap Passport.</p>
             <button
@@ -702,10 +702,10 @@ export const CareerGapPassportPage: React.FC<CareerGapPassportPageProps> = ({
           <div className="relative w-full max-w-lg bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden">
             <div className="p-6 bg-slate-900 text-white flex items-center justify-between">
               <div>
-                <h3 className="text-base font-bold">
+                <h3 className="text-base font-bold text-white">
                   {editingEntry ? 'Edit Passport Entry' : 'Add New Passport Milestone'}
                 </h3>
-                <p className="text-xs text-slate-400">Reflect your growth accurately</p>
+                <p className="text-xs text-slate-200">Reflect your growth accurately</p>
               </div>
               <button
                 onClick={() => setIsModalOpen(false)}
@@ -911,24 +911,24 @@ export const CareerGapPassportPage: React.FC<CareerGapPassportPageProps> = ({
 
               {/* Pre-Break Career Foundation Details in Printed Passport */}
               <div className="p-4 rounded-xl bg-slate-50 border border-slate-200">
-                <h3 className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 mb-2">
+                <h3 className="text-[10px] font-extrabold uppercase tracking-wider text-[#525666] mb-2">
                   Verified Pre-Break Career Foundation
                 </h3>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
                   <div>
-                    <span className="text-[10px] uppercase font-bold text-slate-400 block">Previous Company</span>
+                    <span className="text-[10px] uppercase font-bold text-[#525666] block">Previous Company</span>
                     <span className="font-bold text-slate-800">{user?.profile?.previousCompany || 'Confidential / Private'}</span>
                   </div>
                   <div>
-                    <span className="text-[10px] uppercase font-bold text-slate-400 block">Experience Before Break</span>
+                    <span className="text-[10px] uppercase font-bold text-[#525666] block">Experience Before Break</span>
                     <span className="font-bold text-brand-700">{user?.profile?.yearsExperience != null ? `${user.profile.yearsExperience} Years` : 'Track Record Verified'}</span>
                   </div>
                   <div>
-                    <span className="text-[10px] uppercase font-bold text-slate-400 block">Compensation Privacy</span>
+                    <span className="text-[10px] uppercase font-bold text-[#525666] block">Compensation Privacy</span>
                     <span className="font-bold text-emerald-700">Protected / Private</span>
                   </div>
                   <div>
-                    <span className="text-[10px] uppercase font-bold text-slate-400 block">Core Technical Skills</span>
+                    <span className="text-[10px] uppercase font-bold text-[#525666] block">Core Technical Skills</span>
                     <span className="font-semibold text-slate-700">{user?.profile?.skills || 'Skills Verified in Passport'}</span>
                   </div>
                 </div>
@@ -942,7 +942,7 @@ export const CareerGapPassportPage: React.FC<CareerGapPassportPageProps> = ({
 
               {summary && (
                 <div>
-                  <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-400 mb-1">
+                  <h3 className="text-xs font-extrabold uppercase tracking-wider text-[#525666] mb-1">
                     Professional Re-Entry Summary
                   </h3>
                   <p className="text-xs text-slate-700 leading-relaxed font-medium bg-slate-50 p-3 rounded-xl border border-slate-200">
@@ -952,7 +952,7 @@ export const CareerGapPassportPage: React.FC<CareerGapPassportPageProps> = ({
               )}
 
               <div>
-                <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-400 mb-3">
+                <h3 className="text-xs font-extrabold uppercase tracking-wider text-[#525666] mb-3">
                   Verified Career Timeline & Milestones
                 </h3>
                 <div className="space-y-4">
@@ -965,7 +965,7 @@ export const CareerGapPassportPage: React.FC<CareerGapPassportPageProps> = ({
                       <div key={entry.id} className="text-xs border-l-2 border-brand-300 pl-3 py-1">
                         <div className="flex justify-between font-bold">
                           <span>{entry.title}</span>
-                          <span className="text-slate-400">{entry.startDate} — {entry.isOngoing ? 'Present' : entry.endDate}</span>
+                          <span className="text-[#525666]">{entry.startDate} — {entry.isOngoing ? 'Present' : entry.endDate}</span>
                         </div>
                         <p className="text-slate-500 font-semibold">{entry.organization}</p>
                         <p className="text-slate-700 mt-1">{entry.description}</p>
@@ -980,7 +980,7 @@ export const CareerGapPassportPage: React.FC<CareerGapPassportPageProps> = ({
                 </div>
               </div>
 
-              <div className="pt-4 border-t border-slate-200 text-[10px] text-slate-400 flex justify-between">
+              <div className="pt-4 border-t border-slate-200 text-[10px] text-[#525666] flex justify-between">
                 <span>Verified through Career Bridge Ecosystem</span>
                 <span>Date Generated: {new Date().toLocaleDateString()}</span>
               </div>

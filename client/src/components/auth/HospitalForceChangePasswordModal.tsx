@@ -105,7 +105,7 @@ export const HospitalForceChangePasswordModal: React.FC<HospitalForceChangePassw
                 <button
                   type="button"
                   onClick={() => setShowCurrent(!showCurrent)}
-                  className="absolute right-3 top-2.5 text-slate-400 hover:text-slate-600"
+                  className="absolute right-3 top-2.5 text-[#525666] hover:text-[#243B5A]"
                 >
                   {showCurrent ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
@@ -121,17 +121,17 @@ export const HospitalForceChangePasswordModal: React.FC<HospitalForceChangePassw
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
                   placeholder="Minimum 6 characters"
-                  className="w-full pl-3 pr-10 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-purple-500/20 focus:border-purple-600"
+                  className="w-full pl-3 pr-10 py-2.5 rounded-xl border border-slate-300 bg-white text-[#292D35] focus:outline-none focus:ring-2 focus:ring-purple-500/20 focus:border-purple-600"
                 />
                 <button
                   type="button"
                   onClick={() => setShowNew(!showNew)}
-                  className="absolute right-3 top-2.5 text-slate-400 hover:text-slate-600"
+                  className="absolute right-3 top-2.5 text-[#525666] hover:text-[#243B5A]"
                 >
                   {showNew ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
               </div>
-              <p className="text-[11px] text-slate-400 mt-1">Must be at least 6 characters.</p>
+              <p className="text-[11px] text-[#525666] mt-1">Must be at least 6 characters.</p>
             </div>
 
             <div>
@@ -143,12 +143,12 @@ export const HospitalForceChangePasswordModal: React.FC<HospitalForceChangePassw
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   placeholder="Re-type your new password"
-                  className="w-full pl-3 pr-10 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-purple-500/20 focus:border-purple-600"
+                  className="w-full pl-3 pr-10 py-2.5 rounded-xl border border-slate-300 bg-white text-[#292D35] focus:outline-none focus:ring-2 focus:ring-purple-500/20 focus:border-purple-600"
                 />
                 <button
                   type="button"
                   onClick={() => setShowConfirm(!showConfirm)}
-                  className="absolute right-3 top-2.5 text-slate-400 hover:text-slate-600"
+                  className="absolute right-3 top-2.5 text-[#525666] hover:text-[#243B5A]"
                 >
                   {showConfirm ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>

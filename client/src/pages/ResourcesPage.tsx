@@ -77,7 +77,7 @@ export const ResourcesPage: React.FC<ResourcesPageProps> = ({
               : 'text-[#243B5A]/80 hover:text-[#243B5A] hover:bg-[#F8E8ED]/50'
             }`}
         >
-          <Baby className="w-4 h-4 text-[#D58AA0]" />
+          <Baby className="w-4 h-4 text-[#A84F70]" />
           <span>Maternal Care & Hospital Registry</span>
         </button>
 
@@ -88,7 +88,7 @@ export const ResourcesPage: React.FC<ResourcesPageProps> = ({
               : 'text-[#243B5A]/80 hover:text-[#243B5A] hover:bg-[#F8E8ED]/50'
             }`}
         >
-          <HeartHandshake className="w-4 h-4 text-[#7696B8]" />
+          <HeartHandshake className="w-4 h-4 text-[#46617E]" />
           <span>Community Care Directory</span>
         </button>
       </div>
@@ -101,13 +101,13 @@ export const ResourcesPage: React.FC<ResourcesPageProps> = ({
           <div className="p-6 sm:p-8 rounded-3xl bg-white border border-[#E9E4E5] shadow-card flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
             <div>
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#E8F0F8] text-[#243B5A] border border-[#7696B8]/30 text-xs font-bold mb-2">
-                <HeartHandshake className="w-3.5 h-3.5 text-[#7696B8]" />
+                <HeartHandshake className="w-3.5 h-3.5 text-[#46617E]" />
                 <span>Integrated Family Support Ecosystem</span>
               </div>
               <h2 className="font-serif text-2xl sm:text-3xl font-bold text-[#243B5A] tracking-tight">
                 Healthcare, Childcare & Family Directory
               </h2>
-              <p className="mt-1 text-xs text-[#777985] max-w-2xl">
+              <p className="mt-1 text-xs text-[#525666] max-w-2xl">
                 Because a successful career comeback is built on reliable family care, emotional wellbeing, and clear health rights.
               </p>
             </div>
@@ -138,7 +138,7 @@ export const ResourcesPage: React.FC<ResourcesPageProps> = ({
               onSubmit={(e) => { e.preventDefault(); fetchResources(); }}
               className="w-full sm:w-64 relative"
             >
-              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5" />
+              <Search className="w-3.5 h-3.5 text-[#525666] absolute left-3 top-2.5" />
               <input
                 type="text"
                 value={searchQuery}
@@ -152,7 +152,7 @@ export const ResourcesPage: React.FC<ResourcesPageProps> = ({
           {/* Resources Cards Grid */}
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {resources.length === 0 ? (
-              <div className="col-span-full p-12 text-center rounded-3xl bg-white border border-[#E9E4E5] text-xs text-[#777985] shadow-xs">
+              <div className="col-span-full p-12 text-center rounded-3xl bg-white border border-[#E9E4E5] text-xs text-[#525666] shadow-xs">
                 No healthcare, childcare, or eldercare resources match your search or filter criteria. Try selecting "All Support" or clearing your search.
               </div>
             ) : (
@@ -183,7 +183,7 @@ export const ResourcesPage: React.FC<ResourcesPageProps> = ({
                   </p>
 
                   <p className="text-xs text-slate-500 flex items-center gap-1 mt-1">
-                    <MapPin className="w-3 h-3 text-slate-400" />
+                    <MapPin className="w-3 h-3 text-[#525666]" />
                     <span>{item.location}</span>
                   </p>
 
@@ -195,7 +195,7 @@ export const ResourcesPage: React.FC<ResourcesPageProps> = ({
                 <div className="mt-6 pt-4 border-t border-slate-100 space-y-2">
                   {item.contactInfo && (
                     <div className="flex items-center gap-1.5 text-xs text-slate-700 font-medium">
-                      <Phone className="w-3.5 h-3.5 text-slate-400" />
+                      <Phone className="w-3.5 h-3.5 text-[#525666]" />
                       <span>{item.contactInfo}</span>
                     </div>
                   )}

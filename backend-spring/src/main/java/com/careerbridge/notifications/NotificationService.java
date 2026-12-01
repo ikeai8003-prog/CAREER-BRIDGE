@@ -263,9 +263,13 @@ public class NotificationService {
      * Detects user platform dynamically based on role, profile situation, and placement status.
      */
     public String determinePlatform(String userId, String userRole) {
-        if (userRole != null) {
-            String r = userRole.trim().toUpperCase();
-            if (r.contains("ADMIN")) {
+        String resolvedRole = userRole;
+        if ((resolvedRole == null || resolvedRole.isBlank()) && userId != null && !userId.isBlank()) {
+            resolvedRole = userRepository.findById(userId).map(User::getRole).orElse(null);
+        }
+        if (resolvedRole != null) {
+            String r = resolvedRole.trim().toUpperCase();
+            if (r.contains("ADMIN") && !"HOSPITAL_ADMIN".equals(r)) {
                 return "ADMIN";
             }
             if ("HOSPITAL_ADMIN".equals(r) || "DOCTOR".equals(r) || "RECEPTIONIST".equals(r)
@@ -437,7 +441,9 @@ public class NotificationService {
         ssePayload.put("isRead", false);
         ssePayload.put("createdAt", saved.getCreatedAt() != null ? saved.getCreatedAt().toString() : Instant.now().toString());
 
-        long unreadCount = notificationRepository.countByUserIdAndIsReadFalseAndIsDeletedFalse(userId);
+        long unreadCount = "HOSPITAL".equalsIgnoreCase(activePlatform)
+                ? notificationRepository.countByUserIdAndPlatformAndIsReadFalseAndIsDeletedFalse(userId, "HOSPITAL")
+                : notificationRepository.countByUserIdAndIsReadFalseAndIsDeletedFalse(userId);
         ssePayload.put("unreadCount", unreadCount);
 
         sseManager.sendToUser(userId, ssePayload);
@@ -474,24 +480,7 @@ public class NotificationService {
             String senderId,
             String senderName
     ) {
-        List<HospitalStaff> staff = staffRepository.findByHospitalIdOrderByCreatedAtDesc(hospitalId)
-                .stream().filter(s -> Boolean.TRUE.equals(s.getIsActive())).toList();
-        Set<String> userIds = new HashSet<>();
-        for (HospitalStaff s : staff) {
-            if (s.getUserId() != null && !s.getUserId().isBlank()) {
-                userIds.add(s.getUserId());
-            }
-        }
-
-        // Also notify hospital admins
-        List<User> hospitalAdmins = userRepository.findByRoleOrderByCreatedAtDesc("HOSPITAL_ADMIN");
-        for (User ha : hospitalAdmins) {
-            userIds.add(ha.getId());
-        }
-
-        for (String uid : userIds) {
-            createNotification(uid, "HOSPITAL", category, title, message, type, referenceId, senderId, senderName);
-        }
+        notifyHospitalCareTeam(hospitalId, "ALL", null, category, title, message, type, referenceId, senderId, senderName);
     }
 
     @Transactional
@@ -781,7 +770,7 @@ public class NotificationService {
     public boolean deleteOneForUser(String userId, String userEmail, String notificationId) {
         boolean foundAndDeleted = false;
 
-        Optional<Notification> optSys = notificationRepository.findById(notificationId);
+        Optional<Notification> optSys = notificationRepository.findByIdAndUserId(notificationId, userId);
         if (optSys.isPresent()) {
             Notification n = optSys.get();
             n.setIsDeleted(true);
@@ -793,15 +782,18 @@ public class NotificationService {
         Optional<HealthNotification> optHealth = healthNotificationRepository.findById(notificationId);
         if (optHealth.isPresent()) {
             HealthNotification hn = optHealth.get();
-            hn.setIsDeleted(true);
-            hn.setDeletedAt(Instant.now());
-            healthNotificationRepository.save(hn);
-            foundAndDeleted = true;
+            boolean belongsToUser = (hn.getUserId() != null && userId.equals(hn.getUserId()))
+                    || (userEmail != null && hn.getUserEmail() != null && userEmail.equalsIgnoreCase(hn.getUserEmail()));
+            if (belongsToUser) {
+                hn.setIsDeleted(true);
+                hn.setDeletedAt(Instant.now());
+                healthNotificationRepository.save(hn);
+                foundAndDeleted = true;
+            }
         }
 
-        if (!dismissalRepository.existsByUserIdAndNotificationId(userId, notificationId)) {
+        if (foundAndDeleted && !dismissalRepository.existsByUserIdAndNotificationId(userId, notificationId)) {
             dismissalRepository.save(new NotificationDismissal(userId, notificationId));
-            foundAndDeleted = true;
         }
 
         return foundAndDeleted;
@@ -912,7 +904,7 @@ public class NotificationService {
 
     @Transactional
     public boolean markOneRead(String userId, String userEmail, String notificationId) {
-        Optional<Notification> optSys = notificationRepository.findById(notificationId);
+        Optional<Notification> optSys = notificationRepository.findByIdAndUserId(notificationId, userId);
         if (optSys.isPresent()) {
             Notification n = optSys.get();
             n.setIsRead(true);
@@ -923,9 +915,13 @@ public class NotificationService {
         Optional<HealthNotification> optHealth = healthNotificationRepository.findById(notificationId);
         if (optHealth.isPresent()) {
             HealthNotification hn = optHealth.get();
-            hn.setIsRead(true);
-            healthNotificationRepository.save(hn);
-            return true;
+            boolean belongsToUser = (hn.getUserId() != null && userId.equals(hn.getUserId()))
+                    || (userEmail != null && hn.getUserEmail() != null && userEmail.equalsIgnoreCase(hn.getUserEmail()));
+            if (belongsToUser) {
+                hn.setIsRead(true);
+                healthNotificationRepository.save(hn);
+                return true;
+            }
         }
 
         return false;
@@ -1185,7 +1181,12 @@ public class NotificationService {
         try {
             HealthNotification hn = new HealthNotification();
             hn.setUserId(patientUserId);
-            hn.setUserEmail(patientEmail != null ? patientEmail.toLowerCase() : "patient@careerbridge.org");
+            String resolvedEmail = (patientEmail != null && !patientEmail.isBlank())
+                    ? patientEmail.trim().toLowerCase()
+                    : (patientUserId != null && !patientUserId.isBlank()
+                            ? "mobile-" + patientUserId + "@mobile.local"
+                            : "patient@careerbridge.org");
+            hn.setUserEmail(resolvedEmail);
             hn.setType(type != null ? type : "APPOINTMENT");
             hn.setTitle(title != null ? title : "Care Update");
             hn.setMessage(message != null ? message : "");

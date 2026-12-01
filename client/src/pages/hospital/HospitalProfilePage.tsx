@@ -69,7 +69,7 @@ export const HospitalProfilePage: React.FC = () => {
 
   if (loading) {
     return (
-      <div className="p-10 rounded-3xl bg-white border border-[#E9E4E5] text-center text-xs text-[#777985]">
+      <div className="p-10 rounded-3xl bg-white border border-[#E9E4E5] text-center text-xs text-[#525666]">
         Loading hospital profile...
       </div>
     );

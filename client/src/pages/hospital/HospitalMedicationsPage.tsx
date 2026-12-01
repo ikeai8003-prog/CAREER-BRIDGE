@@ -109,7 +109,7 @@ export const HospitalMedicationsPage: React.FC = () => {
             <h1 className="font-playfair text-2xl sm:text-3xl font-bold text-[#243B5A]">
               Medication Management
             </h1>
-            <p className="text-sm text-[#777985] mt-1">
+            <p className="text-sm text-[#525666] mt-1">
               Prescribe prenatal vitamins and medications with automatic sync to patient reminders.
             </p>
           </div>
@@ -133,7 +133,7 @@ export const HospitalMedicationsPage: React.FC = () => {
                 className={`px-3.5 py-1.5 rounded-xl text-xs font-bold border transition-colors ${
                   statusFilter === tab
                     ? 'bg-[#243B5A] text-white border-[#243B5A]'
-                    : 'bg-[#FFFCFA] text-[#777985] border-[#E9E4E5] hover:text-[#243B5A]'
+                    : 'bg-[#FFFCFA] text-[#525666] border-[#E9E4E5] hover:text-[#243B5A]'
                 }`}
               >
                 {tab}
@@ -166,13 +166,13 @@ export const HospitalMedicationsPage: React.FC = () => {
       {loading ? (
         <div className="bg-white rounded-3xl border border-[#E9E4E5] p-12 text-center">
           <Loader2 className="w-7 h-7 animate-spin text-[#243B5A] mx-auto mb-3" />
-          <p className="text-sm text-[#777985]">Loading medication plans...</p>
+          <p className="text-sm text-[#525666]">Loading medication plans...</p>
         </div>
       ) : medications.length === 0 ? (
         <div className="bg-white rounded-3xl border border-[#E9E4E5] p-10 text-center">
           <Pill className="w-10 h-10 text-[#A84F70] mx-auto mb-3" />
           <h3 className="font-playfair text-xl font-bold text-[#243B5A]">No Medication Plans</h3>
-          <p className="text-sm text-[#777985] mt-1">
+          <p className="text-sm text-[#525666] mt-1">
             Create a prenatal medication or supplement plan for any authorized patient.
           </p>
         </div>
@@ -201,7 +201,7 @@ export const HospitalMedicationsPage: React.FC = () => {
                     {med.dosage}
                   </span>
                 </div>
-                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[#777985]">
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[#525666]">
                   <span className="inline-flex items-center gap-1 font-semibold text-[#243B5A]">
                     <User className="w-3.5 h-3.5 text-[#A84F70]" /> {med.patientName}
                   </span>
@@ -214,7 +214,7 @@ export const HospitalMedicationsPage: React.FC = () => {
                   </span>
                 </div>
                 {med.instructions && (
-                  <p className="text-xs text-[#777985]">Notes: {med.instructions}</p>
+                  <p className="text-xs text-[#525666]">Notes: {med.instructions}</p>
                 )}
               </div>
 
@@ -349,7 +349,7 @@ export const HospitalMedicationsPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setShowModal(false)}
-                  className="px-4 py-2 rounded-xl border border-[#E9E4E5] text-xs font-bold text-[#777985]"
+                  className="px-4 py-2 rounded-xl border border-[#E9E4E5] text-xs font-bold text-[#525666]"
                 >
                   Cancel
                 </button>

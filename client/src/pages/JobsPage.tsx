@@ -203,13 +203,13 @@ export const JobsPage: React.FC<JobsPageProps> = ({
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <div>
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#F8E8ED] text-[#243B5A] text-xs font-bold mb-2 border border-[#D58AA0]/30">
-              <Briefcase className="w-3.5 h-3.5 text-[#D58AA0]" />
+              <Briefcase className="w-3.5 h-3.5 text-[#A84F70]" />
               <span>Inclusive Returnships & Comeback Marketplace</span>
             </div>
             <h2 className="font-serif text-2xl sm:text-3xl font-bold text-[#243B5A] tracking-tight">
               Jobs & Returnships
             </h2>
-            <p className="mt-1 text-xs text-[#777985] max-w-2xl">
+            <p className="mt-1 text-xs text-[#525666] max-w-2xl">
               Vetted opportunities with supportive onboarding, structured mentorship cohorts, and 1-click Career Gap Passport integration.
             </p>
           </div>
@@ -221,7 +221,7 @@ export const JobsPage: React.FC<JobsPageProps> = ({
             onClick={() => setActiveTab('explore')}
             className={`px-3.5 py-2 rounded-xl transition-all ${activeTab === 'explore'
                 ? 'bg-white text-[#243B5A] shadow-xs font-bold border-b-2 border-[#D58AA0]'
-                : 'text-[#777985] hover:text-[#243B5A]'
+                : 'text-[#525666] hover:text-[#243B5A]'
               }`}
           >
             Explore Jobs ({exploreJobs.length})
@@ -230,7 +230,7 @@ export const JobsPage: React.FC<JobsPageProps> = ({
             onClick={() => setActiveTab('recommended')}
             className={`px-3.5 py-2 rounded-xl transition-all ${activeTab === 'recommended'
                 ? 'bg-white text-[#243B5A] shadow-xs font-bold border-b-2 border-[#D58AA0]'
-                : 'text-[#777985] hover:text-[#243B5A]'
+                : 'text-[#525666] hover:text-[#243B5A]'
               }`}
           >
             Recommended Jobs ({recommendedJobs.length || exploreJobs.length})
@@ -239,7 +239,7 @@ export const JobsPage: React.FC<JobsPageProps> = ({
             onClick={() => setActiveTab('returnships')}
             className={`px-3.5 py-2 rounded-xl transition-all ${activeTab === 'returnships'
                 ? 'bg-white text-[#243B5A] shadow-xs font-bold border-b-2 border-[#D58AA0]'
-                : 'text-[#777985] hover:text-[#243B5A]'
+                : 'text-[#525666] hover:text-[#243B5A]'
               }`}
           >
             Returnship Opportunities ({returnshipOpportunities.length})
@@ -248,7 +248,7 @@ export const JobsPage: React.FC<JobsPageProps> = ({
             onClick={() => setActiveTab('career-friendly')}
             className={`px-3.5 py-2 rounded-xl transition-all ${activeTab === 'career-friendly'
                 ? 'bg-white text-[#243B5A] shadow-xs font-bold border-b-2 border-[#D58AA0]'
-                : 'text-[#777985] hover:text-[#243B5A]'
+                : 'text-[#525666] hover:text-[#243B5A]'
               }`}
           >
             Career-Friendly Jobs ({careerFriendlyJobs.length})
@@ -257,7 +257,7 @@ export const JobsPage: React.FC<JobsPageProps> = ({
             onClick={() => setActiveTab('applications')}
             className={`px-3.5 py-2 rounded-xl transition-all ${activeTab === 'applications'
                 ? 'bg-white text-[#243B5A] shadow-xs font-bold border-b-2 border-[#D58AA0]'
-                : 'text-[#777985] hover:text-[#243B5A]'
+                : 'text-[#525666] hover:text-[#243B5A]'
               }`}
           >
             My Applications ({myApplications.length})
@@ -266,7 +266,7 @@ export const JobsPage: React.FC<JobsPageProps> = ({
             onClick={() => setActiveTab('saved')}
             className={`px-3.5 py-2 rounded-xl transition-all ${activeTab === 'saved'
                 ? 'bg-white text-[#243B5A] shadow-xs font-bold border-b-2 border-[#D58AA0]'
-                : 'text-[#777985] hover:text-[#243B5A]'
+                : 'text-[#525666] hover:text-[#243B5A]'
               }`}
           >
             Saved ({savedJobIds.length})
@@ -278,7 +278,7 @@ export const JobsPage: React.FC<JobsPageProps> = ({
       {['explore', 'recommended', 'returnships', 'career-friendly'].includes(activeTab) && (
         <form onSubmit={handleSearchSubmit} className="p-4 rounded-2xl bg-white border border-[#E9E4E5] shadow-xs flex flex-col md:flex-row items-center gap-3">
           <div className="flex-1 relative w-full">
-            <Search className="w-4 h-4 text-[#777985] absolute left-3.5 top-3" />
+            <Search className="w-4 h-4 text-[#525666] absolute left-3.5 top-3" />
             <input
               type="text"
               value={searchQuery}
@@ -324,7 +324,7 @@ export const JobsPage: React.FC<JobsPageProps> = ({
       {['explore', 'recommended', 'returnships', 'career-friendly'].includes(activeTab) && (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {activeJobsToDisplay.length === 0 ? (
-            <div className="col-span-full p-12 text-center rounded-3xl bg-white border border-[#E9E4E5] text-xs text-[#777985]">
+            <div className="col-span-full p-12 text-center rounded-3xl bg-white border border-[#E9E4E5] text-xs text-[#525666]">
               No active job opportunities currently match this category filter. Check back soon as new returnships are approved!
             </div>
           ) : (
@@ -364,14 +364,14 @@ export const JobsPage: React.FC<JobsPageProps> = ({
                         </div>
 
                         {/* Company, Location, Work Mode, Employment Type */}
-                        <div className="text-xs font-medium text-[#777985] flex flex-wrap items-center gap-1.5 mt-1">
+                        <div className="text-xs font-medium text-[#525666] flex flex-wrap items-center gap-1.5 mt-1">
                           <span className="flex items-center gap-1 font-bold text-[#243B5A]">
-                            <Building className="w-3.5 h-3.5 text-[#7696B8]" />
+                            <Building className="w-3.5 h-3.5 text-[#46617E]" />
                             <span>{job.companyName}</span>
                           </span>
                           <span>•</span>
                           <span className="flex items-center gap-1">
-                            <MapPin className="w-3.5 h-3.5 text-slate-400" />
+                            <MapPin className="w-3.5 h-3.5 text-[#525666]" />
                             <span>{job.location}</span>
                           </span>
                           <span>•</span>
@@ -388,7 +388,7 @@ export const JobsPage: React.FC<JobsPageProps> = ({
                         onClick={() => handleToggleSave(job.id)}
                         className={`p-2 rounded-xl border transition-colors shrink-0 ${isSaved
                             ? 'border-[#D58AA0] bg-[#F8E8ED] text-[#A84F70]'
-                            : 'border-[#E9E4E5] hover:bg-slate-50 text-slate-400'
+                            : 'border-[#E9E4E5] hover:bg-slate-50 text-[#525666]'
                           }`}
                         title={isSaved ? 'Remove from saved' : 'Save job'}
                       >
@@ -397,7 +397,7 @@ export const JobsPage: React.FC<JobsPageProps> = ({
                     </div>
 
                     {/* Job Description Preview */}
-                    <p className="text-xs text-[#777985] line-clamp-2 leading-relaxed">
+                    <p className="text-xs text-[#525666] line-clamp-2 leading-relaxed">
                       {job.description}
                     </p>
 
@@ -409,8 +409,8 @@ export const JobsPage: React.FC<JobsPageProps> = ({
                           <span>{job.salaryRange}</span>
                         </div>
                       )}
-                      <div className="flex items-center gap-1 text-[11px] font-medium text-[#777985]">
-                        <Clock className="w-3.5 h-3.5 text-slate-400" />
+                      <div className="flex items-center gap-1 text-[11px] font-medium text-[#525666]">
+                        <Clock className="w-3.5 h-3.5 text-[#525666]" />
                         <span>
                           {job.applicationDeadline
                             ? `Deadline: ${new Date(job.applicationDeadline).toLocaleDateString()}`
@@ -481,7 +481,7 @@ export const JobsPage: React.FC<JobsPageProps> = ({
                       {app.job.workMode}
                     </span>
                   </div>
-                  <p className="text-xs text-[#777985] mt-1">
+                  <p className="text-xs text-[#525666] mt-1">
                     {app.job.companyName} • Applied on {new Date(app.appliedAt).toLocaleDateString()}
                   </p>
                   <p className="text-xs text-[#243B5A] mt-2 italic bg-[#FFFCFA] p-2.5 rounded-xl border border-[#E9E4E5] max-w-xl">
@@ -509,7 +509,7 @@ export const JobsPage: React.FC<JobsPageProps> = ({
               </div>
             ))
           ) : (
-            <div className="p-12 text-center rounded-3xl bg-white border border-[#E9E4E5] text-[#777985] text-xs">
+            <div className="p-12 text-center rounded-3xl bg-white border border-[#E9E4E5] text-[#525666] text-xs">
               You haven't submitted any applications yet. Browse Explore Jobs or Returnship Opportunities to apply!
             </div>
           )}
@@ -554,7 +554,7 @@ export const JobsPage: React.FC<JobsPageProps> = ({
           <div className="relative w-full max-w-xl bg-white rounded-3xl shadow-2xl p-6 max-h-[80vh] overflow-y-auto">
             <button
               onClick={() => setSelectedJob(null)}
-              className="absolute top-5 right-5 p-1 rounded-full hover:bg-slate-100 text-slate-400"
+              className="absolute top-5 right-5 p-1 rounded-full hover:bg-slate-100 text-[#525666]"
             >
               <X className="w-5 h-5" />
             </button>
@@ -628,7 +628,7 @@ export const JobsPage: React.FC<JobsPageProps> = ({
               </div>
               <button
                 onClick={() => setApplyJob(null)}
-                className="p-1 rounded-full hover:bg-slate-100 text-slate-400"
+                className="p-1 rounded-full hover:bg-slate-100 text-[#525666]"
               >
                 <X className="w-5 h-5" />
               </button>

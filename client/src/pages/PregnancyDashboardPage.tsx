@@ -247,7 +247,7 @@ export const PregnancyDashboardPage: React.FC<PregnancyDashboardPageProps> = ({
 
             <div className="pt-2 border-t border-[#E9E4E5]/60">
               <span className="text-xs font-bold text-[#243B5A] block mb-2">Key Weekly Milestones:</span>
-              <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-[#777985]">
+              <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-[#525666]">
                 {weeklyData.keyMilestones.map((m, idx) => (
                   <li key={idx} className="flex items-start gap-1.5">
                     <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5" />
@@ -266,7 +266,7 @@ export const PregnancyDashboardPage: React.FC<PregnancyDashboardPageProps> = ({
             <p className="text-xs text-[#292D35] leading-relaxed">
               {weeklyData.maternalBodyChanges}
             </p>
-            <div className="p-2.5 rounded-xl bg-white/80 border border-[#7696B8]/20 text-[11px] text-[#777985] leading-normal">
+            <div className="p-2.5 rounded-xl bg-white/80 border border-[#7696B8]/20 text-[11px] text-[#525666] leading-normal">
               <strong>Clinical Note:</strong> Approximate measurements and developmental descriptions are educational estimates based on standard clinical guidelines.
             </div>
           </div>
@@ -292,7 +292,7 @@ export const PregnancyDashboardPage: React.FC<PregnancyDashboardPageProps> = ({
           </div>
 
           {loading ? (
-            <div className="py-8 text-center text-xs text-[#777985]">Loading appointments...</div>
+            <div className="py-8 text-center text-xs text-[#525666]">Loading appointments...</div>
           ) : upcomingAppts.length > 0 ? (
             <div className="space-y-3">
               {upcomingAppts.slice(0, 3).map((appt) => (
@@ -308,7 +308,7 @@ export const PregnancyDashboardPage: React.FC<PregnancyDashboardPageProps> = ({
                       <h3 className="text-sm font-bold text-[#243B5A]">
                         {appt.purpose || appt.visitType || 'Antenatal Consultation'}
                       </h3>
-                      <p className="text-xs text-[#777985]">
+                      <p className="text-xs text-[#525666]">
                         {appt.hospitalName} {appt.doctorName ? `• ${appt.doctorName}` : ''}
                       </p>
                       <div className="mt-1 flex items-center gap-2 text-[11px] text-[#A84F70] font-semibold">
@@ -329,7 +329,7 @@ export const PregnancyDashboardPage: React.FC<PregnancyDashboardPageProps> = ({
             <div className="p-6 text-center rounded-2xl bg-[#FFFCFA] border border-[#E9E4E5] space-y-2">
               <Calendar className="w-6 h-6 text-[#A84F70] mx-auto opacity-70" />
               <p className="text-xs font-bold text-[#243B5A]">No pending appointments scheduled</p>
-              <p className="text-[11px] text-[#777985]">
+              <p className="text-[11px] text-[#525666]">
                 Regular prenatal visits ensure mother and baby health are tracked on schedule.
               </p>
               <button
@@ -347,7 +347,7 @@ export const PregnancyDashboardPage: React.FC<PregnancyDashboardPageProps> = ({
         <div className="p-6 rounded-3xl bg-white border border-[#E9E4E5] shadow-xs space-y-4">
           <div className="flex items-center justify-between">
             <h2 className="text-base font-bold text-[#243B5A] flex items-center gap-2">
-              <Activity className="w-4 h-4 text-[#D58AA0]" />
+              <Activity className="w-4 h-4 text-[#A84F70]" />
               <span>Healthcare & Clinical Summary</span>
             </h2>
             <button
@@ -362,11 +362,11 @@ export const PregnancyDashboardPage: React.FC<PregnancyDashboardPageProps> = ({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="p-3.5 rounded-2xl bg-[#FFFCFA] border border-[#E9E4E5]">
-              <span className="text-[11px] font-bold text-[#777985] uppercase tracking-wider block mb-1">
+              <span className="text-[11px] font-bold text-[#525666] uppercase tracking-wider block mb-1">
                 Ultrasound Scans
               </span>
               <div className="text-lg font-bold text-[#243B5A]">{scanReports.length} Available</div>
-              <p className="text-[11px] text-[#777985] mt-1">
+              <p className="text-[11px] text-[#525666] mt-1">
                 {scanReports.length > 0
                   ? `Latest: ${scanReports[scanReports.length - 1].title || 'Anomaly Evaluation'}`
                   : 'No ultrasound reports logged yet'}
@@ -374,13 +374,13 @@ export const PregnancyDashboardPage: React.FC<PregnancyDashboardPageProps> = ({
             </div>
 
             <div className="p-3.5 rounded-2xl bg-[#FFFCFA] border border-[#E9E4E5]">
-              <span className="text-[11px] font-bold text-[#777985] uppercase tracking-wider block mb-1">
+              <span className="text-[11px] font-bold text-[#525666] uppercase tracking-wider block mb-1">
                 Blood Group & Rh
               </span>
               <div className="text-lg font-bold text-[#243B5A]">
                 {maternalPatient?.bloodGroup || 'B+ Positive'}
               </div>
-              <p className="text-[11px] text-[#777985] mt-1">
+              <p className="text-[11px] text-[#525666] mt-1">
                 Adherence Score: <strong>{maternalPatient?.adherenceScore || 96}%</strong>
               </p>
             </div>
@@ -393,14 +393,14 @@ export const PregnancyDashboardPage: React.FC<PregnancyDashboardPageProps> = ({
                   <FileText className="w-3.5 h-3.5 text-[#243B5A]" />
                   Latest Doctor Instruction ({latestNote.doctorName || 'Attending Obstetrician'})
                 </span>
-                <span className="text-[10px] text-[#777985]">{latestNote.noteDate || 'Recent'}</span>
+                <span className="text-[10px] text-[#525666]">{latestNote.noteDate || 'Recent'}</span>
               </div>
               <p className="text-xs text-[#292D35] leading-relaxed">
                 {latestNote.content || latestNote.clinicalImpression || 'Maintain prenatal hydration and monitor kick counts.'}
               </p>
             </div>
           ) : (
-            <div className="p-3.5 rounded-2xl bg-[#FFFCFA] border border-[#E9E4E5] text-xs text-[#777985] flex items-center gap-2">
+            <div className="p-3.5 rounded-2xl bg-[#FFFCFA] border border-[#E9E4E5] text-xs text-[#525666] flex items-center gap-2">
               <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
               <span>Routine vitals cleared normal. Follow standard antenatal guidance.</span>
             </div>
@@ -444,7 +444,7 @@ export const PregnancyDashboardPage: React.FC<PregnancyDashboardPageProps> = ({
 
           <div className="space-y-2 text-xs">
             <h4 className="font-bold text-[#243B5A]">Approved Hospital Nutrition Tips:</h4>
-            <ul className="space-y-1.5 text-[#777985]">
+            <ul className="space-y-1.5 text-[#525666]">
               <li className="flex items-start gap-1.5">
                 <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5" />
                 <span>Incorporate iron and folate rich vegetables: spinach, fenugreek, and lentils daily.</span>
@@ -493,7 +493,7 @@ export const PregnancyDashboardPage: React.FC<PregnancyDashboardPageProps> = ({
                       <h4 className="text-xs font-bold text-[#243B5A]">
                         {med.medicationName || med.medicineName || med.name}
                       </h4>
-                      <p className="text-[11px] text-[#777985]">
+                      <p className="text-[11px] text-[#525666]">
                         {med.dosage} • {med.frequency || med.timingSlot || 'Once daily'}
                       </p>
                     </div>
@@ -505,7 +505,7 @@ export const PregnancyDashboardPage: React.FC<PregnancyDashboardPageProps> = ({
               ))}
             </div>
           ) : (
-            <div className="p-6 text-center rounded-2xl bg-[#FFFCFA] border border-[#E9E4E5] space-y-1.5 text-xs text-[#777985]">
+            <div className="p-6 text-center rounded-2xl bg-[#FFFCFA] border border-[#E9E4E5] space-y-1.5 text-xs text-[#525666]">
               <Pill className="w-6 h-6 text-[#A84F70] mx-auto opacity-70" />
               <p className="font-bold text-[#243B5A]">Standard Prenatal Supplementation</p>
               <p>Folic acid, Iron, and Calcium supplements are recommended as per obstetric guidance.</p>
@@ -530,7 +530,7 @@ export const PregnancyDashboardPage: React.FC<PregnancyDashboardPageProps> = ({
                 <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-[#F8E8ED] text-[#A84F70]">Current</span>
               ) : null}
             </div>
-            <p className="text-xs text-[#777985] leading-relaxed">
+            <p className="text-xs text-[#525666] leading-relaxed">
               Viability ultrasound, baseline biochemical panel, NT scan (Week 11–13), and folic acid supplementation.
             </p>
           </div>
@@ -544,7 +544,7 @@ export const PregnancyDashboardPage: React.FC<PregnancyDashboardPageProps> = ({
                 <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-[#F8E8ED] text-[#A84F70]">Current</span>
               ) : null}
             </div>
-            <p className="text-xs text-[#777985] leading-relaxed">
+            <p className="text-xs text-[#525666] leading-relaxed">
               Level-2 Anomaly scan (Week 18–22), Gestational Diabetes OGTT test (Week 24–28), and fetal movement tracking.
             </p>
           </div>
@@ -556,7 +556,7 @@ export const PregnancyDashboardPage: React.FC<PregnancyDashboardPageProps> = ({
                 <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-[#F8E8ED] text-[#A84F70]">Current</span>
               )}
             </div>
-            <p className="text-xs text-[#777985] leading-relaxed">
+            <p className="text-xs text-[#525666] leading-relaxed">
               Fetal growth scans, hospital delivery registration, GBS screening (Week 36), and maternity leave activation.
             </p>
           </div>

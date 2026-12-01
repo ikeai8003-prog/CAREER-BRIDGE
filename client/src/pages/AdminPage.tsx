@@ -800,7 +800,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
           <h2 className="font-serif text-2xl sm:text-3xl font-bold text-[#243B5A] tracking-tight">
             Administrator Platform Controls
           </h2>
-          <p className="mt-1 text-xs text-[#777985] max-w-2xl leading-relaxed">
+          <p className="mt-1 text-xs text-[#525666] max-w-2xl leading-relaxed">
             Platform-wide management: verify recruiters, review job postings, govern learning resources, manage schemes, and supervise community health.
           </p>
         </div>
@@ -810,7 +810,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
           disabled={loading}
           className="px-4 py-2 rounded-xl bg-white border border-[#E9E4E5] hover:bg-[#F8E8ED] text-[#243B5A] text-xs font-bold transition-all shadow-xs flex items-center gap-1.5 shrink-0"
         >
-          <RefreshCw className={`w-3.5 h-3.5 text-[#D58AA0] ${loading ? 'animate-spin' : ''}`} />
+          <RefreshCw className={`w-3.5 h-3.5 text-[#A84F70] ${loading ? 'animate-spin' : ''}`} />
           <span>Refresh Data</span>
         </button>
       </div>
@@ -828,7 +828,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                   <Users className="w-5 h-5 text-[#A84F70]" />
                   <span>Total Users by Category</span>
                 </h3>
-                <p className="text-xs text-[#777985]">
+                <p className="text-xs text-[#525666]">
                   Select any category card to view actual database records, filters, and verified profile statuses.
                 </p>
               </div>
@@ -858,11 +858,11 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                     Category 1
                   </span>
                 </div>
-                <span className="text-xs font-bold text-[#777985] uppercase tracking-wider block">
+                <span className="text-xs font-bold text-[#525666] uppercase tracking-wider block">
                   Pregnant Women
                 </span>
                 <h4 className="text-3xl font-black text-[#243B5A] mt-1">{pregnantCount}</h4>
-                <p className="text-[11px] text-[#777985] mt-1 leading-snug">
+                <p className="text-[11px] text-[#525666] mt-1 leading-snug">
                   Currently Pregnant journey • Prenatal, scan trackers & schemes
                 </p>
                 <div className="mt-3 pt-2 border-t border-[#E9E4E5] flex items-center justify-between text-[11px] font-bold text-[#A84F70]">
@@ -883,21 +883,21 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                   }`}
               >
                 <div className="flex items-center justify-between mb-2">
-                  <div className="w-10 h-10 rounded-2xl bg-[#E8F0F8] text-[#7696B8] flex items-center justify-center shadow-2xs">
+                  <div className="w-10 h-10 rounded-2xl bg-[#E8F0F8] text-[#46617E] flex items-center justify-center shadow-2xs">
                     <HeartHandshake className="w-5 h-5" />
                   </div>
-                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#E8F0F8] text-[#7696B8]">
+                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#E8F0F8] text-[#46617E]">
                     Category 2
                   </span>
                 </div>
-                <span className="text-xs font-bold text-[#777985] uppercase tracking-wider block">
+                <span className="text-xs font-bold text-[#525666] uppercase tracking-wider block">
                   Women on Maternity Leave
                 </span>
                 <h4 className="text-3xl font-black text-[#243B5A] mt-1">{maternityCount}</h4>
-                <p className="text-[11px] text-[#777985] mt-1 leading-snug">
+                <p className="text-[11px] text-[#525666] mt-1 leading-snug">
                   Maternity leave status • Childcare, recovery & return planning
                 </p>
-                <div className="mt-3 pt-2 border-t border-[#E9E4E5] flex items-center justify-between text-[11px] font-bold text-[#7696B8]">
+                <div className="mt-3 pt-2 border-t border-[#E9E4E5] flex items-center justify-between text-[11px] font-bold text-[#46617E]">
                   <span>Inspect Directory</span>
                   <span>→</span>
                 </div>
@@ -922,11 +922,11 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                     Category 3
                   </span>
                 </div>
-                <span className="text-xs font-bold text-[#777985] uppercase tracking-wider block">
+                <span className="text-xs font-bold text-[#525666] uppercase tracking-wider block">
                   Women on Career Break
                 </span>
                 <h4 className="text-3xl font-black text-[#243B5A] mt-1">{careerBreakCount}</h4>
-                <p className="text-[11px] text-[#777985] mt-1 leading-snug">
+                <p className="text-[11px] text-[#525666] mt-1 leading-snug">
                   Childcare, caregiving, education & health pauses • Passports & skills
                 </p>
                 <div className="mt-3 pt-2 border-t border-[#E9E4E5] flex items-center justify-between text-[11px] font-bold text-[#243B5A]">
@@ -954,11 +954,11 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                     Category 4
                   </span>
                 </div>
-                <span className="text-xs font-bold text-[#777985] uppercase tracking-wider block">
+                <span className="text-xs font-bold text-[#525666] uppercase tracking-wider block">
                   Placed Employees
                 </span>
                 <h4 className="text-3xl font-black text-emerald-800 mt-1">{placedCount}</h4>
-                <p className="text-[11px] text-[#777985] mt-1 leading-snug">
+                <p className="text-[11px] text-[#525666] mt-1 leading-snug">
                   Verified comeback placements • Contributing candidate referrals
                 </p>
                 <div className="mt-3 pt-2 border-t border-[#E9E4E5] flex items-center justify-between text-[11px] font-bold text-emerald-700">
@@ -972,19 +972,19 @@ export const AdminPage: React.FC<AdminPageProps> = ({
           {/* Operational & Platform Summary Cards Grid */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
             <div className="p-4 rounded-2xl bg-white border border-[#E9E4E5] shadow-xs">
-              <span className="text-[11px] font-bold text-[#777985] uppercase">Total Users</span>
+              <span className="text-[11px] font-bold text-[#525666] uppercase">Total Users</span>
               <h4 className="text-2xl font-black text-[#243B5A] mt-1">{metrics?.totalUsers || users.length}</h4>
               <span className="text-[10px] text-emerald-700 font-semibold">Active Database Records</span>
             </div>
 
             <div className="p-4 rounded-2xl bg-white border border-[#E9E4E5] shadow-xs">
-              <span className="text-[11px] font-bold text-[#777985] uppercase">Verified Recruiters</span>
-              <h4 className="text-2xl font-black text-[#7696B8] mt-1">{metrics?.totalEmployers || recruiters.length}</h4>
+              <span className="text-[11px] font-bold text-[#525666] uppercase">Verified Recruiters</span>
+              <h4 className="text-2xl font-black text-[#46617E] mt-1">{metrics?.totalEmployers || recruiters.length}</h4>
               <span className="text-[10px] text-[#243B5A]">Inclusive talent partners</span>
             </div>
 
             <div className="p-4 rounded-2xl bg-white border border-[#E9E4E5] shadow-xs">
-              <span className="text-[11px] font-bold text-[#777985] uppercase">Returnship Postings</span>
+              <span className="text-[11px] font-bold text-[#525666] uppercase">Returnship Postings</span>
               <h4 className="text-2xl font-black text-emerald-700 mt-1">{metrics?.totalJobs || jobs.length}</h4>
               <span className="text-[10px] text-emerald-700">Verified employer listings</span>
             </div>
@@ -1008,7 +1008,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
             <div className="p-6 rounded-3xl bg-white border border-[#E9E4E5] shadow-card">
               <h3 className="font-serif text-base font-bold text-[#243B5A] mb-3 flex items-center justify-between">
                 <span>User Registration & Recruiter Growth</span>
-                <span className="text-xs text-[#777985] font-normal">Last 6 Months</span>
+                <span className="text-xs text-[#525666] font-normal">Last 6 Months</span>
               </h3>
               <div className="h-44 flex items-end gap-3 pt-6 px-2 border-b border-[#E9E4E5]">
                 {[
@@ -1032,7 +1032,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                         title={`${item.recruiters} Recruiters`}
                       />
                     </div>
-                    <span className="text-[10px] font-bold text-[#777985]">{item.month}</span>
+                    <span className="text-[10px] font-bold text-[#525666]">{item.month}</span>
                   </div>
                 ))}
               </div>
@@ -1049,7 +1049,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
             <div className="p-6 rounded-3xl bg-white border border-[#E9E4E5] shadow-card">
               <h3 className="font-serif text-base font-bold text-[#243B5A] mb-3 flex items-center justify-between">
                 <span>Applications & Comeback Placement Conversion</span>
-                <span className="text-xs text-[#777985] font-normal">Funnel Efficiency</span>
+                <span className="text-xs text-[#525666] font-normal">Funnel Efficiency</span>
               </h3>
               <div className="space-y-3 pt-2">
                 <div>
@@ -1112,14 +1112,14 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                   {tickets.filter((t) => t.status === 'PENDING').length} Pending Review
                 </span>
               </div>
-              <p className="text-xs text-[#777985]">
+              <p className="text-xs text-[#525666]">
                 Review user requests to change career journeys (e.g. Pregnant → Maternity Leave), correct previous employment, or update restricted profile details.
               </p>
             </div>
 
             <div className="flex items-center gap-2 w-full sm:w-auto flex-wrap">
               <div className="relative flex-1 sm:w-48">
-                <Search className="w-3.5 h-3.5 text-[#777985] absolute left-3 top-2.5" />
+                <Search className="w-3.5 h-3.5 text-[#525666] absolute left-3 top-2.5" />
                 <input
                   type="text"
                   value={ticketSearch}
@@ -1167,7 +1167,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead>
-                <tr className="border-b border-[#E9E4E5] text-[#777985] font-bold uppercase tracking-wider">
+                <tr className="border-b border-[#E9E4E5] text-[#525666] font-bold uppercase tracking-wider">
                   <th className="pb-3">Ticket #</th>
                   <th className="pb-3">User</th>
                   <th className="pb-3">Current Journey</th>
@@ -1202,7 +1202,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                         <div className="font-bold text-[#243B5A]">
                           {ticket.user?.profile?.fullName || 'User'}
                         </div>
-                        <div className="text-[10px] text-[#777985]">{ticket.user?.email}</div>
+                        <div className="text-[10px] text-[#525666]">{ticket.user?.email}</div>
                       </td>
                       <td className="py-3">
                         <span className="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-[#E8F0F8] text-[#243B5A] border border-[#7696B8]/30">
@@ -1218,7 +1218,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                         <div className="font-bold text-[#A84F70] truncate">
                           {ticket.requestedValue.replace(/_/g, ' ')}
                         </div>
-                        <div className="text-[10px] text-[#777985] truncate">
+                        <div className="text-[10px] text-[#525666] truncate">
                           Reason: {ticket.reason}
                         </div>
                       </td>
@@ -1238,7 +1238,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                           {ticket.status}
                         </span>
                       </td>
-                      <td className="py-3 text-[#777985]">
+                      <td className="py-3 text-[#525666]">
                         {formatDateSafe(ticket.createdAt)}
                       </td>
                       <td className="py-3 text-right">
@@ -1272,7 +1272,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                   </div>
                   <button
                     onClick={() => setReviewingTicket(null)}
-                    className="p-1 rounded-lg text-[#777985] hover:text-[#243B5A]"
+                    className="p-1 rounded-lg text-[#525666] hover:text-[#243B5A]"
                   >
                     <X className="w-5 h-5" />
                   </button>
@@ -1282,18 +1282,18 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                   {/* Requester Info */}
                   <div className="grid grid-cols-2 gap-3 p-3.5 rounded-2xl bg-[#FFFCFA] border border-[#E9E4E5]">
                     <div>
-                      <div className="text-[10px] text-[#777985] uppercase font-bold">Requester</div>
+                      <div className="text-[10px] text-[#525666] uppercase font-bold">Requester</div>
                       <div className="font-bold text-[#243B5A] text-xs">
                         {reviewingTicket.user?.profile?.fullName || 'User'}
                       </div>
-                      <div className="text-[11px] text-[#777985]">{reviewingTicket.user?.email}</div>
+                      <div className="text-[11px] text-[#525666]">{reviewingTicket.user?.email}</div>
                     </div>
                     <div>
-                      <div className="text-[10px] text-[#777985] uppercase font-bold">Category</div>
+                      <div className="text-[10px] text-[#525666] uppercase font-bold">Category</div>
                       <div className="font-bold text-[#243B5A] text-xs">
                         {reviewingTicket.category.replace(/_/g, ' ')}
                       </div>
-                      <div className="text-[11px] text-[#777985]">
+                      <div className="text-[11px] text-[#525666]">
                         Submitted {formatDateTimeSafe(reviewingTicket.createdAt)}
                       </div>
                     </div>
@@ -1314,11 +1314,11 @@ export const AdminPage: React.FC<AdminPageProps> = ({
 
                   {/* Change Specification */}
                   <div className="p-3.5 rounded-2xl bg-white border border-[#E9E4E5] space-y-1.5">
-                    <div className="text-[10px] text-[#777985] uppercase font-bold">Change Requested</div>
+                    <div className="text-[10px] text-[#525666] uppercase font-bold">Change Requested</div>
                     <div className="flex items-center gap-2 flex-wrap">
-                      <span className="text-[#777985]">Current Journey:</span>
+                      <span className="text-[#525666]">Current Journey:</span>
                       <span className="font-semibold text-[#243B5A]">{reviewingTicket.currentValue || 'Current Profile State'}</span>
-                      <span className="text-[#777985]">→ Requested:</span>
+                      <span className="text-[#525666]">→ Requested:</span>
                       <span className="font-bold text-[#A84F70] text-sm">
                         {reviewingTicket.requestedValue.replace(/_/g, ' ')}
                       </span>
@@ -1327,7 +1327,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
 
                   {/* Reason & Reference */}
                   <div className="p-3.5 rounded-2xl bg-white border border-[#E9E4E5] space-y-1">
-                    <div className="text-[10px] text-[#777985] uppercase font-bold">User Reason & Details</div>
+                    <div className="text-[10px] text-[#525666] uppercase font-bold">User Reason & Details</div>
                     <p className="text-[#243B5A] leading-relaxed font-medium">
                       {reviewingTicket.reason}
                     </p>
@@ -1440,14 +1440,14 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                     Admin Exclusive Control
                   </span>
                 </div>
-                <p className="text-xs text-[#777985]">
+                <p className="text-xs text-[#525666]">
                   Only administrators can modify a member's career journey. Changes immediately reorganize their personalized dashboard modules without losing any progress or passport data.
                 </p>
               </div>
 
               <div className="flex items-center gap-2 w-full sm:w-auto">
                 <div className="relative flex-1 sm:w-48">
-                  <Search className="w-3.5 h-3.5 text-[#777985] absolute left-3 top-2.5" />
+                  <Search className="w-3.5 h-3.5 text-[#525666] absolute left-3 top-2.5" />
                   <input
                     type="text"
                     value={journeySearch}
@@ -1476,7 +1476,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
                 <thead>
-                  <tr className="border-b border-[#E9E4E5] text-[#777985] font-bold uppercase tracking-wider">
+                  <tr className="border-b border-[#E9E4E5] text-[#525666] font-bold uppercase tracking-wider">
                     <th className="pb-3">Returning Professional</th>
                     <th className="pb-3">Email</th>
                     <th className="pb-3">Active Career Journey</th>
@@ -1508,13 +1508,13 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                           <td className="py-3 font-bold text-[#243B5A]">
                             {user.profile?.fullName || 'Returner'}
                           </td>
-                          <td className="py-3 text-[#777985]">{user.email}</td>
+                          <td className="py-3 text-[#525666]">{user.email}</td>
                           <td className="py-3">
                             <span className="text-[10px] font-bold px-2.5 py-1 rounded-full bg-[#F8E8ED] text-[#A84F70] border border-[#D58AA0]/40">
                               {currentSit.replace(/_/g, ' ')}
                             </span>
                           </td>
-                          <td className="py-3 text-[#777985]">{user.profile?.targetRole || 'Not specified'}</td>
+                          <td className="py-3 text-[#525666]">{user.profile?.targetRole || 'Not specified'}</td>
                           <td className="py-3 text-right">
                             <button
                               onClick={() => {
@@ -1553,7 +1553,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
                 <thead>
-                  <tr className="border-b border-[#E9E4E5] text-[#777985] font-bold uppercase tracking-wider">
+                  <tr className="border-b border-[#E9E4E5] text-[#525666] font-bold uppercase tracking-wider">
                     <th className="pb-3">User</th>
                     <th className="pb-3">Previous Stage</th>
                     <th className="pb-3">New Stage</th>
@@ -1565,7 +1565,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                 <tbody className="divide-y divide-[#E9E4E5]">
                   {journeyAuditList.length === 0 ? (
                     <tr>
-                      <td colSpan={6} className="py-6 text-center text-[#777985]">
+                      <td colSpan={6} className="py-6 text-center text-[#525666]">
                         No journey modifications recorded in audit history yet.
                       </td>
                     </tr>
@@ -1575,7 +1575,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                         <td className="py-3 font-bold text-[#243B5A]">
                           {audit.user?.profile?.fullName || 'User'}
                         </td>
-                        <td className="py-3 text-[#777985]">
+                        <td className="py-3 text-[#525666]">
                           {audit.previousJourney ? audit.previousJourney.replace(/_/g, ' ') : 'Initial'}
                         </td>
                         <td className="py-3">
@@ -1586,8 +1586,8 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                         <td className="py-3 font-mono text-[11px] text-[#243B5A]">
                           {audit.adminEmail}
                         </td>
-                        <td className="py-3 text-[#777985] max-w-xs">{audit.reason}</td>
-                        <td className="py-3 text-right text-[#777985]">
+                        <td className="py-3 text-[#525666] max-w-xs">{audit.reason}</td>
+                        <td className="py-3 text-right text-[#525666]">
                           {formatDateTimeSafe(audit.createdAt)}
                         </td>
                       </tr>
@@ -1611,7 +1611,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                   </div>
                   <button
                     onClick={() => setSelectedUserForJourney(null)}
-                    className="p-1 rounded-lg text-[#777985] hover:text-[#243B5A]"
+                    className="p-1 rounded-lg text-[#525666] hover:text-[#243B5A]"
                   >
                     <X className="w-5 h-5" />
                   </button>
@@ -1619,7 +1619,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
 
                 <form onSubmit={handleUpdateUserJourney} className="space-y-4 text-xs">
                   <div className="p-3 rounded-2xl bg-[#FFFCFA] border border-[#E9E4E5] space-y-1">
-                    <span className="text-[10px] font-bold text-[#777985] uppercase">Target Member & Current Journey</span>
+                    <span className="text-[10px] font-bold text-[#525666] uppercase">Target Member & Current Journey</span>
                     <div className="font-bold text-[#243B5A]">
                       {selectedUserForJourney.profile?.fullName || selectedUserForJourney.email}
                     </div>
@@ -1644,7 +1644,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                       <option value="MATERNITY_RETURN">✨ Returning After Maternity Leave</option>
                       <option value="CAREGIVER_BREAK">🏡 Family or Caregiving Career Break</option>
                     </select>
-                    <p className="text-[10px] text-[#777985] mt-1">
+                    <p className="text-[10px] text-[#525666] mt-1">
                       As an Administrator, you can transition this member from ANY journey to ANY destination journey without restriction.
                     </p>
                   </div>
@@ -1718,7 +1718,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                         setSelectedUserForJourney(null);
                         setConfirmJourneyChange(false);
                       }}
-                      className="px-4 py-2 text-[#777985] font-bold"
+                      className="px-4 py-2 text-[#525666] font-bold"
                     >
                       Cancel
                     </button>
@@ -1748,14 +1748,14 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                 <Users className="w-5 h-5 text-[#243B5A]" />
                 <span>User Directory & Four Main Categories</span>
               </h3>
-              <p className="text-xs text-[#777985]">
+              <p className="text-xs text-[#525666]">
                 Organized into Pregnant Women, Women on Maternity Leave, Women on Career Break, and Placed Employees.
               </p>
             </div>
 
             <div className="flex items-center gap-2 w-full sm:w-auto">
               <div className="relative flex-1 sm:w-56">
-                <Search className="w-3.5 h-3.5 text-[#777985] absolute left-3 top-2.5" />
+                <Search className="w-3.5 h-3.5 text-[#525666] absolute left-3 top-2.5" />
                 <input
                   type="text"
                   value={userSearch}
@@ -1784,7 +1784,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
               onClick={() => setUserCategoryFilter('ALL')}
               className={`px-3 py-1.5 rounded-xl font-bold transition-all whitespace-nowrap ${userCategoryFilter === 'ALL'
                 ? 'bg-[#243B5A] text-white shadow-xs'
-                : 'bg-[#FFFCFA] text-[#777985] hover:bg-[#F8E8ED] border border-[#E9E4E5]'
+                : 'bg-[#FFFCFA] text-[#525666] hover:bg-[#F8E8ED] border border-[#E9E4E5]'
                 }`}
             >
               All Directory ({users.length})
@@ -1835,7 +1835,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead>
-                <tr className="border-b border-[#E9E4E5] text-[#777985] font-bold uppercase tracking-wider">
+                <tr className="border-b border-[#E9E4E5] text-[#525666] font-bold uppercase tracking-wider">
                   <th className="pb-3">User Name</th>
                   <th className="pb-3">Email</th>
                   {userCategoryFilter === 'PREGNANT' ? (
@@ -1879,7 +1879,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
               <tbody className="divide-y divide-[#E9E4E5]">
                 {filteredUsers.length === 0 ? (
                   <tr>
-                    <td colSpan={8} className="py-8 text-center text-xs text-[#777985]">
+                    <td colSpan={8} className="py-8 text-center text-xs text-[#525666]">
                       No users match the selected category filter or search criteria.
                     </td>
                   </tr>
@@ -1909,12 +1909,12 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                         </td>
 
                         {/* Email */}
-                        <td className="py-3 text-[#777985] font-mono text-[11px]">{u.email}</td>
+                        <td className="py-3 text-[#525666] font-mono text-[11px]">{u.email}</td>
 
                         {/* Category 1: Pregnant Women Columns */}
                         {userCategoryFilter === 'PREGNANT' && (
                           <>
-                            <td className="py-3 text-[#777985]">{regDate}</td>
+                            <td className="py-3 text-[#525666]">{regDate}</td>
                             <td className="py-3">
                               <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#F8E8ED] text-[#A84F70] border border-[#D58AA0]/40">
                                 <Baby className="w-3 h-3 text-[#A84F70]" />
@@ -1933,10 +1933,10 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                         {/* Category 2: Women on Maternity Leave Columns */}
                         {userCategoryFilter === 'MATERNITY_LEAVE' && (
                           <>
-                            <td className="py-3 text-[#777985]">{regDate}</td>
+                            <td className="py-3 text-[#525666]">{regDate}</td>
                             <td className="py-3">
                               <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#E8F0F8] text-[#243B5A] border border-[#7696B8]/40">
-                                <HeartHandshake className="w-3 h-3 text-[#7696B8]" />
+                                <HeartHandshake className="w-3 h-3 text-[#46617E]" />
                                 Currently on Maternity Leave
                               </span>
                             </td>
@@ -1957,7 +1957,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                                 {u.profile?.breakReason || u.profile?.breakReasonOther || 'Childcare & Personal Reasons'}
                               </span>
                             </td>
-                            <td className="py-3 text-[#777985]">{regDate}</td>
+                            <td className="py-3 text-[#525666]">{regDate}</td>
                             <td className="py-3">
                               <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700">
                                 <CheckCircle2 className="w-3 h-3 text-emerald-600" />
@@ -1970,19 +1970,19 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                         {/* Category 4: Placed Employees Columns */}
                         {userCategoryFilter === 'PLACED' && (
                           <>
-                            <td className="py-3 text-[#777985]">
+                            <td className="py-3 text-[#525666]">
                               {u.profile?.breakReason || 'Career Break'} {u.profile?.breakDuration ? `(${u.profile.breakDuration})` : ''}
                             </td>
                             <td className="py-3 font-bold text-[#243B5A]">
                               <div className="flex items-center gap-1">
-                                <Building2 className="w-3 h-3 text-[#7696B8]" />
+                                <Building2 className="w-3 h-3 text-[#46617E]" />
                                 <span>{u.profile?.placementEmployer || 'InnovateTech Solutions'}</span>
                               </div>
                             </td>
                             <td className="py-3 text-[#243B5A] font-medium">
                               {u.profile?.placementJobTitle || 'Lead Cloud Architect'}
                             </td>
-                            <td className="py-3 text-[#777985]">
+                            <td className="py-3 text-[#525666]">
                               {u.profile?.placementDate ? new Date(u.profile.placementDate).toLocaleDateString() : '15-Sep-2026'}
                             </td>
                             <td className="py-3">
@@ -2023,10 +2023,10 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                                   {isPlaced ? 'Placed Employee' : (u.profile?.lifeSituation || 'CAREER_BREAK_RETURN').replace(/_/g, ' ')}
                                 </span>
                               ) : (
-                                <span className="text-[11px] text-[#777985]">—</span>
+                                <span className="text-[11px] text-[#525666]">—</span>
                               )}
                             </td>
-                            <td className="py-3 text-[#777985] max-w-xs truncate">
+                            <td className="py-3 text-[#525666] max-w-xs truncate">
                               {u.role === 'ADMIN'
                                 ? 'Platform Governance & Administration'
                                 : u.role === 'EMPLOYER'
@@ -2035,7 +2035,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                                     ? (u.profile?.placementJobTitle ? `${u.profile.placementJobTitle} at ${u.profile.placementEmployer}` : 'Placed Comeback Alum')
                                     : (u.profile?.targetRole || u.profile?.headline || 'Returning Professional')}
                             </td>
-                            <td className="py-3 text-[#777985]">{regDate}</td>
+                            <td className="py-3 text-[#525666]">{regDate}</td>
                           </>
                         )}
 
@@ -2112,7 +2112,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                               <button
                                 type="button"
                                 onClick={() => setUserToDelete(u)}
-                                className="p-1 rounded-lg border border-rose-200 text-rose-600 hover:bg-rose-50 hover:border-rose-300 transition-colors"
+                                className="p-1 rounded-lg border border-rose-200 text-rose-800 hover:bg-rose-50 hover:border-rose-300 transition-colors"
                                 title="Permanently delete user account and auth credentials"
                               >
                                 <Trash2 className="w-3.5 h-3.5" />
@@ -2133,14 +2133,14 @@ export const AdminPage: React.FC<AdminPageProps> = ({
             <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm animate-fade-in">
               <div className="w-full max-w-md bg-white rounded-3xl p-6 sm:p-7 shadow-2xl border border-rose-200 space-y-4">
                 <div className="flex items-center gap-3 pb-3 border-b border-[#E9E4E5]">
-                  <div className="w-10 h-10 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center shrink-0">
+                  <div className="w-10 h-10 rounded-2xl bg-rose-100 text-rose-800 flex items-center justify-center shrink-0">
                     <Trash2 className="w-5 h-5" />
                   </div>
                   <div>
                     <h3 className="font-serif text-lg font-bold text-[#243B5A]">
                       Permanently Delete Account
                     </h3>
-                    <p className="text-xs text-[#777985]">
+                    <p className="text-xs text-[#525666]">
                       Irrevocably deletes application records and authentication credentials.
                     </p>
                   </div>
@@ -2161,7 +2161,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                   <button
                     type="button"
                     onClick={() => setUserToDelete(null)}
-                    className="px-4 py-2 rounded-xl border border-[#E9E4E5] text-xs font-bold text-[#777985] hover:bg-[#FFFCFA] transition-colors"
+                    className="px-4 py-2 rounded-xl border border-[#E9E4E5] text-xs font-bold text-[#525666] hover:bg-[#FFFCFA] transition-colors"
                     disabled={deletingUser}
                   >
                     Cancel
@@ -2192,7 +2192,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                   </div>
                   <button
                     onClick={() => setPlacementModalUser(null)}
-                    className="p-1 rounded-lg text-[#777985] hover:text-[#243B5A]"
+                    className="p-1 rounded-lg text-[#525666] hover:text-[#243B5A]"
                   >
                     <X className="w-5 h-5" />
                   </button>
@@ -2200,7 +2200,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
 
                 <div className="p-3 rounded-2xl bg-[#FFFCFA] border border-[#E9E4E5] text-xs">
                   <div className="font-bold text-[#243B5A]">{placementModalUser.profile?.fullName || 'Candidate'}</div>
-                  <div className="text-[11px] text-[#777985] font-mono">{placementModalUser.email}</div>
+                  <div className="text-[11px] text-[#525666] font-mono">{placementModalUser.email}</div>
                 </div>
 
                 <form onSubmit={handleSavePlacement} className="space-y-3.5 text-xs">
@@ -2275,7 +2275,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                     <button
                       type="button"
                       onClick={() => setPlacementModalUser(null)}
-                      className="px-4 py-2 text-[#777985] font-bold"
+                      className="px-4 py-2 text-[#525666] font-bold"
                     >
                       Cancel
                     </button>
@@ -2309,14 +2309,14 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                 <CheckCircle2 className="w-5 h-5 text-emerald-600" />
                 <span>Referral Verification</span>
               </h3>
-              <p className="text-xs text-[#777985]">
+              <p className="text-xs text-[#525666]">
                 Verify job referrals submitted by placed employees. Referral verification is strictly separate from hiring proof.
               </p>
             </div>
 
             <div className="flex items-center gap-2 w-full sm:w-auto">
               <div className="relative flex-1 sm:w-60">
-                <Search className="w-3.5 h-3.5 text-[#777985] absolute left-3 top-2.5" />
+                <Search className="w-3.5 h-3.5 text-[#525666] absolute left-3 top-2.5" />
                 <input
                   type="text"
                   value={referralSearch}
@@ -2344,7 +2344,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead>
-                <tr className="border-b border-[#E9E4E5] text-[#777985] font-bold uppercase tracking-wider">
+                <tr className="border-b border-[#E9E4E5] text-[#525666] font-bold uppercase tracking-wider">
                   <th className="pb-3">Candidate</th>
                   <th className="pb-3">Target Company & Role</th>
                   <th className="pb-3">Referring Placed Employee</th>
@@ -2356,7 +2356,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
               <tbody className="divide-y divide-[#E9E4E5]">
                 {filteredReferrals.length === 0 ? (
                   <tr>
-                    <td colSpan={6} className="py-8 text-center text-xs text-[#777985]">
+                    <td colSpan={6} className="py-8 text-center text-xs text-[#525666]">
                       No candidate referrals match the selected filter.
                     </td>
                   </tr>
@@ -2369,14 +2369,14 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                       <tr key={ref.id} className="hover:bg-[#F8E8ED]/20 transition-colors">
                         <td className="py-3 font-bold text-[#243B5A]">
                           <div>{ref.candidateName}</div>
-                          <div className="text-[10px] text-[#777985] font-normal">{ref.candidateEmail}</div>
+                          <div className="text-[10px] text-[#525666] font-normal">{ref.candidateEmail}</div>
                         </td>
                         <td className="py-3">
                           <div className="font-bold text-[#243B5A] flex items-center gap-1">
-                            <Building2 className="w-3 h-3 text-[#7696B8]" />
+                            <Building2 className="w-3 h-3 text-[#46617E]" />
                             <span>{ref.companyName}</span>
                           </div>
-                          <div className="text-[11px] text-[#777985]">{ref.jobTitle} • {ref.jobLocation || 'Flexible'}</div>
+                          <div className="text-[11px] text-[#525666]">{ref.jobTitle} • {ref.jobLocation || 'Flexible'}</div>
                         </td>
                         <td className="py-3">
                           <div className="font-bold text-[#243B5A]">{referrerName}</div>
@@ -2385,7 +2385,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                             <span>{referrerEmployer}</span>
                           </div>
                         </td>
-                        <td className="py-3 text-[#777985]">
+                        <td className="py-3 text-[#525666]">
                           {formatDateSafe(ref.createdAt)}
                         </td>
                         <td className="py-3">
@@ -2439,7 +2439,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                   </div>
                   <button
                     onClick={() => setSelectedReferral(null)}
-                    className="p-1 rounded-lg text-[#777985] hover:text-[#243B5A]"
+                    className="p-1 rounded-lg text-[#525666] hover:text-[#243B5A]"
                   >
                     <X className="w-5 h-5" />
                   </button>
@@ -2449,22 +2449,22 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                   {/* Candidate Grid */}
                   <div className="p-3.5 rounded-2xl bg-[#FFFCFA] border border-[#E9E4E5] grid grid-cols-2 gap-3">
                     <div>
-                      <div className="text-[10px] text-[#777985] uppercase font-bold">Candidate Name</div>
+                      <div className="text-[10px] text-[#525666] uppercase font-bold">Candidate Name</div>
                       <div className="font-bold text-[#243B5A] text-sm">{selectedReferral.candidateName}</div>
-                      <div className="text-[11px] text-[#777985]">{selectedReferral.candidateEmail}</div>
+                      <div className="text-[11px] text-[#525666]">{selectedReferral.candidateEmail}</div>
                       {selectedReferral.candidatePhone && (
-                        <div className="text-[11px] text-[#777985]">{selectedReferral.candidatePhone}</div>
+                        <div className="text-[11px] text-[#525666]">{selectedReferral.candidatePhone}</div>
                       )}
                     </div>
                     <div>
-                      <div className="text-[10px] text-[#777985] uppercase font-bold">Referring Placed Alum</div>
+                      <div className="text-[10px] text-[#525666] uppercase font-bold">Referring Placed Alum</div>
                       <div className="font-bold text-[#243B5A]">
                         {selectedReferral.referrer?.profile?.fullName || selectedReferral.referrer?.email}
                       </div>
                       <div className="text-[11px] text-emerald-700 font-semibold">
                         {selectedReferral.referrer?.profile?.placementEmployer || 'Verified Placed Employee'}
                       </div>
-                      <div className="text-[10px] text-[#777985] mt-1">
+                      <div className="text-[10px] text-[#525666] mt-1">
                         Submitted: {formatDateTimeSafe(selectedReferral.createdAt)}
                       </div>
                     </div>
@@ -2472,12 +2472,12 @@ export const AdminPage: React.FC<AdminPageProps> = ({
 
                   {/* Opportunity Details */}
                   <div className="p-3.5 rounded-2xl bg-white border border-[#E9E4E5] space-y-1.5">
-                    <div className="text-[10px] text-[#777985] uppercase font-bold">Target Opportunity</div>
+                    <div className="text-[10px] text-[#525666] uppercase font-bold">Target Opportunity</div>
                     <div className="font-bold text-[#243B5A] text-sm flex items-center gap-1.5">
-                      <Building2 className="w-4 h-4 text-[#7696B8]" />
+                      <Building2 className="w-4 h-4 text-[#46617E]" />
                       <span>{selectedReferral.companyName} — {selectedReferral.jobTitle}</span>
                     </div>
-                    <div className="text-[#777985]">{selectedReferral.jobLocation || 'Flexible'}</div>
+                    <div className="text-[#525666]">{selectedReferral.jobLocation || 'Flexible'}</div>
                     <p className="text-slate-800 leading-relaxed pt-1 whitespace-pre-line">
                       {selectedReferral.jobDescription}
                     </p>
@@ -2567,7 +2567,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
               <Building2 className="w-5 h-5 text-[#243B5A]" />
               <span>Recruiter Verification & Corporate Accreditation</span>
             </h3>
-            <p className="text-xs text-[#777985]">
+            <p className="text-xs text-[#525666]">
               Vetting enterprise recruiters ensures returnees access legitimate, gap-friendly returnships with mentors.
             </p>
           </div>
@@ -2604,7 +2604,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                       </span>
                     </div>
 
-                    <p className="text-xs text-[#777985]">{rec.email}</p>
+                    <p className="text-xs text-[#525666]">{rec.email}</p>
                     <p className="text-xs font-semibold text-[#243B5A] mt-1">
                       Company: {rec.company?.companyName || rec.profile?.previousCompany || 'InnovateTech Solutions'}
                     </p>
@@ -2614,10 +2614,10 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                         <span>{rec.company.verificationRemarks}</span>
                       </div>
                     )}
-                    <p className="text-xs text-[#777985] mt-1 leading-relaxed">
+                    <p className="text-xs text-[#525666] mt-1 leading-relaxed">
                       {rec.profile?.bio || 'Enterprise technology recruiter offering mentored returnships with flexible hours.'}
                     </p>
-                    <div className="text-[11px] font-medium text-[#777985] mt-2">
+                    <div className="text-[11px] font-medium text-[#525666] mt-2">
                       Active Listings: {rec.employerJobs?.length || 0} Returnships Posted
                     </div>
                   </div>
@@ -2661,7 +2661,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
             <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm animate-fade-in">
               <div className="w-full max-w-md bg-white rounded-3xl p-6 shadow-2xl border border-[#E9E4E5] space-y-4">
                 <h3 className="font-serif text-lg font-bold text-[#243B5A]">Reject Recruiter Application</h3>
-                <p className="text-xs text-[#777985]">Provide a reason to send to the recruiter explaining the verification rejection.</p>
+                <p className="text-xs text-[#525666]">Provide a reason to send to the recruiter explaining the verification rejection.</p>
                 <textarea
                   rows={3}
                   value={rejectReason}
@@ -2671,7 +2671,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                 <div className="flex justify-end gap-2">
                   <button
                     onClick={() => setRejectModalRecruiterId(null)}
-                    className="px-4 py-2 text-xs font-bold text-[#777985]"
+                    className="px-4 py-2 text-xs font-bold text-[#525666]"
                   >
                     Cancel
                   </button>
@@ -2701,7 +2701,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                   <Briefcase className="w-5 h-5 text-[#243B5A]" />
                   <span>Returnships & Job Postings Moderation</span>
                 </h3>
-                <p className="text-xs text-[#777985]">
+                <p className="text-xs text-[#525666]">
                   Review, approve, reject with remarks, pause, or remove recruiter job listings across the ecosystem.
                 </p>
               </div>
@@ -2709,7 +2709,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
               {/* Status Filter Dropdown (mobile/compact) */}
               <div className="flex items-center gap-2 w-full sm:w-auto">
                 <div className="relative flex-1 sm:w-64">
-                  <Search className="w-4 h-4 text-[#777985] absolute left-3 top-2.5" />
+                  <Search className="w-4 h-4 text-[#525666] absolute left-3 top-2.5" />
                   <input
                     type="text"
                     value={jobSearch}
@@ -2720,7 +2720,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                   {jobSearch && (
                     <button
                       onClick={() => setJobSearch('')}
-                      className="absolute right-2.5 top-2.5 text-xs text-[#777985] hover:text-[#243B5A]"
+                      className="absolute right-2.5 top-2.5 text-xs text-[#525666] hover:text-[#243B5A]"
                     >
                       <X className="w-3.5 h-3.5" />
                     </button>
@@ -2746,7 +2746,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                     onClick={() => setJobStatusFilter(tab.id)}
                     className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 ${isSelected
                       ? 'bg-[#243B5A] text-white shadow-xs'
-                      : 'text-[#777985] hover:text-[#243B5A] hover:bg-slate-100/60'
+                      : 'text-[#525666] hover:text-[#243B5A] hover:bg-slate-100/60'
                       }`}
                   >
                     <span>{tab.label}</span>
@@ -2769,7 +2769,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
           {/* Job Listings */}
           <div className="space-y-4">
             {filteredJobs.length === 0 ? (
-              <div className="p-12 text-center rounded-2xl border border-dashed border-[#E9E4E5] bg-[#FFFCFA] text-xs text-[#777985]">
+              <div className="p-12 text-center rounded-2xl border border-dashed border-[#E9E4E5] bg-[#FFFCFA] text-xs text-[#525666]">
                 No job postings found matching the selected filter criteria.
               </div>
             ) : (
@@ -2812,26 +2812,26 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                         </div>
 
                         {/* Submission Date */}
-                        <div className="flex items-center gap-1 text-[11px] text-[#777985] font-medium">
-                          <Clock className="w-3.5 h-3.5 text-slate-400" />
+                        <div className="flex items-center gap-1 text-[11px] text-[#525666] font-medium">
+                          <Clock className="w-3.5 h-3.5 text-[#525666]" />
                           <span>Submitted: {submissionDate}</span>
                         </div>
                       </div>
 
                       {/* Recruiter & Company Meta Row */}
-                      <div className="flex flex-wrap items-center gap-y-1 gap-x-3 text-xs text-[#777985] font-medium">
+                      <div className="flex flex-wrap items-center gap-y-1 gap-x-3 text-xs text-[#525666] font-medium">
                         <span className="font-bold text-[#243B5A] flex items-center gap-1">
-                          <Building2 className="w-3.5 h-3.5 text-[#7696B8]" />
+                          <Building2 className="w-3.5 h-3.5 text-[#46617E]" />
                           <span>{job.companyName}</span>
                         </span>
                         <span>•</span>
                         <span className="flex items-center gap-1 text-[#243B5A]">
                           <UserIcon className="w-3.5 h-3.5 text-[#A84F70]" />
-                          <span>Recruiter: <strong className="font-semibold">{recruiterName}</strong> {recruiterEmail && <span className="text-[#777985]">({recruiterEmail})</span>}</span>
+                          <span>Recruiter: <strong className="font-semibold">{recruiterName}</strong> {recruiterEmail && <span className="text-[#525666]">({recruiterEmail})</span>}</span>
                         </span>
                         <span>•</span>
                         <span className="flex items-center gap-1">
-                          <MapPin className="w-3.5 h-3.5 text-slate-400" />
+                          <MapPin className="w-3.5 h-3.5 text-[#525666]" />
                           <span>{job.location}</span>
                         </span>
                         <span>•</span>
@@ -2852,7 +2852,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                       </div>
 
                       {/* Description Preview */}
-                      <p className="text-xs text-[#777985] line-clamp-2 leading-relaxed">
+                      <p className="text-xs text-[#525666] line-clamp-2 leading-relaxed">
                         {job.description}
                       </p>
 
@@ -2884,7 +2884,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
 
                     {/* Bottom Actions Row */}
                     <div className="pt-3 border-t border-[#E9E4E5] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-                      <div className="text-xs text-[#777985] font-semibold">
+                      <div className="text-xs text-[#525666] font-semibold">
                         Candidates Applied:{' '}
                         <span className="font-bold text-[#243B5A]">
                           {job._count?.applications ?? job.applications?.length ?? 0}
@@ -2897,7 +2897,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                           onClick={() => setSelectedJobDetail(job)}
                           className="px-3 py-1.5 rounded-xl border border-[#E9E4E5] hover:border-[#D58AA0] hover:bg-white text-xs font-bold text-[#243B5A] flex items-center gap-1.5 transition-colors shadow-2xs"
                         >
-                          <Eye className="w-3.5 h-3.5 text-[#7696B8]" />
+                          <Eye className="w-3.5 h-3.5 text-[#46617E]" />
                           <span>View Details</span>
                         </button>
 
@@ -2949,7 +2949,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                         {/* Delete Job */}
                         <button
                           onClick={() => handleDeleteJob(job.id)}
-                          className="p-1.5 text-rose-600 hover:bg-rose-50 rounded-xl transition-colors border border-transparent hover:border-rose-200"
+                          className="p-1.5 text-rose-800 hover:bg-rose-50 rounded-xl transition-colors border border-transparent hover:border-rose-200"
                           title="Delete listing completely"
                         >
                           <Trash2 className="w-4 h-4" />
@@ -2968,7 +2968,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
               <div className="relative w-full max-w-2xl bg-white rounded-3xl shadow-2xl p-6 sm:p-8 max-h-[85vh] overflow-y-auto space-y-5 border border-[#E9E4E5]">
                 <button
                   onClick={() => setSelectedJobDetail(null)}
-                  className="absolute top-5 right-5 p-1.5 rounded-full hover:bg-slate-100 text-[#777985] transition-colors"
+                  className="absolute top-5 right-5 p-1.5 rounded-full hover:bg-slate-100 text-[#525666] transition-colors"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -2995,7 +2995,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                     )}
                   </div>
                   <h2 className="font-serif text-xl font-bold text-[#243B5A]">{selectedJobDetail.title}</h2>
-                  <p className="text-xs text-[#777985] flex flex-wrap items-center gap-2">
+                  <p className="text-xs text-[#525666] flex flex-wrap items-center gap-2">
                     <span className="font-bold text-[#243B5A]">{selectedJobDetail.companyName}</span>
                     <span>•</span>
                     <span>{selectedJobDetail.location}</span>
@@ -3009,25 +3009,25 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                 {/* Recruiter Details Grid */}
                 <div className="p-4 rounded-2xl bg-[#FFFCFA] border border-[#E9E4E5] grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                   <div>
-                    <span className="text-[11px] text-[#777985] block">Recruiter / Employer</span>
+                    <span className="text-[11px] text-[#525666] block">Recruiter / Employer</span>
                     <span className="font-bold text-[#243B5A]">
                       {selectedJobDetail.employer?.profile?.fullName || selectedJobDetail.employer?.email || selectedJobDetail.employerId}
                     </span>
                   </div>
                   <div>
-                    <span className="text-[11px] text-[#777985] block">Contact Email</span>
+                    <span className="text-[11px] text-[#525666] block">Contact Email</span>
                     <span className="font-bold text-[#243B5A]">
                       {selectedJobDetail.employer?.email || 'Registered Recruiter'}
                     </span>
                   </div>
                   <div>
-                    <span className="text-[11px] text-[#777985] block">Salary Band</span>
+                    <span className="text-[11px] text-[#525666] block">Salary Band</span>
                     <span className="font-bold text-emerald-700">
                       {selectedJobDetail.salaryRange || 'Disclosed upon interview'}
                     </span>
                   </div>
                   <div>
-                    <span className="text-[11px] text-[#777985] block">Application Deadline</span>
+                    <span className="text-[11px] text-[#525666] block">Application Deadline</span>
                     <span className="font-bold text-[#243B5A]">
                       {selectedJobDetail.applicationDeadline ? new Date(selectedJobDetail.applicationDeadline).toLocaleDateString() : 'Rolling Admission'}
                     </span>
@@ -3038,20 +3038,20 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                 <div className="space-y-4 text-xs text-[#243B5A] leading-relaxed border-t border-[#E9E4E5] pt-4">
                   <div>
                     <h4 className="font-bold text-[#243B5A] text-sm mb-1">About the Role</h4>
-                    <p className="whitespace-pre-line text-[#777985]">{selectedJobDetail.description}</p>
+                    <p className="whitespace-pre-line text-[#525666]">{selectedJobDetail.description}</p>
                   </div>
 
                   {selectedJobDetail.responsibilities && (
                     <div>
                       <h4 className="font-bold text-[#243B5A] text-sm mb-1">Responsibilities</h4>
-                      <p className="whitespace-pre-line text-[#777985]">{selectedJobDetail.responsibilities}</p>
+                      <p className="whitespace-pre-line text-[#525666]">{selectedJobDetail.responsibilities}</p>
                     </div>
                   )}
 
                   {selectedJobDetail.requirements && (
                     <div>
                       <h4 className="font-bold text-[#243B5A] text-sm mb-1">Requirements & Returner Friendly Criteria</h4>
-                      <p className="whitespace-pre-line text-[#777985]">{selectedJobDetail.requirements}</p>
+                      <p className="whitespace-pre-line text-[#525666]">{selectedJobDetail.requirements}</p>
                     </div>
                   )}
 
@@ -3080,7 +3080,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                 <div className="pt-4 border-t border-[#E9E4E5] flex flex-wrap items-center justify-between gap-3">
                   <button
                     onClick={() => setSelectedJobDetail(null)}
-                    className="px-4 py-2 rounded-xl border border-[#E9E4E5] text-xs font-bold text-[#777985] hover:bg-slate-50"
+                    className="px-4 py-2 rounded-xl border border-[#E9E4E5] text-xs font-bold text-[#525666] hover:bg-slate-50"
                   >
                     Close
                   </button>
@@ -3124,7 +3124,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                   </div>
                   <div>
                     <h3 className="font-serif text-lg font-bold text-[#243B5A]">Reject Job Posting</h3>
-                    <p className="text-xs text-[#777985] mt-0.5">
+                    <p className="text-xs text-[#525666] mt-0.5">
                       Rejecting <strong>{rejectJobModalTarget.title}</strong> at <strong>{rejectJobModalTarget.companyName}</strong>. Please provide remarks explaining what needs revision.
                     </p>
                   </div>
@@ -3139,7 +3139,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                     placeholder="e.g. Please clarify returnship mentorship details, salary range transparency, and flexible hours eligibility for returners..."
                     className="w-full p-3 rounded-2xl border border-[#E9E4E5] text-xs focus:ring-2 focus:ring-rose-500 focus:outline-none"
                   />
-                  <p className="text-[11px] text-[#777985]">
+                  <p className="text-[11px] text-[#525666]">
                     These remarks will be attached to the job record and displayed directly to the recruiter in their portal.
                   </p>
                 </div>
@@ -3150,7 +3150,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                       setRejectJobModalTarget(null);
                       setRejectRemarks('');
                     }}
-                    className="px-4 py-2 text-xs font-bold text-[#777985] hover:bg-slate-50 rounded-xl"
+                    className="px-4 py-2 text-xs font-bold text-[#525666] hover:bg-slate-50 rounded-xl"
                   >
                     Cancel
                   </button>
@@ -3182,7 +3182,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                   Active Catalog
                 </span>
               </div>
-              <p className="text-xs text-[#777985]">
+              <p className="text-xs text-[#525666]">
                 Add, edit, and organize video lectures, courses, and tutorials available to returning professionals.
               </p>
             </div>
@@ -3214,7 +3214,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead>
-                <tr className="border-b border-[#E9E4E5] text-[#777985] font-bold uppercase tracking-wider">
+                <tr className="border-b border-[#E9E4E5] text-[#525666] font-bold uppercase tracking-wider">
                   <th className="pb-3">Title & Skill</th>
                   <th className="pb-3">Type</th>
                   <th className="pb-3">Platform</th>
@@ -3231,12 +3231,12 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                       <div className="text-[11px] text-[#A84F70] font-semibold flex items-center gap-1 mt-0.5">
                         <Tag className="w-3 h-3" />
                         <span>{res.skill}</span>
-                        <span className="text-slate-400">•</span>
-                        <span className="text-[#777985]">{res.category}</span>
+                        <span className="text-[#525666]">•</span>
+                        <span className="text-[#525666]">{res.category}</span>
                       </div>
                     </td>
                     <td className="py-3 capitalize text-[#243B5A] font-semibold">{res.resource_type}</td>
-                    <td className="py-3 text-[#777985]">{res.platform}</td>
+                    <td className="py-3 text-[#525666]">{res.platform}</td>
                     <td className="py-3">
                       <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-[#E8F0F8] text-[#243B5A]">
                         {res.difficulty}
@@ -3272,7 +3272,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                       </button>
                       <button
                         onClick={() => handleDeleteLearningResource(res.id)}
-                        className="p-1.5 text-rose-600 hover:bg-rose-50 rounded-lg"
+                        className="p-1.5 text-rose-800 hover:bg-rose-50 rounded-lg"
                         title="Delete Resource"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
@@ -3292,7 +3292,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                   <h3 className="font-serif text-lg font-bold text-[#243B5A]">
                     {editingResource ? 'Edit Learning Resource' : 'Add New Learning Resource'}
                   </h3>
-                  <button onClick={() => setShowAddResourceModal(false)} className="text-[#777985] hover:text-[#243B5A]">
+                  <button onClick={() => setShowAddResourceModal(false)} className="text-[#525666] hover:text-[#243B5A]">
                     <X className="w-5 h-5" />
                   </button>
                 </div>
@@ -3414,7 +3414,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                     <button
                       type="button"
                       onClick={() => setShowAddResourceModal(false)}
-                      className="px-4 py-2 text-[#777985] font-bold"
+                      className="px-4 py-2 text-[#525666] font-bold"
                     >
                       Cancel
                     </button>
@@ -3443,7 +3443,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                 <Landmark className="w-5 h-5 text-emerald-600" />
                 <span>Government Schemes & Aid Grants Oversight</span>
               </h3>
-              <p className="text-xs text-[#777985]">Manage fellowships, PMMVY maternity aid, and Palna crèche entitlements.</p>
+              <p className="text-xs text-[#525666]">Manage fellowships, PMMVY maternity aid, and Palna crèche entitlements.</p>
             </div>
             <button
               onClick={() => showNotification('Scheme added to verified catalog')}
@@ -3487,9 +3487,9 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                     Active
                   </span>
                 </div>
-                <p className="text-xs text-[#777985]">{scheme.ministry}</p>
+                <p className="text-xs text-[#525666]">{scheme.ministry}</p>
                 <div className="text-xs font-semibold text-emerald-700">{scheme.grant}</div>
-                <p className="text-[11px] text-[#777985]">Eligibility: {scheme.eligibility}</p>
+                <p className="text-[11px] text-[#525666]">Eligibility: {scheme.eligibility}</p>
                 <div className="pt-2 flex items-center justify-end gap-2">
                   <button
                     onClick={() => showNotification('Scheme updated')}
@@ -3514,7 +3514,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
               <HeartHandshake className="w-5 h-5 text-[#A84F70]" />
               <span>General Healthcare & Family Resources Directory</span>
             </h3>
-            <p className="text-xs text-[#777985]">Accredited maternity hospitals, crèches, and eldercare listings.</p>
+            <p className="text-xs text-[#525666]">Accredited maternity hospitals, crèches, and eldercare listings.</p>
           </div>
 
           {/* Privacy Guarantee Box */}
@@ -3522,7 +3522,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
             <Lock className="w-5 h-5 text-[#A84F70] shrink-0 mt-0.5" />
             <div>
               <h4 className="text-xs font-bold text-[#243B5A]">Encrypted Medical Sandbox Protection</h4>
-              <p className="text-[11px] text-[#777985] mt-0.5 leading-relaxed">
+              <p className="text-[11px] text-[#525666] mt-0.5 leading-relaxed">
                 By platform policy, private ultrasound reports, medication schedules, and clinical notes uploaded by returners are strictly sealed under encrypted data privacy. Administrators and recruiters cannot inspect confidential medical files.
               </p>
             </div>
@@ -3531,15 +3531,15 @@ export const AdminPage: React.FC<AdminPageProps> = ({
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2">
             <div className="p-4 rounded-2xl border border-[#E9E4E5] bg-[#FFFCFA]">
               <h4 className="text-xs font-bold text-[#243B5A]">Maternity Hospital Partners</h4>
-              <p className="text-[11px] text-[#777985] mt-1">14 accredited maternity hospitals with lactation support.</p>
+              <p className="text-[11px] text-[#525666] mt-1">14 accredited maternity hospitals with lactation support.</p>
             </div>
             <div className="p-4 rounded-2xl border border-[#E9E4E5] bg-[#FFFCFA]">
               <h4 className="text-xs font-bold text-[#243B5A]">Certified Crèches & Daycares</h4>
-              <p className="text-[11px] text-[#777985] mt-1">28 Palna-compliant childcare partner locations.</p>
+              <p className="text-[11px] text-[#525666] mt-1">28 Palna-compliant childcare partner locations.</p>
             </div>
             <div className="p-4 rounded-2xl border border-[#E9E4E5] bg-[#FFFCFA]">
               <h4 className="text-xs font-bold text-[#243B5A]">Eldercare Day Programs</h4>
-              <p className="text-[11px] text-[#777985] mt-1">12 verified eldercare and respite networks.</p>
+              <p className="text-[11px] text-[#525666] mt-1">12 verified eldercare and respite networks.</p>
             </div>
           </div>
         </div>
@@ -3562,7 +3562,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                   {adminFacilities.length} Hospitals
                 </span>
               </div>
-              <p className="text-xs text-[#777985] mt-1">
+              <p className="text-xs text-[#525666] mt-1">
                 Admin-controlled hospital provisioning. Hospital accounts and staff logins are created and maintained strictly by Platform Administrators.
               </p>
             </div>
@@ -3618,7 +3618,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
           {/* Quick Metrics Bar */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
               <div className="p-3.5 rounded-2xl bg-[#FAF9F9] border border-[#E9E4E5]">
-                <div className="text-[11px] font-semibold text-[#777985]">Registered Hospitals</div>
+                <div className="text-[11px] font-semibold text-[#525666]">Registered Hospitals</div>
                 <div className="text-xl font-bold text-[#243B5A] mt-0.5">{adminFacilities.length}</div>
               </div>
               <div className="p-3.5 rounded-2xl bg-emerald-50/60 border border-emerald-200/60">
@@ -3644,7 +3644,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
             {/* Search & City Filter */}
             <div className="flex flex-col sm:flex-row items-center gap-3">
               <div className="relative flex-1 w-full sm:w-64">
-                <Search className="w-3.5 h-3.5 text-[#777985] absolute left-3 top-2.5" />
+                <Search className="w-3.5 h-3.5 text-[#525666] absolute left-3 top-2.5" />
                 <input
                   type="text"
                   value={facilitySearch}
@@ -3673,7 +3673,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
                 <thead>
-                  <tr className="border-b border-[#E9E4E5] text-[#777985] font-bold uppercase tracking-wider">
+                  <tr className="border-b border-[#E9E4E5] text-[#525666] font-bold uppercase tracking-wider">
                     <th className="pb-3">Facility Name</th>
                     <th className="pb-3">City & Address</th>
                     <th className="pb-3">Type</th>
@@ -3704,7 +3704,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                             <span>{fac.rating}</span>
                           </div>
                         </td>
-                        <td className="py-3 text-[#777985] max-w-xs truncate">
+                        <td className="py-3 text-[#525666] max-w-xs truncate">
                           <span className="font-semibold text-[#243B5A]">{fac.city}: </span>
                           {fac.location}
                         </td>
@@ -3713,7 +3713,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                             {fac.facilityType}
                           </span>
                         </td>
-                        <td className="py-3 text-[#777985] max-w-xs truncate">
+                        <td className="py-3 text-[#525666] max-w-xs truncate">
                           {fac.specialties}
                         </td>
                         <td className="py-3 font-mono text-[11px] text-[#243B5A]">
@@ -3762,7 +3762,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                             </button>
                             <button
                               onClick={() => handleDeleteFacility(fac.id)}
-                              className="p-1.5 text-rose-600 hover:bg-rose-50 rounded-lg"
+                              className="p-1.5 text-rose-800 hover:bg-rose-50 rounded-lg"
                               title="Remove Facility"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
@@ -3784,13 +3784,13 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                       <h3 className="font-serif text-lg font-bold text-[#243B5A]">
                         {editingFacility ? 'Edit Hospital Information' : 'Provision New Hospital Account'}
                       </h3>
-                      <p className="text-xs text-[#777985]">
+                      <p className="text-xs text-[#525666]">
                         {editingFacility
                           ? 'Update facility details and administrator designation.'
                           : 'Creates hospital directory profile, administrator login account, and initial temporary credentials.'}
                       </p>
                     </div>
-                    <button onClick={() => setShowFacilityModal(false)} className="text-[#777985] hover:text-[#243B5A]">
+                    <button onClick={() => setShowFacilityModal(false)} className="text-[#525666] hover:text-[#243B5A]">
                       <X className="w-5 h-5" />
                     </button>
                   </div>
@@ -3919,7 +3919,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
 
                             <div>
                               <label className="block font-semibold text-[#4B4D5A] mb-1">
-                                Temporary Password <span className="text-[10px] text-[#777985] font-normal">(Auto-generated if empty)</span>
+                                Temporary Password <span className="text-[10px] text-[#525666] font-normal">(Auto-generated if empty)</span>
                               </label>
                               <input
                                 type="text"
@@ -3956,7 +3956,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                       <button
                         type="button"
                         onClick={() => setShowFacilityModal(false)}
-                        className="px-4 py-2 text-[#777985] font-bold"
+                        className="px-4 py-2 text-[#525666] font-bold"
                       >
                         Cancel
                       </button>
@@ -3984,7 +3984,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                   <AlertTriangle className="w-5 h-5 text-rose-600" />
                   <span>Flagged Community Moderation Queue ({reports.length})</span>
                 </h3>
-                <span className="text-xs text-[#777985]">Safe, supportive space enforcement</span>
+                <span className="text-xs text-[#525666]">Safe, supportive space enforcement</span>
               </div>
 
               {reports.length > 0 ? (
@@ -4021,7 +4021,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                   ))}
                 </div>
               ) : (
-                <div className="p-10 text-center text-xs text-[#777985] space-y-1">
+                <div className="p-10 text-center text-xs text-[#525666] space-y-1">
                   <CheckCircle2 className="w-7 h-7 text-emerald-500 mx-auto" />
                   <p className="font-bold text-[#243B5A]">All community reports resolved</p>
                   <p>Peer groups and discussion boards are clean and supportive.</p>
@@ -4040,26 +4040,26 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                   <TrendingUp className="w-5 h-5 text-[#243B5A]" />
                   <span>Platform-Wide Reports & Analytics</span>
                 </h3>
-                <p className="text-xs text-[#777985]">Deep dive into returnship conversion rates, retention, and learning engagement.</p>
+                <p className="text-xs text-[#525666]">Deep dive into returnship conversion rates, retention, and learning engagement.</p>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div className="p-4 rounded-2xl bg-[#FFFCFA] border border-[#E9E4E5]">
-                  <span className="text-[11px] font-bold text-[#777985] uppercase">Average Break Duration</span>
+                  <span className="text-[11px] font-bold text-[#525666] uppercase">Average Break Duration</span>
                   <h4 className="text-xl font-bold text-[#243B5A] mt-1">2.8 Years</h4>
-                  <p className="text-[10px] text-[#777985] mt-0.5">Primary reason: Childcare (76%)</p>
+                  <p className="text-[10px] text-[#525666] mt-0.5">Primary reason: Childcare (76%)</p>
                 </div>
 
                 <div className="p-4 rounded-2xl bg-[#FFFCFA] border border-[#E9E4E5]">
-                  <span className="text-[11px] font-bold text-[#777985] uppercase">Interview-to-Offer Ratio</span>
+                  <span className="text-[11px] font-bold text-[#525666] uppercase">Interview-to-Offer Ratio</span>
                   <h4 className="text-xl font-bold text-emerald-700 mt-1">69.2%</h4>
                   <p className="text-[10px] text-emerald-700 mt-0.5">Top in returnship sector</p>
                 </div>
 
                 <div className="p-4 rounded-2xl bg-[#FFFCFA] border border-[#E9E4E5]">
-                  <span className="text-[11px] font-bold text-[#777985] uppercase">Learning Engagement</span>
+                  <span className="text-[11px] font-bold text-[#525666] uppercase">Learning Engagement</span>
                   <h4 className="text-xl font-bold text-[#A84F70] mt-1">84%</h4>
-                  <p className="text-[10px] text-[#777985] mt-0.5">Completed at least 1 course</p>
+                  <p className="text-[10px] text-[#525666] mt-0.5">Completed at least 1 course</p>
                 </div>
               </div>
             </div>
@@ -4075,7 +4075,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                   <AlertTriangle className="w-5 h-5 text-[#A84F70]" />
                   <span>Feedback & Candidate Inquiries</span>
                 </h3>
-                <p className="text-xs text-[#777985]">Candidate suggestions, employer requests, and technical tickets.</p>
+                <p className="text-xs text-[#525666]">Candidate suggestions, employer requests, and technical tickets.</p>
               </div>
 
               <div className="space-y-3">
@@ -4093,7 +4093,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                           </span>
                         </div>
                         <h4 className="text-xs font-bold text-[#243B5A] mt-1">{item.ticketNumber} • {item.category}</h4>
-                        <p className="text-xs text-[#777985] mt-1">{item.reason}</p>
+                        <p className="text-xs text-[#525666] mt-1">{item.reason}</p>
                       </div>
                       <button
                         onClick={() => {
@@ -4108,7 +4108,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                     </div>
                   ))
                 ) : (
-                  <div className="p-6 text-center rounded-2xl bg-[#FFFCFA] border border-[#E9E4E5] text-xs text-[#777985]">
+                  <div className="p-6 text-center rounded-2xl bg-[#FFFCFA] border border-[#E9E4E5] text-xs text-[#525666]">
                     No feedback or candidate inquiries submitted yet.
                   </div>
                 )}
@@ -4126,14 +4126,14 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                   <Settings className="w-5 h-5 text-[#243B5A]" />
                   <span>Platform Configuration & Security Policies</span>
                 </h3>
-                <p className="text-xs text-[#777985]">Configure system-wide parameters, RLS enforcement, and notification broadcasts.</p>
+                <p className="text-xs text-[#525666]">Configure system-wide parameters, RLS enforcement, and notification broadcasts.</p>
               </div>
 
               <div className="space-y-3">
                 <div className="p-4 rounded-2xl bg-[#FFFCFA] border border-[#E9E4E5] flex items-center justify-between">
                   <div>
                     <h4 className="text-xs font-bold text-[#243B5A]">Recruiter Pre-Verification Gate</h4>
-                    <p className="text-[11px] text-[#777985]">Require administrator verification before recruiters can post returnships.</p>
+                    <p className="text-[11px] text-[#525666]">Require administrator verification before recruiters can post returnships.</p>
                   </div>
                   <input type="checkbox" defaultChecked className="w-4 h-4 text-[#243B5A] rounded" />
                 </div>
@@ -4141,7 +4141,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                 <div className="p-4 rounded-2xl bg-[#FFFCFA] border border-[#E9E4E5] flex items-center justify-between">
                   <div>
                     <h4 className="text-xs font-bold text-[#243B5A]">Strict Medical Isolation</h4>
-                    <p className="text-[11px] text-[#777985]">Prevent all corporate and administrator access to personal clinical ultrasound scans.</p>
+                    <p className="text-[11px] text-[#525666]">Prevent all corporate and administrator access to personal clinical ultrasound scans.</p>
                   </div>
                   <input type="checkbox" defaultChecked disabled className="w-4 h-4 text-emerald-600 rounded" />
                 </div>
@@ -4149,7 +4149,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                 <div className="p-4 rounded-2xl bg-[#FFFCFA] border border-[#E9E4E5] flex items-center justify-between">
                   <div>
                     <h4 className="text-xs font-bold text-[#243B5A]">Real-Time Notifications WebSocket</h4>
-                    <p className="text-[11px] text-[#777985]">Broadcast job approval, interview invitations, and application updates.</p>
+                    <p className="text-[11px] text-[#525666]">Broadcast job approval, interview invitations, and application updates.</p>
                   </div>
                   <input type="checkbox" defaultChecked className="w-4 h-4 text-[#243B5A] rounded" />
                 </div>
@@ -4178,7 +4178,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                           ROLE: ADMIN
                         </span>
                       </div>
-                      <p className="text-xs text-[#777985] mt-1 font-mono">
+                      <p className="text-xs text-[#525666] mt-1 font-mono">
                         Username: {currentUser?.email?.split('@')[0] || 'admin'} • ID: {currentUser?.id || 'usr-admin-elena'}
                       </p>
                     </div>
@@ -4193,44 +4193,44 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                 {/* Basic Administrative Information Grid */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-6">
                   <div className="p-4 rounded-2xl bg-[#FFFCFA] border border-[#E9E4E5]">
-                    <div className="text-[10px] font-bold uppercase tracking-wider text-[#777985] mb-1">
+                    <div className="text-[10px] font-bold uppercase tracking-wider text-[#525666] mb-1">
                       Administrator Name
                     </div>
                     <div className="text-sm font-bold text-[#243B5A]">
                       {currentUser?.profile?.fullName || 'Elena Rostova'}
                     </div>
-                    <div className="text-[10px] text-[#777985] mt-0.5">Primary platform operator</div>
+                    <div className="text-[10px] text-[#525666] mt-0.5">Primary platform operator</div>
                   </div>
 
                   <div className="p-4 rounded-2xl bg-[#FFFCFA] border border-[#E9E4E5]">
-                    <div className="text-[10px] font-bold uppercase tracking-wider text-[#777985] mb-1">
+                    <div className="text-[10px] font-bold uppercase tracking-wider text-[#525666] mb-1">
                       Administrative Username
                     </div>
                     <div className="text-sm font-bold text-[#243B5A] font-mono">
                       {currentUser?.email?.split('@')[0] || 'admin'}
                     </div>
-                    <div className="text-[10px] text-[#777985] mt-0.5">Used for admin sign in</div>
+                    <div className="text-[10px] text-[#525666] mt-0.5">Used for admin sign in</div>
                   </div>
 
                   <div className="p-4 rounded-2xl bg-[#FFFCFA] border border-[#E9E4E5]">
-                    <div className="text-[10px] font-bold uppercase tracking-wider text-[#777985] mb-1">
+                    <div className="text-[10px] font-bold uppercase tracking-wider text-[#525666] mb-1">
                       Recovery Email
                     </div>
                     <div className="text-sm font-bold text-[#243B5A] truncate">
                       {currentUser?.email || 'admin.elena@careerbridge.org'}
                     </div>
-                    <div className="text-[10px] text-[#777985] mt-0.5">Password reset & audit alerts</div>
+                    <div className="text-[10px] text-[#525666] mt-0.5">Password reset & audit alerts</div>
                   </div>
 
                   <div className="p-4 rounded-2xl bg-[#FFFCFA] border border-[#E9E4E5]">
-                    <div className="text-[10px] font-bold uppercase tracking-wider text-[#777985] mb-1">
+                    <div className="text-[10px] font-bold uppercase tracking-wider text-[#525666] mb-1">
                       Account Status
                     </div>
                     <div className="text-sm font-bold text-emerald-700 flex items-center gap-1.5">
                       <CheckCircle2 className="w-4 h-4 text-emerald-600" />
                       <span>Authorized Super-Admin</span>
                     </div>
-                    <div className="text-[10px] text-[#777985] mt-0.5">Full governance permissions</div>
+                    <div className="text-[10px] text-[#525666] mt-0.5">Full governance permissions</div>
                   </div>
                 </div>
               </div>
@@ -4252,7 +4252,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                       <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
                       <span>Platform Governance</span>
                     </div>
-                    <div className="text-[11px] text-[#777985]">
+                    <div className="text-[11px] text-[#525666]">
                       Manage tickets, user journeys, job verification, healthcare directory, and system health.
                     </div>
                   </div>
@@ -4262,17 +4262,17 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                       <Lock className="w-3.5 h-3.5 text-[#A84F70]" />
                       <span>No Candidate Tracking</span>
                     </div>
-                    <div className="text-[11px] text-[#777985]">
+                    <div className="text-[11px] text-[#525666]">
                       Candidate work history, past compensation records, and resume files are never linked to Admin accounts.
                     </div>
                   </div>
 
                   <div className="p-3 rounded-xl bg-white border border-[#E9E4E5]">
                     <div className="font-bold text-[#243B5A] flex items-center gap-1.5 mb-1">
-                      <HeartHandshake className="w-3.5 h-3.5 text-[#7696B8]" />
+                      <HeartHandshake className="w-3.5 h-3.5 text-[#46617E]" />
                       <span>No Maternity Prompts</span>
                     </div>
-                    <div className="text-[11px] text-[#777985]">
+                    <div className="text-[11px] text-[#525666]">
                       Maternity details, childcare preferences, and health trackers are strictly reserved for Returning Professionals.
                     </div>
                   </div>
@@ -4287,7 +4287,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                       <Lock className="w-4 h-4 text-[#A84F70]" />
                       <span>Security & Access Controls</span>
                     </h4>
-                    <p className="text-xs text-[#777985] mt-0.5">Active cryptographic session and privileges.</p>
+                    <p className="text-xs text-[#525666] mt-0.5">Active cryptographic session and privileges.</p>
                   </div>
                   <span className="text-[10px] font-bold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800">
                     TLS 1.3 / AES-256 Active
@@ -4296,19 +4296,19 @@ export const AdminPage: React.FC<AdminPageProps> = ({
 
                 <div className="space-y-3 text-xs">
                   <div className="flex items-center justify-between py-2 border-b border-[#E9E4E5]/60">
-                    <span className="text-[#777985] font-medium">Authentication Protocol:</span>
+                    <span className="text-[#525666] font-medium">Authentication Protocol:</span>
                     <span className="font-bold text-[#243B5A]">Bcrypt Hash + Secure JWT Bearer Token</span>
                   </div>
                   <div className="flex items-center justify-between py-2 border-b border-[#E9E4E5]/60">
-                    <span className="text-[#777985] font-medium">Role-Based Access Control (RBAC):</span>
+                    <span className="text-[#525666] font-medium">Role-Based Access Control (RBAC):</span>
                     <span className="font-bold text-emerald-700">Enforced by Server Routes & Database RBAC</span>
                   </div>
                   <div className="flex items-center justify-between py-2 border-b border-[#E9E4E5]/60">
-                    <span className="text-[#777985] font-medium">Public Self-Registration:</span>
+                    <span className="text-[#525666] font-medium">Public Self-Registration:</span>
                     <span className="font-bold text-rose-700">Disabled (Authorized Admin Provisioning Only)</span>
                   </div>
                   <div className="flex items-center justify-between py-2">
-                    <span className="text-[#777985] font-medium">Session Scope:</span>
+                    <span className="text-[#525666] font-medium">Session Scope:</span>
                     <span className="font-bold text-[#243B5A]">Platform-Wide Administrative Console</span>
                   </div>
                 </div>

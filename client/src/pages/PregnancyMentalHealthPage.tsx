@@ -107,7 +107,7 @@ export const PregnancyMentalHealthPage: React.FC<PregnancyMentalHealthPageProps>
               <Smile className="w-3.5 h-3.5 text-[#F8E8ED]" />
               <span>Maternal Mental Wellbeing Space</span>
             </div>
-            <h1 className="font-serif text-2xl sm:text-3xl font-bold tracking-tight">
+            <h1 className="font-serif text-2xl sm:text-3xl font-bold tracking-tight text-white">
               Emotional Health, Stress Reduction & Support
             </h1>
             <p className="mt-1.5 text-sm text-[#E8F0F8] max-w-2xl">
@@ -132,7 +132,7 @@ export const PregnancyMentalHealthPage: React.FC<PregnancyMentalHealthPageProps>
           <div className="p-6 rounded-3xl bg-white border border-[#E9E4E5] shadow-xs space-y-4">
             <div>
               <h3 className="font-serif text-base font-bold text-[#243B5A]">Daily Emotional Check-in</h3>
-              <p className="text-xs text-[#777985]">Private reflections strictly protected from external eyes</p>
+              <p className="text-xs text-[#525666]">Private reflections strictly protected from external eyes</p>
             </div>
 
             <div className="flex flex-wrap gap-2">
@@ -184,9 +184,9 @@ export const PregnancyMentalHealthPage: React.FC<PregnancyMentalHealthPageProps>
                         <span className="font-bold text-[#243B5A]">
                           {item.emoji} {item.mood}
                         </span>
-                        <span className="text-[10px] text-[#777985]">{item.date}</span>
+                        <span className="text-[10px] text-[#525666]">{item.date}</span>
                       </div>
-                      {item.notes && <p className="text-[#777985] text-[11px]">{item.notes}</p>}
+                      {item.notes && <p className="text-[#525666] text-[11px]">{item.notes}</p>}
                     </div>
                   ))}
                 </div>
@@ -201,7 +201,7 @@ export const PregnancyMentalHealthPage: React.FC<PregnancyMentalHealthPageProps>
                 <h3 className="font-serif text-base font-bold text-[#243B5A]">
                   4-7-8 Parasympathetic Relaxation Exercise
                 </h3>
-                <p className="text-xs text-[#777985]">
+                <p className="text-xs text-[#525666]">
                   Reduces cortisol, stabilizes blood pressure, and calms pre-natal anxiety.
                 </p>
               </div>
@@ -238,7 +238,7 @@ export const PregnancyMentalHealthPage: React.FC<PregnancyMentalHealthPageProps>
                   {breathingActive ? breathStage : 'Press Start'}
                 </div>
               </div>
-              <p className="text-xs text-[#777985] mt-4 max-w-sm">
+              <p className="text-xs text-[#525666] mt-4 max-w-sm">
                 Inhale gently through your nose for 4 seconds, hold gently for 7 seconds, and exhale slowly through your mouth for 8 seconds.
               </p>
             </div>
@@ -249,7 +249,7 @@ export const PregnancyMentalHealthPage: React.FC<PregnancyMentalHealthPageProps>
         <div className="space-y-6">
           <div className="p-6 rounded-3xl bg-white border border-[#E9E4E5] shadow-xs space-y-4">
             <h3 className="font-serif text-base font-bold text-[#243B5A]">Verified Support Helplines</h3>
-            <p className="text-xs text-[#777985]">24x7 confidential maternal crisis lines in India</p>
+            <p className="text-xs text-[#525666]">24x7 confidential maternal crisis lines in India</p>
 
             <div className="space-y-3">
               <div className="p-3.5 rounded-2xl bg-[#FFFCFA] border border-[#E9E4E5] space-y-1">
@@ -257,7 +257,7 @@ export const PregnancyMentalHealthPage: React.FC<PregnancyMentalHealthPageProps>
                   <span className="font-bold text-xs text-[#243B5A]">Tele-MANAS (Govt of India)</span>
                   <span className="text-[10px] bg-emerald-50 text-emerald-700 font-bold px-1.5 py-0.5 rounded">Toll-Free</span>
                 </div>
-                <p className="text-[11px] text-[#777985]">National 24x7 tele-mental health support</p>
+                <p className="text-[11px] text-[#525666]">National 24x7 tele-mental health support</p>
                 <a href="tel:14416" className="font-bold text-xs text-[#A84F70] hover:underline flex items-center gap-1 pt-1">
                   <PhoneCall className="w-3 h-3" /> 14416 / 1800 891 4416
                 </a>
@@ -268,7 +268,7 @@ export const PregnancyMentalHealthPage: React.FC<PregnancyMentalHealthPageProps>
                   <span className="font-bold text-xs text-[#243B5A]">Vandrevala Foundation</span>
                   <span className="text-[10px] bg-emerald-50 text-emerald-700 font-bold px-1.5 py-0.5 rounded">24x7</span>
                 </div>
-                <p className="text-[11px] text-[#777985]">Free professional counseling & anxiety support</p>
+                <p className="text-[11px] text-[#525666]">Free professional counseling & anxiety support</p>
                 <a href="tel:9999666555" className="font-bold text-xs text-[#A84F70] hover:underline flex items-center gap-1 pt-1">
                   <PhoneCall className="w-3 h-3" /> +91 9999 666 555
                 </a>
@@ -279,7 +279,7 @@ export const PregnancyMentalHealthPage: React.FC<PregnancyMentalHealthPageProps>
                   <span className="font-bold text-xs text-[#243B5A]">NIMHANS Perinatal Psychiatry</span>
                   <span className="text-[10px] bg-[#E8F0F8] text-[#243B5A] font-bold px-1.5 py-0.5 rounded">Specialist</span>
                 </div>
-                <p className="text-[11px] text-[#777985]">Dedicated maternal & postpartum wellness clinic</p>
+                <p className="text-[11px] text-[#525666]">Dedicated maternal & postpartum wellness clinic</p>
                 <a href="tel:08026995000" className="font-bold text-xs text-[#A84F70] hover:underline flex items-center gap-1 pt-1">
                   <PhoneCall className="w-3 h-3" /> 080-2699-5000
                 </a>

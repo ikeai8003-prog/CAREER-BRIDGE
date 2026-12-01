@@ -75,13 +75,13 @@ export const SupabaseStatusModal: React.FC<SupabaseStatusModalProps> = ({ isOpen
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h2 className="text-lg font-black tracking-tight">MySQL 8.0 & Express Diagnostics</h2>
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                <h2 className="text-lg font-black tracking-tight text-white">MySQL 8.0 & Express Diagnostics</h2>
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-emerald-500/20 text-emerald-200 border border-emerald-400/30">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-300 animate-pulse" />
                   {health?.dbConnected ? 'Connected' : loading ? 'Checking...' : 'Offline'}
                 </span>
               </div>
-              <p className="text-xs text-slate-300 mt-0.5 font-medium">
+              <p className="text-xs text-[#E0F2FE] mt-0.5 font-medium">
                 Prisma ORM · MySQL 8.0.46 (`career_bridge`) · Multer Upload Storage
               </p>
             </div>
@@ -171,7 +171,7 @@ export const SupabaseStatusModal: React.FC<SupabaseStatusModalProps> = ({ isOpen
                       <Clock className="w-3.5 h-3.5 text-emerald-600" />
                       {health.latencyMs}ms
                     </div>
-                    <span className="text-[10px] font-semibold text-slate-400">DB Ping Latency</span>
+                    <span className="text-[10px] font-semibold text-[#525666]">DB Ping Latency</span>
                   </div>
                 )}
               </div>
@@ -241,7 +241,7 @@ export const SupabaseStatusModal: React.FC<SupabaseStatusModalProps> = ({ isOpen
                 <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500">
                   Live MySQL Schema Row Counts
                 </h4>
-                <span className="text-[11px] font-semibold text-emerald-600 bg-emerald-50 px-2.5 py-0.5 rounded-full">
+                <span className="text-[11px] font-semibold text-emerald-800 bg-emerald-50 px-2.5 py-0.5 rounded-full">
                   Live via /api/health
                 </span>
               </div>

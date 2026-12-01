@@ -240,7 +240,7 @@ export const LearningPage: React.FC<LearningPageProps> = ({ initialView = 'catal
     if (normalized.includes('video')) {
       return (
         <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-[#E8F0F8] text-[#243B5A] border border-[#7696B8]/30">
-          <Video className="w-3 h-3 text-[#7696B8]" />
+          <Video className="w-3 h-3 text-[#46617E]" />
           <span>Video</span>
         </span>
       );
@@ -293,7 +293,7 @@ export const LearningPage: React.FC<LearningPageProps> = ({ initialView = 'catal
       <div className="p-6 sm:p-8 rounded-3xl bg-white border border-[#E9E4E5] shadow-card flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#F8E8ED] text-[#243B5A] text-xs font-bold mb-2 border border-[#D58AA0]/30">
-            <BookOpen className="w-3.5 h-3.5 text-[#D58AA0]" />
+            <BookOpen className="w-3.5 h-3.5 text-[#A84F70]" />
             <span>Fast-Track Skills & Learning</span>
             <span className="w-1.5 h-1.5 rounded-full bg-[#D58AA0]" />
             <span className="text-emerald-700 flex items-center gap-1 text-[11px] font-semibold">
@@ -305,7 +305,7 @@ export const LearningPage: React.FC<LearningPageProps> = ({ initialView = 'catal
           <h2 className="font-serif text-2xl sm:text-3xl font-bold text-[#243B5A] tracking-tight">
             Skills & Learning Resources
           </h2>
-          <p className="mt-1 text-xs sm:text-sm text-[#777985] max-w-2xl leading-relaxed">
+          <p className="mt-1 text-xs sm:text-sm text-[#525666] max-w-2xl leading-relaxed">
             Curated, high-impact tutorials, courses, and returnship preparatory guides to fast-track modern technical and workplace competencies.
           </p>
         </div>
@@ -319,7 +319,7 @@ export const LearningPage: React.FC<LearningPageProps> = ({ initialView = 'catal
             title="Refresh learning catalog"
             aria-label="Refresh learning data"
           >
-            <RotateCw className={`w-3.5 h-3.5 text-[#D58AA0] ${isRefreshing ? 'animate-spin' : ''}`} />
+            <RotateCw className={`w-3.5 h-3.5 text-[#A84F70] ${isRefreshing ? 'animate-spin' : ''}`} />
             <span className="hidden sm:inline">Refresh</span>
           </button>
 
@@ -329,7 +329,7 @@ export const LearningPage: React.FC<LearningPageProps> = ({ initialView = 'catal
               className={`px-3.5 py-2 rounded-xl transition-all ${
                 activeTab === 'catalog'
                   ? 'bg-white text-[#243B5A] shadow-xs font-bold border-b-2 border-[#D58AA0]'
-                  : 'text-[#777985] hover:text-[#243B5A]'
+                  : 'text-[#525666] hover:text-[#243B5A]'
               }`}
             >
               Explore All ({resources.length})
@@ -339,7 +339,7 @@ export const LearningPage: React.FC<LearningPageProps> = ({ initialView = 'catal
               className={`px-3.5 py-2 rounded-xl transition-all ${
                 activeTab === 'enrolled'
                   ? 'bg-white text-[#243B5A] shadow-xs font-bold border-b-2 border-[#D58AA0]'
-                  : 'text-[#777985] hover:text-[#243B5A]'
+                  : 'text-[#525666] hover:text-[#243B5A]'
               }`}
             >
               My Learning ({myProgress.length})
@@ -349,7 +349,7 @@ export const LearningPage: React.FC<LearningPageProps> = ({ initialView = 'catal
               className={`px-3.5 py-2 rounded-xl transition-all ${
                 activeTab === 'saved'
                   ? 'bg-white text-[#243B5A] shadow-xs font-bold border-b-2 border-[#D58AA0]'
-                  : 'text-[#777985] hover:text-[#243B5A]'
+                  : 'text-[#525666] hover:text-[#243B5A]'
               }`}
             >
               Saved ({savedResourceIds.length})
@@ -365,7 +365,7 @@ export const LearningPage: React.FC<LearningPageProps> = ({ initialView = 'catal
             <BookOpen className="w-5 h-5 text-[#243B5A]" />
           </div>
           <div>
-            <span className="text-[11px] font-semibold text-[#777985] uppercase">Available Courses</span>
+            <span className="text-[11px] font-semibold text-[#525666] uppercase">Available Courses</span>
             <h4 className="text-lg font-black text-[#243B5A]">{resources.length} Modules</h4>
           </div>
         </div>
@@ -375,7 +375,7 @@ export const LearningPage: React.FC<LearningPageProps> = ({ initialView = 'catal
             <Sparkles className="w-5 h-5 text-emerald-600" />
           </div>
           <div>
-            <span className="text-[11px] font-semibold text-[#777985] uppercase">Free Resources</span>
+            <span className="text-[11px] font-semibold text-[#525666] uppercase">Free Resources</span>
             <h4 className="text-lg font-black text-[#243B5A]">
               {resources.filter((r) => r.is_free).length} Free
             </h4>
@@ -383,11 +383,11 @@ export const LearningPage: React.FC<LearningPageProps> = ({ initialView = 'catal
         </div>
 
         <div className="p-4 rounded-2xl bg-white border border-[#E9E4E5] shadow-xs flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-[#E8F0F8] text-[#7696B8] flex items-center justify-center font-bold shrink-0">
-            <Layers className="w-5 h-5 text-[#7696B8]" />
+          <div className="w-10 h-10 rounded-xl bg-[#E8F0F8] text-[#46617E] flex items-center justify-center font-bold shrink-0">
+            <Layers className="w-5 h-5 text-[#46617E]" />
           </div>
           <div>
-            <span className="text-[11px] font-semibold text-[#777985] uppercase">Categories</span>
+            <span className="text-[11px] font-semibold text-[#525666] uppercase">Categories</span>
             <h4 className="text-lg font-black text-[#243B5A]">
               {Math.max(0, availableCategories.length - 1)} Fields
             </h4>
@@ -399,7 +399,7 @@ export const LearningPage: React.FC<LearningPageProps> = ({ initialView = 'catal
             <Globe className="w-5 h-5 text-[#A84F70]" />
           </div>
           <div>
-            <span className="text-[11px] font-semibold text-[#777985] uppercase">Platforms</span>
+            <span className="text-[11px] font-semibold text-[#525666] uppercase">Platforms</span>
             <h4 className="text-lg font-black text-[#243B5A]">
               {Math.max(0, availablePlatforms.length - 1)} Providers
             </h4>
@@ -415,7 +415,7 @@ export const LearningPage: React.FC<LearningPageProps> = ({ initialView = 'catal
             {/* Top row: Search input + Results summary */}
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
               <div className="relative flex-1">
-                <Search className="w-4 h-4 text-[#777985] absolute left-3.5 top-3" />
+                <Search className="w-4 h-4 text-[#525666] absolute left-3.5 top-3" />
                 <input
                   type="text"
                   value={searchQuery}
@@ -426,7 +426,7 @@ export const LearningPage: React.FC<LearningPageProps> = ({ initialView = 'catal
                 {searchQuery && (
                   <button
                     onClick={() => setSearchQuery('')}
-                    className="absolute right-3.5 top-3 text-[#777985] hover:text-[#243B5A]"
+                    className="absolute right-3.5 top-3 text-[#525666] hover:text-[#243B5A]"
                     aria-label="Clear search query"
                   >
                     <X className="w-4 h-4" />
@@ -449,7 +449,7 @@ export const LearningPage: React.FC<LearningPageProps> = ({ initialView = 'catal
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5 pt-2 border-t border-[#E9E4E5]">
               {/* Category Filter */}
               <div>
-                <label className="block text-[10px] font-bold uppercase tracking-wider text-[#777985] mb-1">
+                <label className="block text-[10px] font-bold uppercase tracking-wider text-[#525666] mb-1">
                   Category
                 </label>
                 <select
@@ -470,7 +470,7 @@ export const LearningPage: React.FC<LearningPageProps> = ({ initialView = 'catal
 
               {/* Platform Filter */}
               <div>
-                <label className="block text-[10px] font-bold uppercase tracking-wider text-[#777985] mb-1">
+                <label className="block text-[10px] font-bold uppercase tracking-wider text-[#525666] mb-1">
                   Platform
                 </label>
                 <select
@@ -491,7 +491,7 @@ export const LearningPage: React.FC<LearningPageProps> = ({ initialView = 'catal
 
               {/* Difficulty Filter */}
               <div>
-                <label className="block text-[10px] font-bold uppercase tracking-wider text-[#777985] mb-1">
+                <label className="block text-[10px] font-bold uppercase tracking-wider text-[#525666] mb-1">
                   Difficulty
                 </label>
                 <select
@@ -512,7 +512,7 @@ export const LearningPage: React.FC<LearningPageProps> = ({ initialView = 'catal
 
               {/* Resource Type Filter */}
               <div>
-                <label className="block text-[10px] font-bold uppercase tracking-wider text-[#777985] mb-1">
+                <label className="block text-[10px] font-bold uppercase tracking-wider text-[#525666] mb-1">
                   Resource Type
                 </label>
                 <select
@@ -538,7 +538,7 @@ export const LearningPage: React.FC<LearningPageProps> = ({ initialView = 'catal
                   className={`w-full py-2 px-3 rounded-xl border text-xs font-bold cursor-pointer transition-all flex items-center justify-center gap-2 select-none ${
                     isFreeOnly
                       ? 'border-emerald-500 bg-emerald-50 text-emerald-800 shadow-2xs'
-                      : 'border-[#E9E4E5] bg-[#FFFCFA] text-[#777985] hover:text-[#243B5A]'
+                      : 'border-[#E9E4E5] bg-[#FFFCFA] text-[#525666] hover:text-[#243B5A]'
                   }`}
                 >
                   <input
@@ -553,7 +553,7 @@ export const LearningPage: React.FC<LearningPageProps> = ({ initialView = 'catal
             </div>
 
             {/* Results Counter Bar */}
-            <div className="pt-2 flex items-center justify-between text-xs text-[#777985]">
+            <div className="pt-2 flex items-center justify-between text-xs text-[#525666]">
               <div>
                 Showing <strong className="text-[#243B5A]">{filteredResources.length}</strong> of{' '}
                 <strong className="text-[#243B5A]">{resources.length}</strong> learning resources available
@@ -594,7 +594,7 @@ export const LearningPage: React.FC<LearningPageProps> = ({ initialView = 'catal
           {/* 5. Error State with Retry Button */}
           {!loading && error && (
             <div className="p-8 rounded-3xl bg-rose-50/80 border border-rose-200 text-center space-y-3">
-              <div className="w-12 h-12 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center mx-auto">
+              <div className="w-12 h-12 rounded-2xl bg-rose-100 text-rose-800 flex items-center justify-center mx-auto">
                 <AlertCircle className="w-6 h-6" />
               </div>
               <h3 className="text-base font-bold text-rose-900">
@@ -620,7 +620,7 @@ export const LearningPage: React.FC<LearningPageProps> = ({ initialView = 'catal
                 <BookOpen className="w-6 h-6" />
               </div>
               <h3 className="font-serif text-lg font-bold text-[#243B5A]">No Learning Resources Found</h3>
-              <p className="text-xs text-[#777985] max-w-md mx-auto leading-relaxed">
+              <p className="text-xs text-[#525666] max-w-md mx-auto leading-relaxed">
                 {resources.length === 0
                   ? 'No learning resources are currently available. Check back soon for new additions.'
                   : 'No resources match your active search or filter criteria. Try adjusting your search or clearing filters.'}
@@ -667,7 +667,7 @@ export const LearningPage: React.FC<LearningPageProps> = ({ initialView = 'catal
                           className={`p-1.5 rounded-lg border transition-colors ${
                             savedResourceIds.includes(String(resource.id))
                               ? 'bg-[#F8E8ED] border-[#D58AA0] text-[#A84F70]'
-                              : 'bg-white border-[#E9E4E5] text-[#777985] hover:text-[#243B5A] hover:border-[#7696B8]'
+                              : 'bg-white border-[#E9E4E5] text-[#525666] hover:text-[#243B5A] hover:border-[#7696B8]'
                           }`}
                           title={savedResourceIds.includes(String(resource.id)) ? 'Saved' : 'Save for later'}
                           aria-label="Bookmark resource"
@@ -698,9 +698,9 @@ export const LearningPage: React.FC<LearningPageProps> = ({ initialView = 'catal
                     </div>
 
                     {/* Platform & Category */}
-                    <div className="mt-3 pt-3 border-t border-[#E9E4E5]/80 flex items-center justify-between text-[11px] text-[#777985]">
+                    <div className="mt-3 pt-3 border-t border-[#E9E4E5]/80 flex items-center justify-between text-[11px] text-[#525666]">
                       <div className="flex items-center gap-1">
-                        <Globe className="w-3.5 h-3.5 text-[#7696B8]" />
+                        <Globe className="w-3.5 h-3.5 text-[#46617E]" />
                         <span className="font-semibold text-[#243B5A]">{resource.platform}</span>
                       </div>
                       <span className="text-[10px] bg-slate-100 text-slate-600 px-2 py-0.5 rounded-md font-medium">
@@ -709,7 +709,7 @@ export const LearningPage: React.FC<LearningPageProps> = ({ initialView = 'catal
                     </div>
 
                     {/* Description */}
-                    <p className="text-xs text-[#777985] mt-3 line-clamp-3 leading-relaxed">
+                    <p className="text-xs text-[#525666] mt-3 line-clamp-3 leading-relaxed">
                       {resource.description}
                     </p>
                   </div>
@@ -762,10 +762,10 @@ export const LearningPage: React.FC<LearningPageProps> = ({ initialView = 'catal
                   <h3 className="text-base font-bold text-[#243B5A]">
                     {item.course?.title || 'Learning Module'}
                   </h3>
-                  <p className="text-xs text-[#777985] mt-0.5">
+                  <p className="text-xs text-[#525666] mt-0.5">
                     {item.course?.provider || 'Career Bridge'} • {item.course?.duration || 'Self-Paced'}
                   </p>
-                  <p className="text-xs text-[#777985] mt-2">{item.course?.description}</p>
+                  <p className="text-xs text-[#525666] mt-2">{item.course?.description}</p>
                 </div>
 
                 <div className="w-full md:w-64 space-y-2">
@@ -797,8 +797,8 @@ export const LearningPage: React.FC<LearningPageProps> = ({ initialView = 'catal
               </div>
             ))
           ) : (
-            <div className="p-12 text-center rounded-3xl bg-white border border-[#E9E4E5] text-[#777985] text-xs space-y-3">
-              <GraduationCap className="w-8 h-8 text-[#D58AA0] mx-auto" />
+            <div className="p-12 text-center rounded-3xl bg-white border border-[#E9E4E5] text-[#525666] text-xs space-y-3">
+              <GraduationCap className="w-8 h-8 text-[#A84F70] mx-auto" />
               <p>You haven't enrolled in any tracks yet. Browse the course catalog above to start learning.</p>
               <button
                 onClick={() => setActiveTab('catalog')}
@@ -860,9 +860,9 @@ export const LearningPage: React.FC<LearningPageProps> = ({ initialView = 'catal
                         <div>{renderDifficultyBadge(resource.difficulty)}</div>
                       </div>
 
-                      <div className="mt-3 pt-3 border-t border-[#E9E4E5]/80 flex items-center justify-between text-[11px] text-[#777985]">
+                      <div className="mt-3 pt-3 border-t border-[#E9E4E5]/80 flex items-center justify-between text-[11px] text-[#525666]">
                         <div className="flex items-center gap-1">
-                          <Globe className="w-3.5 h-3.5 text-[#7696B8]" />
+                          <Globe className="w-3.5 h-3.5 text-[#46617E]" />
                           <span className="font-semibold text-[#243B5A]">{resource.platform}</span>
                         </div>
                         <span className="text-[10px] bg-slate-100 text-slate-600 px-2 py-0.5 rounded-md font-medium">
@@ -870,7 +870,7 @@ export const LearningPage: React.FC<LearningPageProps> = ({ initialView = 'catal
                         </span>
                       </div>
 
-                      <p className="text-xs text-[#777985] mt-3 line-clamp-3 leading-relaxed">
+                      <p className="text-xs text-[#525666] mt-3 line-clamp-3 leading-relaxed">
                         {resource.description}
                       </p>
                     </div>
@@ -890,8 +890,8 @@ export const LearningPage: React.FC<LearningPageProps> = ({ initialView = 'catal
                 ))}
             </div>
           ) : (
-            <div className="p-12 text-center rounded-3xl bg-white border border-[#E9E4E5] text-[#777985] text-xs space-y-3">
-              <Bookmark className="w-8 h-8 text-[#D58AA0] mx-auto" />
+            <div className="p-12 text-center rounded-3xl bg-white border border-[#E9E4E5] text-[#525666] text-xs space-y-3">
+              <Bookmark className="w-8 h-8 text-[#A84F70] mx-auto" />
               <h3 className="font-serif text-lg font-bold text-[#243B5A]">No Saved Resources Yet</h3>
               <p className="max-w-md mx-auto leading-relaxed">
                 You haven't bookmarked any courses or tutorials yet. Browse the catalog and click the bookmark icon on any card to save it for quick access here.

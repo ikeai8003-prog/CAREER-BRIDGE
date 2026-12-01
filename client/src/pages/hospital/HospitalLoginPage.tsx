@@ -116,7 +116,7 @@ export const HospitalLoginPage: React.FC<HospitalLoginPageProps> = ({
             <button
               type="button"
               onClick={onBackToHome}
-              className="inline-flex items-center gap-1.5 text-xs font-bold text-[#777985] hover:text-[#243B5A] transition-colors"
+              className="inline-flex items-center gap-1.5 text-xs font-bold text-[#525666] hover:text-[#243B5A] transition-colors"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
               <span>Back to Public Platform</span>
@@ -129,7 +129,7 @@ export const HospitalLoginPage: React.FC<HospitalLoginPageProps> = ({
           {/* Header Banner */}
           <div className="p-6 sm:p-7 bg-gradient-to-br from-[#0F4C5C] via-[#1F3F49] to-[#243B5A] text-white relative">
             <div className="flex items-center justify-between mb-3">
-              <CareerBridgeLogo size="sm" showText={true} showTagline={false} />
+              <CareerBridgeLogo size="sm" showText={true} showTagline={false} variant="dark" />
               <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/15 backdrop-blur-md text-[10px] font-bold text-[#E0F2FE] border border-white/20">
                 <Building2 className="w-3.5 h-3.5 text-[#38BDF8]" />
                 Hospital Portal
@@ -175,7 +175,7 @@ export const HospitalLoginPage: React.FC<HospitalLoginPageProps> = ({
                   Hospital Username or Admin Email
                 </label>
                 <div className="relative">
-                  <UserIcon className="w-4 h-4 text-[#A0A2B1] absolute left-3.5 top-1/2 -translate-y-1/2" />
+                  <UserIcon className="w-4 h-4 text-[#525666] absolute left-3.5 top-1/2 -translate-y-1/2" />
                   <input
                     type="text"
                     value={username}
@@ -183,7 +183,7 @@ export const HospitalLoginPage: React.FC<HospitalLoginPageProps> = ({
                     placeholder="e.g. cloudnine.admin or fortis.admin"
                     autoComplete="username"
                     required
-                    className="w-full pl-10 pr-3.5 py-2.5 bg-[#FAF9F9] border border-[#E9E4E5] rounded-xl text-sm text-[#243B5A] placeholder-[#A0A2B1] focus:outline-none focus:border-[#0F4C5C] focus:bg-white transition-all"
+                    className="w-full pl-10 pr-3.5 py-2.5 bg-[#FAF9F9] border border-[#E9E4E5] rounded-xl text-sm text-[#243B5A] placeholder-[#5E6475] focus:outline-none focus:border-[#0F4C5C] focus:bg-white transition-all"
                   />
                 </div>
               </div>
@@ -193,12 +193,12 @@ export const HospitalLoginPage: React.FC<HospitalLoginPageProps> = ({
                   <label className="block text-xs font-bold text-[#4B4D5A]">
                     Password
                   </label>
-                  <span className="text-[11px] text-[#777985]">
+                  <span className="text-[11px] text-[#525666]">
                     Issued by Platform Admin
                   </span>
                 </div>
                 <div className="relative">
-                  <Lock className="w-4 h-4 text-[#A0A2B1] absolute left-3.5 top-1/2 -translate-y-1/2" />
+                  <Lock className="w-4 h-4 text-[#525666] absolute left-3.5 top-1/2 -translate-y-1/2" />
                   <input
                     type={showPassword ? 'text' : 'password'}
                     value={password}
@@ -206,12 +206,12 @@ export const HospitalLoginPage: React.FC<HospitalLoginPageProps> = ({
                     placeholder="Enter password"
                     autoComplete="current-password"
                     required
-                    className="w-full pl-10 pr-10 py-2.5 bg-[#FAF9F9] border border-[#E9E4E5] rounded-xl text-sm text-[#243B5A] placeholder-[#A0A2B1] focus:outline-none focus:border-[#0F4C5C] focus:bg-white transition-all"
+                    className="w-full pl-10 pr-10 py-2.5 bg-[#FAF9F9] border border-[#E9E4E5] rounded-xl text-sm text-[#243B5A] placeholder-[#5E6475] focus:outline-none focus:border-[#0F4C5C] focus:bg-white transition-all"
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#A0A2B1] hover:text-[#4B4D5A]"
+                    className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#525666] hover:text-[#4B4D5A]"
                   >
                     {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                   </button>
@@ -233,7 +233,7 @@ export const HospitalLoginPage: React.FC<HospitalLoginPageProps> = ({
                 )}
               </button>
 
-              <div className="pt-2 text-center text-xs text-[#777985]">
+              <div className="pt-2 text-center text-xs text-[#525666]">
                 Need credentials or account reset?{' '}
                 <span className="font-semibold text-[#0F4C5C]">
                   Contact CareerBridge Platform Administrator
@@ -257,7 +257,7 @@ export const HospitalLoginPage: React.FC<HospitalLoginPageProps> = ({
                   Current Temporary Password
                 </label>
                 <div className="relative">
-                  <Lock className="w-4 h-4 text-[#A0A2B1] absolute left-3.5 top-1/2 -translate-y-1/2" />
+                  <Lock className="w-4 h-4 text-[#525666] absolute left-3.5 top-1/2 -translate-y-1/2" />
                   <input
                     type="password"
                     value={currentPassword}
@@ -273,7 +273,7 @@ export const HospitalLoginPage: React.FC<HospitalLoginPageProps> = ({
                   New Permanent Password (min 6 characters)
                 </label>
                 <div className="relative">
-                  <Lock className="w-4 h-4 text-[#A0A2B1] absolute left-3.5 top-1/2 -translate-y-1/2" />
+                  <Lock className="w-4 h-4 text-[#525666] absolute left-3.5 top-1/2 -translate-y-1/2" />
                   <input
                     type={showNewPassword ? 'text' : 'password'}
                     value={newPassword}
@@ -286,7 +286,7 @@ export const HospitalLoginPage: React.FC<HospitalLoginPageProps> = ({
                   <button
                     type="button"
                     onClick={() => setShowNewPassword(!showNewPassword)}
-                    className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#A0A2B1] hover:text-[#4B4D5A]"
+                    className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#525666] hover:text-[#4B4D5A]"
                   >
                     {showNewPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                   </button>
@@ -298,7 +298,7 @@ export const HospitalLoginPage: React.FC<HospitalLoginPageProps> = ({
                   Confirm New Password
                 </label>
                 <div className="relative">
-                  <Lock className="w-4 h-4 text-[#A0A2B1] absolute left-3.5 top-1/2 -translate-y-1/2" />
+                  <Lock className="w-4 h-4 text-[#525666] absolute left-3.5 top-1/2 -translate-y-1/2" />
                   <input
                     type={showNewPassword ? 'text' : 'password'}
                     value={confirmPassword}

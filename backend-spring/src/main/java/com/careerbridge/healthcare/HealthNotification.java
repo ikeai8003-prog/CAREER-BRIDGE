@@ -61,6 +61,11 @@ public class HealthNotification {
         if (this.id == null || this.id.isBlank()) {
             this.id = UUID.randomUUID().toString();
         }
+        if (this.userEmail == null || this.userEmail.isBlank()) {
+            this.userEmail = (this.userId != null && !this.userId.isBlank())
+                    ? ("mobile-" + this.userId + "@mobile.local")
+                    : "mobile-user@mobile.local";
+        }
         if (this.isRead == null) {
             this.isRead = false;
         }

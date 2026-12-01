@@ -393,7 +393,7 @@ export const MaternalHealthPortal: React.FC<MaternalHealthPortalProps> = () => {
             </div>
             <button
               onClick={() => setActiveAlertToast(null)}
-              className="text-slate-400 hover:text-slate-700 p-1 rounded-full hover:bg-slate-100"
+              className="text-[#525666] hover:text-slate-700 p-1 rounded-full hover:bg-slate-100"
             >
               <X className="w-4 h-4" />
             </button>
@@ -404,7 +404,7 @@ export const MaternalHealthPortal: React.FC<MaternalHealthPortalProps> = () => {
           </p>
 
           <div className="flex items-center justify-between mt-3 pt-2 border-t border-slate-100">
-            <span className="text-[11px] text-slate-400 font-medium flex items-center gap-1">
+            <span className="text-[11px] text-[#525666] font-medium flex items-center gap-1">
               <Clock className="w-3.5 h-3.5 text-brand-500" />
               Sent to {patient?.patientName || user?.profile?.fullName || 'Patient'}
             </span>
@@ -486,7 +486,7 @@ export const MaternalHealthPortal: React.FC<MaternalHealthPortalProps> = () => {
 
           <button
             onClick={handleResetDemo}
-            className="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors"
+            className="p-2 rounded-xl text-[#525666] hover:text-slate-700 hover:bg-slate-100 transition-colors"
             title="Reset Healthcare Demo Baseline"
           >
             <RefreshCw className="w-4 h-4" />
@@ -724,7 +724,7 @@ export const MaternalHealthPortal: React.FC<MaternalHealthPortalProps> = () => {
 
               {/* Registered Hospital Info */}
               <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 w-full lg:w-auto">
-                <span className="text-[10px] uppercase font-extrabold tracking-wider text-slate-400 block mb-1">
+                <span className="text-[10px] uppercase font-extrabold tracking-wider text-[#525666] block mb-1">
                   Registered Maternity Hospital
                 </span>
                 <p className="text-sm font-black text-slate-900">
@@ -734,7 +734,7 @@ export const MaternalHealthPortal: React.FC<MaternalHealthPortalProps> = () => {
                   <span className="font-bold text-brand-700">
                     UHID: {patient?.hospitalRegistration?.hospitalUHID || 'Pending'}
                   </span>
-                  <span className="text-slate-300">•</span>
+                  <span className="text-slate-500">•</span>
                   <span className="text-slate-600 font-medium truncate">
                     {patient?.hospitalRegistration?.assignedDoctor || 'Assigned Obstetrician'}
                   </span>
@@ -745,27 +745,27 @@ export const MaternalHealthPortal: React.FC<MaternalHealthPortalProps> = () => {
             {/* Quick Metrics Grid */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5 pt-6">
               <div className="p-3.5 rounded-2xl bg-slate-50/80 border border-slate-100">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">Blood Group</span>
+                <span className="text-[10px] font-bold uppercase tracking-wider text-[#525666] block">Blood Group</span>
                 <p className="text-base font-black text-slate-900 mt-1">{patient?.bloodGroup || 'B +ve'}</p>
-                <p className="text-[11px] text-slate-400">Rh Factor Positive</p>
+                <p className="text-[11px] text-[#525666]">Rh Factor Positive</p>
               </div>
 
               <div className="p-3.5 rounded-2xl bg-slate-50/80 border border-slate-100">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">Blood Pressure</span>
+                <span className="text-[10px] font-bold uppercase tracking-wider text-[#525666] block">Blood Pressure</span>
                 <p className="text-base font-black text-emerald-700 mt-1">{patient?.clinicalVitals?.bloodPressure?.split(' ')[0] || '118/76'}</p>
                 <p className="text-[11px] text-emerald-600 font-semibold">Optimal Range</p>
               </div>
 
               <div className="p-3.5 rounded-2xl bg-slate-50/80 border border-slate-100">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">Hemoglobin (Hb)</span>
+                <span className="text-[10px] font-bold uppercase tracking-wider text-[#525666] block">Hemoglobin (Hb)</span>
                 <p className="text-base font-black text-brand-700 mt-1">{patient?.clinicalVitals?.hemoglobin?.split(' ')[0] || '11.8'}</p>
-                <p className="text-[11px] text-slate-400">Target: 12.0+ g/dL</p>
+                <p className="text-[11px] text-[#525666]">Target: 12.0+ g/dL</p>
               </div>
 
               <div className="p-3.5 rounded-2xl bg-slate-50/80 border border-slate-100">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">Fetal Heart Rate</span>
+                <span className="text-[10px] font-bold uppercase tracking-wider text-[#525666] block">Fetal Heart Rate</span>
                 <p className="text-base font-black text-rosebud-600 mt-1">{patient?.clinicalVitals?.fetalHeartRate?.split(' ')[0] || '144'}</p>
-                <p className="text-[11px] text-slate-400">Healthy: 120-160 bpm</p>
+                <p className="text-[11px] text-[#525666]">Healthy: 120-160 bpm</p>
               </div>
             </div>
 
@@ -854,7 +854,7 @@ export const MaternalHealthPortal: React.FC<MaternalHealthPortalProps> = () => {
                         <div>
                           <div className="flex items-center gap-2">
                             <span className="font-extrabold text-slate-900">{meal.time}</span>
-                            <span className="text-[10px] font-bold text-slate-400 uppercase">• {meal.mealType}</span>
+                            <span className="text-[10px] font-bold text-[#525666] uppercase">• {meal.mealType}</span>
                           </div>
                           <p className="text-slate-700 font-semibold mt-0.5">{meal.title}</p>
                         </div>
@@ -931,7 +931,7 @@ export const MaternalHealthPortal: React.FC<MaternalHealthPortalProps> = () => {
                               </span>
                             </div>
                             <p className="text-[11px] text-slate-600 mt-1 leading-snug">{med.dosage}</p>
-                            <p className="text-[10px] text-slate-400 mt-0.5">{med.instructions}</p>
+                            <p className="text-[10px] text-[#525666] mt-0.5">{med.instructions}</p>
                           </div>
 
                           {med.isTakenToday ? (
@@ -955,7 +955,7 @@ export const MaternalHealthPortal: React.FC<MaternalHealthPortalProps> = () => {
               </div>
 
               <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
-                <span className="text-slate-400">Prescribed by {patient?.hospitalRegistration?.assignedDoctor ? patient.hospitalRegistration.assignedDoctor.split('(')[0] : 'Assigned Obstetrician'}</span>
+                <span className="text-[#525666]">Prescribed by {patient?.hospitalRegistration?.assignedDoctor ? patient.hospitalRegistration.assignedDoctor.split('(')[0] : 'Assigned Obstetrician'}</span>
                 <button
                   onClick={() => handleTriggerSimulatedReminder('MEDICATION', 'med-calcium-noon')}
                   className="font-bold text-brand-700 hover:underline"
@@ -1028,15 +1028,15 @@ export const MaternalHealthPortal: React.FC<MaternalHealthPortalProps> = () => {
 
                     <div className="grid grid-cols-3 gap-2 my-3 p-2.5 rounded-xl bg-white/90 border border-slate-100 text-[11px]">
                       <div>
-                        <span className="text-[9px] font-bold text-slate-400 block uppercase">Fetal Heart</span>
+                        <span className="text-[9px] font-bold text-[#525666] block uppercase">Fetal Heart</span>
                         <strong className="text-brand-700">{(scan.biometrics || []).find(b => b.parameter.includes('Heart'))?.value || '144 bpm'}</strong>
                       </div>
                       <div>
-                        <span className="text-[9px] font-bold text-slate-400 block uppercase">Fetal Weight</span>
+                        <span className="text-[9px] font-bold text-[#525666] block uppercase">Fetal Weight</span>
                         <strong className="text-slate-800">{(scan.biometrics || []).find(b => b.parameter.includes('Weight'))?.value?.split(' ')[0] || '680g'}</strong>
                       </div>
                       <div>
-                        <span className="text-[9px] font-bold text-slate-400 block uppercase">Liquor AFI</span>
+                        <span className="text-[9px] font-bold text-[#525666] block uppercase">Liquor AFI</span>
                         <strong className="text-emerald-700">{scan.amnioticFluidAFI ? scan.amnioticFluidAFI.split(' ')[0] : '14.2cm'}</strong>
                       </div>
                     </div>
@@ -1047,7 +1047,7 @@ export const MaternalHealthPortal: React.FC<MaternalHealthPortalProps> = () => {
                   </div>
 
                   <div className="pt-3 mt-3 border-t border-slate-100 flex items-center justify-between">
-                    <span className="text-[10px] text-slate-400 font-medium">Placenta: {scan.placentaLocation ? scan.placentaLocation.split(',')[0] : 'Normal'}</span>
+                    <span className="text-[10px] text-[#525666] font-medium">Placenta: {scan.placentaLocation ? scan.placentaLocation.split(',')[0] : 'Normal'}</span>
                     <button
                       onClick={() => setSelectedScanReport(scan)}
                       className="px-3 py-1 rounded-xl bg-brand-50 hover:bg-brand-100 text-brand-700 text-xs font-bold transition-all flex items-center gap-1"
@@ -1104,21 +1104,21 @@ export const MaternalHealthPortal: React.FC<MaternalHealthPortalProps> = () => {
                           Registered
                         </span>
                       ) : (
-                        <div className="flex items-center gap-1 text-xs font-bold text-amber-600 bg-amber-50 px-2.5 py-1 rounded-full border border-amber-200">
+                        <div className="flex items-center gap-1 text-xs font-bold text-amber-800 bg-amber-50 px-2.5 py-1 rounded-full border border-amber-200">
                           <span>★ {hospital.rating ?? 4.8}</span>
-                          <span className="text-slate-400">({hospital.reviewsCount ?? (hospital as any).reviewCount ?? 120})</span>
+                          <span className="text-[#525666]">({hospital.reviewsCount ?? (hospital as any).reviewCount ?? 120})</span>
                         </div>
                       )}
                     </div>
 
                     <p className="text-xs text-slate-500 flex items-center gap-1 mb-3">
-                      <MapPin className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                      <MapPin className="w-3.5 h-3.5 text-[#525666] shrink-0" />
                       <span>{hospital.location} • <strong className="text-slate-700">{hospital.distance || (hospital as any).distanceKm || 'Nearby'}</strong></span>
                     </p>
 
                     {/* Lead Obstetrician Doctors */}
                     <div className="p-3 rounded-2xl bg-slate-50 border border-slate-100 mb-4">
-                      <span className="text-[10px] uppercase font-bold text-slate-400 block mb-1.5">
+                      <span className="text-[10px] uppercase font-bold text-[#525666] block mb-1.5">
                         Chief Obstetricians & Specialists
                       </span>
                       <div className="space-y-1.5">
@@ -1141,7 +1141,7 @@ export const MaternalHealthPortal: React.FC<MaternalHealthPortalProps> = () => {
 
                     {/* Facilities Tags */}
                     <div className="space-y-1.5 mb-4">
-                      <span className="text-[10px] uppercase font-bold text-slate-400 block">
+                      <span className="text-[10px] uppercase font-bold text-[#525666] block">
                         Advanced Maternity Facilities
                       </span>
                       <div className="flex flex-wrap gap-1.5">
@@ -1241,25 +1241,25 @@ export const MaternalHealthPortal: React.FC<MaternalHealthPortalProps> = () => {
             {/* Nutrient Targets Grid */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5 py-5 border-b border-slate-100">
               <div className="p-3 rounded-xl bg-slate-50 border border-slate-100">
-                <span className="text-[10px] font-bold uppercase text-slate-400 block">Daily Energy Target</span>
+                <span className="text-[10px] font-bold uppercase text-[#525666] block">Daily Energy Target</span>
                 <p className="text-sm font-extrabold text-slate-800 mt-0.5">{patient?.dietPlan?.caloricTarget ? patient.dietPlan.caloricTarget.split(' ')[0] : '2,200'} kcal</p>
                 <p className="text-[10px] text-slate-500">+340 kcal gestational boost</p>
               </div>
 
               <div className="p-3 rounded-xl bg-slate-50 border border-slate-100">
-                <span className="text-[10px] font-bold uppercase text-slate-400 block">Protein Intake</span>
+                <span className="text-[10px] font-bold uppercase text-[#525666] block">Protein Intake</span>
                 <p className="text-sm font-extrabold text-brand-700 mt-0.5">{patient?.dietPlan?.proteinTarget ? patient.dietPlan.proteinTarget.split(' ')[0] : '75'}</p>
                 <p className="text-[10px] text-slate-500">Cellular growth & placenta</p>
               </div>
 
               <div className="p-3 rounded-xl bg-slate-50 border border-slate-100">
-                <span className="text-[10px] font-bold uppercase text-slate-400 block">Dietary Iron</span>
+                <span className="text-[10px] font-bold uppercase text-[#525666] block">Dietary Iron</span>
                 <p className="text-sm font-extrabold text-rosebud-700 mt-0.5">{patient?.dietPlan?.ironTarget ? patient.dietPlan.ironTarget.split(' ')[0] : '27'}</p>
                 <p className="text-[10px] text-slate-500">RBC blood volume expansion</p>
               </div>
 
               <div className="p-3 rounded-xl bg-slate-50 border border-slate-100">
-                <span className="text-[10px] font-bold uppercase text-slate-400 block">Hydration Target</span>
+                <span className="text-[10px] font-bold uppercase text-[#525666] block">Hydration Target</span>
                 <p className="text-sm font-extrabold text-skysoft-700 mt-0.5">{patient?.dietPlan?.hydrationTarget ? patient.dietPlan.hydrationTarget.split(' ')[0] : '3.0'} Liters</p>
                 <p className="text-[10px] text-slate-500">{patient?.dietPlan?.hydrationLogged || 0} of 8 glasses logged</p>
               </div>
@@ -1365,7 +1365,7 @@ export const MaternalHealthPortal: React.FC<MaternalHealthPortalProps> = () => {
             <div className="space-y-4 pt-6">
               {(patient?.medicationSchedule || []).length === 0 ? (
                 <div className="p-8 rounded-3xl bg-slate-50 border border-slate-200 text-center space-y-2">
-                  <Pill className="w-8 h-8 text-slate-400 mx-auto" />
+                  <Pill className="w-8 h-8 text-[#525666] mx-auto" />
                   <h4 className="text-sm font-black text-slate-800">No Prescribed Medications Recorded</h4>
                   <p className="text-xs text-slate-500 max-w-sm mx-auto">
                     Your assigned obstetrician will record recommended antenatal vitamins and supplements following your clinical consultation.
@@ -1415,7 +1415,7 @@ export const MaternalHealthPortal: React.FC<MaternalHealthPortalProps> = () => {
 
                   <div className="mt-3 grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
                     <div className="p-3 rounded-xl bg-slate-50 border border-slate-100">
-                      <span className="text-[10px] font-bold text-slate-400 uppercase block mb-1">
+                      <span className="text-[10px] font-bold text-[#525666] uppercase block mb-1">
                         Doctor's Instructions
                       </span>
                       <p className="text-slate-700 leading-relaxed font-medium">
@@ -1424,7 +1424,7 @@ export const MaternalHealthPortal: React.FC<MaternalHealthPortalProps> = () => {
                     </div>
 
                     <div className="p-3 rounded-xl bg-slate-50 border border-slate-100">
-                      <span className="text-[10px] font-bold text-slate-400 uppercase block mb-1">
+                      <span className="text-[10px] font-bold text-[#525666] uppercase block mb-1">
                         Prescription Authority & Dates
                       </span>
                       <p className="text-slate-700 font-medium">
@@ -1482,7 +1482,7 @@ export const MaternalHealthPortal: React.FC<MaternalHealthPortalProps> = () => {
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
             <div className="p-4 rounded-2xl bg-white border border-slate-200 shadow-xs">
               <div className="flex items-center justify-between mb-1">
-                <span className="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider">
+                <span className="text-[10px] font-extrabold text-[#525666] uppercase tracking-wider">
                   Total Scans
                 </span>
                 <FileCheck className="w-4 h-4 text-rose-500" />
@@ -1497,10 +1497,10 @@ export const MaternalHealthPortal: React.FC<MaternalHealthPortalProps> = () => {
 
             <div className="p-4 rounded-2xl bg-white border border-slate-200 shadow-xs">
               <div className="flex items-center justify-between mb-1">
-                <span className="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider">
+                <span className="text-[10px] font-extrabold text-[#525666] uppercase tracking-wider">
                   Latest Scan
                 </span>
-                <Calendar className="w-4 h-4 text-[#7696B8]" />
+                <Calendar className="w-4 h-4 text-[#46617E]" />
               </div>
               <div className="text-xl font-black text-slate-900">
                 {patient?.scanReports && patient.scanReports.length > 0
@@ -1516,7 +1516,7 @@ export const MaternalHealthPortal: React.FC<MaternalHealthPortalProps> = () => {
 
             <div className="p-4 rounded-2xl bg-white border border-slate-200 shadow-xs">
               <div className="flex items-center justify-between mb-1">
-                <span className="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider">
+                <span className="text-[10px] font-extrabold text-[#525666] uppercase tracking-wider">
                   Fetal Heart Rate
                 </span>
                 <Heart className="w-4 h-4 text-rose-500 fill-rose-500/20" />
@@ -1533,7 +1533,7 @@ export const MaternalHealthPortal: React.FC<MaternalHealthPortalProps> = () => {
 
             <div className="p-4 rounded-2xl bg-white border border-slate-200 shadow-xs">
               <div className="flex items-center justify-between mb-1">
-                <span className="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider">
+                <span className="text-[10px] font-extrabold text-[#525666] uppercase tracking-wider">
                   Growth Assessment
                 </span>
                 <ShieldCheck className="w-4 h-4 text-emerald-500" />
@@ -1579,8 +1579,8 @@ export const MaternalHealthPortal: React.FC<MaternalHealthPortalProps> = () => {
               </button>
             </div>
 
-            <div className="text-xs text-slate-400 font-medium flex items-center gap-1.5">
-              <Stethoscope className="w-3.5 h-3.5 text-slate-400" />
+            <div className="text-xs text-[#525666] font-medium flex items-center gap-1.5">
+              <Stethoscope className="w-3.5 h-3.5 text-[#525666]" />
               Showing clinical diagnostic ultrasound series
             </div>
           </div>
@@ -1589,7 +1589,7 @@ export const MaternalHealthPortal: React.FC<MaternalHealthPortalProps> = () => {
           <div className="space-y-4">
             {(!patient?.scanReports || patient.scanReports.length === 0) ? (
               <div className="p-8 rounded-3xl bg-white border border-dashed border-slate-300 text-center space-y-3">
-                <FileText className="w-12 h-12 text-slate-300 mx-auto" />
+                <FileText className="w-12 h-12 text-slate-500 mx-auto" />
                 <h4 className="text-base font-black text-slate-800">
                   No Diagnostic Scan Reports Logged Yet
                 </h4>
@@ -1630,7 +1630,7 @@ export const MaternalHealthPortal: React.FC<MaternalHealthPortalProps> = () => {
                             <span className="px-2.5 py-0.5 rounded-lg bg-slate-100 text-slate-700 text-[11px] font-bold">
                               {report.scanType.replace(/_/g, ' ')}
                             </span>
-                            <span className="text-xs text-slate-400 font-medium">
+                            <span className="text-xs text-[#525666] font-medium">
                               • Scan Date: <strong className="text-slate-700">{report.scanDate}</strong>
                             </span>
                           </div>
@@ -1638,10 +1638,10 @@ export const MaternalHealthPortal: React.FC<MaternalHealthPortalProps> = () => {
                             {report.title}
                           </h4>
                           <p className="text-xs text-slate-500 font-medium mt-0.5 flex items-center gap-1.5">
-                            <Building2 className="w-3.5 h-3.5 text-slate-400" />
+                            <Building2 className="w-3.5 h-3.5 text-[#525666]" />
                             {report.hospitalName}
-                            <span className="text-slate-300">|</span>
-                            <Stethoscope className="w-3.5 h-3.5 text-slate-400" />
+                            <span className="text-slate-500">|</span>
+                            <Stethoscope className="w-3.5 h-3.5 text-[#525666]" />
                             {report.radiologistName}
                           </p>
                         </div>
@@ -1669,7 +1669,7 @@ export const MaternalHealthPortal: React.FC<MaternalHealthPortalProps> = () => {
                           key={idx}
                           className="p-2.5 rounded-xl bg-slate-50 border border-slate-100"
                         >
-                          <span className="text-[10px] font-bold text-slate-400 uppercase tracking-tight block truncate">
+                          <span className="text-[10px] font-bold text-[#525666] uppercase tracking-tight block truncate">
                             {bio.parameter}
                           </span>
                           <span className="text-xs font-black text-slate-800 mt-0.5 block">
@@ -1726,7 +1726,7 @@ export const MaternalHealthPortal: React.FC<MaternalHealthPortalProps> = () => {
 
                     {/* Card Actions Footer */}
                     <div className="pt-2 flex flex-wrap items-center justify-between gap-3 text-xs border-t border-slate-100">
-                      <span className="text-slate-400 font-medium">
+                      <span className="text-[#525666] font-medium">
                         Report Ref: <strong className="text-slate-600">{report.id}</strong> • Machine: {report.machineModel || 'Voluson E10'}
                       </span>
                       <div className="flex items-center gap-2">
@@ -1811,7 +1811,7 @@ export const MaternalHealthPortal: React.FC<MaternalHealthPortalProps> = () => {
                       <p className="text-xs text-slate-600 mt-1 leading-relaxed">
                         {notif.message}
                       </p>
-                      <span className="text-[10px] text-slate-400 mt-1 block">
+                      <span className="text-[10px] text-[#525666] mt-1 block">
                         Timestamp: {new Date(notif.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                       </span>
                     </div>
@@ -1859,7 +1859,7 @@ export const MaternalHealthPortal: React.FC<MaternalHealthPortalProps> = () => {
               </div>
               <button
                 onClick={() => setIsEnrollModalOpen(false)}
-                className="p-1 rounded-full text-slate-400 hover:bg-slate-100"
+                className="p-1 rounded-full text-[#525666] hover:bg-slate-100"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -1992,7 +1992,7 @@ export const MaternalHealthPortal: React.FC<MaternalHealthPortalProps> = () => {
             <div className="p-5 sm:p-6 bg-gradient-to-r from-[#243B5A] via-[#1B2E46] to-[#243B5A] text-white flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#345277]">
               <div className="flex items-center gap-3">
                 <div className="w-12 h-12 rounded-2xl bg-white/10 border border-white/20 flex items-center justify-center shrink-0">
-                  <Activity className="w-6 h-6 text-[#D58AA0]" />
+                  <Activity className="w-6 h-6 text-[#A84F70]" />
                 </div>
                 <div>
                   <div className="flex items-center gap-2">
@@ -2032,19 +2032,19 @@ export const MaternalHealthPortal: React.FC<MaternalHealthPortalProps> = () => {
             {/* Patient & Scan Quick Metadata Strip */}
             <div className="px-6 py-3 bg-slate-50 border-b border-slate-200 grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
               <div>
-                <span className="text-[10px] font-bold text-slate-400 uppercase block">Patient Name</span>
+                <span className="text-[10px] font-bold text-[#525666] uppercase block">Patient Name</span>
                 <span className="font-black text-slate-900">{patient?.patientName || user?.profile?.fullName || 'Patient Record'}</span>
               </div>
               <div>
-                <span className="text-[10px] font-bold text-slate-400 uppercase block">Gestational Age</span>
+                <span className="text-[10px] font-bold text-[#525666] uppercase block">Gestational Age</span>
                 <span className="font-black text-[#A84F70]">Week {selectedScanReport.gestationalWeek} ({patient?.trimester || 'Second Trimester'})</span>
               </div>
               <div>
-                <span className="text-[10px] font-bold text-slate-400 uppercase block">Scan Date</span>
+                <span className="text-[10px] font-bold text-[#525666] uppercase block">Scan Date</span>
                 <span className="font-bold text-slate-800">{selectedScanReport.scanDate}</span>
               </div>
               <div>
-                <span className="text-[10px] font-bold text-slate-400 uppercase block">Reporting Radiologist</span>
+                <span className="text-[10px] font-bold text-[#525666] uppercase block">Reporting Radiologist</span>
                 <span className="font-bold text-slate-800 truncate block">{selectedScanReport.radiologistName}</span>
               </div>
             </div>
@@ -2072,25 +2072,25 @@ export const MaternalHealthPortal: React.FC<MaternalHealthPortalProps> = () => {
               {/* Fetal & Uterine Overview Cards */}
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                 <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200">
-                  <span className="text-[10px] font-bold text-slate-400 uppercase block">Presentation</span>
+                  <span className="text-[10px] font-bold text-[#525666] uppercase block">Presentation</span>
                   <span className="text-sm font-black text-slate-900 mt-0.5 block">
                     {selectedScanReport.fetalPresentation || selectedScanReport.presentation || 'Cephalic (Head down)'}
                   </span>
                 </div>
                 <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200">
-                  <span className="text-[10px] font-bold text-slate-400 uppercase block">Placenta Location</span>
+                  <span className="text-[10px] font-bold text-[#525666] uppercase block">Placenta Location</span>
                   <span className="text-sm font-black text-slate-900 mt-0.5 block">
                     {selectedScanReport.placentaLocation || 'Anterior Grade I'}
                   </span>
                 </div>
                 <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200">
-                  <span className="text-[10px] font-bold text-slate-400 uppercase block">Amniotic Fluid (AFI)</span>
+                  <span className="text-[10px] font-bold text-[#525666] uppercase block">Amniotic Fluid (AFI)</span>
                   <span className="text-sm font-black text-teal-700 mt-0.5 block">
                     {selectedScanReport.amnioticFluidAFI || '14.5 cm (Normal)'}
                   </span>
                 </div>
                 <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200">
-                  <span className="text-[10px] font-bold text-slate-400 uppercase block">Ultrasound Equipment</span>
+                  <span className="text-[10px] font-bold text-[#525666] uppercase block">Ultrasound Equipment</span>
                   <span className="text-xs font-bold text-slate-700 mt-1 block truncate">
                     {selectedScanReport.machineModel || 'GE Voluson E10 HDlive Matrix'}
                   </span>
@@ -2104,7 +2104,7 @@ export const MaternalHealthPortal: React.FC<MaternalHealthPortalProps> = () => {
                     <FileText className="w-4 h-4 text-rose-600" />
                     Tabular Fetal Biometry Measurements & Normograms
                   </h5>
-                  <span className="text-[11px] text-slate-400 font-semibold">
+                  <span className="text-[11px] text-[#525666] font-semibold">
                     Standards: Hadlock 4-Parameter Formula
                   </span>
                 </div>
@@ -2224,7 +2224,7 @@ export const MaternalHealthPortal: React.FC<MaternalHealthPortalProps> = () => {
                 <div className="p-4 rounded-2xl bg-[#E8F0F8]/50 border border-[#C7D7E8] space-y-2.5">
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-black uppercase tracking-wider text-[#243B5A] flex items-center gap-1.5">
-                      <ImageIcon className="w-4 h-4 text-[#7696B8]" /> Attached Diagnostic Ultrasound Imaging
+                      <ImageIcon className="w-4 h-4 text-[#46617E]" /> Attached Diagnostic Ultrasound Imaging
                     </span>
                     <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#E8F0F8] text-[#243B5A] border border-[#C7D7E8]">
                       Secured in Cloud Records
@@ -2244,7 +2244,7 @@ export const MaternalHealthPortal: React.FC<MaternalHealthPortalProps> = () => {
                             href={imgUrl}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="text-[11px] font-black text-[#7696B8] hover:text-[#243B5A] flex items-center gap-1"
+                            className="text-[11px] font-black text-[#46617E] hover:text-[#243B5A] flex items-center gap-1"
                           >
                             <Eye className="w-3 h-3" /> View Full Resolution
                           </a>
@@ -2271,7 +2271,7 @@ export const MaternalHealthPortal: React.FC<MaternalHealthPortalProps> = () => {
                   <span className="px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-800 text-[10px] font-black inline-flex items-center gap-1">
                     <CheckCircle2 className="w-3 h-3" /> Digitally Authenticated & Signed
                   </span>
-                  <span className="text-[10px] text-slate-400 block mt-1 font-mono">
+                  <span className="text-[10px] text-[#525666] block mt-1 font-mono">
                     Audit Timestamp: {selectedScanReport.scanDate} 11:45 IST
                   </span>
                 </div>
@@ -2313,7 +2313,7 @@ export const MaternalHealthPortal: React.FC<MaternalHealthPortalProps> = () => {
           <div className="bg-white rounded-3xl max-w-2xl w-full shadow-2xl border border-slate-200 overflow-hidden my-auto">
             <div className="p-5 bg-gradient-to-r from-[#243B5A] via-[#1B2E46] to-[#A84F70] text-white flex items-center justify-between">
               <div>
-                <h3 className="text-base font-black tracking-tight flex items-center gap-2">
+                <h3 className="text-base font-black tracking-tight flex items-center gap-2 text-white">
                   <Activity className="w-5 h-5" />
                   Log New Clinical Scan Report
                 </h3>
@@ -2485,7 +2485,7 @@ export const MaternalHealthPortal: React.FC<MaternalHealthPortalProps> = () => {
               <div className="p-3.5 rounded-2xl bg-[#E8F0F8]/50 border border-[#C7D7E8] space-y-2">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-1.5">
-                    <UploadCloud className="w-4 h-4 text-[#7696B8]" />
+                    <UploadCloud className="w-4 h-4 text-[#46617E]" />
                     <span className="text-xs font-bold text-slate-800">
                       Upload Clinical Scan File / Ultrasound Imaging
                     </span>
@@ -2543,18 +2543,18 @@ export const MaternalHealthPortal: React.FC<MaternalHealthPortalProps> = () => {
                           setScanFile(null);
                           setScanFilePreview(null);
                         }}
-                        className="p-1 rounded-lg hover:bg-slate-100 text-slate-400 hover:text-rose-600"
+                        className="p-1 rounded-lg hover:bg-slate-100 text-[#525666] hover:text-rose-600"
                       >
                         <X className="w-4 h-4" />
                       </button>
                     </div>
                   ) : (
                     <div className="py-2">
-                      <FileUp className="w-6 h-6 mx-auto text-[#7696B8] mb-1" />
+                      <FileUp className="w-6 h-6 mx-auto text-[#46617E] mb-1" />
                       <p className="text-xs font-semibold text-slate-700">
                         Drop ultrasound image (JPG, PNG) or lab PDF here, or <span className="text-[#243B5A] font-bold underline">browse</span>
                       </p>
-                      <p className="text-[10px] text-slate-400 mt-0.5">
+                      <p className="text-[10px] text-[#525666] mt-0.5">
                         Encrypted and stored in private clinical records
                       </p>
                     </div>

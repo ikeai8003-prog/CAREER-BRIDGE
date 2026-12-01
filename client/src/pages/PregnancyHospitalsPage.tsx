@@ -188,7 +188,7 @@ export const PregnancyHospitalsPage: React.FC<PregnancyHospitalsPageProps> = ({
 
   if (loading) {
     return (
-      <div className="p-12 rounded-3xl bg-white border border-[#E9E4E5] text-center text-xs text-[#777985]">
+      <div className="p-12 rounded-3xl bg-white border border-[#E9E4E5] text-center text-xs text-[#525666]">
         <Loader2 className="w-8 h-8 animate-spin text-[#243B5A] mx-auto mb-3" />
         <p>Loading your registered hospital and care records...</p>
       </div>
@@ -205,7 +205,7 @@ export const PregnancyHospitalsPage: React.FC<PregnancyHospitalsPageProps> = ({
               <Building2 className="w-3.5 h-3.5 text-[#F8E8ED]" />
               <span>Primary Hospital Registration</span>
             </div>
-            <h1 className="font-serif text-2xl sm:text-3xl font-bold tracking-tight">
+            <h1 className="font-serif text-2xl sm:text-3xl font-bold tracking-tight text-white">
               Select Your Primary Maternity Hospital
             </h1>
             <p className="mt-1.5 text-sm text-[#E8F0F8]">
@@ -252,7 +252,7 @@ export const PregnancyHospitalsPage: React.FC<PregnancyHospitalsPageProps> = ({
               <ShieldCheck className="w-3.5 h-3.5 text-[#F8E8ED]" />
               <span>Your Active Registered Hospital</span>
             </div>
-            <h1 className="font-serif text-2xl sm:text-3xl font-bold tracking-tight">
+            <h1 className="font-serif text-2xl sm:text-3xl font-bold tracking-tight text-white">
               {currentHospital.name}
             </h1>
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-[#E8F0F8]">
@@ -337,7 +337,7 @@ export const PregnancyHospitalsPage: React.FC<PregnancyHospitalsPageProps> = ({
           onClick={() => setActiveTab('overview')}
           className={`px-4 py-2 rounded-xl text-xs font-bold transition-colors ${activeTab === 'overview'
               ? 'bg-[#243B5A] text-white shadow-2xs'
-              : 'bg-white text-[#777985] hover:text-[#243B5A]'
+              : 'bg-white text-[#525666] hover:text-[#243B5A]'
             }`}
         >
           Care Overview & Assigned Doctors
@@ -347,7 +347,7 @@ export const PregnancyHospitalsPage: React.FC<PregnancyHospitalsPageProps> = ({
           onClick={() => setActiveTab('messages')}
           className={`px-4 py-2 rounded-xl text-xs font-bold transition-colors flex items-center gap-1.5 ${activeTab === 'messages'
               ? 'bg-[#243B5A] text-white shadow-2xs'
-              : 'bg-white text-[#777985] hover:text-[#243B5A]'
+              : 'bg-white text-[#525666] hover:text-[#243B5A]'
             }`}
         >
           <MessageSquare className="w-3.5 h-3.5" />
@@ -363,7 +363,7 @@ export const PregnancyHospitalsPage: React.FC<PregnancyHospitalsPageProps> = ({
           onClick={() => setActiveTab('appointments')}
           className={`px-4 py-2 rounded-xl text-xs font-bold transition-colors ${activeTab === 'appointments'
               ? 'bg-[#243B5A] text-white shadow-2xs'
-              : 'bg-white text-[#777985] hover:text-[#243B5A]'
+              : 'bg-white text-[#525666] hover:text-[#243B5A]'
             }`}
         >
           Appointments ({upcomingAppointments.length})
@@ -373,7 +373,7 @@ export const PregnancyHospitalsPage: React.FC<PregnancyHospitalsPageProps> = ({
           onClick={() => setActiveTab('records')}
           className={`px-4 py-2 rounded-xl text-xs font-bold transition-colors ${activeTab === 'records'
               ? 'bg-[#243B5A] text-white shadow-2xs'
-              : 'bg-white text-[#777985] hover:text-[#243B5A]'
+              : 'bg-white text-[#525666] hover:text-[#243B5A]'
             }`}
         >
           Clinical Records & Scans ({clinicalNotes.length + scanReports.length})
@@ -391,7 +391,7 @@ export const PregnancyHospitalsPage: React.FC<PregnancyHospitalsPageProps> = ({
                   <User className="w-4 h-4 text-[#A84F70]" />
                   Assigned Obstetricians & Specialists
                 </h2>
-                <p className="text-xs text-[#777985] mt-0.5">
+                <p className="text-xs text-[#525666] mt-0.5">
                   Verified medical practitioners overseeing your maternity milestones at {currentHospital.name}.
                 </p>
               </div>
@@ -401,7 +401,7 @@ export const PregnancyHospitalsPage: React.FC<PregnancyHospitalsPageProps> = ({
             </div>
 
             {assignedDoctors.length === 0 ? (
-              <div className="p-6 rounded-2xl bg-[#FFFCFA] border border-[#E9E4E5] text-xs text-[#777985] flex items-center justify-between">
+              <div className="p-6 rounded-2xl bg-[#FFFCFA] border border-[#E9E4E5] text-xs text-[#525666] flex items-center justify-between">
                 <div>
                   <div className="font-bold text-[#243B5A]">Primary Hospital Obstetric Unit</div>
                   <p className="mt-0.5">Assigned to general maternal triage. Book an antenatal appointment to assign a personal lead obstetrician.</p>
@@ -431,7 +431,7 @@ export const PregnancyHospitalsPage: React.FC<PregnancyHospitalsPageProps> = ({
                       </span>
                     </div>
 
-                    <div className="space-y-1 text-xs text-[#777985]">
+                    <div className="space-y-1 text-xs text-[#525666]">
                       {doc.qualification && <div>Qualification: {doc.qualification}</div>}
                       {doc.email && <div>Email: {doc.email}</div>}
                       {doc.phone && <div>Contact: {doc.phone}</div>}
@@ -471,9 +471,9 @@ export const PregnancyHospitalsPage: React.FC<PregnancyHospitalsPageProps> = ({
           {/* Quick Stats Grid */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div className="p-5 rounded-2xl bg-white border border-[#E9E4E5] shadow-xs">
-              <div className="text-[11px] font-bold text-[#777985] uppercase">Active Prescriptions</div>
+              <div className="text-[11px] font-bold text-[#525666] uppercase">Active Prescriptions</div>
               <div className="text-2xl font-extrabold text-[#243B5A] mt-1">{activeMedications.length}</div>
-              <p className="text-xs text-[#777985] mt-1">Prescribed vitamins & supplements</p>
+              <p className="text-xs text-[#525666] mt-1">Prescribed vitamins & supplements</p>
               <button
                 type="button"
                 onClick={() => onNavigate('pregnancy-wellness')}
@@ -484,9 +484,9 @@ export const PregnancyHospitalsPage: React.FC<PregnancyHospitalsPageProps> = ({
             </div>
 
             <div className="p-5 rounded-2xl bg-white border border-[#E9E4E5] shadow-xs">
-              <div className="text-[11px] font-bold text-[#777985] uppercase">Upcoming Appointments</div>
+              <div className="text-[11px] font-bold text-[#525666] uppercase">Upcoming Appointments</div>
               <div className="text-2xl font-extrabold text-[#243B5A] mt-1">{upcomingAppointments.length}</div>
-              <p className="text-xs text-[#777985] mt-1">Scheduled antenatal consultations</p>
+              <p className="text-xs text-[#525666] mt-1">Scheduled antenatal consultations</p>
               <button
                 type="button"
                 onClick={() => setActiveTab('appointments')}
@@ -497,9 +497,9 @@ export const PregnancyHospitalsPage: React.FC<PregnancyHospitalsPageProps> = ({
             </div>
 
             <div className="p-5 rounded-2xl bg-white border border-[#E9E4E5] shadow-xs">
-              <div className="text-[11px] font-bold text-[#777985] uppercase">Dietary Plan</div>
+              <div className="text-[11px] font-bold text-[#525666] uppercase">Dietary Plan</div>
               <div className="text-2xl font-extrabold text-[#0F766E] mt-1">{dietPlans.length > 0 ? 'Uploaded' : 'Baseline'}</div>
-              <p className="text-xs text-[#777985] mt-1">Trimester meal recommendations</p>
+              <p className="text-xs text-[#525666] mt-1">Trimester meal recommendations</p>
               <button
                 type="button"
                 onClick={() => onNavigate('pregnancy-wellness')}
@@ -517,7 +517,7 @@ export const PregnancyHospitalsPage: React.FC<PregnancyHospitalsPageProps> = ({
         <div className="bg-white rounded-3xl border border-[#E9E4E5] shadow-xs overflow-hidden grid grid-cols-1 md:grid-cols-3 min-h-[500px]">
           {/* Conversation List */}
           <div className="border-r border-[#E9E4E5] p-4 space-y-3 bg-[#FFFCFA]">
-            <h3 className="font-bold text-xs uppercase tracking-wider text-[#777985]">Channels</h3>
+            <h3 className="font-bold text-xs uppercase tracking-wider text-[#525666]">Channels</h3>
             <div className="space-y-1.5">
               {/* Registered Hospital Conversation */}
               <button
@@ -543,7 +543,7 @@ export const PregnancyHospitalsPage: React.FC<PregnancyHospitalsPageProps> = ({
                     <Building2 className="w-3.5 h-3.5" />
                     <span>Hospital Administration</span>
                   </div>
-                  <p className={`text-[11px] mt-0.5 ${selectedConversation?.type === 'HOSPITAL' ? 'text-[#E8F0F8]' : 'text-[#777985]'}`}>
+                  <p className={`text-[11px] mt-0.5 ${selectedConversation?.type === 'HOSPITAL' ? 'text-[#E8F0F8]' : 'text-[#525666]'}`}>
                     Registration & general care queries
                   </p>
                 </div>
@@ -581,7 +581,7 @@ export const PregnancyHospitalsPage: React.FC<PregnancyHospitalsPageProps> = ({
                         <User className="w-3.5 h-3.5" />
                         <span>Dr. {doc.fullName}</span>
                       </div>
-                      <p className={`text-[11px] mt-0.5 ${isSelected ? 'text-[#E8F0F8]' : 'text-[#777985]'}`}>
+                      <p className={`text-[11px] mt-0.5 ${isSelected ? 'text-[#E8F0F8]' : 'text-[#525666]'}`}>
                         {doc.specialization || 'Obstetric Specialist'}
                       </p>
                     </div>
@@ -599,7 +599,7 @@ export const PregnancyHospitalsPage: React.FC<PregnancyHospitalsPageProps> = ({
                 <h3 className="font-bold text-sm text-[#243B5A]">
                   {selectedConversation?.title || 'Care Communication'}
                 </h3>
-                <p className="text-[11px] text-[#777985]">
+                <p className="text-[11px] text-[#525666]">
                   Connected to {currentHospital.name} Care Team
                 </p>
               </div>
@@ -611,7 +611,7 @@ export const PregnancyHospitalsPage: React.FC<PregnancyHospitalsPageProps> = ({
             {/* Message History */}
             <div className="flex-1 overflow-y-auto py-4 space-y-3 max-h-[350px]">
               {messages.length === 0 ? (
-                <div className="text-center text-xs text-[#777985] py-12">
+                <div className="text-center text-xs text-[#525666] py-12">
                   No messages yet. Send a message to your hospital team or assigned obstetrician.
                 </div>
               ) : (
@@ -648,7 +648,7 @@ export const PregnancyHospitalsPage: React.FC<PregnancyHospitalsPageProps> = ({
                           </div>
                         )}
                       </div>
-                      <div className="text-[10px] text-[#777985] mt-0.5 px-1">
+                      <div className="text-[10px] text-[#525666] mt-0.5 px-1">
                         {isPatientSender && (
                           <span>
                             {m.readAt ? 'Read' : m.deliveredAt ? 'Delivered' : 'Sent'}
@@ -687,7 +687,7 @@ export const PregnancyHospitalsPage: React.FC<PregnancyHospitalsPageProps> = ({
                   onClick={() => setShowAttachmentInput(!showAttachmentInput)}
                   className={`p-2.5 rounded-xl border transition-colors ${showAttachmentInput
                       ? 'bg-[#A84F70] text-white border-[#A84F70]'
-                      : 'bg-[#FFFCFA] text-[#777985] border-[#E9E4E5] hover:text-[#243B5A]'
+                      : 'bg-[#FFFCFA] text-[#525666] border-[#E9E4E5] hover:text-[#243B5A]'
                     }`}
                   title="Attach lab report or medical document"
                 >
@@ -733,7 +733,7 @@ export const PregnancyHospitalsPage: React.FC<PregnancyHospitalsPageProps> = ({
           </div>
 
           {upcomingAppointments.length === 0 ? (
-            <div className="p-8 rounded-2xl bg-[#FFFCFA] border border-[#E9E4E5] text-center text-xs text-[#777985]">
+            <div className="p-8 rounded-2xl bg-[#FFFCFA] border border-[#E9E4E5] text-center text-xs text-[#525666]">
               No scheduled appointments found for {currentHospital.name}. Click "Book New Visit" to schedule an antenatal consultation.
             </div>
           ) : (
@@ -750,7 +750,7 @@ export const PregnancyHospitalsPage: React.FC<PregnancyHospitalsPageProps> = ({
                         {apt.status || 'CONFIRMED'}
                       </span>
                     </div>
-                    <p className="text-xs text-[#777985] mt-1">
+                    <p className="text-xs text-[#525666] mt-1">
                       Doctor: <strong className="text-[#243B5A]">{apt.doctorName || 'Attending Specialist'}</strong> • Time: {apt.appointmentDate} at {apt.appointmentTime}
                     </p>
                   </div>
@@ -772,7 +772,7 @@ export const PregnancyHospitalsPage: React.FC<PregnancyHospitalsPageProps> = ({
               Doctor Clinical Notes & Observations
             </h2>
             {clinicalNotes.length === 0 ? (
-              <div className="p-8 rounded-2xl bg-[#FFFCFA] border border-[#E9E4E5] text-center text-xs text-[#777985]">
+              <div className="p-8 rounded-2xl bg-[#FFFCFA] border border-[#E9E4E5] text-center text-xs text-[#525666]">
                 No recorded clinical consultation notes for your file yet.
               </div>
             ) : (
@@ -781,9 +781,9 @@ export const PregnancyHospitalsPage: React.FC<PregnancyHospitalsPageProps> = ({
                   <div key={note.id} className="p-4 rounded-2xl border border-[#E9E4E5] bg-[#FFFCFA] space-y-2">
                     <div className="flex items-center justify-between text-xs">
                       <h3 className="font-bold text-[#243B5A]">{note.title}</h3>
-                      <span className="text-[#777985]">{note.recordedDate || 'Recent'}</span>
+                      <span className="text-[#525666]">{note.recordedDate || 'Recent'}</span>
                     </div>
-                    <p className="text-xs text-[#777985]">{note.summary}</p>
+                    <p className="text-xs text-[#525666]">{note.summary}</p>
                     {note.observations && (
                       <p className="text-[11px] text-[#243B5A] bg-[#E8F0F8]/50 p-2.5 rounded-xl">
                         <strong>Doctor Findings:</strong> {note.observations}
@@ -802,7 +802,7 @@ export const PregnancyHospitalsPage: React.FC<PregnancyHospitalsPageProps> = ({
               Ultrasound & Scan Reports
             </h2>
             {scanReports.length === 0 ? (
-              <div className="p-8 rounded-2xl bg-[#FFFCFA] border border-[#E9E4E5] text-center text-xs text-[#777985]">
+              <div className="p-8 rounded-2xl bg-[#FFFCFA] border border-[#E9E4E5] text-center text-xs text-[#525666]">
                 No ultrasound reports uploaded yet.
               </div>
             ) : (
@@ -811,9 +811,9 @@ export const PregnancyHospitalsPage: React.FC<PregnancyHospitalsPageProps> = ({
                   <div key={scan.id} className="p-4 rounded-2xl border border-[#E9E4E5] bg-[#FFFCFA] space-y-2">
                     <div className="flex items-center justify-between text-xs">
                       <h3 className="font-bold text-[#243B5A]">{scan.scanType || 'Ultrasound Scan'}</h3>
-                      <span className="text-[#777985]">Week {scan.gestationalWeek}</span>
+                      <span className="text-[#525666]">Week {scan.gestationalWeek}</span>
                     </div>
-                    <p className="text-xs text-[#777985]">{scan.findingsSummary}</p>
+                    <p className="text-xs text-[#525666]">{scan.findingsSummary}</p>
                     {scan.reportFileUrl && (
                       <a
                         href={scan.reportFileUrl}
@@ -846,14 +846,14 @@ export const PregnancyHospitalsPage: React.FC<PregnancyHospitalsPageProps> = ({
                 <h2 className="font-serif text-xl font-bold text-[#243B5A]">
                   Request Hospital Transfer
                 </h2>
-                <p className="text-xs text-[#777985] mt-0.5">
+                <p className="text-xs text-[#525666] mt-0.5">
                   Your active care remains with <strong>{currentHospital.name}</strong> until this transfer is approved by hospital administration.
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setShowTransferModal(false)}
-                className="p-1.5 rounded-full hover:bg-slate-100 text-[#777985]"
+                className="p-1.5 rounded-full hover:bg-slate-100 text-[#525666]"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -869,7 +869,7 @@ export const PregnancyHospitalsPage: React.FC<PregnancyHospitalsPageProps> = ({
             {transferStep === 1 && (
               <div className="space-y-4">
                 <div className="relative">
-                  <Search className="w-4 h-4 text-[#777985] absolute left-3.5 top-3" />
+                  <Search className="w-4 h-4 text-[#525666] absolute left-3.5 top-3" />
                   <input
                     type="text"
                     placeholder="Search candidate hospital by name, city or specialty..."
@@ -903,7 +903,7 @@ export const PregnancyHospitalsPage: React.FC<PregnancyHospitalsPageProps> = ({
                         >
                           <div>
                             <h3 className="font-bold text-xs text-[#243B5A]">{h.name}</h3>
-                            <p className="text-[11px] text-[#777985] mt-0.5">
+                            <p className="text-[11px] text-[#525666] mt-0.5">
                               {h.location}, {h.city} • Contact: {h.phone || 'Available'}
                             </p>
                             {h.specialties && (
@@ -922,7 +922,7 @@ export const PregnancyHospitalsPage: React.FC<PregnancyHospitalsPageProps> = ({
                   <button
                     type="button"
                     onClick={() => setShowTransferModal(false)}
-                    className="px-4 py-2 rounded-xl border border-[#E9E4E5] text-xs font-bold text-[#777985]"
+                    className="px-4 py-2 rounded-xl border border-[#E9E4E5] text-xs font-bold text-[#525666]"
                   >
                     Cancel
                   </button>
@@ -942,9 +942,9 @@ export const PregnancyHospitalsPage: React.FC<PregnancyHospitalsPageProps> = ({
             {transferStep === 2 && (
               <div className="space-y-4 text-xs">
                 <div className="p-3.5 rounded-2xl bg-[#E8F0F8]/40 border border-[#7696B8]/30">
-                  <div className="text-[11px] text-[#777985]">Selected Destination:</div>
+                  <div className="text-[11px] text-[#525666]">Selected Destination:</div>
                   <div className="font-bold text-sm text-[#243B5A]">{selectedTargetHospital?.name}</div>
-                  <div className="text-[11px] text-[#777985]">{selectedTargetHospital?.location}, {selectedTargetHospital?.city}</div>
+                  <div className="text-[11px] text-[#525666]">{selectedTargetHospital?.location}, {selectedTargetHospital?.city}</div>
                 </div>
 
                 <div>
@@ -984,7 +984,7 @@ export const PregnancyHospitalsPage: React.FC<PregnancyHospitalsPageProps> = ({
                     />
                     <div>
                       <div className="font-bold text-[#243B5A]">Authorize Medical Record Transfer</div>
-                      <p className="text-[11px] text-[#777985] mt-0.5 leading-relaxed">
+                      <p className="text-[11px] text-[#525666] mt-0.5 leading-relaxed">
                         Consent to securely transfer clinical consultation notes, ultrasound scans, and medication histories from {currentHospital.name} to {selectedTargetHospital?.name} upon approval.
                       </p>
                     </div>
@@ -995,7 +995,7 @@ export const PregnancyHospitalsPage: React.FC<PregnancyHospitalsPageProps> = ({
                   <button
                     type="button"
                     onClick={() => setTransferStep(1)}
-                    className="px-4 py-2 rounded-xl border border-[#E9E4E5] text-xs font-bold text-[#777985]"
+                    className="px-4 py-2 rounded-xl border border-[#E9E4E5] text-xs font-bold text-[#525666]"
                   >
                     Back
                   </button>
@@ -1026,22 +1026,22 @@ export const PregnancyHospitalsPage: React.FC<PregnancyHospitalsPageProps> = ({
                 <div className="p-4 rounded-2xl bg-[#FFFCFA] border border-[#E9E4E5] space-y-2.5">
                   <div className="grid grid-cols-2 gap-3">
                     <div>
-                      <span className="text-[#777985] text-[10px] uppercase font-bold">Current Hospital:</span>
+                      <span className="text-[#525666] text-[10px] uppercase font-bold">Current Hospital:</span>
                       <div className="font-bold text-[#243B5A]">{currentHospital.name}</div>
                     </div>
                     <div>
-                      <span className="text-[#777985] text-[10px] uppercase font-bold">Target Hospital:</span>
+                      <span className="text-[#525666] text-[10px] uppercase font-bold">Target Hospital:</span>
                       <div className="font-bold text-[#A84F70]">{selectedTargetHospital?.name}</div>
                     </div>
                   </div>
                   <div className="pt-2 border-t border-[#E9E4E5]">
-                    <span className="text-[#777985] text-[10px] uppercase font-bold">Reason:</span>
+                    <span className="text-[#525666] text-[10px] uppercase font-bold">Reason:</span>
                     <div className="text-[#243B5A]">
                       {transferReason} {transferNotes ? `(${transferNotes})` : ''}
                     </div>
                   </div>
                   <div>
-                    <span className="text-[#777985] text-[10px] uppercase font-bold">Record Sharing Consent:</span>
+                    <span className="text-[#525666] text-[10px] uppercase font-bold">Record Sharing Consent:</span>
                     <div className="font-semibold text-emerald-700">
                       {consentMedicalRecords ? 'Authorized for seamless continuation of care' : 'Declined (manual transfer only)'}
                     </div>
@@ -1052,7 +1052,7 @@ export const PregnancyHospitalsPage: React.FC<PregnancyHospitalsPageProps> = ({
                   <button
                     type="button"
                     onClick={() => setTransferStep(2)}
-                    className="px-4 py-2 rounded-xl border border-[#E9E4E5] text-xs font-bold text-[#777985]"
+                    className="px-4 py-2 rounded-xl border border-[#E9E4E5] text-xs font-bold text-[#525666]"
                   >
                     Back
                   </button>
