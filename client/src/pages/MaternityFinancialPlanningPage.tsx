@@ -251,7 +251,7 @@ export const MaternityFinancialPlanningPage: React.FC<MaternityFinancialPlanning
                 <Scale className="w-5 h-5 text-[#0F766E]" />
                 26-Week Statutory Wage Continuity Projection
               </h2>
-              <p className="text-xs text-[#777985] mt-0.5">
+              <p className="text-xs text-[#525666] mt-0.5">
                 Under the Indian Maternity Benefit (Amendment) Act 2017, you are legally entitled to full average daily wages for 26 continuous weeks.
               </p>
             </div>
@@ -272,7 +272,7 @@ export const MaternityFinancialPlanningPage: React.FC<MaternityFinancialPlanning
                 style={{ width: `${Math.min(100, Math.round((weeksCompleted / totalStatutoryWeeks) * 100))}%` }}
               />
             </div>
-            <div className="flex justify-between text-[11px] text-[#777985]">
+            <div className="flex justify-between text-[11px] text-[#525666]">
               <span>Start: {profile?.leaveStartDate || 'Leave Started'}</span>
               <span>Expected Return: {profile?.expectedReturnDate || 'Week 26'}</span>
             </div>
@@ -292,7 +292,7 @@ export const MaternityFinancialPlanningPage: React.FC<MaternityFinancialPlanning
                 onChange={(e) => setMonthlyGrossSalary(parseFloat(e.target.value) || 0)}
                 className="w-full px-3.5 py-2.5 rounded-xl border border-[#E9E4E5] bg-[#FFFCFA] text-[#243B5A] font-bold focus:ring-2 focus:ring-[#0F766E]/20 focus:border-[#0F766E] outline-hidden"
               />
-              <span className="text-[10px] text-[#777985] mt-1 block">
+              <span className="text-[10px] text-[#525666] mt-1 block">
                 Calculated on last 3 months average wage prior to leave commencement
               </span>
             </div>
@@ -309,7 +309,7 @@ export const MaternityFinancialPlanningPage: React.FC<MaternityFinancialPlanning
                 onChange={(e) => setEmployerCrecheAssistance(parseFloat(e.target.value) || 0)}
                 className="w-full px-3.5 py-2.5 rounded-xl border border-[#E9E4E5] bg-[#FFFCFA] text-[#243B5A] font-bold focus:ring-2 focus:ring-[#0F766E]/20 focus:border-[#0F766E] outline-hidden"
               />
-              <span className="text-[10px] text-[#777985] mt-1 block">
+              <span className="text-[10px] text-[#525666] mt-1 block">
                 Mandatory crèche facility or reimbursement for establishments with 50+ staff
               </span>
             </div>
@@ -350,7 +350,7 @@ export const MaternityFinancialPlanningPage: React.FC<MaternityFinancialPlanning
               <ShieldCheck className="w-5 h-5 text-[#0F766E]" />
               Your Legal Protections
             </h3>
-            <p className="text-xs text-[#777985]">Maternity Benefit Act 2017 & Factories Act</p>
+            <p className="text-xs text-[#525666]">Maternity Benefit Act 2017 & Factories Act</p>
           </div>
 
           <div className="space-y-3 text-xs">
@@ -359,7 +359,7 @@ export const MaternityFinancialPlanningPage: React.FC<MaternityFinancialPlanning
                 <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
                 Zero Termination Guarantee
               </div>
-              <p className="text-[11px] text-[#777985] pl-5.5">
+              <p className="text-[11px] text-[#525666] pl-5.5">
                 It is illegal for an employer to terminate, alter terms, or issue notice during maternity leave.
               </p>
             </div>
@@ -369,7 +369,7 @@ export const MaternityFinancialPlanningPage: React.FC<MaternityFinancialPlanning
                 <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
                 Medical Bonus Entitlement
               </div>
-              <p className="text-[11px] text-[#777985] pl-5.5">
+              <p className="text-[11px] text-[#525666] pl-5.5">
                 Statutory medical bonus of ₹3,500 if pre-natal confinement care is not provided free by employer.
               </p>
             </div>
@@ -379,7 +379,7 @@ export const MaternityFinancialPlanningPage: React.FC<MaternityFinancialPlanning
                 <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
                 Work-From-Home Option
               </div>
-              <p className="text-[11px] text-[#777985] pl-5.5">
+              <p className="text-[11px] text-[#525666] pl-5.5">
                 Mutual agreement for hybrid/remote arrangement following expiry of 26-week period.
               </p>
             </div>
@@ -389,7 +389,7 @@ export const MaternityFinancialPlanningPage: React.FC<MaternityFinancialPlanning
                 <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
                 Crèche Access within 500m
               </div>
-              <p className="text-[11px] text-[#777985] pl-5.5">
+              <p className="text-[11px] text-[#525666] pl-5.5">
                 Establishments with 50+ workers must provide crèche access within 500 meters of the office.
               </p>
             </div>
@@ -409,7 +409,7 @@ export const MaternityFinancialPlanningPage: React.FC<MaternityFinancialPlanning
                 <Baby className="w-5 h-5 text-[#A84F70]" />
                 Infant Care & Crèche Expense Tracker
               </h2>
-              <p className="text-xs text-[#777985] mt-0.5">
+              <p className="text-xs text-[#525666] mt-0.5">
                 Track out-of-pocket costs for pediatrician visits, infant nutrition, vaccinations, and crèche deposits.
               </p>
             </div>
@@ -502,7 +502,7 @@ export const MaternityFinancialPlanningPage: React.FC<MaternityFinancialPlanning
               >
                 <div>
                   <div className="font-bold text-[#243B5A]">{item.description}</div>
-                  <div className="text-[11px] text-[#777985] mt-0.5">
+                  <div className="text-[11px] text-[#525666] mt-0.5">
                     {item.category} • {item.date}
                   </div>
                 </div>
@@ -511,7 +511,7 @@ export const MaternityFinancialPlanningPage: React.FC<MaternityFinancialPlanning
                   <button
                     type="button"
                     onClick={() => handleDeleteExpense(item.id)}
-                    className="text-[#777985] hover:text-rose-600 transition-colors"
+                    className="text-[#525666] hover:text-rose-600 transition-colors"
                     title="Delete expense"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
@@ -526,7 +526,7 @@ export const MaternityFinancialPlanningPage: React.FC<MaternityFinancialPlanning
         <div className="p-6 rounded-3xl bg-white border border-[#E9E4E5] shadow-xs space-y-4">
           <div>
             <h3 className="font-serif text-base font-bold text-[#243B5A]">Infant & Crèche Cost Estimator</h3>
-            <p className="text-xs text-[#777985]">Plan recurring monthly commitments post-leave</p>
+            <p className="text-xs text-[#525666]">Plan recurring monthly commitments post-leave</p>
           </div>
 
           <div className="space-y-3 text-xs">
@@ -538,7 +538,7 @@ export const MaternityFinancialPlanningPage: React.FC<MaternityFinancialPlanning
                 onChange={(e) => setMonthlyInfantBudget(parseFloat(e.target.value) || 0)}
                 className="w-full px-3 py-2 rounded-xl border border-[#E9E4E5] bg-[#FFFCFA] text-[#243B5A] font-bold"
               />
-              <span className="text-[10px] text-[#777985]">Avg Metro Tier 1: ₹15,000–₹25,000/month (inc. creche)</span>
+              <span className="text-[10px] text-[#525666]">Avg Metro Tier 1: ₹15,000–₹25,000/month (inc. creche)</span>
             </div>
 
             <div>
@@ -549,17 +549,17 @@ export const MaternityFinancialPlanningPage: React.FC<MaternityFinancialPlanning
                 onChange={(e) => setEmergencyBufferTarget(parseFloat(e.target.value) || 0)}
                 className="w-full px-3 py-2 rounded-xl border border-[#E9E4E5] bg-[#FFFCFA] text-[#243B5A] font-bold"
               />
-              <span className="text-[10px] text-[#777985]">Recommended 3-month medical emergency reserve</span>
+              <span className="text-[10px] text-[#525666]">Recommended 3-month medical emergency reserve</span>
             </div>
           </div>
 
           <div className="p-4 rounded-2xl bg-emerald-50/60 border border-emerald-200 text-xs space-y-1.5">
             <div className="font-bold text-[#243B5A]">Government Assistance Insight:</div>
-            <div className="text-[11px] text-[#777985] flex items-start gap-1.5">
+            <div className="text-[11px] text-[#525666] flex items-start gap-1.5">
               <CheckCircle2 className="w-3.5 h-3.5 text-[#0F766E] shrink-0 mt-0.5" />
               <span>Under PMMVY, receive up to ₹5,000–₹6,000 in direct benefit transfers across immunization stages.</span>
             </div>
-            <div className="text-[11px] text-[#777985] flex items-start gap-1.5">
+            <div className="text-[11px] text-[#525666] flex items-start gap-1.5">
               <CheckCircle2 className="w-3.5 h-3.5 text-[#0F766E] shrink-0 mt-0.5" />
               <span>Palna Crèche Scheme provides subsidised daycare across 17,000+ registered urban child centers.</span>
             </div>
@@ -579,7 +579,7 @@ export const MaternityFinancialPlanningPage: React.FC<MaternityFinancialPlanning
                 Maternity & Returnship Government Schemes
               </h2>
             </div>
-            <p className="text-xs text-[#777985] max-w-2xl">
+            <p className="text-xs text-[#525666] max-w-2xl">
               Verified statutory frameworks, direct cash transfer grants, and national career returnship programmes.
               Click <span className="font-bold text-[#243B5A]">View Details</span> for application checklists, or{' '}
               <span className="font-bold text-[#243B5A]">Apply Now</span> to open the official application portal.
@@ -589,13 +589,13 @@ export const MaternityFinancialPlanningPage: React.FC<MaternityFinancialPlanning
           <div className="flex flex-wrap items-center gap-2">
             {/* Search */}
             <div className="relative">
-              <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-[#777985]" />
+              <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-[#525666]" />
               <input
                 type="text"
                 placeholder="Search schemes or benefits..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="pl-8 pr-3 py-1.5 rounded-xl border border-[#E9E4E5] bg-white text-xs text-[#243B5A] placeholder-[#777985] focus:outline-hidden focus:border-[#0F766E] w-48 sm:w-60"
+                className="pl-9 pr-3 py-1.5 rounded-xl border border-[#E9E4E5] bg-white text-xs text-[#243B5A] placeholder-[#5E6475] focus:outline-none focus:border-[#0F766E] w-48 sm:w-60"
               />
             </div>
 
@@ -603,7 +603,7 @@ export const MaternityFinancialPlanningPage: React.FC<MaternityFinancialPlanning
             <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
-              className="px-3 py-1.5 rounded-xl border border-[#E9E4E5] bg-white text-xs text-[#243B5A] font-semibold focus:outline-hidden focus:border-[#0F766E]"
+              className="px-3 py-1.5 rounded-xl border border-[#E9E4E5] bg-white text-xs text-[#243B5A] font-semibold focus:outline-none focus:border-[#0F766E]"
             >
               <option value="ALL">All Application Statuses</option>
               <option value="NOT_APPLIED">Not Applied</option>
@@ -629,13 +629,13 @@ export const MaternityFinancialPlanningPage: React.FC<MaternityFinancialPlanning
               className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-colors flex items-center gap-1.5 ${
                 selectedCategory === cat.id
                   ? 'bg-[#0F766E] text-white shadow-xs'
-                  : 'bg-white text-[#777985] border border-[#E9E4E5] hover:border-[#0F766E] hover:text-[#243B5A]'
+                  : 'bg-white text-[#525666] border border-[#E9E4E5] hover:border-[#0F766E] hover:text-[#243B5A]'
               }`}
             >
               <span>{cat.label}</span>
               <span
                 className={`px-1.5 py-0.2 rounded-full text-[10px] ${
-                  selectedCategory === cat.id ? 'bg-white/20 text-white' : 'bg-[#E9E4E5] text-[#777985]'
+                  selectedCategory === cat.id ? 'bg-white/20 text-white' : 'bg-[#E9E4E5] text-[#525666]'
                 }`}
               >
                 {cat.count}
@@ -648,7 +648,7 @@ export const MaternityFinancialPlanningPage: React.FC<MaternityFinancialPlanning
         {loadingSchemes ? (
           <div className="p-12 text-center space-y-3 bg-white rounded-3xl border border-[#E9E4E5]">
             <div className="w-8 h-8 border-3 border-[#0F766E]/20 border-t-[#0F766E] rounded-full animate-spin mx-auto" />
-            <p className="text-xs font-semibold text-[#777985]">Loading verified government schemes...</p>
+            <p className="text-xs font-semibold text-[#525666]">Loading verified government schemes...</p>
           </div>
         ) : schemesError ? (
           <div className="p-6 rounded-3xl bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-center justify-between">
@@ -666,9 +666,9 @@ export const MaternityFinancialPlanningPage: React.FC<MaternityFinancialPlanning
           </div>
         ) : filteredSchemes.length === 0 ? (
           <div className="p-12 text-center space-y-2 bg-white rounded-3xl border border-[#E9E4E5]">
-            <Landmark className="w-10 h-10 text-[#777985]/40 mx-auto" />
+            <Landmark className="w-10 h-10 text-[#525666]/40 mx-auto" />
             <div className="font-bold text-[#243B5A] text-sm">No matching government schemes found</div>
-            <p className="text-xs text-[#777985] max-w-sm mx-auto">
+            <p className="text-xs text-[#525666] max-w-sm mx-auto">
               Try adjusting your category filter, search keyword, or status filter to find verified schemes.
             </p>
             <button

@@ -58,7 +58,7 @@ export const HospitalSettingsPage: React.FC = () => {
     return (
       <div className="bg-white rounded-3xl border border-[#E9E4E5] p-12 text-center">
         <Loader2 className="w-7 h-7 animate-spin text-[#243B5A] mx-auto mb-3" />
-        <p className="text-sm text-[#777985]">Loading hospital settings...</p>
+        <p className="text-sm text-[#525666]">Loading hospital settings...</p>
       </div>
     );
   }
@@ -66,12 +66,12 @@ export const HospitalSettingsPage: React.FC = () => {
   return (
     <div className="space-y-6 max-w-3xl">
       <div className="bg-white rounded-3xl border border-[#E9E4E5] p-6 sm:p-7 shadow-xs">
-        <div className="flex items-center gap-2 text-xs font-bold text-[#777985] mb-1">
+        <div className="flex items-center gap-2 text-xs font-bold text-[#525666] mb-1">
           <Settings className="w-4 h-4 text-[#243B5A]" />
           <span>Hospital Portal Configuration</span>
         </div>
         <h1 className="font-playfair text-2xl sm:text-3xl font-bold text-[#243B5A]">Settings</h1>
-        <p className="text-sm text-[#777985] mt-1">
+        <p className="text-sm text-[#525666] mt-1">
           Manage OPD hours, consultation defaults, notification rules, and patient consent enforcement.
         </p>
       </div>

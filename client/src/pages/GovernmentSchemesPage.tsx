@@ -133,11 +133,11 @@ export const GovernmentSchemesPage: React.FC = () => {
             <span className="text-emerald-200 text-[11px]">Central & Global 2026</span>
           </div>
 
-          <h1 className="text-2xl sm:text-4xl font-extrabold tracking-tight leading-tight">
+          <h1 className="text-2xl sm:text-4xl font-extrabold tracking-tight leading-tight text-white">
             Government Schemes & Financial Grants <br className="hidden sm:inline" />
             for Career Comeback
           </h1>
-          <p className="mt-2 text-xs sm:text-sm text-slate-300 leading-relaxed max-w-2xl">
+          <p className="mt-2 text-xs sm:text-sm text-slate-200 leading-relaxed max-w-2xl">
             Access statutory entitlements, research fellowships up to <strong>₹55,000/month</strong>,
             collateral-free business credit, and free subsidized crèches to accelerate your return.
           </p>
@@ -171,7 +171,7 @@ export const GovernmentSchemesPage: React.FC = () => {
       {/* 4 Clean Metric Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
         <div className="p-4 rounded-2xl bg-white border border-slate-200/70 shadow-xs flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+          <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-800 flex items-center justify-center shrink-0">
             <Award className="w-5 h-5" />
           </div>
           <div>
@@ -196,12 +196,12 @@ export const GovernmentSchemesPage: React.FC = () => {
           </div>
           <div>
             <div className="text-base sm:text-lg font-black text-[#243B5A]">26 Weeks Paid</div>
-            <div className="text-[11px] text-[#777985] font-medium">Statutory Maternity Law</div>
+            <div className="text-[11px] text-[#525666] font-medium">Statutory Maternity Law</div>
           </div>
         </div>
 
         <div className="p-4 rounded-2xl bg-white border border-slate-200/70 shadow-xs flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
+          <div className="w-10 h-10 rounded-xl bg-amber-50 text-amber-800 flex items-center justify-center shrink-0">
             <Baby className="w-5 h-5" />
           </div>
           <div>
@@ -227,7 +227,7 @@ export const GovernmentSchemesPage: React.FC = () => {
                     : 'bg-white text-slate-600 hover:text-slate-900 hover:bg-slate-100/80 border border-slate-200/70'
                   }`}
               >
-                <Icon className={`w-3.5 h-3.5 ${isSelected ? 'text-emerald-400' : 'text-slate-400'}`} />
+                <Icon className={`w-3.5 h-3.5 ${isSelected ? 'text-emerald-400' : 'text-[#525666]'}`} />
                 <span>{c.label}</span>
               </button>
             );
@@ -253,7 +253,7 @@ export const GovernmentSchemesPage: React.FC = () => {
             }}
             className="relative w-full sm:w-56"
           >
-            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5" />
+            <Search className="w-3.5 h-3.5 text-[#525666] absolute left-3 top-2.5" />
             <input
               type="text"
               value={searchQuery}
@@ -273,7 +273,7 @@ export const GovernmentSchemesPage: React.FC = () => {
         </div>
       ) : schemes.length === 0 ? (
         <div className="py-20 text-center bg-white rounded-3xl border border-slate-200/60 p-6">
-          <Info className="w-8 h-8 text-slate-400 mx-auto mb-2" />
+          <Info className="w-8 h-8 text-[#525666] mx-auto mb-2" />
           <h3 className="text-sm font-bold text-slate-800">No schemes found</h3>
           <p className="text-xs text-slate-500 mt-1">Try resetting filters or searching with different keywords.</p>
           <button
@@ -300,14 +300,14 @@ export const GovernmentSchemesPage: React.FC = () => {
                 <div>
                   {/* Top Ministry Badge & Bookmark */}
                   <div className="flex items-center justify-between gap-2 mb-2.5">
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 line-clamp-1">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-slate-600 line-clamp-1">
                       {scheme.ministry}
                     </span>
                     <button
                       onClick={(e) => toggleBookmark(scheme.id, e)}
                       className={`p-1 rounded-md transition-colors ${isBookmarked
-                          ? 'text-amber-500 hover:text-amber-600'
-                          : 'text-slate-300 hover:text-slate-600'
+                          ? 'text-amber-700 hover:text-amber-800'
+                          : 'text-slate-500 hover:text-slate-700'
                         }`}
                       title={isBookmarked ? 'Saved to Bookmarks' : 'Bookmark scheme'}
                     >
@@ -349,7 +349,7 @@ export const GovernmentSchemesPage: React.FC = () => {
                   <span className="flex items-center gap-1">
                     Details & Checklist <ChevronRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
                   </span>
-                  <span className="text-[10px] font-semibold text-slate-400 uppercase">
+                  <span className="text-[10px] font-semibold text-[#525666] uppercase">
                     {scheme.level}
                   </span>
                 </div>
@@ -420,7 +420,7 @@ export const GovernmentSchemesPage: React.FC = () => {
                 {estimatorType === 'ENTREPRENEUR' && '₹10,00,000 - ₹1 Cr'}
                 {estimatorType === 'MATERNITY_CARE' && '₹78,000 + Paid Leave'}
               </div>
-              <p className="text-xs text-slate-400 mt-1 leading-relaxed max-w-lg">
+              <p className="text-xs text-slate-200 mt-1 leading-relaxed max-w-lg">
                 {estimatorType === 'TECH_FELLOWSHIP' &&
                   'Includes up to ₹55,000/mo research stipend, project consumables, and certified curriculum fees.'}
                 {estimatorType === 'ENTREPRENEUR' &&
@@ -449,7 +449,7 @@ export const GovernmentSchemesPage: React.FC = () => {
           <div className="bg-white rounded-3xl max-w-xl w-full p-6 sm:p-7 max-h-[88vh] overflow-y-auto shadow-2xl relative">
             <button
               onClick={() => setActiveScheme(null)}
-              className="absolute top-5 right-5 p-1.5 rounded-full text-slate-400 hover:text-slate-700 hover:bg-slate-100"
+              className="absolute top-5 right-5 p-1.5 rounded-full text-[#525666] hover:text-slate-700 hover:bg-slate-100"
             >
               <X className="w-4 h-4" />
             </button>
@@ -477,7 +477,7 @@ export const GovernmentSchemesPage: React.FC = () => {
 
             {/* Key Benefits */}
             <div className="mt-4">
-              <h4 className="text-[11px] font-bold uppercase text-slate-400 mb-1.5">Key Highlights</h4>
+              <h4 className="text-[11px] font-bold uppercase text-[#525666] mb-1.5">Key Highlights</h4>
               <ul className="space-y-1">
                 {(activeScheme.keyBenefits || []).map((b, i) => (
                   <li key={i} className="text-xs text-slate-700 flex items-start gap-2">
@@ -546,7 +546,7 @@ export const GovernmentSchemesPage: React.FC = () => {
           <div className="bg-white rounded-3xl max-w-lg w-full p-6 max-h-[88vh] overflow-y-auto shadow-2xl relative">
             <button
               onClick={() => setIsEligibilityOpen(false)}
-              className="absolute top-5 right-5 p-1.5 rounded-full text-slate-400 hover:text-slate-700 hover:bg-slate-100"
+              className="absolute top-5 right-5 p-1.5 rounded-full text-[#525666] hover:text-slate-700 hover:bg-slate-100"
             >
               <X className="w-4 h-4" />
             </button>
@@ -634,7 +634,7 @@ export const GovernmentSchemesPage: React.FC = () => {
             {/* Results */}
             {eligibilityResults && (
               <div className="mt-5 pt-4 border-t border-slate-100 space-y-2">
-                <div className="text-[11px] font-bold uppercase text-slate-400">
+                <div className="text-[11px] font-bold uppercase text-slate-200">
                   Recommended Schemes
                 </div>
 
@@ -658,7 +658,7 @@ export const GovernmentSchemesPage: React.FC = () => {
                       </div>
                       <div className="text-[11px] text-slate-500 mt-0.5">{match.scheme.benefitAmount}</div>
                     </div>
-                    <ChevronRight className="w-4 h-4 text-slate-400" />
+                    <ChevronRight className="w-4 h-4 text-[#525666]" />
                   </div>
                 ))}
               </div>

@@ -15,6 +15,8 @@ public final class ResponseMapper {
         Map<String, Object> map = new LinkedHashMap<>();
         map.put("id", user.getId());
         map.put("email", user.getEmail());
+        map.put("phone", user.getPhone());
+        map.put("phoneVerified", Boolean.TRUE.equals(user.getPhoneVerified()));
         map.put("role", user.getRole());
         map.put("status", user.getStatus());
         map.put("mustChangePassword", Boolean.TRUE.equals(user.getMustChangePassword()));
@@ -67,6 +69,12 @@ public final class ResponseMapper {
         map.put("workPreference", p.getWorkPreference());
         map.put("availability", p.getAvailability());
         map.put("preferredLearning", p.getPreferredLearning());
+        map.put("education", p.getEducation());
+        map.put("preferredLanguage", p.getPreferredLanguage());
+        map.put("privacyAccepted", p.getPrivacyAccepted());
+        map.put("termsAccepted", p.getTermsAccepted());
+        map.put("onboardingStatus", p.getOnboardingStatus());
+        map.put("onboardingCompleted", p.getOnboardingCompleted());
         map.put("readinessScore", p.getReadinessScore());
         map.put("profileVisibility", p.getProfileVisibility());
         map.put("consentAccepted", p.getConsentAccepted());

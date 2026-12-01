@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
-import { X, Settings, Shield, Bell, Eye, CheckCircle2, User, Sparkles, Baby, HeartHandshake, Briefcase, Compass, ShieldCheck, Lock, LogOut } from 'lucide-react';
+import { X, Settings, Shield, Bell, Eye, CheckCircle2, User, Sparkles, Baby, HeartHandshake, Briefcase, Compass, ShieldCheck, Lock, LogOut, SlidersHorizontal } from 'lucide-react';
 import { LifeSituation } from '../../types';
 import api from '../../services/api';
 
@@ -8,10 +8,11 @@ interface SettingsModalProps {
   isOpen: boolean;
   onClose: () => void;
   onOpenRaiseTicket?: () => void;
+  onOpenManageNeeds?: () => void;
 }
 
-export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose, onOpenRaiseTicket }) => {
-  const { user, logout, updateProfileState } = useAuth();
+export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose, onOpenRaiseTicket, onOpenManageNeeds }) => {
+  const { user, logout, updateProfileState, dashboardConfig } = useAuth();
   const [maternalAlerts, setMaternalAlerts] = useState(true);
   const [applicationAlerts, setApplicationAlerts] = useState(true);
   const [profileVisibility, setProfileVisibility] = useState<'PUBLIC' | 'EMPLOYERS_ONLY' | 'PRIVATE'>(
@@ -99,7 +100,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose, o
               <h4 className="text-sm font-bold text-[#243B5A] truncate">
                 {user?.profile?.fullName || 'Career Bridge Member'}
               </h4>
-              <p className="text-xs text-[#777985] truncate">{user?.email}</p>
+              <p className="text-xs text-[#525666] truncate">{user?.email}</p>
               <div className="mt-1 flex items-center gap-2">
                 <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-[#F8E8ED] text-[#A84F70] uppercase">
                   {user?.role?.replace('_', ' ')}
@@ -115,11 +116,11 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose, o
           {/* Admin Account Credentials Overview */}
           {user?.role === 'ADMIN' && (
             <div className="p-3.5 rounded-2xl bg-[#FFFCFA] border border-[#E9E4E5] space-y-1">
-              <div className="text-[10px] font-bold uppercase tracking-wider text-[#777985]">Administrative Account</div>
+              <div className="text-[10px] font-bold uppercase tracking-wider text-[#525666]">Administrative Account</div>
               <div className="text-xs text-[#243B5A] font-semibold">
                 Username: <span className="font-mono">{user?.email?.split('@')[0] || 'admin'}</span> • Status: <span className="text-emerald-700">Active & Verified</span>
               </div>
-              <p className="text-[10px] text-[#777985] mt-1 leading-tight">
+              <p className="text-[10px] text-[#525666] mt-1 leading-tight">
                 No candidate comeback details, previous employer, salary, or maternity info are tracked for administrative accounts.
               </p>
             </div>
@@ -137,13 +138,13 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose, o
                   Admin Governed
                 </span>
               </div>
-              <p className="text-[11px] text-[#777985]">
+              <p className="text-[11px] text-[#525666]">
                 To maintain verified Career Gap Passport™ records and compliance, career journey changes are approved exclusively by platform administrators.
               </p>
 
               <div className="p-3.5 rounded-2xl bg-white border border-[#E9E4E5] flex items-center justify-between gap-3 shadow-2xs">
                 <div>
-                  <div className="text-[10px] font-bold uppercase tracking-wider text-[#777985]">
+                  <div className="text-[10px] font-bold uppercase tracking-wider text-[#525666]">
                     Active Journey
                   </div>
                   <div className="text-xs font-bold text-[#243B5A] mt-0.5">
@@ -172,6 +173,32 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose, o
                   </button>
                 )}
               </div>
+
+              {onOpenManageNeeds && (
+                <div className="p-3.5 rounded-2xl bg-white border border-[#E9E4E5] flex items-center justify-between gap-3 shadow-2xs">
+                  <div>
+                    <div className="text-[10px] font-bold uppercase tracking-wider text-[#525666]">
+                      Dashboard Support Requirements
+                    </div>
+                    <div className="text-xs font-semibold text-[#243B5A] mt-0.5">
+                      {(dashboardConfig?.selectedNeeds?.length || 0) > 0
+                        ? `${dashboardConfig?.selectedNeeds?.length} support modules active on your dashboard`
+                        : 'Configure which support sections appear on your dashboard'}
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onClose();
+                      onOpenManageNeeds();
+                    }}
+                    className="px-3.5 py-1.5 rounded-xl bg-[#F8E8ED] hover:bg-[#F8E8ED]/80 border border-[#D58AA0]/40 text-[#A84F70] text-xs font-bold transition-colors shrink-0 flex items-center gap-1.5"
+                  >
+                    <SlidersHorizontal className="w-3.5 h-3.5" />
+                    <span>Manage My Support Needs</span>
+                  </button>
+                </div>
+              )}
             </div>
           )}
 
@@ -179,7 +206,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose, o
           {user?.role === 'RETURNER' && (
             <div>
               <label className="text-xs font-bold text-[#243B5A] uppercase tracking-wider flex items-center gap-1.5 mb-2.5">
-                <Eye className="w-3.5 h-3.5 text-[#D58AA0]" />
+                <Eye className="w-3.5 h-3.5 text-[#A84F70]" />
                 <span>Profile Visibility Mode</span>
               </label>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
@@ -189,11 +216,11 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose, o
                   className={`p-3 rounded-xl border text-left text-xs transition-all ${
                     profileVisibility === 'EMPLOYERS_ONLY'
                       ? 'border-[#243B5A] bg-[#F8E8ED]/30 text-[#243B5A] font-bold shadow-xs'
-                      : 'border-[#E9E4E5] bg-white text-[#777985] hover:border-slate-300'
+                      : 'border-[#E9E4E5] bg-white text-[#525666] hover:border-slate-300'
                   }`}
                 >
                   <div className="font-bold text-[#243B5A]">Employers Only</div>
-                  <div className="text-[10px] text-[#777985] mt-0.5">Vetted recruiters only</div>
+                  <div className="text-[10px] text-[#525666] mt-0.5">Vetted recruiters only</div>
                 </button>
 
                 <button
@@ -202,11 +229,11 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose, o
                   className={`p-3 rounded-xl border text-left text-xs transition-all ${
                     profileVisibility === 'PUBLIC'
                       ? 'border-[#243B5A] bg-[#F8E8ED]/30 text-[#243B5A] font-bold shadow-xs'
-                      : 'border-[#E9E4E5] bg-white text-[#777985] hover:border-slate-300'
+                      : 'border-[#E9E4E5] bg-white text-[#525666] hover:border-slate-300'
                   }`}
                 >
                   <div className="font-bold text-[#243B5A]">Public Comeback</div>
-                  <div className="text-[10px] text-[#777985] mt-0.5">Visible across network</div>
+                  <div className="text-[10px] text-[#525666] mt-0.5">Visible across network</div>
                 </button>
 
                 <button
@@ -215,11 +242,11 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose, o
                   className={`p-3 rounded-xl border text-left text-xs transition-all ${
                     profileVisibility === 'PRIVATE'
                       ? 'border-[#243B5A] bg-[#F8E8ED]/30 text-[#243B5A] font-bold shadow-xs'
-                      : 'border-[#E9E4E5] bg-white text-[#777985] hover:border-slate-300'
+                      : 'border-[#E9E4E5] bg-white text-[#525666] hover:border-slate-300'
                   }`}
                 >
                   <div className="font-bold text-[#243B5A]">Private / Draft</div>
-                  <div className="text-[10px] text-[#777985] mt-0.5">Only visible to you</div>
+                  <div className="text-[10px] text-[#525666] mt-0.5">Only visible to you</div>
                 </button>
               </div>
             </div>
@@ -228,7 +255,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose, o
           {/* Notifications Preferences */}
           <div>
             <label className="text-xs font-bold text-[#243B5A] uppercase tracking-wider flex items-center gap-1.5 mb-2.5">
-              <Bell className="w-3.5 h-3.5 text-[#7696B8]" />
+              <Bell className="w-3.5 h-3.5 text-[#46617E]" />
               <span>Notification Channels</span>
             </label>
             <div className="space-y-2.5 bg-[#FFFCFA] p-3.5 rounded-2xl border border-[#E9E4E5]">
@@ -237,7 +264,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose, o
                   <label className="flex items-center justify-between cursor-pointer text-xs">
                     <div>
                       <div className="font-semibold text-[#243B5A]">System Security & Audit Alerts</div>
-                      <div className="text-[11px] text-[#777985]">Failed login attempts, journey changes & RBAC access events</div>
+                      <div className="text-[11px] text-[#525666]">Failed login attempts, journey changes & RBAC access events</div>
                     </div>
                     <input
                       type="checkbox"
@@ -252,7 +279,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose, o
                   <label className="flex items-center justify-between cursor-pointer text-xs">
                     <div>
                       <div className="font-semibold text-[#243B5A]">Support Ticket Notifications</div>
-                      <div className="text-[11px] text-[#777985]">New ticket alerts & journey transition review requests</div>
+                      <div className="text-[11px] text-[#525666]">New ticket alerts & journey transition review requests</div>
                     </div>
                     <input
                       type="checkbox"
@@ -266,7 +293,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose, o
                 <label className="flex items-center justify-between cursor-pointer text-xs">
                   <div>
                     <div className="font-semibold text-[#243B5A]">Candidate Applications & Interviews</div>
-                    <div className="text-[11px] text-[#777985]">New applicant notifications and shortlist schedule updates</div>
+                    <div className="text-[11px] text-[#525666]">New applicant notifications and shortlist schedule updates</div>
                   </div>
                   <input
                     type="checkbox"
@@ -280,7 +307,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose, o
                   <label className="flex items-center justify-between cursor-pointer text-xs">
                     <div>
                       <div className="font-semibold text-[#243B5A]">Maternal Health & Clinical Alerts</div>
-                      <div className="text-[11px] text-[#777985]">Scans, trimester reminders & medication times</div>
+                      <div className="text-[11px] text-[#525666]">Scans, trimester reminders & medication times</div>
                     </div>
                     <input
                       type="checkbox"
@@ -295,7 +322,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose, o
                   <label className="flex items-center justify-between cursor-pointer text-xs">
                     <div>
                       <div className="font-semibold text-[#243B5A]">Returnship & Mentorship Updates</div>
-                      <div className="text-[11px] text-[#777985]">Application reviews, employer interview invites</div>
+                      <div className="text-[11px] text-[#525666]">Application reviews, employer interview invites</div>
                     </div>
                     <input
                       type="checkbox"
@@ -315,7 +342,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose, o
               <Lock className="w-4 h-4 text-[#A84F70] shrink-0" />
               <div>
                 <div className="text-xs font-bold text-[#243B5A]">Password & Security</div>
-                <div className="text-[11px] text-[#777985]">JWT session active • Bcrypt credential protection</div>
+                <div className="text-[11px] text-[#525666]">JWT session active • Bcrypt credential protection</div>
               </div>
             </div>
             {onOpenRaiseTicket && (
@@ -356,7 +383,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose, o
               onClose();
               logout();
             }}
-            className="px-3.5 py-2 rounded-xl text-xs font-bold text-rose-600 hover:bg-rose-50 transition-colors flex items-center gap-1.5"
+            className="px-3.5 py-2 rounded-xl text-xs font-bold text-rose-800 hover:bg-rose-50 transition-colors flex items-center gap-1.5"
           >
             <LogOut className="w-3.5 h-3.5" />
             <span>Logout</span>
@@ -364,7 +391,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose, o
           <div className="flex items-center gap-2">
             <button
               onClick={onClose}
-              className="px-4 py-2 rounded-xl text-xs font-bold text-[#777985] hover:bg-[#F8E8ED] transition-colors"
+              className="px-4 py-2 rounded-xl text-xs font-bold text-[#525666] hover:bg-[#F8E8ED] transition-colors"
             >
               Cancel
             </button>

@@ -169,7 +169,7 @@ export const SchemeCard: React.FC<SchemeCardProps> = ({
               <span>{scheme.category.replace(/_/g, ' ')}</span>
             </span>
 
-            <span className="text-[11px] font-semibold text-[#777985] px-2 py-0.5 rounded-md bg-stone-100 border border-stone-200">
+            <span className="text-[11px] font-semibold text-[#525666] px-2 py-0.5 rounded-md bg-stone-100 border border-stone-200">
               {scheme.level}
             </span>
           </div>
@@ -223,8 +223,8 @@ export const SchemeCard: React.FC<SchemeCardProps> = ({
             </ul>
           </div>
 
-          <div className="flex items-center gap-1.5 text-[11px] text-[#777985] pt-1">
-            <FileText className="w-3.5 h-3.5 text-[#777985]" />
+          <div className="flex items-center gap-1.5 text-[11px] text-[#525666] pt-1">
+            <FileText className="w-3.5 h-3.5 text-[#525666]" />
             <span>
               <strong>Docs:</strong>{' '}
               {scheme.requiredDocuments.slice(0, 3).join(', ')}
@@ -238,7 +238,7 @@ export const SchemeCard: React.FC<SchemeCardProps> = ({
       {/* Footer Info & Working Action Buttons */}
       <div className="pt-3 border-t border-[#E7E5E4] space-y-3">
         {/* Source & Verified Date */}
-        <div className="flex items-center justify-between text-[10px] text-[#777985]">
+        <div className="flex items-center justify-between text-[10px] text-[#525666]">
           <span className="truncate max-w-[65%]" title={scheme.officialSource || scheme.ministry}>
             <strong>Source:</strong> {scheme.officialSource || scheme.ministry}
           </span>
@@ -249,7 +249,7 @@ export const SchemeCard: React.FC<SchemeCardProps> = ({
         </div>
 
         {applyError && (
-          <div className="text-[11px] text-rose-600 bg-rose-50 p-2 rounded-xl border border-rose-200">
+          <div className="text-[11px] text-rose-800 bg-rose-50 p-2 rounded-xl border border-rose-200">
             {applyError}
           </div>
         )}

@@ -95,7 +95,7 @@ export const HospitalDashboardPage: React.FC<HospitalDashboardPageProps> = ({
 
   if (loading) {
     return (
-      <div className="p-10 rounded-3xl bg-white border border-[#E9E4E5] text-center text-xs text-[#777985]">
+      <div className="p-10 rounded-3xl bg-white border border-[#E9E4E5] text-center text-xs text-[#525666]">
         Loading hospital operations dashboard...
       </div>
     );
@@ -108,7 +108,7 @@ export const HospitalDashboardPage: React.FC<HospitalDashboardPageProps> = ({
     if (isPending) {
       return (
         <div className="p-8 sm:p-12 rounded-3xl bg-white border border-amber-200 shadow-xl max-w-2xl mx-auto text-center space-y-4 animate-fade-in my-8">
-          <div className="w-16 h-16 rounded-full bg-amber-50 text-amber-600 border border-amber-200 flex items-center justify-center mx-auto shadow-inner">
+          <div className="w-16 h-16 rounded-full bg-amber-50 text-amber-800 border border-amber-200 flex items-center justify-center mx-auto shadow-inner">
             <Clock className="w-8 h-8 stroke-[2]" />
           </div>
           <div>
@@ -122,7 +122,7 @@ export const HospitalDashboardPage: React.FC<HospitalDashboardPageProps> = ({
               "Your hospital registration has been submitted successfully. Your account is awaiting Admin verification."
             </p>
           </div>
-          <p className="text-xs text-[#777985] max-w-lg mx-auto leading-relaxed">
+          <p className="text-xs text-[#525666] max-w-lg mx-auto leading-relaxed">
             In compliance with healthcare security protocols, clinical hospital operations (authorized patient records, appointments, prescriptions, diet plans, and messaging) will be automatically enabled once Platform Administration approves your registration certificate.
           </p>
           <div className="pt-2 flex justify-center gap-3">
@@ -140,7 +140,7 @@ export const HospitalDashboardPage: React.FC<HospitalDashboardPageProps> = ({
     if (isRejected) {
       return (
         <div className="p-8 sm:p-12 rounded-3xl bg-white border border-rose-200 shadow-xl max-w-2xl mx-auto text-center space-y-4 animate-fade-in my-8">
-          <div className="w-16 h-16 rounded-full bg-rose-50 text-rose-600 border border-rose-200 flex items-center justify-center mx-auto shadow-inner">
+          <div className="w-16 h-16 rounded-full bg-rose-50 text-rose-800 border border-rose-200 flex items-center justify-center mx-auto shadow-inner">
             <XCircle className="w-8 h-8 stroke-[2]" />
           </div>
           <div>
@@ -154,7 +154,7 @@ export const HospitalDashboardPage: React.FC<HospitalDashboardPageProps> = ({
               {error}
             </p>
           </div>
-          <p className="text-xs text-[#777985] max-w-lg mx-auto leading-relaxed">
+          <p className="text-xs text-[#525666] max-w-lg mx-auto leading-relaxed">
             Please review institutional registration details or reach out to Platform Administration with official certification.
           </p>
         </div>
@@ -194,7 +194,7 @@ export const HospitalDashboardPage: React.FC<HospitalDashboardPageProps> = ({
               <Building2 className="w-3.5 h-3.5 text-[#F8E8ED]" />
               <span>Hospital Portal • {staff?.staffRole || 'HOSPITAL_ADMIN'}</span>
             </div>
-            <h1 className="font-serif text-2xl sm:text-3xl font-bold tracking-tight">
+            <h1 className="font-serif text-2xl sm:text-3xl font-bold tracking-tight text-white">
               {hospital?.name}
             </h1>
             <p className="mt-1.5 text-sm text-[#E8F0F8]">
@@ -241,7 +241,7 @@ export const HospitalDashboardPage: React.FC<HospitalDashboardPageProps> = ({
               className="p-5 rounded-2xl bg-white border border-[#E9E4E5] hover:border-[#D58AA0] shadow-xs text-left transition-all"
             >
               <div className="flex items-center justify-between mb-2">
-                <span className="text-[11px] font-bold text-[#777985] uppercase">{card.label}</span>
+                <span className="text-[11px] font-bold text-[#525666] uppercase">{card.label}</span>
                 <div className="w-8 h-8 rounded-xl bg-[#F8E8ED] text-[#A84F70] flex items-center justify-center">
                   <Icon className="w-4 h-4" />
                 </div>
@@ -260,7 +260,7 @@ export const HospitalDashboardPage: React.FC<HospitalDashboardPageProps> = ({
               <ArrowRightLeft className="w-4 h-4 text-[#A84F70]" />
               Patient Hospital Transfer Requests
             </h2>
-            <p className="text-xs text-[#777985] mt-0.5">
+            <p className="text-xs text-[#525666] mt-0.5">
               Review voluntary patient transfer requests submitted for administrative approval.
             </p>
           </div>
@@ -270,7 +270,7 @@ export const HospitalDashboardPage: React.FC<HospitalDashboardPageProps> = ({
         </div>
 
         {transferRequests.length === 0 ? (
-          <div className="p-8 rounded-2xl bg-[#FFFCFA] border border-[#E9E4E5] text-center text-xs text-[#777985]">
+          <div className="p-8 rounded-2xl bg-[#FFFCFA] border border-[#E9E4E5] text-center text-xs text-[#525666]">
             No patient transfer requests currently pending or on file for {hospital?.name}.
           </div>
         ) : (
@@ -302,7 +302,7 @@ export const HospitalDashboardPage: React.FC<HospitalDashboardPageProps> = ({
                       <h3 className="font-bold text-xs text-[#243B5A]">{req.patientName}</h3>
                     </div>
 
-                    <div className="text-xs text-[#777985] flex flex-wrap gap-x-4 gap-y-1 mt-1">
+                    <div className="text-xs text-[#525666] flex flex-wrap gap-x-4 gap-y-1 mt-1">
                       <span>
                         From: <strong className="text-[#243B5A]">{req.fromHospitalName}</strong>
                       </span>
@@ -321,7 +321,7 @@ export const HospitalDashboardPage: React.FC<HospitalDashboardPageProps> = ({
                       </p>
                     )}
 
-                    <div className="text-[10px] text-[#777985]">
+                    <div className="text-[10px] text-[#525666]">
                       Medical Record Transfer Consent:{' '}
                       <strong className={req.medicalRecordConsent ? 'text-emerald-700' : 'text-slate-600'}>
                         {req.medicalRecordConsent ? 'Granted by Patient' : 'Not Granted'}
@@ -372,7 +372,7 @@ export const HospitalDashboardPage: React.FC<HospitalDashboardPageProps> = ({
           </div>
           <div>
             <h2 className="text-sm font-bold text-[#243B5A]">Hospital–Patient Coordination</h2>
-            <p className="text-xs text-[#777985] mt-0.5">
+            <p className="text-xs text-[#525666] mt-0.5">
               All clinical statistics and records are isolated by hospital workspace. Prescriptions, diet plans, appointments, and care transfers dispatch universal notifications across web and mobile.
             </p>
           </div>

@@ -55,6 +55,7 @@ import { HospitalForceChangePasswordModal } from './components/auth/HospitalForc
 import { isHospitalRole } from './types';
 import { InitialExperienceOnboardingModal } from './components/auth/InitialExperienceOnboardingModal';
 import { SettingsModal } from './components/layout/SettingsModal';
+import { ManageSupportNeedsModal } from './components/dashboard/ManageSupportNeedsModal';
 import { UserRole } from './types';
 import {
   getTabFromLocation,
@@ -67,13 +68,13 @@ const PageLoadingFallback: React.FC = () => (
   <div className="flex items-center justify-center min-h-[50vh] py-12">
     <div className="text-center space-y-3">
       <div className="w-10 h-10 border-3 border-[#A84F70]/20 border-t-[#A84F70] rounded-full animate-spin mx-auto" />
-      <p className="text-xs font-semibold text-[#777985]">Loading section...</p>
+      <p className="text-xs font-semibold text-[#525666]">Loading section...</p>
     </div>
   </div>
 );
 
 const MainApp: React.FC = () => {
-  const { user, logout } = useAuth();
+  const { user, logout, dashboardConfig, refreshDashboard } = useAuth();
   const [activeTab, setActiveTab] = useState<string>(() => {
     const fromUrl = getTabFromLocation();
     if (fromUrl !== 'landing') return fromUrl;
@@ -95,6 +96,7 @@ const MainApp: React.FC = () => {
   const [isOnboardingModalOpen, setIsOnboardingModalOpen] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [isManageNeedsOpen, setIsManageNeedsOpen] = useState(false);
 
   // Synchronize browser URL history with activeTab
   useEffect(() => {
@@ -168,17 +170,22 @@ const MainApp: React.FC = () => {
     setAuthModalState({ isOpen: true, mode, role });
   };
 
-  // Initial sign-in check for onboarding profile setup (only once per user, strictly for returners)
+  // Initial sign-in check for onboarding profile setup (strictly for women/general users)
   useEffect(() => {
-    if (user && user.role === 'RETURNER') {
-      const hasCompleted = localStorage.getItem(`careerbridge_onboarding_done_${user.id}`);
-      if (!hasCompleted) {
+    if (user && (user.role === 'RETURNER' || (user.role as string) === 'USER')) {
+      if (authModalState.isOpen) {
+        setIsOnboardingModalOpen(false);
+        return;
+      }
+      if (dashboardConfig !== null && !dashboardConfig.isOnboardingCompleted) {
         setIsOnboardingModalOpen(true);
+      } else if (dashboardConfig?.isOnboardingCompleted) {
+        setIsOnboardingModalOpen(false);
       }
     } else {
       setIsOnboardingModalOpen(false);
     }
-  }, [user]);
+  }, [user, dashboardConfig, authModalState.isOpen]);
 
   const renderViewContent = () => {
     // Public unauthenticated guard: render LandingPage, AdminLoginPage or HospitalLoginPage
@@ -229,7 +236,7 @@ const MainApp: React.FC = () => {
               <ShieldCheck className="w-8 h-8" />
             </div>
             <h3 className="font-playfair text-2xl font-bold text-[#243B5A]">Access Restricted</h3>
-            <p className="text-sm text-[#777985] mt-2 leading-relaxed">
+            <p className="text-sm text-[#525666] mt-2 leading-relaxed">
               You are signed in with a {user.role.toLowerCase()} account. Administrator privileges are required to view and manage platform resources in the Admin Console.
             </p>
             <div className="mt-6 flex flex-col sm:flex-row items-center justify-center gap-3">
@@ -264,7 +271,7 @@ const MainApp: React.FC = () => {
               <Building2 className="w-8 h-8" />
             </div>
             <h3 className="font-playfair text-2xl font-bold text-[#243B5A]">Recruiter Portal Restricted</h3>
-            <p className="text-sm text-[#777985] mt-2 leading-relaxed">
+            <p className="text-sm text-[#525666] mt-2 leading-relaxed">
               You must be registered as an Employer / Recruiter to view talent pools and manage hiring pipelines.
             </p>
             <div className="mt-6 flex flex-col sm:flex-row items-center justify-center gap-3">
@@ -289,7 +296,7 @@ const MainApp: React.FC = () => {
               <Building2 className="w-8 h-8" />
             </div>
             <h3 className="font-playfair text-2xl font-bold text-[#243B5A]">Hospital Portal Restricted</h3>
-            <p className="text-sm text-[#777985] mt-2 leading-relaxed">
+            <p className="text-sm text-[#525666] mt-2 leading-relaxed">
               You must be signed in as verified hospital staff to access clinical records, appointments, and maternity care workflows.
             </p>
             <div className="mt-6 flex flex-col sm:flex-row items-center justify-center gap-3">
@@ -373,12 +380,6 @@ const MainApp: React.FC = () => {
         if (isHospitalRole(user?.role)) {
           return <HospitalDashboardPage onNavigate={handleNavigate} />;
         }
-        if (user?.profile?.lifeSituation === 'PREGNANT') {
-          return <PregnancyDashboardPage onNavigate={handleNavigate} />;
-        }
-        if (user?.profile?.lifeSituation === 'MATERNITY_LEAVE') {
-          return <MaternityLeaveDashboardPage onNavigate={handleNavigate} />;
-        }
         return (
           <DashboardPage
             activeSection="overview"
@@ -386,6 +387,8 @@ const MainApp: React.FC = () => {
             onOpenOnboarding={() => setIsOnboardingModalOpen(true)}
           />
         );
+      case 'pregnancy-dashboard':
+        return <PregnancyDashboardPage onNavigate={handleNavigate} />;
       case 'maternity-dashboard':
         return <MaternityLeaveDashboardPage onNavigate={handleNavigate} />;
       case 'profile':
@@ -570,6 +573,15 @@ const MainApp: React.FC = () => {
           setIsSettingsOpen(false);
           handleNavigate('tickets');
         }}
+        onOpenManageNeeds={() => {
+          setIsSettingsOpen(false);
+          setIsManageNeedsOpen(true);
+        }}
+      />
+
+      <ManageSupportNeedsModal
+        isOpen={isManageNeedsOpen}
+        onClose={() => setIsManageNeedsOpen(false)}
       />
 
       <AuthModal
@@ -581,17 +593,16 @@ const MainApp: React.FC = () => {
           const effectiveRole = user?.role || authModalState.role;
           const defaultTab = getDefaultTabForRole(effectiveRole);
           handleNavigate(defaultTab);
-          if (effectiveRole === 'RETURNER') {
-            setIsOnboardingModalOpen(true);
-          } else {
-            setIsOnboardingModalOpen(false);
-          }
         }}
       />
 
       <InitialExperienceOnboardingModal
         isOpen={isOnboardingModalOpen}
         onClose={() => setIsOnboardingModalOpen(false)}
+        onCompleted={async () => {
+          setIsOnboardingModalOpen(false);
+          await refreshDashboard();
+        }}
       />
     </div>
   );

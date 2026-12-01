@@ -139,7 +139,7 @@ export const AIAssistantPage: React.FC<AIAssistantPageProps> = ({
       <div className="p-6 sm:p-8 rounded-3xl bg-white border border-[#E9E4E5] shadow-card flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#F8E8ED] text-[#243B5A] text-xs font-bold mb-2 border border-[#D58AA0]/30">
-            <Bot className="w-3.5 h-3.5 text-[#D58AA0]" />
+            <Bot className="w-3.5 h-3.5 text-[#A84F70]" />
             <span>AI Provider Engine Active</span>
             <span className="w-1.5 h-1.5 rounded-full bg-[#D58AA0]" />
             <span className="text-[11px] font-semibold opacity-90 capitalize">
@@ -149,7 +149,7 @@ export const AIAssistantPage: React.FC<AIAssistantPageProps> = ({
           <h2 className="font-serif text-2xl sm:text-3xl font-bold text-[#243B5A] tracking-tight">
             AI Career Comeback Coach
           </h2>
-          <p className="mt-1 text-xs text-[#777985] max-w-2xl">
+          <p className="mt-1 text-xs text-[#525666] max-w-2xl">
             Strategic coaching, resume optimization, gap framing scripts, and interview prep tailored specifically for career returners.
           </p>
         </div>
@@ -159,7 +159,7 @@ export const AIAssistantPage: React.FC<AIAssistantPageProps> = ({
           <button
             onClick={() => setActiveTab('chat')}
             className={`px-3.5 py-2 rounded-xl transition-all ${
-              activeTab === 'chat' ? 'bg-white text-[#243B5A] shadow-xs font-bold border-b-2 border-[#D58AA0]' : 'text-[#777985] hover:text-[#243B5A]'
+              activeTab === 'chat' ? 'bg-white text-[#243B5A] shadow-xs font-bold border-b-2 border-[#D58AA0]' : 'text-[#525666] hover:text-[#243B5A]'
             }`}
           >
             Conversational Coach
@@ -167,7 +167,7 @@ export const AIAssistantPage: React.FC<AIAssistantPageProps> = ({
           <button
             onClick={() => setActiveTab('gaps')}
             className={`px-3.5 py-2 rounded-xl transition-all ${
-              activeTab === 'gaps' ? 'bg-white text-[#243B5A] shadow-xs font-bold border-b-2 border-[#D58AA0]' : 'text-[#777985] hover:text-[#243B5A]'
+              activeTab === 'gaps' ? 'bg-white text-[#243B5A] shadow-xs font-bold border-b-2 border-[#D58AA0]' : 'text-[#525666] hover:text-[#243B5A]'
             }`}
           >
             Skill Gap Analyzer
@@ -175,7 +175,7 @@ export const AIAssistantPage: React.FC<AIAssistantPageProps> = ({
           <button
             onClick={() => setActiveTab('interview')}
             className={`px-3.5 py-2 rounded-xl transition-all ${
-              activeTab === 'interview' ? 'bg-white text-[#243B5A] shadow-xs font-bold border-b-2 border-[#D58AA0]' : 'text-[#777985] hover:text-[#243B5A]'
+              activeTab === 'interview' ? 'bg-white text-[#243B5A] shadow-xs font-bold border-b-2 border-[#D58AA0]' : 'text-[#525666] hover:text-[#243B5A]'
             }`}
           >
             Gap Interview Simulator
@@ -218,8 +218,8 @@ export const AIAssistantPage: React.FC<AIAssistantPageProps> = ({
             ))}
 
             {loading && (
-              <div className="flex gap-3 items-center text-xs text-[#777985] pl-2">
-                <div className="w-6 h-6 rounded-lg bg-[#F8E8ED] text-[#D58AA0] flex items-center justify-center animate-spin">
+              <div className="flex gap-3 items-center text-xs text-[#525666] pl-2">
+                <div className="w-6 h-6 rounded-lg bg-[#F8E8ED] text-[#A84F70] flex items-center justify-center animate-spin">
                   <Sparkles className="w-3.5 h-3.5" />
                 </div>
                 <span>Coach is formulating comeback recommendation...</span>
@@ -230,8 +230,8 @@ export const AIAssistantPage: React.FC<AIAssistantPageProps> = ({
 
           {/* Quick Prompt Suggestions */}
           <div className="pt-3 border-t border-[#E9E4E5]">
-            <div className="flex items-center gap-1.5 text-[11px] text-[#777985] font-bold mb-2">
-              <Sparkles className="w-3.5 h-3.5 text-[#D58AA0]" />
+            <div className="flex items-center gap-1.5 text-[11px] text-[#525666] font-bold mb-2">
+              <Sparkles className="w-3.5 h-3.5 text-[#A84F70]" />
               <span>Recommended Prompts:</span>
             </div>
             <div className="flex flex-wrap gap-2">
@@ -272,8 +272,8 @@ export const AIAssistantPage: React.FC<AIAssistantPageProps> = ({
           </form>
 
           {/* Safe Disclaimer */}
-          <div className="mt-2 text-[10px] text-slate-400 text-center flex items-center justify-center gap-1">
-            <ShieldAlert className="w-3 h-3 text-slate-400" />
+          <div className="mt-2 text-[10px] text-[#525666] text-center flex items-center justify-center gap-1">
+            <ShieldAlert className="w-3 h-3 text-[#525666]" />
             <span>
               AI advice is for career guidance and preparation. Employment offers depend entirely on verified hiring team criteria.
             </span>
@@ -387,9 +387,9 @@ export const AIAssistantPage: React.FC<AIAssistantPageProps> = ({
                           Target: {rec.skill}
                         </span>
                         <h5 className="text-xs font-bold text-slate-800 mt-0.5">{rec.courseSuggestion}</h5>
-                        <span className="text-[11px] text-slate-400">Est. {rec.estimatedWeeks} weeks micro-study</span>
+                        <span className="text-[11px] text-[#525666]">Est. {rec.estimatedWeeks} weeks micro-study</span>
                       </div>
-                      <BookOpen className="w-4 h-4 text-slate-400 flex-shrink-0 ml-2" />
+                      <BookOpen className="w-4 h-4 text-[#525666] flex-shrink-0 ml-2" />
                     </div>
                   ))}
                 </div>

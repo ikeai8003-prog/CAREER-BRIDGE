@@ -71,7 +71,7 @@ export const Navbar: React.FC<NavbarProps> = ({
     const fetchInitialUnread = async () => {
       try {
         if (isHospitalRole(user.role)) {
-          const res = await api.getHospitalNotifications();
+          const res = await api.getHospitalUnreadCount();
           if (isMounted) {
             const count = res.unreadCount || 0;
             setUnreadNotificationsCount(count);
@@ -96,6 +96,9 @@ export const Navbar: React.FC<NavbarProps> = ({
 
     let eventSource: EventSource | null = null;
     let retryTimer: any = null;
+    const syncInterval = window.setInterval(() => {
+      if (isMounted) fetchInitialUnread();
+    }, 30000);
 
     const connectSse = () => {
       try {
@@ -149,20 +152,7 @@ export const Navbar: React.FC<NavbarProps> = ({
         setUnreadNotificationsCount(e.detail.unreadCount);
         setUnreadCount(e.detail.unreadCount);
       } else {
-        if (isHospitalRole(user.role)) {
-          api.getHospitalNotifications().then((res) => {
-            const c = res.unreadCount || 0;
-            setUnreadNotificationsCount(c);
-            setUnreadCount(c);
-          }).catch(() => {});
-        } else {
-          api.getNotifications({ filter: 'UNREAD' })
-            .then((res) => {
-              setUnreadNotificationsCount(res.unreadCount);
-              setUnreadCount(res.unreadCount);
-            })
-            .catch(() => {});
-        }
+        fetchInitialUnread();
       }
     };
 
@@ -170,6 +160,7 @@ export const Navbar: React.FC<NavbarProps> = ({
 
     return () => {
       isMounted = false;
+      window.clearInterval(syncInterval);
       if (eventSource) eventSource.close();
       if (retryTimer) clearTimeout(retryTimer);
       window.removeEventListener('careerbridge:refresh_notifications', handleRefresh);
@@ -340,7 +331,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                   <span>Features</span>
                   <ChevronDown
                     className={`w-3.5 h-3.5 transition-transform duration-200 ${
-                      activeDropdown === 'features' ? 'rotate-180 text-[#D58AA0]' : 'text-[#777985]'
+                      activeDropdown === 'features' ? 'rotate-180 text-[#A84F70]' : 'text-[#525666]'
                     }`}
                   />
                 </button>
@@ -353,7 +344,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                       : 'opacity-0 scale-95 pointer-events-none invisible'
                   }`}
                 >
-                  <div className="px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-[#777985]">
+                  <div className="px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-[#525666]">
                     Core Comeback Ecosystem
                   </div>
 
@@ -361,14 +352,14 @@ export const Navbar: React.FC<NavbarProps> = ({
                     onClick={() => handleNavigate('passport')}
                     className="w-full flex items-start gap-3 p-2.5 rounded-xl hover:bg-[#F8E8ED]/50 transition-colors text-left group"
                   >
-                    <div className="w-8 h-8 rounded-lg bg-[#F8E8ED] text-[#D58AA0] flex items-center justify-center shrink-0 mt-0.5 group-hover:scale-110 transition-transform">
+                    <div className="w-8 h-8 rounded-lg bg-[#F8E8ED] text-[#A84F70] flex items-center justify-center shrink-0 mt-0.5 group-hover:scale-110 transition-transform">
                       <Compass className="w-4 h-4" />
                     </div>
                     <div className="flex-1 min-w-0">
                       <div className="text-xs font-bold text-[#243B5A] group-hover:text-[#A84F70] transition-colors">
                         Career Gap Passport™
                       </div>
-                      <div className="text-[11px] text-[#777985] leading-tight mt-0.5">
+                      <div className="text-[11px] text-[#525666] leading-tight mt-0.5">
                         Zero-stigma transferable resilience & verified timeline
                       </div>
                     </div>
@@ -378,14 +369,14 @@ export const Navbar: React.FC<NavbarProps> = ({
                     onClick={() => handleNavigate('ai')}
                     className="w-full flex items-start gap-3 p-2.5 rounded-xl hover:bg-[#E8F0F8]/50 transition-colors text-left group"
                   >
-                    <div className="w-8 h-8 rounded-lg bg-[#E8F0F8] text-[#7696B8] flex items-center justify-center shrink-0 mt-0.5 group-hover:scale-110 transition-transform">
+                    <div className="w-8 h-8 rounded-lg bg-[#E8F0F8] text-[#46617E] flex items-center justify-center shrink-0 mt-0.5 group-hover:scale-110 transition-transform">
                       <Bot className="w-4 h-4" />
                     </div>
                     <div className="flex-1 min-w-0">
-                      <div className="text-xs font-bold text-[#243B5A] group-hover:text-[#7696B8] transition-colors">
+                      <div className="text-xs font-bold text-[#243B5A] group-hover:text-[#46617E] transition-colors">
                         AI Career Coach
                       </div>
-                      <div className="text-[11px] text-[#777985] leading-tight mt-0.5">
+                      <div className="text-[11px] text-[#525666] leading-tight mt-0.5">
                         30-60-90 day comeback plans & resume reframing
                       </div>
                     </div>
@@ -402,7 +393,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                       <div className="text-xs font-bold text-[#243B5A] group-hover:text-[#A84F70] transition-colors">
                         Returnships Marketplace
                       </div>
-                      <div className="text-[11px] text-[#777985] leading-tight mt-0.5">
+                      <div className="text-[11px] text-[#525666] leading-tight mt-0.5">
                         Vetted return roles with flexible core hours & mentorship
                       </div>
                     </div>
@@ -424,7 +415,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                           Grants & Benefits
                         </span>
                       </div>
-                      <div className="text-[11px] text-[#777985] leading-tight mt-0.5">
+                      <div className="text-[11px] text-[#525666] leading-tight mt-0.5">
                         Central fellowships up to ₹55,000/mo & PMMVY aid
                       </div>
                     </div>
@@ -446,7 +437,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                   <span>Learning</span>
                   <ChevronDown
                     className={`w-3.5 h-3.5 transition-transform duration-200 ${
-                      activeDropdown === 'learning' ? 'rotate-180 text-[#D58AA0]' : 'text-[#777985]'
+                      activeDropdown === 'learning' ? 'rotate-180 text-[#A84F70]' : 'text-[#525666]'
                     }`}
                   />
                 </button>
@@ -459,7 +450,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                       : 'opacity-0 scale-95 pointer-events-none invisible'
                   }`}
                 >
-                  <div className="px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-[#777985]">
+                  <div className="px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-[#525666]">
                     Skills & Comeback Readiness
                   </div>
 
@@ -475,7 +466,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                       <div className="text-xs font-bold text-[#243B5A] group-hover:text-[#A84F70] transition-colors">
                         Explore All Learning
                       </div>
-                      <div className="text-[11px] text-[#777985] leading-tight mt-0.5">
+                      <div className="text-[11px] text-[#525666] leading-tight mt-0.5">
                         Browse full catalog, filter by skills, categories, platforms & free tracks
                       </div>
                     </div>
@@ -486,14 +477,14 @@ export const Navbar: React.FC<NavbarProps> = ({
                     onClick={() => handleNavigate('learning-enrolled')}
                     className="w-full flex items-start gap-3 p-2.5 rounded-xl hover:bg-[#F8E8ED]/50 transition-colors text-left group"
                   >
-                    <div className="w-8 h-8 rounded-lg bg-[#F8E8ED] text-[#D58AA0] flex items-center justify-center shrink-0 mt-0.5 group-hover:scale-110 transition-transform">
-                      <GraduationCap className="w-4 h-4 text-[#D58AA0]" />
+                    <div className="w-8 h-8 rounded-lg bg-[#F8E8ED] text-[#A84F70] flex items-center justify-center shrink-0 mt-0.5 group-hover:scale-110 transition-transform">
+                      <GraduationCap className="w-4 h-4 text-[#A84F70]" />
                     </div>
                     <div className="flex-1 min-w-0">
                       <div className="text-xs font-bold text-[#243B5A] group-hover:text-[#A84F70] transition-colors">
                         My Learning
                       </div>
-                      <div className="text-[11px] text-[#777985] leading-tight mt-0.5">
+                      <div className="text-[11px] text-[#525666] leading-tight mt-0.5">
                         Active courses, module progress & verified completion certificates
                       </div>
                     </div>
@@ -504,14 +495,14 @@ export const Navbar: React.FC<NavbarProps> = ({
                     onClick={() => handleNavigate('learning-saved')}
                     className="w-full flex items-start gap-3 p-2.5 rounded-xl hover:bg-[#E8F0F8]/50 transition-colors text-left group"
                   >
-                    <div className="w-8 h-8 rounded-lg bg-[#E8F0F8] text-[#7696B8] flex items-center justify-center shrink-0 mt-0.5 group-hover:scale-110 transition-transform">
-                      <Bookmark className="w-4 h-4 text-[#7696B8]" />
+                    <div className="w-8 h-8 rounded-lg bg-[#E8F0F8] text-[#46617E] flex items-center justify-center shrink-0 mt-0.5 group-hover:scale-110 transition-transform">
+                      <Bookmark className="w-4 h-4 text-[#46617E]" />
                     </div>
                     <div className="flex-1 min-w-0">
-                      <div className="text-xs font-bold text-[#243B5A] group-hover:text-[#7696B8] transition-colors">
+                      <div className="text-xs font-bold text-[#243B5A] group-hover:text-[#46617E] transition-colors">
                         Saved Resources
                       </div>
-                      <div className="text-[11px] text-[#777985] leading-tight mt-0.5">
+                      <div className="text-[11px] text-[#525666] leading-tight mt-0.5">
                         Bookmarked tutorials, practice guides & recommended references
                       </div>
                     </div>
@@ -533,7 +524,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                   <span>Resources</span>
                   <ChevronDown
                     className={`w-3.5 h-3.5 transition-transform duration-200 ${
-                      activeDropdown === 'resources' ? 'rotate-180 text-[#D58AA0]' : 'text-[#777985]'
+                      activeDropdown === 'resources' ? 'rotate-180 text-[#A84F70]' : 'text-[#525666]'
                     }`}
                   />
                 </button>
@@ -546,7 +537,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                       : 'opacity-0 scale-95 pointer-events-none invisible'
                   }`}
                 >
-                  <div className="px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-[#777985]">
+                  <div className="px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-[#525666]">
                     Support, Family & Financial Tooling
                   </div>
 
@@ -561,7 +552,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                       <div className="text-xs font-bold text-[#243B5A] group-hover:text-[#A84F70] transition-colors">
                         Maternal Healthcare
                       </div>
-                      <div className="text-[11px] text-[#777985] leading-tight mt-0.5">
+                      <div className="text-[11px] text-[#525666] leading-tight mt-0.5">
                         Ultrasound scans, trimester check-ins & medication tracking
                       </div>
                     </div>
@@ -571,14 +562,14 @@ export const Navbar: React.FC<NavbarProps> = ({
                     onClick={() => handleNavigate('resources')}
                     className="w-full flex items-start gap-3 p-2.5 rounded-xl hover:bg-[#E8F0F8]/50 transition-colors text-left group"
                   >
-                    <div className="w-8 h-8 rounded-lg bg-[#E8F0F8] text-[#7696B8] flex items-center justify-center shrink-0 mt-0.5 group-hover:scale-110 transition-transform">
-                      <Users className="w-4 h-4 text-[#7696B8]" />
+                    <div className="w-8 h-8 rounded-lg bg-[#E8F0F8] text-[#46617E] flex items-center justify-center shrink-0 mt-0.5 group-hover:scale-110 transition-transform">
+                      <Users className="w-4 h-4 text-[#46617E]" />
                     </div>
                     <div className="flex-1 min-w-0">
-                      <div className="text-xs font-bold text-[#243B5A] group-hover:text-[#7696B8] transition-colors">
+                      <div className="text-xs font-bold text-[#243B5A] group-hover:text-[#46617E] transition-colors">
                         Family Directory
                       </div>
-                      <div className="text-[11px] text-[#777985] leading-tight mt-0.5">
+                      <div className="text-[11px] text-[#525666] leading-tight mt-0.5">
                         Accredited crèches, daycare partners & eldercare services
                       </div>
                     </div>
@@ -595,7 +586,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                       <div className="text-xs font-bold text-[#243B5A] group-hover:text-[#243B5A] transition-colors">
                         Financial Planning
                       </div>
-                      <div className="text-[11px] text-[#777985] leading-tight mt-0.5">
+                      <div className="text-[11px] text-[#525666] leading-tight mt-0.5">
                         Childcare vs return salary calculator & emergency runway
                       </div>
                     </div>
@@ -605,14 +596,14 @@ export const Navbar: React.FC<NavbarProps> = ({
                     onClick={() => handleNavigate('community')}
                     className="w-full flex items-start gap-3 p-2.5 rounded-xl hover:bg-[#F8E8ED]/50 transition-colors text-left group"
                   >
-                    <div className="w-8 h-8 rounded-lg bg-[#F8E8ED] text-[#D58AA0] flex items-center justify-center shrink-0 mt-0.5 group-hover:scale-110 transition-transform">
-                      <Award className="w-4 h-4 text-[#D58AA0]" />
+                    <div className="w-8 h-8 rounded-lg bg-[#F8E8ED] text-[#A84F70] flex items-center justify-center shrink-0 mt-0.5 group-hover:scale-110 transition-transform">
+                      <Award className="w-4 h-4 text-[#A84F70]" />
                     </div>
                     <div className="flex-1 min-w-0">
                       <div className="text-xs font-bold text-[#243B5A] group-hover:text-[#A84F70] transition-colors">
                         Community Stories
                       </div>
-                      <div className="text-[11px] text-[#777985] leading-tight mt-0.5">
+                      <div className="text-[11px] text-[#525666] leading-tight mt-0.5">
                         Real comeback journeys, peer circles & mentor guidance
                       </div>
                     </div>
@@ -671,7 +662,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                   <button
                     type="button"
                     onClick={() => setIsSettingsOpen(true)}
-                    className="p-2 rounded-xl text-[#777985] hover:text-[#243B5A] hover:bg-[#F8E8ED] transition-colors hidden sm:block"
+                    className="p-2 rounded-xl text-[#525666] hover:text-[#243B5A] hover:bg-[#F8E8ED] transition-colors hidden sm:block"
                     title="Account & System Settings"
                   >
                     <Settings className="w-4 h-4" />
@@ -686,9 +677,9 @@ export const Navbar: React.FC<NavbarProps> = ({
                     >
                       <div className="hidden sm:flex flex-col text-right">
                         <span className="text-xs font-bold text-[#243B5A] leading-tight">
-                          {user.profile?.fullName?.split(' ')[0] || user.email.split('@')[0]}
+                          {user.profile?.fullName?.split(' ')[0] || (user.email ? user.email.split('@')[0] : user.phone) || 'Member'}
                         </span>
-                        <span className="text-[10px] font-semibold text-[#D58AA0] capitalize">
+                        <span className="text-[10px] font-semibold text-[#A84F70] capitalize">
                           {user.role.toLowerCase()}
                         </span>
                       </div>
@@ -698,8 +689,8 @@ export const Navbar: React.FC<NavbarProps> = ({
                       </div>
 
                       <ChevronDown
-                        className={`w-3.5 h-3.5 text-[#777985] transition-transform duration-200 ${
-                          activeDropdown === 'profile' ? 'rotate-180 text-[#D58AA0]' : ''
+                        className={`w-3.5 h-3.5 text-[#525666] transition-transform duration-200 ${
+                          activeDropdown === 'profile' ? 'rotate-180 text-[#A84F70]' : ''
                         }`}
                       />
                     </button>
@@ -717,7 +708,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                         <div className="text-xs font-bold text-[#243B5A] truncate">
                           {user.profile?.fullName || 'Career Bridge Member'}
                         </div>
-                        <div className="text-[11px] text-[#777985] truncate mt-0.5">{user.email}</div>
+                        <div className="text-[11px] text-[#525666] truncate mt-0.5">{user.email}</div>
                         <div className="mt-2 flex items-center gap-1.5">
                           <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-[#F8E8ED] text-[#A84F70] uppercase">
                             {user.role}
@@ -734,7 +725,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                         onClick={() => handleNavigate(user.role === 'RETURNER' ? 'profile' : user.role === 'EMPLOYER' ? 'employer' : 'admin-profile')}
                         className="w-full flex items-center gap-2.5 p-2 rounded-xl text-xs font-semibold text-[#243B5A] hover:bg-[#F8E8ED]/50 transition-colors"
                       >
-                        <User className="w-4 h-4 text-[#D58AA0]" />
+                        <User className="w-4 h-4 text-[#A84F70]" />
                         <span>My Profile</span>
                       </button>
 
@@ -745,7 +736,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                         {isHospitalRole(user.role) ? (
                           <Building2 className="w-4 h-4 text-[#0F766E]" />
                         ) : user.role === 'EMPLOYER' ? (
-                          <Building2 className="w-4 h-4 text-[#7696B8]" />
+                          <Building2 className="w-4 h-4 text-[#46617E]" />
                         ) : user.role === 'ADMIN' ? (
                           <ShieldCheck className="w-4 h-4 text-[#A84F70]" />
                         ) : (
@@ -769,7 +760,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                         }}
                         className="w-full flex items-center gap-2.5 p-2 rounded-xl text-xs font-semibold text-[#243B5A] hover:bg-[#F8E8ED]/50 transition-colors"
                       >
-                        <Settings className="w-4 h-4 text-[#7696B8]" />
+                        <Settings className="w-4 h-4 text-[#46617E]" />
                         <span>Settings</span>
                       </button>
 
@@ -780,7 +771,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                           setActiveDropdown(null);
                           logout();
                         }}
-                        className="w-full flex items-center gap-2.5 p-2 rounded-xl text-xs font-bold text-rose-600 hover:bg-rose-50 transition-colors"
+                        className="w-full flex items-center gap-2.5 p-2 rounded-xl text-xs font-bold text-rose-800 hover:bg-rose-50 transition-colors"
                       >
                         <LogOut className="w-4 h-4" />
                         <span>Sign Out</span>
@@ -806,7 +797,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                       <span>Sign In</span>
                       <ChevronDown
                         className={`w-3.5 h-3.5 transition-transform duration-200 ${
-                          activeDropdown === 'signin' ? 'rotate-180 text-[#D58AA0]' : 'text-[#243B5A]'
+                          activeDropdown === 'signin' ? 'rotate-180 text-[#A84F70]' : 'text-[#243B5A]'
                         }`}
                       />
                     </button>
@@ -819,7 +810,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                           : 'opacity-0 scale-95 pointer-events-none invisible'
                       }`}
                     >
-                      <div className="px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-[#777985] flex items-center justify-between">
+                      <div className="px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-[#525666] flex items-center justify-between">
                         <span>Sign In as</span>
                         <span className="text-[10px] text-emerald-700 font-semibold flex items-center gap-1">
                           <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
@@ -833,8 +824,8 @@ export const Navbar: React.FC<NavbarProps> = ({
                           onClick={() => handleSignInOption('RETURNER')}
                           className="flex items-start gap-2.5 cursor-pointer"
                         >
-                          <div className="w-8 h-8 rounded-lg bg-[#F8E8ED] text-[#D58AA0] flex items-center justify-center shrink-0 mt-0.5 group-hover:scale-110 transition-transform">
-                            <GraduationCap className="w-4 h-4 text-[#D58AA0]" />
+                          <div className="w-8 h-8 rounded-lg bg-[#F8E8ED] text-[#A84F70] flex items-center justify-center shrink-0 mt-0.5 group-hover:scale-110 transition-transform">
+                            <GraduationCap className="w-4 h-4 text-[#A84F70]" />
                           </div>
                           <div className="flex-1 min-w-0">
                             <div className="flex items-center justify-between">
@@ -842,7 +833,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                                 Returning Professional
                               </span>
                             </div>
-                            <div className="text-[11px] text-[#777985] leading-tight mt-0.5">
+                            <div className="text-[11px] text-[#525666] leading-tight mt-0.5">
                               Relaunch your career with verified gap identity
                             </div>
                           </div>
@@ -850,7 +841,7 @@ export const Navbar: React.FC<NavbarProps> = ({
 
                         {/* Instant 1-Click Demo link satisfying unit test expectation */}
                         <div className="mt-1.5 pt-1.5 border-t border-[#E9E4E5]/50 flex items-center justify-between pl-10 text-[11px]">
-                          <span className="text-[#777985]">Quick Demo:</span>
+                          <span className="text-[#525666]">Quick Demo:</span>
                           <button
                             type="button"
                             onClick={(e) => handleQuickDemo(e, 'RETURNER')}
@@ -869,14 +860,14 @@ export const Navbar: React.FC<NavbarProps> = ({
                           onClick={() => handleSignInOption('EMPLOYER')}
                           className="flex items-start gap-2.5 cursor-pointer"
                         >
-                          <div className="w-8 h-8 rounded-lg bg-[#E8F0F8] text-[#7696B8] flex items-center justify-center shrink-0 mt-0.5 group-hover:scale-110 transition-transform">
-                            <Briefcase className="w-4 h-4 text-[#7696B8]" />
+                          <div className="w-8 h-8 rounded-lg bg-[#E8F0F8] text-[#46617E] flex items-center justify-center shrink-0 mt-0.5 group-hover:scale-110 transition-transform">
+                            <Briefcase className="w-4 h-4 text-[#46617E]" />
                           </div>
                           <div className="flex-1 min-w-0">
-                            <div className="text-xs font-bold text-[#243B5A] group-hover:text-[#7696B8] transition-colors">
+                            <div className="text-xs font-bold text-[#243B5A] group-hover:text-[#46617E] transition-colors">
                               Employer
                             </div>
-                            <div className="text-[11px] text-[#777985] leading-tight mt-0.5">
+                            <div className="text-[11px] text-[#525666] leading-tight mt-0.5">
                               Post returnships & access pre-vetted female talent
                             </div>
                           </div>
@@ -884,11 +875,11 @@ export const Navbar: React.FC<NavbarProps> = ({
 
                         {/* Instant 1-Click Demo link satisfying unit test expectation */}
                         <div className="mt-1.5 pt-1.5 border-t border-[#E9E4E5]/50 flex items-center justify-between pl-10 text-[11px]">
-                          <span className="text-[#777985]">Quick Demo:</span>
+                          <span className="text-[#525666]">Quick Demo:</span>
                           <button
                             type="button"
                             onClick={(e) => handleQuickDemo(e, 'EMPLOYER')}
-                            className="inline-flex items-center gap-1 font-bold text-[#7696B8] hover:underline"
+                            className="inline-flex items-center gap-1 font-bold text-[#46617E] hover:underline"
                             title="Instant login with Sarah Jenkins employer account"
                           >
                             <Play className="w-2.5 h-2.5 fill-current" />
@@ -910,7 +901,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                             <div className="text-xs font-bold text-[#243B5A] group-hover:text-[#A84F70] transition-colors">
                               Administrator
                             </div>
-                            <div className="text-[11px] text-[#777985] leading-tight mt-0.5">
+                            <div className="text-[11px] text-[#525666] leading-tight mt-0.5">
                               Ecosystem analytics, audits & verification
                             </div>
                           </div>
@@ -918,7 +909,7 @@ export const Navbar: React.FC<NavbarProps> = ({
 
                         {/* Instant 1-Click Demo link satisfying unit test expectation */}
                         <div className="mt-1.5 pt-1.5 border-t border-[#E9E4E5]/50 flex items-center justify-between pl-10 text-[11px]">
-                          <span className="text-[#777985]">Quick Demo:</span>
+                          <span className="text-[#525666]">Quick Demo:</span>
                           <button
                             type="button"
                             onClick={(e) => handleQuickDemo(e, 'ADMIN')}
@@ -956,7 +947,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                           : 'opacity-0 scale-95 pointer-events-none invisible'
                       }`}
                     >
-                      <div className="px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-[#777985]">
+                      <div className="px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-[#525666]">
                         Create Your Free Account
                       </div>
 
@@ -965,14 +956,14 @@ export const Navbar: React.FC<NavbarProps> = ({
                         onClick={() => handleSignUpOption('RETURNER')}
                         className="w-full flex items-start gap-3 p-2.5 rounded-xl hover:bg-[#F8E8ED]/50 transition-colors text-left group"
                       >
-                        <div className="w-8 h-8 rounded-lg bg-[#F8E8ED] text-[#D58AA0] flex items-center justify-center shrink-0 mt-0.5 group-hover:scale-110 transition-transform">
-                          <GraduationCap className="w-4 h-4 text-[#D58AA0]" />
+                        <div className="w-8 h-8 rounded-lg bg-[#F8E8ED] text-[#A84F70] flex items-center justify-center shrink-0 mt-0.5 group-hover:scale-110 transition-transform">
+                          <GraduationCap className="w-4 h-4 text-[#A84F70]" />
                         </div>
                         <div className="flex-1 min-w-0">
                           <div className="text-xs font-bold text-[#243B5A] group-hover:text-[#A84F70] transition-colors">
                             Register as Returning Professional
                           </div>
-                          <div className="text-[11px] text-[#777985] leading-tight mt-0.5">
+                          <div className="text-[11px] text-[#525666] leading-tight mt-0.5">
                             Build your Gap Passport, access AI coach & apply to returnships
                           </div>
                         </div>
@@ -983,14 +974,14 @@ export const Navbar: React.FC<NavbarProps> = ({
                         onClick={() => handleSignUpOption('EMPLOYER')}
                         className="w-full flex items-start gap-3 p-2.5 rounded-xl hover:bg-[#E8F0F8]/50 transition-colors text-left group mt-1"
                       >
-                        <div className="w-8 h-8 rounded-lg bg-[#E8F0F8] text-[#7696B8] flex items-center justify-center shrink-0 mt-0.5 group-hover:scale-110 transition-transform">
-                          <Briefcase className="w-4 h-4 text-[#7696B8]" />
+                        <div className="w-8 h-8 rounded-lg bg-[#E8F0F8] text-[#46617E] flex items-center justify-center shrink-0 mt-0.5 group-hover:scale-110 transition-transform">
+                          <Briefcase className="w-4 h-4 text-[#46617E]" />
                         </div>
                         <div className="flex-1 min-w-0">
-                          <div className="text-xs font-bold text-[#243B5A] group-hover:text-[#7696B8] transition-colors">
+                          <div className="text-xs font-bold text-[#243B5A] group-hover:text-[#46617E] transition-colors">
                             Register as Employer
                           </div>
-                          <div className="text-[11px] text-[#777985] leading-tight mt-0.5">
+                          <div className="text-[11px] text-[#525666] leading-tight mt-0.5">
                             Post flexible returnships & sponsor female return cohorts
                           </div>
                         </div>
@@ -1027,7 +1018,7 @@ export const Navbar: React.FC<NavbarProps> = ({
 
             {/* Features Mobile Accordion */}
             <div className="space-y-1">
-              <div className="text-[11px] font-bold text-[#777985] uppercase tracking-wider px-2">
+              <div className="text-[11px] font-bold text-[#525666] uppercase tracking-wider px-2">
                 Features
               </div>
               <div className="grid grid-cols-1 gap-1">
@@ -1035,14 +1026,14 @@ export const Navbar: React.FC<NavbarProps> = ({
                   onClick={() => handleNavigate('passport')}
                   className="flex items-center gap-2.5 p-2 rounded-xl hover:bg-[#F8E8ED] text-xs font-semibold text-[#243B5A]"
                 >
-                  <Compass className="w-4 h-4 text-[#D58AA0]" />
+                  <Compass className="w-4 h-4 text-[#A84F70]" />
                   <span>Career Gap Passport™</span>
                 </button>
                 <button
                   onClick={() => handleNavigate('ai')}
                   className="flex items-center gap-2.5 p-2 rounded-xl hover:bg-[#E8F0F8] text-xs font-semibold text-[#243B5A]"
                 >
-                  <Bot className="w-4 h-4 text-[#7696B8]" />
+                  <Bot className="w-4 h-4 text-[#46617E]" />
                   <span>AI Career Coach</span>
                 </button>
                 <button
@@ -1069,7 +1060,7 @@ export const Navbar: React.FC<NavbarProps> = ({
 
             {/* Learning Mobile */}
             <div className="space-y-1 pt-2 border-t border-[#E9E4E5]">
-              <div className="text-[11px] font-bold text-[#777985] uppercase tracking-wider px-2">
+              <div className="text-[11px] font-bold text-[#525666] uppercase tracking-wider px-2">
                 Learning
               </div>
               <div className="grid grid-cols-1 gap-1">
@@ -1084,14 +1075,14 @@ export const Navbar: React.FC<NavbarProps> = ({
                   onClick={() => handleNavigate('learning-enrolled')}
                   className="flex items-center gap-2.5 p-2 rounded-xl hover:bg-[#F8E8ED] text-xs font-semibold text-[#243B5A]"
                 >
-                  <GraduationCap className="w-4 h-4 text-[#D58AA0]" />
+                  <GraduationCap className="w-4 h-4 text-[#A84F70]" />
                   <span>My Learning</span>
                 </button>
                 <button
                   onClick={() => handleNavigate('learning-saved')}
                   className="flex items-center gap-2.5 p-2 rounded-xl hover:bg-[#E8F0F8] text-xs font-semibold text-[#243B5A]"
                 >
-                  <Bookmark className="w-4 h-4 text-[#7696B8]" />
+                  <Bookmark className="w-4 h-4 text-[#46617E]" />
                   <span>Saved Resources</span>
                 </button>
               </div>
@@ -1099,7 +1090,7 @@ export const Navbar: React.FC<NavbarProps> = ({
 
             {/* Resources Mobile */}
             <div className="space-y-1 pt-2 border-t border-[#E9E4E5]">
-              <div className="text-[11px] font-bold text-[#777985] uppercase tracking-wider px-2">
+              <div className="text-[11px] font-bold text-[#525666] uppercase tracking-wider px-2">
                 Resources
               </div>
               <div className="grid grid-cols-1 gap-1">
@@ -1114,7 +1105,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                   onClick={() => handleNavigate('resources')}
                   className="flex items-center gap-2.5 p-2 rounded-xl hover:bg-[#E8F0F8] text-xs font-semibold text-[#243B5A]"
                 >
-                  <Users className="w-4 h-4 text-[#7696B8]" />
+                  <Users className="w-4 h-4 text-[#46617E]" />
                   <span>Family Directory</span>
                 </button>
                 <button
@@ -1128,7 +1119,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                   onClick={() => handleNavigate('community')}
                   className="flex items-center gap-2.5 p-2 rounded-xl hover:bg-[#F8E8ED] text-xs font-semibold text-[#243B5A]"
                 >
-                  <Award className="w-4 h-4 text-[#D58AA0]" />
+                  <Award className="w-4 h-4 text-[#A84F70]" />
                   <span>Community Stories</span>
                 </button>
               </div>
@@ -1136,7 +1127,7 @@ export const Navbar: React.FC<NavbarProps> = ({
 
             {/* Mobile Auth Actions */}
             <div className="pt-3 border-t border-[#E9E4E5] space-y-2">
-              <div className="text-[11px] font-bold text-[#777985] uppercase tracking-wider px-2">
+              <div className="text-[11px] font-bold text-[#525666] uppercase tracking-wider px-2">
                 Account Access
               </div>
               <div className="grid grid-cols-2 gap-2">

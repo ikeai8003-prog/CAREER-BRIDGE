@@ -31,18 +31,46 @@ import java.util.Set;
 public class AuthService {
 
     private static final Set<String> VALID_ROLES = Set.of("RETURNER", "EMPLOYER");
-    private static final Set<String> VALID_SITUATIONS = Set.of("PREGNANT", "MATERNITY_LEAVE", "CAREER_BREAK_RETURN", "EMPLOYER");
+    private static final Set<String> VALID_SITUATIONS = Set.of(
+            "PREGNANT",
+            "CURRENTLY_PREGNANT",
+            "MATERNITY_LEAVE",
+            "NEW_MOTHER",
+            "RECENTLY_BECAME_A_MOTHER",
+            "CAREGIVER_FAMILY",
+            "CAREGIVER_BREAK",
+            "CAREER_BREAK_RETURN",
+            "CAREER_BREAK",
+            "PLANNING_RETURN",
+            "RETURN_TO_WORK",
+            "CURRENTLY_WORKING",
+            "OTHER",
+            "EMPLOYER"
+    );
 
-    private static final Map<String, String> DEMO_EMAILS = Map.of(
-            "pregnant", "ananya.rao@example.com",
-            "maternity_leave", "meera.patel@example.com",
-            "maternity_return", "ritu.return@example.com",
-            "career_break", "priya.sharma@example.com",
-            "placed_returner", "priya.sharma@example.com",
-            "returner", "priya.sharma@example.com",
-            "employer", "recruiter.sarah@innovatetech.com",
-            "admin", "admin.elena@careerbridge.org",
-            "hospital", "hospital.care@careerbridge.org"
+    private static final Map<String, String> DEMO_EMAILS = Map.ofEntries(
+            Map.entry("pregnant", "ananya.rao@example.com"),
+            Map.entry("currently_pregnant", "ananya.rao@example.com"),
+            Map.entry("maternity_leave", "meera.patel@example.com"),
+            Map.entry("maternity_return", "ritu.return@example.com"),
+            Map.entry("new_mother", "ritu.return@example.com"),
+            Map.entry("recently_became_a_mother", "ritu.return@example.com"),
+            Map.entry("childcare_family", "sunita.varma@example.com"),
+            Map.entry("caregiver_family", "sunita.varma@example.com"),
+            Map.entry("taking_care_of_children_family", "sunita.varma@example.com"),
+            Map.entry("career_break", "priya.sharma@example.com"),
+            Map.entry("career_break_return", "priya.sharma@example.com"),
+            Map.entry("placed_returner", "priya.sharma@example.com"),
+            Map.entry("returner", "priya.sharma@example.com"),
+            Map.entry("planning_return", "kavita.nair@example.com"),
+            Map.entry("return_to_work", "kavita.nair@example.com"),
+            Map.entry("planning_to_return_to_work", "kavita.nair@example.com"),
+            Map.entry("currently_working", "deepa.menon@example.com"),
+            Map.entry("other", "tara.joseph@example.com"),
+            Map.entry("employer", "recruiter.sarah@innovatetech.com"),
+            Map.entry("recruiter", "recruiter.sarah@innovatetech.com"),
+            Map.entry("admin", "admin.elena@careerbridge.org"),
+            Map.entry("hospital", "hospital.care@careerbridge.org")
     );
 
     private final UserRepository userRepository;
@@ -98,8 +126,19 @@ public class AuthService {
             throw new ApiException(HttpStatus.CONFLICT, "An account with this email already exists.");
         }
 
+        String normalizedPhone = OtpAuthService.normalizePhone(req.getPhone());
+        if (!normalizedPhone.isBlank() && !OtpAuthService.isValidPhone(normalizedPhone)) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Please enter a valid 10-digit or international mobile number.");
+        }
+        if (OtpAuthService.isValidPhone(normalizedPhone) && userRepository.findByPhone(normalizedPhone).isPresent()) {
+            throw new ApiException(HttpStatus.CONFLICT, "An account with this mobile number already exists.");
+        }
+
         User user = new User();
         user.setEmail(email);
+        if (OtpAuthService.isValidPhone(normalizedPhone)) {
+            user.setPhone(normalizedPhone);
+        }
         user.setPassword(passwordEncoder.encode(req.getPassword()));
         user.setRole(role);
         user.setStatus("ACTIVE");
@@ -174,9 +213,26 @@ public class AuthService {
     }
 
     public Map<String, Object> login(AuthDtos.LoginRequest req) {
-        String email = req.getEmail().trim().toLowerCase();
-        User user = userRepository.findByEmailIgnoreCase(email)
-                .orElseThrow(() -> new ApiException(HttpStatus.UNAUTHORIZED, "Invalid email or password."));
+        String rawInput = req.getEmail().trim();
+        String email = rawInput.toLowerCase();
+        User user = userRepository.findByEmailIgnoreCase(email).orElse(null);
+        if (user == null) {
+            String normalizedPhone = OtpAuthService.normalizePhone(rawInput);
+            if (OtpAuthService.isValidPhone(normalizedPhone)) {
+                user = userRepository.findByPhone(normalizedPhone).orElse(null);
+                if (user == null) {
+                    for (Profile p : profileRepository.findByPhoneIsNotNull()) {
+                        if (normalizedPhone.equals(OtpAuthService.normalizePhone(p.getPhone()))) {
+                            user = userRepository.findById(p.getUserId()).orElse(null);
+                            break;
+                        }
+                    }
+                }
+            }
+        }
+        if (user == null) {
+            throw new ApiException(HttpStatus.UNAUTHORIZED, "Invalid credentials or account not found.");
+        }
 
         // Verify password credentials first
         if (!passwordEncoder.matches(req.getPassword(), user.getPassword())) {
@@ -325,16 +381,30 @@ public class AuthService {
         String rawRole = req.getRole() != null && !req.getRole().isBlank() ? req.getRole().trim().toUpperCase() : null;
         String rawJourney = req.getJourney() != null && !req.getJourney().isBlank() ? req.getJourney().trim().toUpperCase() : null;
 
-        String key;
-        if (rawRole != null) {
-            if ("RETURNER".equals(rawRole) && rawJourney != null && DEMO_EMAILS.containsKey(rawJourney.toLowerCase())) {
+        String key = null;
+        if (req.getEmail() != null && !req.getEmail().isBlank()) {
+            key = DEMO_EMAILS.entrySet().stream()
+                    .filter(e -> e.getValue().equalsIgnoreCase(req.getEmail().trim()))
+                    .map(Map.Entry::getKey)
+                    .findFirst()
+                    .orElse(null);
+        }
+        if (key == null && rawRole != null) {
+            if ("RETURNER".equalsIgnoreCase(rawRole) && rawJourney != null && DEMO_EMAILS.containsKey(rawJourney.toLowerCase())) {
                 key = rawJourney.toLowerCase();
             } else if ("HOSPITAL_ADMIN".equalsIgnoreCase(rawRole) || "HOSPITAL".equalsIgnoreCase(rawRole)) {
                 key = "hospital";
-            } else {
+            } else if ("ADMIN".equalsIgnoreCase(rawRole)) {
+                key = "admin";
+            } else if ("EMPLOYER".equalsIgnoreCase(rawRole)) {
+                key = "employer";
+            } else if (DEMO_EMAILS.containsKey(rawRole.toLowerCase())) {
                 key = rawRole.toLowerCase();
+            } else {
+                key = "returner";
             }
-        } else {
+        }
+        if (key == null) {
             key = req.getRoleKey() != null ? req.getRoleKey() : req.getPersona();
         }
         if (key == null || key.isBlank()) {
@@ -389,21 +459,39 @@ public class AuthService {
         Profile profile = new Profile();
         profile.setUserId(user.getId());
         profile.setFullName(switch (normalizedKey) {
-            case "pregnant" -> "Ananya Rao";
+            case "pregnant", "currently_pregnant" -> "Ananya Rao";
             case "maternity_leave" -> "Meera Patel";
-            case "maternity_return" -> "Ritu Sharma";
-            case "employer" -> "Sarah Jenkins";
+            case "maternity_return", "new_mother", "recently_became_a_mother" -> "Ritu Sen";
+            case "childcare_family", "caregiver_family", "taking_care_of_children_family" -> "Sunita Varma";
+            case "planning_return", "return_to_work", "planning_to_return_to_work" -> "Kavita Nair";
+            case "currently_working" -> "Deepa Menon";
+            case "other" -> "Tara Joseph";
+            case "employer", "recruiter" -> "Sarah Jenkins";
             case "admin" -> "Elena Rostova";
             case "hospital" -> "Dr. Kavya Nair";
             default -> "Priya Sharma";
         });
         profile.setLifeSituation(switch (normalizedKey) {
-            case "pregnant" -> "PREGNANT";
+            case "pregnant", "currently_pregnant" -> "PREGNANT";
             case "maternity_leave" -> "MATERNITY_LEAVE";
-            case "maternity_return" -> "MATERNITY_RETURN";
-            case "employer" -> "EMPLOYER";
+            case "maternity_return", "new_mother", "recently_became_a_mother" -> "NEW_MOTHER";
+            case "childcare_family", "caregiver_family", "taking_care_of_children_family" -> "CAREGIVER_FAMILY";
+            case "planning_return", "return_to_work", "planning_to_return_to_work" -> "PLANNING_RETURN";
+            case "currently_working" -> "CURRENTLY_WORKING";
+            case "other" -> "OTHER";
+            case "employer", "recruiter" -> "EMPLOYER";
             case "hospital" -> "HOSPITAL";
             default -> "CAREER_BREAK_RETURN";
+        });
+        profile.setAdditionalSupportRequirements(switch (normalizedKey) {
+            case "pregnant", "currently_pregnant" -> "[\"HEALTHCARE_WELLNESS\",\"PREGNANCY_MATERNITY\",\"GOV_SCHEMES_BENEFITS\"]";
+            case "maternity_leave" -> "[\"PREGNANCY_MATERNITY\",\"CHILDCARE_SUPPORT\",\"GOV_SCHEMES_BENEFITS\"]";
+            case "maternity_return", "new_mother", "recently_became_a_mother" -> "[\"CHILDCARE_SUPPORT\",\"MENTAL_HEALTH\",\"HEALTHCARE_WELLNESS\"]";
+            case "childcare_family", "caregiver_family", "taking_care_of_children_family" -> "[\"CHILDCARE_SUPPORT\",\"CAREER_GUIDANCE\",\"MENTORSHIP_COMMUNITY\"]";
+            case "planning_return", "return_to_work", "planning_to_return_to_work" -> "[\"INTERVIEW_PREP\",\"JOBS_RETURNSHIPS\",\"SKILL_DEVELOPMENT\"]";
+            case "currently_working" -> "[\"CAREER_GUIDANCE\",\"SKILL_DEVELOPMENT\",\"MENTORSHIP_COMMUNITY\"]";
+            case "other" -> "[\"GOV_SCHEMES_BENEFITS\",\"HEALTHCARE_WELLNESS\",\"MENTORSHIP_COMMUNITY\"]";
+            default -> "[\"CAREER_GUIDANCE\",\"SKILL_DEVELOPMENT\",\"INTERVIEW_PREP\",\"JOBS_RETURNSHIPS\",\"MENTORSHIP_COMMUNITY\"]";
         });
         profile.setTargetRole("RETURNER".equals(role) ? "Full Stack Developer" : ("HOSPITAL_ADMIN".equals(role) ? "Hospital Administrator" : "Technical Recruiter"));
         profile.setSkills("EMPLOYER".equals(role) ? "Talent Acquisition" : ("HOSPITAL_ADMIN".equals(role) ? "Maternal Healthcare, Clinical Operations" : "React, TypeScript, Spring Boot, SQL"));

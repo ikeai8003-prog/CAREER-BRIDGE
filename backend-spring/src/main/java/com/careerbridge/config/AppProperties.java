@@ -9,6 +9,8 @@ public class AppProperties {
     private Cors cors = new Cors();
     private Ai ai = new Ai();
     private Storage storage = new Storage();
+    private Sms sms = new Sms();
+    private Otp otp = new Otp();
 
     public Jwt getJwt() {
         return jwt;
@@ -169,5 +171,56 @@ public class AppProperties {
         public void setS3SecretKey(String s3SecretKey) {
             this.s3SecretKey = s3SecretKey;
         }
+    }
+
+    public Sms getSms() {
+        return sms;
+    }
+
+    public void setSms(Sms sms) {
+        this.sms = sms;
+    }
+
+    public Otp getOtp() {
+        return otp;
+    }
+
+    public void setOtp(Otp otp) {
+        this.otp = otp;
+    }
+
+    public static class Otp {
+        private String mode = "SMS";
+        private int resendCooldownSeconds = 30;
+
+        public String getMode() { return mode; }
+        public void setMode(String mode) { this.mode = mode; }
+        public int getResendCooldownSeconds() { return resendCooldownSeconds; }
+        public void setResendCooldownSeconds(int resendCooldownSeconds) { this.resendCooldownSeconds = resendCooldownSeconds; }
+    }
+
+    public static class Sms {
+        private String provider = "dev";
+        private String twilioAccountSid = "";
+        private String twilioAuthToken = "";
+        private String twilioFromNumber = "";
+        private String webhookUrl = "";
+        private int otpExpirationSeconds = 300;
+        private int maxAttempts = 5;
+
+        public String getProvider() { return provider; }
+        public void setProvider(String provider) { this.provider = provider; }
+        public String getTwilioAccountSid() { return twilioAccountSid; }
+        public void setTwilioAccountSid(String twilioAccountSid) { this.twilioAccountSid = twilioAccountSid; }
+        public String getTwilioAuthToken() { return twilioAuthToken; }
+        public void setTwilioAuthToken(String twilioAuthToken) { this.twilioAuthToken = twilioAuthToken; }
+        public String getTwilioFromNumber() { return twilioFromNumber; }
+        public void setTwilioFromNumber(String twilioFromNumber) { this.twilioFromNumber = twilioFromNumber; }
+        public String getWebhookUrl() { return webhookUrl; }
+        public void setWebhookUrl(String webhookUrl) { this.webhookUrl = webhookUrl; }
+        public int getOtpExpirationSeconds() { return otpExpirationSeconds; }
+        public void setOtpExpirationSeconds(int otpExpirationSeconds) { this.otpExpirationSeconds = otpExpirationSeconds; }
+        public int getMaxAttempts() { return maxAttempts; }
+        public void setMaxAttempts(int maxAttempts) { this.maxAttempts = maxAttempts; }
     }
 }

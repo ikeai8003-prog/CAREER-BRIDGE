@@ -87,9 +87,14 @@ export default {
           900: '#243B5A',
         },
         paper: '#FFFCFA', // Main Background
+        surface: '#FFFFFF', // Elevated Card Background
         charcoal: '#292D35', // Primary Text
+        heading: '#243B5A', // Primary Heading
         subtext: '#525666', // Secondary Text (WCAG AA Compliant 7.28:1)
+        muted: '#525666', // Muted Text (WCAG AA Compliant 7.28:1)
+        placeholder: '#5E6475', // Input Placeholder (WCAG AA Compliant 5.9:1)
         line: '#E9E4E5', // Border
+        'focus-ring': '#0F766E', // Accessible Focus Ring
 
         // Seamless Brand Palette Aliases
         brand: {

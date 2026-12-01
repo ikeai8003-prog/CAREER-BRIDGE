@@ -119,6 +119,104 @@ public class HospitalController {
         this.transferLogRepository = transferLogRepository;
     }
 
+    @PostMapping("/login")
+    @Transactional
+    public Map<String, Object> loginHospital(@RequestBody Map<String, Object> body) {
+        String identifier = str(body.get("email")) != null ? str(body.get("email")) : str(body.get("username"));
+        String password = str(body.get("password"));
+        if (identifier == null || password == null) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Hospital username/email and password are required.");
+        }
+
+        User user = userRepository.findByEmailIgnoreCase(identifier.trim().toLowerCase()).orElse(null);
+        if (user == null || !passwordEncoder.matches(password, user.getPassword())) {
+            throw new ApiException(HttpStatus.UNAUTHORIZED, "Invalid hospital credentials.");
+        }
+
+        String role = user.getRole() != null ? user.getRole().trim().toUpperCase() : "";
+        Set<String> allowedRoles = Set.of("HOSPITAL_ADMIN", "DOCTOR", "RECEPTIONIST", "NURSE", "NUTRITIONIST", "ADMIN");
+        if (!allowedRoles.contains(role)) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "This account is not authorized for Hospital Portal access.");
+        }
+
+        String status = user.getStatus() != null ? user.getStatus().trim().toUpperCase() : "ACTIVE";
+        if ("SUSPENDED".equals(status) || "DEACTIVATED".equals(status) || "DELETED".equals(status) || "INACTIVE".equals(status)) {
+            throw new ApiException(HttpStatus.FORBIDDEN,
+                    "This hospital account has been " + status.toLowerCase() + " by the administrator.");
+        }
+
+        HospitalStaff staff = staffRepository.findFirstByUserIdAndIsActiveTrue(user.getId()).orElse(null);
+        HealthcareFacility facility = staff != null
+                ? facilityRepository.findById(staff.getHospitalId()).orElse(null)
+                : facilityRepository.findByOwnerUserId(user.getId()).orElse(null);
+
+        if (facility == null && !"ADMIN".equals(role)) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "No hospital facility is linked to this account.");
+        }
+        if (facility != null && Boolean.FALSE.equals(facility.getIsActive())) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "This hospital account has been deactivated or suspended.");
+        }
+
+        Profile profile = profileRepository.findByUserId(user.getId()).orElse(null);
+        boolean mustChange = Boolean.TRUE.equals(user.getMustChangePassword())
+                || (profile != null && "MUST_CHANGE_PASSWORD".equalsIgnoreCase(profile.getAdditionalSupportRequirements()));
+
+        String token = jwtService.generateToken(user.getId(), user.getEmail(), user.getRole(), user.getStatus());
+        auditService.log(user.getId(), "HOSPITAL_PORTAL_LOGIN",
+                "Hospital portal login for " + (facility != null ? facility.getName() : user.getEmail()));
+
+        Map<String, Object> res = new LinkedHashMap<>();
+        res.put("message", mustChange
+                ? "Temporary credentials verified. Please set your permanent password."
+                : "Hospital portal authentication successful.");
+        res.put("token", token);
+        res.put("user", ResponseMapper.userWithProfile(user, profile));
+        res.put("hospital", facility);
+        res.put("staff", staff);
+        res.put("mustChangePassword", mustChange);
+        return res;
+    }
+
+    @PostMapping("/change-password")
+    @Transactional
+    public Map<String, Object> changeHospitalPassword(@RequestBody Map<String, Object> body) {
+        AuthenticatedUser current = SecurityUtils.requireCurrentUser();
+        String currentPassword = str(body.get("currentPassword"));
+        String newPassword = str(body.get("newPassword"));
+        if (currentPassword == null || newPassword == null) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Current password and new password are required.");
+        }
+        if (newPassword.length() < 6) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "New password must be at least 6 characters.");
+        }
+        if (newPassword.equals(currentPassword)) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "New password cannot be identical to the current password.");
+        }
+
+        User user = userRepository.findById(current.getId())
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Hospital user account not found."));
+        if (!passwordEncoder.matches(currentPassword, user.getPassword())) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Current password is incorrect.");
+        }
+
+        user.setPassword(passwordEncoder.encode(newPassword));
+        user.setMustChangePassword(false);
+        userRepository.save(user);
+
+        profileRepository.findByUserId(user.getId()).ifPresent(p -> {
+            if ("MUST_CHANGE_PASSWORD".equalsIgnoreCase(p.getAdditionalSupportRequirements())) {
+                p.setAdditionalSupportRequirements(null);
+                profileRepository.save(p);
+            }
+        });
+
+        auditService.log(user.getId(), "HOSPITAL_PASSWORD_CHANGED", "Completed hospital account password update.");
+        return Map.of(
+                "message", "Password updated successfully. Your Hospital Portal access is now active.",
+                "mustChangePassword", false
+        );
+    }
+
     @PostMapping("/register")
     @ResponseStatus(HttpStatus.CREATED)
     @Transactional
@@ -1142,7 +1240,7 @@ public class HospitalController {
         userRepository.findById(patientUserId).ifPresent(pu -> {
             HealthNotification notif = new HealthNotification();
             notif.setUserId(pu.getId());
-            notif.setUserEmail(pu.getEmail().toLowerCase());
+            notif.setUserEmail(pu.getEmail() != null && !pu.getEmail().isBlank() ? pu.getEmail().trim().toLowerCase() : "mobile-" + pu.getId() + "@mobile.local");
             notif.setType("MEDICATION");
             notif.setTitle("New Prescription: " + savedPlan.getMedicationName());
             notif.setMessage(savedPlan.getDosage() + " • " + savedPlan.getFrequency()
@@ -1355,7 +1453,7 @@ public class HospitalController {
         userRepository.findById(patientUserId).ifPresent(pu -> {
             HealthNotification notif = new HealthNotification();
             notif.setUserId(pu.getId());
-            notif.setUserEmail(pu.getEmail().toLowerCase());
+            notif.setUserEmail(pu.getEmail() != null && !pu.getEmail().isBlank() ? pu.getEmail().trim().toLowerCase() : "mobile-" + pu.getId() + "@mobile.local");
             notif.setType("DIET");
             notif.setTitle("New Nutrition Plan: " + savedPlan.getPlanTitle());
             notif.setMessage("Hydration goal: " + savedPlan.getHydrationGoalMl() + "ml/day"
@@ -1722,6 +1820,33 @@ public class HospitalController {
                 reviewerName
         );
 
+        notificationService.notifyHospitalCareTeam(
+                req.getFromHospitalId(),
+                "ALL",
+                null,
+                "Follow-ups",
+                "Transfer Request Rejected: " + req.getPatientName(),
+                "Transfer request to " + req.getToHospitalName() + " was declined (" + reason + ").",
+                "TRANSFER_REJECTED",
+                req.getId(),
+                ctx.user().getId(),
+                reviewerName
+        );
+        if (!req.getFromHospitalId().equals(req.getToHospitalId())) {
+            notificationService.notifyHospitalCareTeam(
+                    req.getToHospitalId(),
+                    "ALL",
+                    null,
+                    "Patient Registrations",
+                    "Incoming Transfer Declined: " + req.getPatientName(),
+                    "Incoming transfer request for " + req.getPatientName() + " was declined (" + reason + ").",
+                    "TRANSFER_REJECTED",
+                    req.getId(),
+                    ctx.user().getId(),
+                    reviewerName
+            );
+        }
+
         auditService.log(ctx.user().getId(), "HOSPITAL_TRANSFER_REJECTED",
                 "Rejected transfer request " + req.getId() + ": " + reason);
 
@@ -1928,7 +2053,7 @@ public class HospitalController {
         userRepository.findById(patientUserId).ifPresent(pu -> {
             HealthNotification notif = new HealthNotification();
             notif.setUserId(pu.getId());
-            notif.setUserEmail(pu.getEmail().toLowerCase());
+            notif.setUserEmail(pu.getEmail() != null && !pu.getEmail().isBlank() ? pu.getEmail().trim().toLowerCase() : "mobile-" + pu.getId() + "@mobile.local");
             notif.setType("MESSAGE");
             notif.setTitle("Message from " + ctx.facility().getName());
             notif.setMessage(text.length() > 140 ? text.substring(0, 140) + "..." : text);
@@ -2145,7 +2270,7 @@ public class HospitalController {
         userRepository.findById(patientUserId).ifPresent(pu -> {
             HealthNotification notif = new HealthNotification();
             notif.setUserId(pu.getId());
-            notif.setUserEmail(pu.getEmail().toLowerCase());
+            notif.setUserEmail(pu.getEmail() != null && !pu.getEmail().isBlank() ? pu.getEmail().trim().toLowerCase() : "mobile-" + pu.getId() + "@mobile.local");
             notif.setType("MEDICAL_RECORD");
             notif.setTitle("New Clinical Note: " + savedNote.getTitle());
             notif.setMessage("Recorded by " + savedNote.getAuthorName() + " at " + ctx.facility().getName() + ".");
@@ -2228,18 +2353,11 @@ public class HospitalController {
 
     @GetMapping("/notifications")
     public Map<String, Object> getHospitalNotifications(@RequestParam(required = false) String category) {
-        HospitalContext ctx = requireHospitalContext();
+        HospitalContext ctx = requireHospitalContext(false);
         String userId = ctx.user().getId();
         String staffRole = ctx.staff() != null ? ctx.staff().getStaffRole() : ctx.user().getRole();
 
         List<Notification> items = notificationService.getHospitalNotifications(userId, category);
-
-        // Auto-seed/backfill if 0 notifications exist yet
-        if (items.isEmpty() && (category == null || category.isBlank() || "ALL".equalsIgnoreCase(category))) {
-            backfillHospitalNotificationsIfEmpty(ctx);
-            items = notificationService.getHospitalNotifications(userId, category);
-        }
-
         long unreadCount = notificationService.getHospitalUnreadCount(userId);
 
         List<String> categories = List.of(
@@ -2282,22 +2400,23 @@ public class HospitalController {
 
     @PatchMapping("/notifications/{id}/read")
     public Map<String, Object> markHospitalNotificationRead(@PathVariable String id) {
-        HospitalContext ctx = requireHospitalContext();
+        HospitalContext ctx = requireHospitalContext(false);
         notificationService.markRead(id, ctx.user().getId());
-        return Map.of("message", "Hospital notification marked as read.", "id", id);
+        long unreadCount = notificationService.getHospitalUnreadCount(ctx.user().getId());
+        return Map.of("message", "Hospital notification marked as read.", "id", id, "unreadCount", unreadCount);
     }
 
     @PatchMapping("/notifications/read-all")
     public Map<String, Object> markAllHospitalNotificationsRead() {
-        HospitalContext ctx = requireHospitalContext();
+        HospitalContext ctx = requireHospitalContext(false);
         notificationService.markAllHospitalRead(ctx.user().getId());
-        return Map.of("message", "All hospital notifications marked as read.");
+        return Map.of("message", "All hospital notifications marked as read.", "unreadCount", 0);
     }
 
     @DeleteMapping("/notifications/{id}")
     @Transactional
     public Map<String, Object> deleteHospitalNotification(@PathVariable String id) {
-        HospitalContext ctx = requireHospitalContext();
+        HospitalContext ctx = requireHospitalContext(false);
         if (!dismissalRepository.existsByUserIdAndNotificationId(ctx.user().getId(), id)) {
             dismissalRepository.save(new NotificationDismissal(ctx.user().getId(), id));
         }
@@ -2309,9 +2428,9 @@ public class HospitalController {
 
     @DeleteMapping("/notifications/clear")
     public Map<String, Object> clearHospitalNotifications() {
-        HospitalContext ctx = requireHospitalContext();
+        HospitalContext ctx = requireHospitalContext(false);
         notificationService.clearAllHospitalNotifications(ctx.user().getId());
-        return Map.of("message", "All hospital notifications cleared.");
+        return Map.of("message", "All hospital notifications cleared.", "success", true, "clearedCount", 0);
     }
 
     @PostMapping("/appointments/{id}/remind")
@@ -2517,10 +2636,11 @@ public class HospitalController {
     @DeleteMapping("/notifications/selected")
     @Transactional
     public Map<String, Object> deleteSelectedHospitalNotifications(@RequestBody(required = false) Map<String, Object> body) {
-        HospitalContext ctx = requireHospitalContext();
+        HospitalContext ctx = requireHospitalContext(false);
         List<String> ids = extractIdsFromHospitalBody(body);
         List<NotificationDismissal> toSave = new ArrayList<>();
         for (String id : ids) {
+            notificationService.deleteNotification(id, ctx.user().getId());
             if (!dismissalRepository.existsByUserIdAndNotificationId(ctx.user().getId(), id)) {
                 toSave.add(new NotificationDismissal(ctx.user().getId(), id));
             }
@@ -2539,23 +2659,9 @@ public class HospitalController {
     @DeleteMapping("/notifications/clear-all")
     @Transactional
     public Map<String, Object> clearAllHospitalNotifications() {
-        HospitalContext ctx = requireHospitalContext();
-        Map<String, Object> currentAlerts = getHospitalNotifications(null);
-        @SuppressWarnings("unchecked")
-        List<Map<String, Object>> notifs = (List<Map<String, Object>>) currentAlerts.get("notifications");
-        List<NotificationDismissal> toSave = new ArrayList<>();
-        if (notifs != null) {
-            for (Map<String, Object> item : notifs) {
-                String id = (String) item.get("id");
-                if (id != null && !dismissalRepository.existsByUserIdAndNotificationId(ctx.user().getId(), id)) {
-                    toSave.add(new NotificationDismissal(ctx.user().getId(), id));
-                }
-            }
-        }
-        if (!toSave.isEmpty()) {
-            dismissalRepository.saveAll(toSave);
-        }
-        return Map.of("message", "All hospital alerts cleared.", "clearedCount", toSave.size(), "success", true);
+        HospitalContext ctx = requireHospitalContext(false);
+        notificationService.clearAllHospitalNotifications(ctx.user().getId());
+        return Map.of("message", "All hospital alerts cleared.", "clearedCount", 0, "success", true);
     }
 
     @PostMapping("/notifications/clear-all")

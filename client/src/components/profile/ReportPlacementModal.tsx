@@ -86,7 +86,7 @@ export const ReportPlacementModal: React.FC<ReportPlacementModalProps> = ({
             <span>Alumni Milestone</span>
           </div>
 
-          <h3 className="font-playfair text-xl sm:text-2xl font-bold">
+          <h3 className="font-playfair text-xl sm:text-2xl font-bold text-white">
             Confirm Your Career Comeback
           </h3>
           <p className="text-xs text-[#E8F0F8] mt-1 leading-relaxed">
@@ -105,13 +105,13 @@ export const ReportPlacementModal: React.FC<ReportPlacementModalProps> = ({
 
           {success ? (
             <div className="p-6 text-center space-y-3 animate-fade-in">
-              <div className="w-14 h-14 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center mx-auto border border-emerald-200">
+              <div className="w-14 h-14 rounded-2xl bg-emerald-50 text-emerald-800 flex items-center justify-center mx-auto border border-emerald-200">
                 <CheckCircle2 className="w-8 h-8" />
               </div>
               <h4 className="font-playfair text-lg font-bold text-[#243B5A]">
                 Placement Submitted for Verification!
               </h4>
-              <p className="text-xs text-[#777985] max-w-sm mx-auto leading-relaxed">
+              <p className="text-xs text-[#525666] max-w-sm mx-auto leading-relaxed">
                 Your placement records have been routed to an Administrator for official verification. Once approved, your status will update to Placed Alumni.
               </p>
             </div>
@@ -132,7 +132,7 @@ export const ReportPlacementModal: React.FC<ReportPlacementModalProps> = ({
                       placeholder="e.g. InnovateTech Solutions, Infosys, TechCorp"
                       className="w-full pl-9 pr-3.5 py-2.5 rounded-xl border border-[#E9E4E5] text-xs focus:ring-2 focus:ring-[#243B5A] focus:outline-none bg-[#FFFCFA]"
                     />
-                    <Building2 className="w-4 h-4 text-[#777985] absolute left-3 top-3" />
+                    <Building2 className="w-4 h-4 text-[#525666] absolute left-3 top-3" />
                   </div>
                 </div>
 
@@ -149,7 +149,7 @@ export const ReportPlacementModal: React.FC<ReportPlacementModalProps> = ({
                       placeholder="e.g. Lead Cloud Architect, Senior Frontend Engineer"
                       className="w-full pl-9 pr-3.5 py-2.5 rounded-xl border border-[#E9E4E5] text-xs focus:ring-2 focus:ring-[#243B5A] focus:outline-none bg-[#FFFCFA]"
                     />
-                    <Briefcase className="w-4 h-4 text-[#777985] absolute left-3 top-3" />
+                    <Briefcase className="w-4 h-4 text-[#525666] absolute left-3 top-3" />
                   </div>
                 </div>
 
@@ -164,7 +164,7 @@ export const ReportPlacementModal: React.FC<ReportPlacementModalProps> = ({
                       onChange={(e) => setPlacementDate(e.target.value)}
                       className="w-full pl-9 pr-3.5 py-2.5 rounded-xl border border-[#E9E4E5] text-xs focus:ring-2 focus:ring-[#243B5A] focus:outline-none bg-[#FFFCFA]"
                     />
-                    <Calendar className="w-4 h-4 text-[#777985] absolute left-3 top-3" />
+                    <Calendar className="w-4 h-4 text-[#525666] absolute left-3 top-3" />
                   </div>
                 </div>
 
@@ -185,7 +185,7 @@ export const ReportPlacementModal: React.FC<ReportPlacementModalProps> = ({
               {/* Notice */}
               <div className="p-3 rounded-2xl bg-[#F8E8ED]/40 border border-[#D58AA0]/30 flex items-start gap-2.5">
                 <ShieldCheck className="w-4 h-4 text-[#A84F70] shrink-0 mt-0.5" />
-                <p className="text-[11px] text-[#777985] leading-relaxed">
+                <p className="text-[11px] text-[#525666] leading-relaxed">
                   <strong>Verification Requirement:</strong> Placed status is not automatically applied. An administrator will verify the submission before transitioning your profile to Placed Alumni and activating candidate referral features.
                 </p>
               </div>
@@ -208,7 +208,7 @@ export const ReportPlacementModal: React.FC<ReportPlacementModalProps> = ({
                     <span className="animate-spin inline-block w-4 h-4 border-2 border-white border-t-transparent rounded-full" />
                   ) : (
                     <>
-                      <Send className="w-3.5 h-3.5 text-[#D58AA0]" />
+                      <Send className="w-3.5 h-3.5 text-[#A84F70]" />
                       <span>Submit for Verification</span>
                     </>
                   )}

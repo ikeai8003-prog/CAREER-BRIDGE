@@ -16,10 +16,12 @@ import {
   Clock,
   Layers,
   Award,
+  SlidersHorizontal,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { LifeSituation } from '../../types';
 import { ProfilePrivacySection } from './ProfilePrivacySection';
+import { ManageSupportNeedsModal } from '../dashboard/ManageSupportNeedsModal';
 
 interface UserProfileViewProps {
   onOpenRaiseTicket?: () => void;
@@ -30,8 +32,11 @@ export const UserProfileView: React.FC<UserProfileViewProps> = ({
   onOpenRaiseTicket,
   onOpenReportPlacement,
 }) => {
-  const { user } = useAuth();
+  const { user, dashboardConfig } = useAuth();
   const profile = user?.profile;
+  const [isManageNeedsOpen, setIsManageNeedsOpen] = useState(false);
+
+  const selectedNeeds = dashboardConfig?.selectedNeeds || dashboardConfig?.supportRequirements || [];
 
   const currentJourney =
     (profile?.lifeSituation as LifeSituation) ||
@@ -69,16 +74,16 @@ export const UserProfileView: React.FC<UserProfileViewProps> = ({
                 )}
               </div>
 
-              <p className="text-xs sm:text-sm text-[#777985] font-medium leading-relaxed">
+              <p className="text-xs sm:text-sm text-[#525666] font-medium leading-relaxed">
                 {profile?.headline ||
                   (currentJourney === 'PREGNANT'
                     ? 'Expecting Mother • Maternal Care & Wellness'
                     : 'Returning Professional • Preparing Career Comeback')}
               </p>
 
-              <div className="flex flex-wrap items-center gap-4 mt-3 text-xs text-[#777985]">
+              <div className="flex flex-wrap items-center gap-4 mt-3 text-xs text-[#525666]">
                 <span className="flex items-center gap-1.5">
-                  <Mail className="w-3.5 h-3.5 text-[#7696B8]" />
+                  <Mail className="w-3.5 h-3.5 text-[#46617E]" />
                   {user?.email}
                 </span>
 
@@ -91,7 +96,7 @@ export const UserProfileView: React.FC<UserProfileViewProps> = ({
 
                 {profile?.preferredLocation && (
                   <span className="flex items-center gap-1.5">
-                    <MapPin className="w-3.5 h-3.5 text-[#D58AA0]" />
+                    <MapPin className="w-3.5 h-3.5 text-[#A84F70]" />
                     {profile.preferredLocation}
                   </span>
                 )}
@@ -125,14 +130,14 @@ export const UserProfileView: React.FC<UserProfileViewProps> = ({
 
       {/* 2. Category & Journey Overview */}
       <div className="p-6 rounded-3xl bg-white border border-[#E9E4E5] shadow-xs">
-        <h3 className="text-xs font-bold uppercase tracking-wider text-[#777985] mb-4 flex items-center gap-2">
+        <h3 className="text-xs font-bold uppercase tracking-wider text-[#525666] mb-4 flex items-center gap-2">
           <Layers className="w-4 h-4 text-[#243B5A]" />
           <span>Current Category & Registration Details</span>
         </h3>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <div className="p-4 rounded-2xl bg-[#FFFCFA] border border-[#E9E4E5]">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-[#777985]">Registered Category</span>
+            <span className="text-[10px] font-bold uppercase tracking-wider text-[#525666]">Registered Category</span>
             <div className="text-sm font-bold text-[#243B5A] mt-1 flex items-center gap-1.5">
               {currentJourney === 'PREGNANT' ? (
                 <>
@@ -140,7 +145,7 @@ export const UserProfileView: React.FC<UserProfileViewProps> = ({
                 </>
               ) : currentJourney === 'MATERNITY_LEAVE' ? (
                 <>
-                  <Heart className="w-4 h-4 text-[#D58AA0]" /> On Maternity Leave
+                  <Heart className="w-4 h-4 text-[#A84F70]" /> On Maternity Leave
                 </>
               ) : (
                 <>
@@ -153,21 +158,21 @@ export const UserProfileView: React.FC<UserProfileViewProps> = ({
           {currentJourney === 'PREGNANT' && (
             <>
               <div className="p-4 rounded-2xl bg-[#FFFCFA] border border-[#E9E4E5]">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-[#777985]">Pregnancy Stage</span>
+                <span className="text-[10px] font-bold uppercase tracking-wider text-[#525666]">Pregnancy Stage</span>
                 <div className="text-sm font-bold text-[#243B5A] mt-1">
                   {profile?.pregnancyStage || 'Not Specified'}
                 </div>
               </div>
 
               <div className="p-4 rounded-2xl bg-[#FFFCFA] border border-[#E9E4E5]">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-[#777985]">Expected Delivery</span>
+                <span className="text-[10px] font-bold uppercase tracking-wider text-[#525666]">Expected Delivery</span>
                 <div className="text-sm font-bold text-[#243B5A] mt-1">
                   {profile?.expectedDeliveryDate || 'Not Specified'}
                 </div>
               </div>
 
               <div className="p-4 rounded-2xl bg-[#FFFCFA] border border-[#E9E4E5]">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-[#777985]">Healthcare Focus</span>
+                <span className="text-[10px] font-bold uppercase tracking-wider text-[#525666]">Healthcare Focus</span>
                 <div className="text-xs font-medium text-[#243B5A] mt-1 truncate">
                   {profile?.healthcareSupportPreferences || 'General Prenatal Wellness'}
                 </div>
@@ -178,21 +183,21 @@ export const UserProfileView: React.FC<UserProfileViewProps> = ({
           {currentJourney === 'MATERNITY_LEAVE' && (
             <>
               <div className="p-4 rounded-2xl bg-[#FFFCFA] border border-[#E9E4E5]">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-[#777985]">Leave Start Date</span>
+                <span className="text-[10px] font-bold uppercase tracking-wider text-[#525666]">Leave Start Date</span>
                 <div className="text-sm font-bold text-[#243B5A] mt-1">
                   {profile?.leaveStartDate || 'Not Specified'}
                 </div>
               </div>
 
               <div className="p-4 rounded-2xl bg-[#FFFCFA] border border-[#E9E4E5]">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-[#777985]">Expected Return</span>
+                <span className="text-[10px] font-bold uppercase tracking-wider text-[#525666]">Expected Return</span>
                 <div className="text-sm font-bold text-[#243B5A] mt-1">
                   {profile?.expectedReturnDate || 'Not Specified'}
                 </div>
               </div>
 
               <div className="p-4 rounded-2xl bg-[#FFFCFA] border border-[#E9E4E5]">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-[#777985]">Childcare Preference</span>
+                <span className="text-[10px] font-bold uppercase tracking-wider text-[#525666]">Childcare Preference</span>
                 <div className="text-xs font-medium text-[#243B5A] mt-1 truncate">
                   {profile?.childcarePreference || 'Near-office creche & hybrid'}
                 </div>
@@ -203,21 +208,21 @@ export const UserProfileView: React.FC<UserProfileViewProps> = ({
           {currentJourney === 'CAREER_BREAK_RETURN' && (
             <>
               <div className="p-4 rounded-2xl bg-[#FFFCFA] border border-[#E9E4E5]">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-[#777985]">Pre-Break Experience</span>
+                <span className="text-[10px] font-bold uppercase tracking-wider text-[#525666]">Pre-Break Experience</span>
                 <div className="text-sm font-bold text-[#243B5A] mt-1">
                   {profile?.yearsExperience ? `${profile.yearsExperience} Years` : '0 Years'}
                 </div>
               </div>
 
               <div className="p-4 rounded-2xl bg-[#FFFCFA] border border-[#E9E4E5]">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-[#777985]">Prior Employer</span>
+                <span className="text-[10px] font-bold uppercase tracking-wider text-[#525666]">Prior Employer</span>
                 <div className="text-sm font-bold text-[#243B5A] mt-1 truncate">
                   {profile?.previousCompany || 'Not Specified'}
                 </div>
               </div>
 
               <div className="p-4 rounded-2xl bg-[#FFFCFA] border border-[#E9E4E5]">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-[#777985]">Break Reason</span>
+                <span className="text-[10px] font-bold uppercase tracking-wider text-[#525666]">Break Reason</span>
                 <div className="text-sm font-bold text-[#243B5A] mt-1 truncate">
                   {profile?.breakReason || 'Not Specified'}
                 </div>
@@ -229,7 +234,7 @@ export const UserProfileView: React.FC<UserProfileViewProps> = ({
         {/* Skills & Additional Support */}
         {currentJourney !== 'PREGNANT' && profile?.skills && (
           <div className="mt-4 pt-4 border-t border-[#E9E4E5]">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-[#777985] block mb-2">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-[#525666] block mb-2">
               Verified Skills & Core Strengths
             </span>
             <div className="flex flex-wrap gap-1.5">
@@ -246,8 +251,53 @@ export const UserProfileView: React.FC<UserProfileViewProps> = ({
         )}
       </div>
 
+      {/* 2B. Support Requirements & Dashboard Personalization */}
+      <div className="p-6 rounded-3xl bg-white border border-[#E9E4E5] shadow-xs">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+          <div>
+            <h3 className="text-xs font-bold uppercase tracking-wider text-[#525666] flex items-center gap-2">
+              <SlidersHorizontal className="w-4 h-4 text-[#A84F70]" />
+              <span>Personalized Dashboard & Support Needs</span>
+            </h3>
+            <p className="text-xs text-[#525666] mt-1">
+              Only the dashboard sections matching your selected support requirements are displayed on your CareerBridge home.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setIsManageNeedsOpen(true)}
+            className="px-4 py-2 rounded-xl bg-[#F8E8ED] hover:bg-[#F8E8ED]/80 border border-[#D58AA0]/40 text-[#A84F70] text-xs font-bold transition-all shadow-xs flex items-center gap-1.5 shrink-0"
+          >
+            <SlidersHorizontal className="w-3.5 h-3.5" />
+            <span>Manage My Support Needs</span>
+          </button>
+        </div>
+
+        {selectedNeeds.length > 0 ? (
+          <div className="flex flex-wrap gap-2">
+            {selectedNeeds.map((need) => (
+              <span
+                key={need}
+                className="px-3 py-1 rounded-full bg-[#E8F0F8] border border-[#7696B8]/30 text-xs font-semibold text-[#243B5A]"
+              >
+                {need.replace(/_/g, ' ')}
+              </span>
+            ))}
+          </div>
+        ) : (
+          <div className="p-4 rounded-2xl bg-[#FFFCFA] border border-[#E9E4E5] text-xs text-[#525666]">
+            No support requirements selected yet. Click <strong>Manage My Support Needs</strong> to choose what appears on your dashboard.
+          </div>
+        )}
+      </div>
+
       {/* 3. DEDICATED PROFILE PRIVACY & ZERO-KNOWLEDGE DATA PROTECTION SECTION */}
       <ProfilePrivacySection onOpenRaiseTicket={onOpenRaiseTicket} />
+
+      <ManageSupportNeedsModal
+        isOpen={isManageNeedsOpen}
+        onClose={() => setIsManageNeedsOpen(false)}
+      />
     </div>
   );
 };

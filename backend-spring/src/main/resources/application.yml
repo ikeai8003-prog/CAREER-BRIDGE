@@ -58,3 +58,14 @@ careerbridge:
   kafka:
     enabled: ${KAFKA_ENABLED:false}
     bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:127.0.0.1:9092}
+  sms:
+    provider: ${SMS_PROVIDER:dev}
+    twilio-account-sid: ${TWILIO_ACCOUNT_SID:}
+    twilio-auth-token: ${TWILIO_AUTH_TOKEN:}
+    twilio-from-number: ${TWILIO_FROM_NUMBER:}
+    webhook-url: ${SMS_WEBHOOK_URL:}
+    otp-expiration-seconds: ${OTP_EXPIRATION_SECONDS:300}
+    max-attempts: ${OTP_MAX_ATTEMPTS:5}
+  otp:
+    mode: ${APP_OTP_MODE:SMS}
+    resend-cooldown-seconds: ${OTP_RESEND_COOLDOWN_SECONDS:30}

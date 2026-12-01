@@ -114,7 +114,7 @@ export const UserTicketsSection: React.FC<UserTicketsSectionProps> = ({ onOpenRa
           <h2 className="font-serif text-2xl font-bold text-[#243B5A]">
             Profile Update Requests & Support
           </h2>
-          <p className="text-xs text-[#777985] mt-1 max-w-xl leading-relaxed">
+          <p className="text-xs text-[#525666] mt-1 max-w-xl leading-relaxed">
             Career journeys and restricted profile details are verified by platform administrators. Track all submitted tickets, review administrative notes, or raise a new request below.
           </p>
         </div>
@@ -131,7 +131,7 @@ export const UserTicketsSection: React.FC<UserTicketsSectionProps> = ({ onOpenRa
       {/* Filter and Search Bar */}
       <div className="p-4 rounded-2xl bg-white border border-[#E9E4E5] shadow-2xs flex flex-col sm:flex-row items-center justify-between gap-3">
         <div className="relative w-full sm:w-72">
-          <Search className="w-3.5 h-3.5 text-[#777985] absolute left-3 top-1/2 -translate-y-1/2" />
+          <Search className="w-3.5 h-3.5 text-[#525666] absolute left-3 top-1/2 -translate-y-1/2" />
           <input
             type="text"
             placeholder="Search by ticket # or keyword..."
@@ -142,7 +142,7 @@ export const UserTicketsSection: React.FC<UserTicketsSectionProps> = ({ onOpenRa
         </div>
 
         <div className="flex items-center gap-2 w-full sm:w-auto overflow-x-auto pb-1 sm:pb-0">
-          <Filter className="w-3.5 h-3.5 text-[#777985] shrink-0" />
+          <Filter className="w-3.5 h-3.5 text-[#525666] shrink-0" />
           {['ALL', 'PENDING', 'UNDER_REVIEW', 'APPROVED', 'REJECTED', 'COMPLETED'].map((st) => (
             <button
               key={st}
@@ -150,7 +150,7 @@ export const UserTicketsSection: React.FC<UserTicketsSectionProps> = ({ onOpenRa
               className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-colors shrink-0 ${
                 statusFilter === st
                   ? 'bg-[#243B5A] text-white shadow-2xs'
-                  : 'bg-[#FFFCFA] border border-[#E9E4E5] text-[#777985] hover:text-[#243B5A]'
+                  : 'bg-[#FFFCFA] border border-[#E9E4E5] text-[#525666] hover:text-[#243B5A]'
               }`}
             >
               {st === 'ALL' ? 'All Tickets' : st.replace(/_/g, ' ')}
@@ -159,7 +159,7 @@ export const UserTicketsSection: React.FC<UserTicketsSectionProps> = ({ onOpenRa
           <button
             onClick={fetchTickets}
             title="Refresh tickets"
-            className="p-2 rounded-xl border border-[#E9E4E5] text-[#777985] hover:text-[#243B5A] bg-[#FFFCFA]"
+            className="p-2 rounded-xl border border-[#E9E4E5] text-[#525666] hover:text-[#243B5A] bg-[#FFFCFA]"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
           </button>
@@ -169,8 +169,8 @@ export const UserTicketsSection: React.FC<UserTicketsSectionProps> = ({ onOpenRa
       {/* Tickets List */}
       {loading ? (
         <div className="p-12 text-center bg-white rounded-3xl border border-[#E9E4E5] shadow-xs space-y-3">
-          <RefreshCw className="w-6 h-6 animate-spin text-[#D58AA0] mx-auto" />
-          <p className="text-xs text-[#777985]">Loading your support tickets...</p>
+          <RefreshCw className="w-6 h-6 animate-spin text-[#A84F70] mx-auto" />
+          <p className="text-xs text-[#525666]">Loading your support tickets...</p>
         </div>
       ) : filteredTickets.length === 0 ? (
         <div className="p-12 text-center bg-white rounded-3xl border border-[#E9E4E5] shadow-xs space-y-4">
@@ -179,7 +179,7 @@ export const UserTicketsSection: React.FC<UserTicketsSectionProps> = ({ onOpenRa
           </div>
           <div>
             <h3 className="font-serif text-lg font-bold text-[#243B5A]">No Support Requests Found</h3>
-            <p className="text-xs text-[#777985] mt-1 max-w-md mx-auto">
+            <p className="text-xs text-[#525666] mt-1 max-w-md mx-auto">
               {searchQuery || statusFilter !== 'ALL'
                 ? 'No tickets matched your current filter criteria.'
                 : 'Need to transition your journey (e.g. Pregnant to Maternity Leave) or correct professional details? Raise a request to an administrator.'}
@@ -210,7 +210,7 @@ export const UserTicketsSection: React.FC<UserTicketsSectionProps> = ({ onOpenRa
                   </span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <span className="text-[11px] text-[#777985]">
+                  <span className="text-[11px] text-[#525666]">
                     Submitted {t.createdAt ? new Date(t.createdAt).toLocaleDateString() : 'Recent'}
                   </span>
                   {renderStatusBadge(t.status)}
@@ -219,15 +219,15 @@ export const UserTicketsSection: React.FC<UserTicketsSectionProps> = ({ onOpenRa
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
                 <div className="p-3.5 rounded-2xl bg-[#FFFCFA] border border-[#E9E4E5] space-y-2">
-                  <div className="text-[11px] font-bold text-[#777985] uppercase tracking-wider">
+                  <div className="text-[11px] font-bold text-[#525666] uppercase tracking-wider">
                     Change Specification
                   </div>
                   <div>
-                    <span className="text-[#777985]">Current Recorded Value: </span>
+                    <span className="text-[#525666]">Current Recorded Value: </span>
                     <span className="font-semibold text-[#243B5A]">{t.currentValue || 'Not set'}</span>
                   </div>
                   <div>
-                    <span className="text-[#777985]">Requested Modification: </span>
+                    <span className="text-[#525666]">Requested Modification: </span>
                     <span className="font-bold text-[#A84F70]">{t.requestedValue.replace(/_/g, ' ')}</span>
                   </div>
                   {t.attachmentName && (
@@ -238,7 +238,7 @@ export const UserTicketsSection: React.FC<UserTicketsSectionProps> = ({ onOpenRa
                 </div>
 
                 <div className="p-3.5 rounded-2xl bg-[#FFFCFA] border border-[#E9E4E5] space-y-2">
-                  <div className="text-[11px] font-bold text-[#777985] uppercase tracking-wider">
+                  <div className="text-[11px] font-bold text-[#525666] uppercase tracking-wider">
                     User Explanation
                   </div>
                   <p className="text-xs text-[#243B5A] leading-relaxed">
@@ -254,7 +254,7 @@ export const UserTicketsSection: React.FC<UserTicketsSectionProps> = ({ onOpenRa
                     <MessageSquare className="w-3.5 h-3.5 text-[#A84F70]" />
                     <span>Administrator Review Response</span>
                     {t.reviewedAt && (
-                      <span className="text-[10px] font-normal text-[#777985] ml-auto">
+                      <span className="text-[10px] font-normal text-[#525666] ml-auto">
                         Reviewed {(() => { try { const d = new Date(t.reviewedAt); return isNaN(d.getTime()) ? '' : d.toLocaleDateString(); } catch { return ''; } })()}
                       </span>
                     )}
@@ -265,7 +265,7 @@ export const UserTicketsSection: React.FC<UserTicketsSectionProps> = ({ onOpenRa
                     </p>
                   )}
                   {t.adminNote && (
-                    <p className="text-[11px] text-[#777985]">
+                    <p className="text-[11px] text-[#525666]">
                       Administrative Note: {t.adminNote}
                     </p>
                   )}

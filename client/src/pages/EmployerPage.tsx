@@ -412,7 +412,7 @@ export const EmployerPage: React.FC<EmployerPageProps> = ({
       <div className="p-6 sm:p-8 rounded-3xl bg-white border border-[#E9E4E5] shadow-card flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
         <div>
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#E8F0F8] text-[#243B5A] border border-[#7696B8]/30 text-xs font-bold mb-2">
-            <Building2 className="w-3.5 h-3.5 text-[#7696B8]" />
+            <Building2 className="w-3.5 h-3.5 text-[#46617E]" />
             <span>Inclusive Recruiter & Employer Suite</span>
             <span className="w-1.5 h-1.5 rounded-full bg-[#7696B8]" />
             <span className="text-[11px] text-emerald-700 font-semibold flex items-center gap-1">
@@ -424,7 +424,7 @@ export const EmployerPage: React.FC<EmployerPageProps> = ({
           <h2 className="font-serif text-2xl sm:text-3xl font-bold text-[#243B5A] tracking-tight">
             {companyProfile.companyName} Recruitment Hub
           </h2>
-          <p className="mt-1 text-xs text-[#777985] max-w-2xl leading-relaxed">
+          <p className="mt-1 text-xs text-[#525666] max-w-2xl leading-relaxed">
             Source pre-vetted female talent, review candidate Career Gap Passports, manage returnship cohorts, and schedule interviews.
           </p>
         </div>
@@ -446,39 +446,39 @@ export const EmployerPage: React.FC<EmployerPageProps> = ({
           {/* Metrics Overview Grid */}
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
             <div className="p-4 rounded-2xl bg-white border border-[#E9E4E5] shadow-xs">
-              <span className="text-[11px] font-bold text-[#777985] uppercase">Active Jobs</span>
+              <span className="text-[11px] font-bold text-[#525666] uppercase">Active Jobs</span>
               <h4 className="text-2xl font-black text-[#243B5A] mt-1">{jobs.length || 4}</h4>
               <span className="text-[10px] text-emerald-700 font-semibold">Live in marketplace</span>
             </div>
 
             <div className="p-4 rounded-2xl bg-white border border-[#E9E4E5] shadow-xs">
-              <span className="text-[11px] font-bold text-[#777985] uppercase">Applications</span>
+              <span className="text-[11px] font-bold text-[#525666] uppercase">Applications</span>
               <h4 className="text-2xl font-black text-[#A84F70] mt-1">{applications.length || 12}</h4>
-              <span className="text-[10px] text-[#777985]">Candidate submissions</span>
+              <span className="text-[10px] text-[#525666]">Candidate submissions</span>
             </div>
 
             <div className="p-4 rounded-2xl bg-white border border-[#E9E4E5] shadow-xs">
-              <span className="text-[11px] font-bold text-[#777985] uppercase">Shortlisted</span>
-              <h4 className="text-2xl font-black text-[#7696B8] mt-1">{shortlistedApps.length || 4}</h4>
+              <span className="text-[11px] font-bold text-[#525666] uppercase">Shortlisted</span>
+              <h4 className="text-2xl font-black text-[#46617E] mt-1">{shortlistedApps.length || 4}</h4>
               <span className="text-[10px] text-[#243B5A]">Qualified talent</span>
             </div>
 
             <div className="p-4 rounded-2xl bg-white border border-[#E9E4E5] shadow-xs">
-              <span className="text-[11px] font-bold text-[#777985] uppercase">Interviews</span>
+              <span className="text-[11px] font-bold text-[#525666] uppercase">Interviews</span>
               <h4 className="text-2xl font-black text-[#243B5A] mt-1">{scheduledInterviews.length || 2}</h4>
               <span className="text-[10px] text-[#A84F70]">Scheduled rounds</span>
             </div>
 
             <div className="p-4 rounded-2xl bg-white border border-[#E9E4E5] shadow-xs">
-              <span className="text-[11px] font-bold text-[#777985] uppercase">Selected</span>
+              <span className="text-[11px] font-bold text-[#525666] uppercase">Selected</span>
               <h4 className="text-2xl font-black text-emerald-700 mt-1">1</h4>
               <span className="text-[10px] text-emerald-700">Cohort hire accepted</span>
             </div>
 
             <div className="p-4 rounded-2xl bg-white border border-[#E9E4E5] shadow-xs">
-              <span className="text-[11px] font-bold text-[#777985] uppercase">Closed Roles</span>
-              <h4 className="text-2xl font-black text-[#777985] mt-1">1</h4>
-              <span className="text-[10px] text-[#777985]">Filled positions</span>
+              <span className="text-[11px] font-bold text-[#525666] uppercase">Closed Roles</span>
+              <h4 className="text-2xl font-black text-[#525666] mt-1">1</h4>
+              <span className="text-[10px] text-[#525666]">Filled positions</span>
             </div>
           </div>
 
@@ -497,7 +497,7 @@ export const EmployerPage: React.FC<EmployerPageProps> = ({
 
               <div className="space-y-3">
                 {applications.length === 0 ? (
-                  <div className="p-4 text-center rounded-2xl bg-[#FFFCFA] border border-[#E9E4E5] text-xs text-[#777985]">
+                  <div className="p-4 text-center rounded-2xl bg-[#FFFCFA] border border-[#E9E4E5] text-xs text-[#525666]">
                     No applicant submissions yet. Post or promote returnships to start receiving resumes.
                   </div>
                 ) : (
@@ -505,7 +505,7 @@ export const EmployerPage: React.FC<EmployerPageProps> = ({
                     <div key={app.id} className="p-3.5 rounded-2xl border border-[#E9E4E5] bg-[#FFFCFA] flex justify-between items-center">
                       <div>
                         <div className="font-bold text-xs text-[#243B5A]">{app.user?.profile?.fullName || 'Candidate'}</div>
-                        <div className="text-[11px] text-[#777985]">{app.job?.title || 'Returnship'}</div>
+                        <div className="text-[11px] text-[#525666]">{app.job?.title || 'Returnship'}</div>
                       </div>
                       <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#E8F0F8] text-[#243B5A]">
                         {app.status}
@@ -521,7 +521,7 @@ export const EmployerPage: React.FC<EmployerPageProps> = ({
                 <h3 className="font-serif text-base font-bold text-[#243B5A]">Upcoming Interviews</h3>
                 <button
                   onClick={() => setActiveSection('interviews')}
-                  className="text-xs font-bold text-[#7696B8] hover:underline"
+                  className="text-xs font-bold text-[#46617E] hover:underline"
                 >
                   Manage Interviews →
                 </button>
@@ -529,7 +529,7 @@ export const EmployerPage: React.FC<EmployerPageProps> = ({
 
               <div className="space-y-3">
                 {scheduledInterviews.length === 0 ? (
-                  <div className="p-4 text-center rounded-2xl bg-[#FFFCFA] border border-[#E9E4E5] text-xs text-[#777985]">
+                  <div className="p-4 text-center rounded-2xl bg-[#FFFCFA] border border-[#E9E4E5] text-xs text-[#525666]">
                     No interviews scheduled at this time.
                   </div>
                 ) : (
@@ -537,7 +537,7 @@ export const EmployerPage: React.FC<EmployerPageProps> = ({
                     <div key={int.id} className="p-3.5 rounded-2xl border border-[#E9E4E5] bg-[#FFFCFA] flex justify-between items-center">
                       <div>
                         <div className="font-bold text-xs text-[#243B5A]">{int.candidateName}</div>
-                        <div className="text-[11px] text-[#777985]">{int.date} at {int.time} • {int.type}</div>
+                        <div className="text-[11px] text-[#525666]">{int.date} at {int.time} • {int.type}</div>
                       </div>
                       <a
                         href={int.link}
@@ -567,7 +567,7 @@ export const EmployerPage: React.FC<EmployerPageProps> = ({
                 <Building2 className="w-5 h-5 text-[#243B5A]" />
                 <span>Enterprise Recruiter & Company Profile</span>
               </h3>
-              <p className="text-xs text-[#777985]">Showcase your company's culture, returnship benefits, and verified recruiter status.</p>
+              <p className="text-xs text-[#525666]">Showcase your company's culture, returnship benefits, and verified recruiter status.</p>
             </div>
             <span className="text-xs font-bold px-3 py-1 rounded-full bg-emerald-100 text-emerald-800">
               Verified Enterprise Partner
@@ -647,7 +647,7 @@ export const EmployerPage: React.FC<EmployerPageProps> = ({
               <Plus className="w-5 h-5 text-[#243B5A]" />
               <span>Post a Returnship or Inclusive Opportunity</span>
             </h3>
-            <p className="text-xs text-[#777985]">
+            <p className="text-xs text-[#525666]">
               Create an inclusive, career-gap-friendly job posting with structured mentorship and flexible working arrangements. Submissions are stored in MySQL and reviewed by Platform Administrators before marketplace publication.
             </p>
           </div>
@@ -671,7 +671,7 @@ export const EmployerPage: React.FC<EmployerPageProps> = ({
                   value={postFormData.title}
                   onChange={(e) => setPostFormData({ ...postFormData, title: e.target.value })}
                   placeholder="e.g. Senior Frontend Engineer (Returnship Track)"
-                  className="w-full p-2.5 rounded-xl border border-[#E9E4E5] focus:outline-hidden focus:border-[#243B5A]"
+                  className="w-full p-2.5 rounded-xl border border-[#E9E4E5] focus:outline-none focus:border-[#243B5A]"
                 />
               </div>
 
@@ -685,7 +685,7 @@ export const EmployerPage: React.FC<EmployerPageProps> = ({
                   value={postFormData.companyName}
                   onChange={(e) => setPostFormData({ ...postFormData, companyName: e.target.value })}
                   placeholder="e.g. InnovateTech Solutions"
-                  className="w-full p-2.5 rounded-xl border border-[#E9E4E5] focus:outline-hidden focus:border-[#243B5A]"
+                  className="w-full p-2.5 rounded-xl border border-[#E9E4E5] focus:outline-none focus:border-[#243B5A]"
                 />
               </div>
 
@@ -699,7 +699,7 @@ export const EmployerPage: React.FC<EmployerPageProps> = ({
                   value={postFormData.location}
                   onChange={(e) => setPostFormData({ ...postFormData, location: e.target.value })}
                   placeholder="e.g. Bengaluru, India / Hybrid"
-                  className="w-full p-2.5 rounded-xl border border-[#E9E4E5] focus:outline-hidden focus:border-[#243B5A]"
+                  className="w-full p-2.5 rounded-xl border border-[#E9E4E5] focus:outline-none focus:border-[#243B5A]"
                 />
               </div>
 
@@ -710,7 +710,7 @@ export const EmployerPage: React.FC<EmployerPageProps> = ({
                   value={postFormData.department}
                   onChange={(e) => setPostFormData({ ...postFormData, department: e.target.value })}
                   placeholder="e.g. Engineering & Product Architecture"
-                  className="w-full p-2.5 rounded-xl border border-[#E9E4E5] focus:outline-hidden focus:border-[#243B5A]"
+                  className="w-full p-2.5 rounded-xl border border-[#E9E4E5] focus:outline-none focus:border-[#243B5A]"
                 />
               </div>
 
@@ -724,7 +724,7 @@ export const EmployerPage: React.FC<EmployerPageProps> = ({
                   value={postFormData.requiredSkills}
                   onChange={(e) => setPostFormData({ ...postFormData, requiredSkills: e.target.value })}
                   placeholder="e.g. React, TypeScript, Node.js, REST APIs"
-                  className="w-full p-2.5 rounded-xl border border-[#E9E4E5] focus:outline-hidden focus:border-[#243B5A]"
+                  className="w-full p-2.5 rounded-xl border border-[#E9E4E5] focus:outline-none focus:border-[#243B5A]"
                 />
               </div>
 
@@ -735,7 +735,7 @@ export const EmployerPage: React.FC<EmployerPageProps> = ({
                   value={postFormData.salaryRange}
                   onChange={(e) => setPostFormData({ ...postFormData, salaryRange: e.target.value })}
                   placeholder="e.g. ₹18,00,000 - ₹25,00,000 / year"
-                  className="w-full p-2.5 rounded-xl border border-[#E9E4E5] focus:outline-hidden focus:border-[#243B5A]"
+                  className="w-full p-2.5 rounded-xl border border-[#E9E4E5] focus:outline-none focus:border-[#243B5A]"
                 />
               </div>
 
@@ -772,7 +772,7 @@ export const EmployerPage: React.FC<EmployerPageProps> = ({
                   type="date"
                   value={postFormData.applicationDeadline}
                   onChange={(e) => setPostFormData({ ...postFormData, applicationDeadline: e.target.value })}
-                  className="w-full p-2.5 rounded-xl border border-[#E9E4E5] focus:outline-hidden focus:border-[#243B5A]"
+                  className="w-full p-2.5 rounded-xl border border-[#E9E4E5] focus:outline-none focus:border-[#243B5A]"
                 />
               </div>
 
@@ -783,7 +783,7 @@ export const EmployerPage: React.FC<EmployerPageProps> = ({
                   min={1}
                   value={postFormData.numberOfOpenings}
                   onChange={(e) => setPostFormData({ ...postFormData, numberOfOpenings: parseInt(e.target.value, 10) || 1 })}
-                  className="w-full p-2.5 rounded-xl border border-[#E9E4E5] focus:outline-hidden focus:border-[#243B5A]"
+                  className="w-full p-2.5 rounded-xl border border-[#E9E4E5] focus:outline-none focus:border-[#243B5A]"
                 />
               </div>
             </div>
@@ -798,7 +798,7 @@ export const EmployerPage: React.FC<EmployerPageProps> = ({
                 value={postFormData.description}
                 onChange={(e) => setPostFormData({ ...postFormData, description: e.target.value })}
                 placeholder="Describe the role, the dedicated 1-on-1 mentor support, ramp-up timeline, and team objectives..."
-                className="w-full p-2.5 rounded-xl border border-[#E9E4E5] focus:outline-hidden focus:border-[#243B5A]"
+                className="w-full p-2.5 rounded-xl border border-[#E9E4E5] focus:outline-none focus:border-[#243B5A]"
               />
             </div>
 
@@ -829,7 +829,7 @@ export const EmployerPage: React.FC<EmployerPageProps> = ({
                 type="button"
                 disabled={submittingJob}
                 onClick={() => setActiveSection('jobs')}
-                className="px-4 py-2 text-[#777985] font-bold hover:text-[#243B5A] transition-colors"
+                className="px-4 py-2 text-[#525666] font-bold hover:text-[#243B5A] transition-colors"
               >
                 Cancel
               </button>
@@ -863,7 +863,7 @@ export const EmployerPage: React.FC<EmployerPageProps> = ({
                 <Briefcase className="w-5 h-5 text-[#243B5A]" />
                 <span>My Company's Returnships ({jobs.length})</span>
               </h3>
-              <p className="text-xs text-[#777985]">Review your active postings, pause applications, or view applicants.</p>
+              <p className="text-xs text-[#525666]">Review your active postings, pause applications, or view applicants.</p>
             </div>
             <button
               onClick={() => setActiveSection('post-job')}
@@ -876,9 +876,9 @@ export const EmployerPage: React.FC<EmployerPageProps> = ({
           <div className="space-y-3">
             {jobs.length === 0 ? (
               <div className="p-8 text-center rounded-2xl border border-dashed border-[#E9E4E5] bg-[#FFFCFA] space-y-2">
-                <Briefcase className="w-8 h-8 text-[#777985] mx-auto opacity-40" />
+                <Briefcase className="w-8 h-8 text-[#525666] mx-auto opacity-40" />
                 <h4 className="font-bold text-[#243B5A] text-sm">No Returnship Postings Found</h4>
-                <p className="text-xs text-[#777985] max-w-sm mx-auto">
+                <p className="text-xs text-[#525666] max-w-sm mx-auto">
                   Your company has not posted any opportunities yet. Click the button above to publish your first returnship track.
                 </p>
                 <button
@@ -911,10 +911,10 @@ export const EmployerPage: React.FC<EmployerPageProps> = ({
                         {job.status === 'PENDING_APPROVAL' ? 'Pending Approval' : job.status}
                       </span>
                     </div>
-                    <p className="text-xs text-[#777985]">
+                    <p className="text-xs text-[#525666]">
                       {job.companyName} • {job.location} • {job.workMode} • {job.salaryRange || 'Competitive Stipend'}
                     </p>
-                    <p className="text-xs text-[#777985] line-clamp-1">{job.description}</p>
+                    <p className="text-xs text-[#525666] line-clamp-1">{job.description}</p>
                     {job.requiredSkills && (
                       <p className="text-[11px] text-[#A84F70] font-semibold">
                         Skills: {job.requiredSkills}
@@ -944,7 +944,7 @@ export const EmployerPage: React.FC<EmployerPageProps> = ({
                       onClick={() => handleToggleJobStatus(job.id, job.status)}
                       className={`px-3 py-1.5 rounded-xl border text-xs font-bold transition-colors ${job.status === 'PAUSED'
                           ? 'border-emerald-300 text-emerald-800 bg-emerald-50 hover:bg-emerald-100'
-                          : 'border-[#E9E4E5] text-[#777985] hover:bg-slate-100'
+                          : 'border-[#E9E4E5] text-[#525666] hover:bg-slate-100'
                         }`}
                     >
                       {job.status === 'PAUSED' ? 'Resume' : 'Pause'}
@@ -957,9 +957,9 @@ export const EmployerPage: React.FC<EmployerPageProps> = ({
                         AI Ranked Applicants & Talent Match
                       </div>
                       {rankingLoadingJobId === job.id ? (
-                        <p className="text-xs text-[#777985]">Computing AI semantic & skill fit scores...</p>
+                        <p className="text-xs text-[#525666]">Computing AI semantic & skill fit scores...</p>
                       ) : (rankedResultsByJob[job.id] || []).length === 0 ? (
-                        <p className="text-xs text-[#777985]">No applications submitted for this role yet.</p>
+                        <p className="text-xs text-[#525666]">No applications submitted for this role yet.</p>
                       ) : (
                         <div className="space-y-2">
                           {(rankedResultsByJob[job.id] || []).slice(0, 5).map((cand: any) => (
@@ -972,7 +972,7 @@ export const EmployerPage: React.FC<EmployerPageProps> = ({
                                   #{cand.rank} {cand.fullName || 'Candidate'} • {Math.round(cand.matchScore ?? cand.overallScore ?? 0)}% Match
                                 </div>
                                 {cand.explanation && (
-                                  <div className="text-[11px] text-[#777985] mt-0.5">{cand.explanation}</div>
+                                  <div className="text-[11px] text-[#525666] mt-0.5">{cand.explanation}</div>
                                 )}
                               </div>
                               <div className="flex flex-wrap gap-1">
@@ -1006,7 +1006,7 @@ export const EmployerPage: React.FC<EmployerPageProps> = ({
                 <Search className="w-5 h-5 text-[#243B5A]" />
                 <span>Authorized Candidate Discovery Directory</span>
               </h3>
-              <p className="text-xs text-[#777985]">
+              <p className="text-xs text-[#525666]">
                 Only candidates who have explicitly authorized recruiter discovery are displayed. Private clinical notes remain inaccessible.
               </p>
             </div>
@@ -1033,7 +1033,7 @@ export const EmployerPage: React.FC<EmployerPageProps> = ({
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {filteredCandidates.length === 0 ? (
-              <div className="col-span-full p-8 text-center rounded-2xl bg-[#FFFCFA] border border-[#E9E4E5] text-xs text-[#777985]">
+              <div className="col-span-full p-8 text-center rounded-2xl bg-[#FFFCFA] border border-[#E9E4E5] text-xs text-[#525666]">
                 No talent profiles match your search criteria. Try adjusting your skills search or work mode filter.
               </div>
             ) : (
@@ -1046,14 +1046,14 @@ export const EmployerPage: React.FC<EmployerPageProps> = ({
                     <div className="flex justify-between items-start">
                       <div>
                         <h4 className="font-bold text-sm text-[#243B5A]">{cand.profile?.fullName || 'Career Returner'}</h4>
-                        <p className="text-xs text-[#777985]">{cand.profile?.targetRole || 'Full Stack Engineer'}</p>
+                        <p className="text-xs text-[#525666]">{cand.profile?.targetRole || 'Full Stack Engineer'}</p>
                       </div>
                       <span className="text-xs font-black text-[#A84F70] bg-[#F8E8ED] px-2 py-0.5 rounded-md">
                         {cand.profile?.readinessScore || 82}% Readiness
                       </span>
                     </div>
 
-                    <div className="mt-2 text-xs text-[#777985] space-y-0.5">
+                    <div className="mt-2 text-xs text-[#525666] space-y-0.5">
                       <div>Prior Experience: {cand.profile?.yearsExperience || 3} Years ({cand.profile?.previousCompany || 'Tech Enterprise'})</div>
                       <div>Career Break: {cand.profile?.breakDuration || '2 Years'} ({cand.profile?.breakReason || 'Maternity & Childcare'})</div>
                     </div>
@@ -1103,18 +1103,18 @@ export const EmployerPage: React.FC<EmployerPageProps> = ({
           <div className="flex justify-between items-start pb-3 border-b border-[#E9E4E5]">
             <div>
               <div className="flex items-center gap-2">
-                <Compass className="w-5 h-5 text-[#D58AA0]" />
+                <Compass className="w-5 h-5 text-[#A84F70]" />
                 <h3 className="font-serif text-lg font-bold text-[#243B5A]">
                   Candidate Career Gap Passport™ Preview
                 </h3>
               </div>
-              <p className="text-xs text-[#777985]">
+              <p className="text-xs text-[#525666]">
                 Candidate-authorized transferable skills, verified timeline, and certification record.
               </p>
             </div>
             {inspectedCandidate && (
               <button onClick={() => setInspectedCandidate(null)} className="p-1 rounded-lg hover:bg-[#F8E8ED]">
-                <X className="w-5 h-5 text-[#777985]" />
+                <X className="w-5 h-5 text-[#525666]" />
               </button>
             )}
           </div>
@@ -1125,16 +1125,16 @@ export const EmployerPage: React.FC<EmployerPageProps> = ({
                 <h4 className="font-bold text-base text-[#243B5A]">
                   {inspectedCandidate?.profile?.fullName || inspectedCandidate?.email || 'Candidate Profile'}
                 </h4>
-                <p className="text-xs text-[#777985]">
+                <p className="text-xs text-[#525666]">
                   Target Role: {inspectedCandidate?.profile?.targetRole || 'Not specified'}
                 </p>
-                <p className="text-xs text-[#777985] mt-1">
+                <p className="text-xs text-[#525666] mt-1">
                   Break Duration: {inspectedCandidate?.profile?.breakDuration || 'Not specified'} • Prior Company: {inspectedCandidate?.profile?.previousCompany || 'Not specified'}
                 </p>
               </div>
 
               <div className="text-right">
-                <div className="text-xs font-bold text-[#777985]">Career Readiness</div>
+                <div className="text-xs font-bold text-[#525666]">Career Readiness</div>
                 <div className="text-2xl font-black text-[#A84F70]">
                   {inspectedCandidate?.profile?.readinessScore ?? 0}%
                 </div>
@@ -1150,11 +1150,11 @@ export const EmployerPage: React.FC<EmployerPageProps> = ({
                   inspectedCandidate.profile.skills.split(',').map((skill: string, idx: number) => (
                     <div key={idx} className="p-3 rounded-xl bg-white border border-[#E9E4E5]">
                       <div className="font-bold text-xs text-[#243B5A]">{skill.trim()}</div>
-                      <p className="text-xs text-[#777985] mt-0.5">Verified candidate skill & transferable competency</p>
+                      <p className="text-xs text-[#525666] mt-0.5">Verified candidate skill & transferable competency</p>
                     </div>
                   ))
                 ) : (
-                  <div className="p-3 rounded-xl bg-white border border-[#E9E4E5] text-xs text-[#777985]">
+                  <div className="p-3 rounded-xl bg-white border border-[#E9E4E5] text-xs text-[#525666]">
                     No specific skills or portfolio projects logged yet.
                   </div>
                 )}
@@ -1174,7 +1174,7 @@ export const EmployerPage: React.FC<EmployerPageProps> = ({
               <FileText className="w-5 h-5 text-[#243B5A]" />
               <span>Job Applications & Candidate Pipeline ({applications.length})</span>
             </h3>
-            <p className="text-xs text-[#777985]">
+            <p className="text-xs text-[#525666]">
               Advance candidates across interview stages: Applied, Under Review, Shortlisted, Interview Scheduled, Selected, or Rejected.
             </p>
           </div>
@@ -1182,7 +1182,7 @@ export const EmployerPage: React.FC<EmployerPageProps> = ({
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead>
-                <tr className="border-b border-[#E9E4E5] text-[#777985] font-bold uppercase tracking-wider">
+                <tr className="border-b border-[#E9E4E5] text-[#525666] font-bold uppercase tracking-wider">
                   <th className="pb-3">Candidate</th>
                   <th className="pb-3">Job Listing</th>
                   <th className="pb-3">Status</th>
@@ -1193,7 +1193,7 @@ export const EmployerPage: React.FC<EmployerPageProps> = ({
               <tbody className="divide-y divide-[#E9E4E5]">
                 {applications.length === 0 ? (
                   <tr>
-                    <td colSpan={5} className="py-8 text-center text-xs text-[#777985]">
+                    <td colSpan={5} className="py-8 text-center text-xs text-[#525666]">
                       No applications submitted for your company yet.
                     </td>
                   </tr>
@@ -1202,7 +1202,7 @@ export const EmployerPage: React.FC<EmployerPageProps> = ({
                     <tr key={app.id} className="hover:bg-[#F8E8ED]/20 transition-colors">
                       <td className="py-3">
                         <div className="font-bold text-[#243B5A]">{app.user?.profile?.fullName || app.user?.email || 'Applicant'}</div>
-                        <div className="text-[11px] text-[#777985]">{app.user?.email || 'No email provided'}</div>
+                        <div className="text-[11px] text-[#525666]">{app.user?.email || 'No email provided'}</div>
                       </td>
                       <td className="py-3 font-semibold text-[#243B5A]">
                         {app.job?.title || 'Returnship Position'}
@@ -1252,7 +1252,7 @@ export const EmployerPage: React.FC<EmployerPageProps> = ({
               <CheckCircle2 className="w-5 h-5 text-emerald-600" />
               <span>Shortlisted Candidates Pool ({shortlistedApps.length})</span>
             </h3>
-            <p className="text-xs text-[#777985]">High-potential returnees ready for technical discussions and offer extension.</p>
+            <p className="text-xs text-[#525666]">High-potential returnees ready for technical discussions and offer extension.</p>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -1261,13 +1261,13 @@ export const EmployerPage: React.FC<EmployerPageProps> = ({
                 <div className="flex justify-between items-start">
                   <div>
                     <h4 className="font-bold text-sm text-[#243B5A]">{app.user?.profile?.fullName || 'Candidate'}</h4>
-                    <p className="text-xs text-[#777985]">{app.job?.title || 'Returnship'}</p>
+                    <p className="text-xs text-[#525666]">{app.job?.title || 'Returnship'}</p>
                   </div>
                   <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
                     {app.status}
                   </span>
                 </div>
-                <p className="text-xs text-[#777985] line-clamp-2">{app.coverLetter || 'Strong transferable experience'}</p>
+                <p className="text-xs text-[#525666] line-clamp-2">{app.coverLetter || 'Strong transferable experience'}</p>
                 <div className="pt-2 flex justify-end gap-2">
                   <button
                     onClick={() => setInterviewModalApp(app)}
@@ -1293,7 +1293,7 @@ export const EmployerPage: React.FC<EmployerPageProps> = ({
                 <Calendar className="w-5 h-5 text-[#243B5A]" />
                 <span>Scheduled Candidate Interviews</span>
               </h3>
-              <p className="text-xs text-[#777985]">Manage upcoming video screens and team pairing sessions.</p>
+              <p className="text-xs text-[#525666]">Manage upcoming video screens and team pairing sessions.</p>
             </div>
             <button
               onClick={() => {
@@ -1310,7 +1310,7 @@ export const EmployerPage: React.FC<EmployerPageProps> = ({
               <div key={int.id} className="p-4 rounded-2xl bg-[#FFFCFA] border border-[#E9E4E5] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
                 <div>
                   <h4 className="font-bold text-sm text-[#243B5A]">{int.candidateName}</h4>
-                  <p className="text-xs text-[#777985]">{int.jobTitle}</p>
+                  <p className="text-xs text-[#525666]">{int.jobTitle}</p>
                   <div className="text-xs font-semibold text-[#A84F70] mt-1">
                     {int.date} at {int.time} ({int.type})
                   </div>
@@ -1339,10 +1339,10 @@ export const EmployerPage: React.FC<EmployerPageProps> = ({
         <div className="p-6 sm:p-8 rounded-3xl bg-white border border-[#E9E4E5] shadow-card space-y-4">
           <div className="pb-3 border-b border-[#E9E4E5]">
             <h3 className="font-serif text-lg font-bold text-[#243B5A] flex items-center gap-2">
-              <Bell className="w-5 h-5 text-[#D58AA0]" />
+              <Bell className="w-5 h-5 text-[#A84F70]" />
               <span>Recruiter Alerts & Applicant Notifications</span>
             </h3>
-            <p className="text-xs text-[#777985]">Real-time alerts when candidates apply, accept interviews, or update Passports.</p>
+            <p className="text-xs text-[#525666]">Real-time alerts when candidates apply, accept interviews, or update Passports.</p>
           </div>
 
           <div className="space-y-3 text-xs">
@@ -1352,11 +1352,11 @@ export const EmployerPage: React.FC<EmployerPageProps> = ({
                   <div key={app.id} className="p-3.5 rounded-2xl bg-[#FFFCFA] border border-[#E9E4E5] flex justify-between items-start">
                     <div>
                       <h4 className="font-bold text-[#243B5A]">Application: {app.job?.title || 'Returnship Position'}</h4>
-                      <p className="text-[#777985] mt-0.5">
+                      <p className="text-[#525666] mt-0.5">
                         {app.user?.profile?.fullName || app.user?.email || 'A candidate'} submitted an application ({app.status}).
                       </p>
                     </div>
-                    <span className="text-[10px] text-[#777985] whitespace-nowrap">
+                    <span className="text-[10px] text-[#525666] whitespace-nowrap">
                       {app.appliedAt ? new Date(app.appliedAt).toLocaleDateString() : 'Recent'}
                     </span>
                   </div>
@@ -1365,18 +1365,18 @@ export const EmployerPage: React.FC<EmployerPageProps> = ({
                   <div key={int.id} className="p-3.5 rounded-2xl bg-[#E8F0F8]/50 border border-[#7696B8]/30 flex justify-between items-start">
                     <div>
                       <h4 className="font-bold text-[#243B5A]">Interview Session Confirmed</h4>
-                      <p className="text-[#777985] mt-0.5">
+                      <p className="text-[#525666] mt-0.5">
                         Interview scheduled with {int.candidateName} for {int.jobTitle} on {int.date}.
                       </p>
                     </div>
-                    <span className="text-[10px] text-[#7696B8] font-bold whitespace-nowrap">
+                    <span className="text-[10px] text-[#46617E] font-bold whitespace-nowrap">
                       {int.time || 'Upcoming'}
                     </span>
                   </div>
                 ))}
               </>
             ) : (
-              <div className="p-6 text-center rounded-2xl bg-[#FFFCFA] border border-[#E9E4E5] text-xs text-[#777985]">
+              <div className="p-6 text-center rounded-2xl bg-[#FFFCFA] border border-[#E9E4E5] text-xs text-[#525666]">
                 No recruiter notifications yet. Alerts will appear here when candidates apply or interview sessions are scheduled.
               </div>
             )}
@@ -1394,24 +1394,24 @@ export const EmployerPage: React.FC<EmployerPageProps> = ({
               <TrendingUp className="w-5 h-5 text-[#243B5A]" />
               <span>Recruiter Hiring Analytics & Pipeline Performance</span>
             </h3>
-            <p className="text-xs text-[#777985]">Track views, applicant conversion, and cohort onboarding metrics.</p>
+            <p className="text-xs text-[#525666]">Track views, applicant conversion, and cohort onboarding metrics.</p>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div className="p-4 rounded-2xl bg-[#FFFCFA] border border-[#E9E4E5]">
-              <span className="text-[11px] font-bold text-[#777985] uppercase">Total Listing Views</span>
+              <span className="text-[11px] font-bold text-[#525666] uppercase">Total Listing Views</span>
               <h4 className="text-2xl font-bold text-[#243B5A] mt-1">482 Views</h4>
               <p className="text-[10px] text-emerald-700 mt-0.5">+24% vs last week</p>
             </div>
 
             <div className="p-4 rounded-2xl bg-[#FFFCFA] border border-[#E9E4E5]">
-              <span className="text-[11px] font-bold text-[#777985] uppercase">Applicant-to-Interview Rate</span>
+              <span className="text-[11px] font-bold text-[#525666] uppercase">Applicant-to-Interview Rate</span>
               <h4 className="text-2xl font-bold text-[#A84F70] mt-1">33.3%</h4>
-              <p className="text-[10px] text-[#777985] mt-0.5">High candidate qualification</p>
+              <p className="text-[10px] text-[#525666] mt-0.5">High candidate qualification</p>
             </div>
 
             <div className="p-4 rounded-2xl bg-[#FFFCFA] border border-[#E9E4E5]">
-              <span className="text-[11px] font-bold text-[#777985] uppercase">Time to Placement</span>
+              <span className="text-[11px] font-bold text-[#525666] uppercase">Time to Placement</span>
               <h4 className="text-2xl font-bold text-emerald-700 mt-1">18 Days</h4>
               <p className="text-[10px] text-emerald-700 mt-0.5">Faster than traditional recruiting</p>
             </div>
@@ -1429,14 +1429,14 @@ export const EmployerPage: React.FC<EmployerPageProps> = ({
               <Settings className="w-5 h-5 text-[#243B5A]" />
               <span>Recruiter Team & Notification Preferences</span>
             </h3>
-            <p className="text-xs text-[#777985]">Configure recruitment alerts, candidate email notifications, and team permissions.</p>
+            <p className="text-xs text-[#525666]">Configure recruitment alerts, candidate email notifications, and team permissions.</p>
           </div>
 
           <div className="space-y-3">
             <div className="p-4 rounded-2xl bg-[#FFFCFA] border border-[#E9E4E5] flex items-center justify-between">
               <div>
                 <h4 className="text-xs font-bold text-[#243B5A]">Instant Candidate Application Alerts</h4>
-                <p className="text-[11px] text-[#777985]">Receive immediate email notifications when a candidate submits an application.</p>
+                <p className="text-[11px] text-[#525666]">Receive immediate email notifications when a candidate submits an application.</p>
               </div>
               <input type="checkbox" defaultChecked className="w-4 h-4 text-[#243B5A] rounded" />
             </div>
@@ -1444,7 +1444,7 @@ export const EmployerPage: React.FC<EmployerPageProps> = ({
             <div className="p-4 rounded-2xl bg-[#FFFCFA] border border-[#E9E4E5] flex items-center justify-between">
               <div>
                 <h4 className="text-xs font-bold text-[#243B5A]">Automated Calendar Invite Generation</h4>
-                <p className="text-[11px] text-[#777985]">Automatically sync scheduled interviews to Google Calendar / Outlook.</p>
+                <p className="text-[11px] text-[#525666]">Automatically sync scheduled interviews to Google Calendar / Outlook.</p>
               </div>
               <input type="checkbox" defaultChecked className="w-4 h-4 text-[#243B5A] rounded" />
             </div>
@@ -1458,7 +1458,7 @@ export const EmployerPage: React.FC<EmployerPageProps> = ({
           <div className="w-full max-w-md bg-white rounded-3xl p-6 shadow-2xl border border-[#E9E4E5] space-y-4">
             <div className="flex justify-between items-center pb-2 border-b border-[#E9E4E5]">
               <h3 className="font-serif text-lg font-bold text-[#243B5A]">Schedule Candidate Interview</h3>
-              <button onClick={() => setInterviewModalApp(null)} className="text-[#777985] hover:text-[#243B5A]">
+              <button onClick={() => setInterviewModalApp(null)} className="text-[#525666] hover:text-[#243B5A]">
                 <X className="w-5 h-5" />
               </button>
             </div>
@@ -1534,7 +1534,7 @@ export const EmployerPage: React.FC<EmployerPageProps> = ({
                 <button
                   type="button"
                   onClick={() => setInterviewModalApp(null)}
-                  className="px-4 py-2 text-[#777985] font-bold"
+                  className="px-4 py-2 text-[#525666] font-bold"
                 >
                   Cancel
                 </button>

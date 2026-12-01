@@ -1042,7 +1042,7 @@ export const PregnancyHealthcareVisitsPage: React.FC<PregnancyHealthcareVisitsPa
               <HeartHandshake className="w-3.5 h-3.5 text-[#F8E8ED]" />
               <span>Healthcare Visits & Records Hub</span>
             </div>
-            <h1 className="font-serif text-2xl sm:text-3xl font-bold tracking-tight">
+            <h1 className="font-serif text-2xl sm:text-3xl font-bold tracking-tight text-white">
               Clinical Consultations, Prescriptions & Reports
             </h1>
             <p className="mt-1.5 text-sm text-[#E8F0F8] max-w-2xl">
@@ -1115,7 +1115,7 @@ export const PregnancyHealthcareVisitsPage: React.FC<PregnancyHealthcareVisitsPa
               <h2 className="font-serif text-lg font-bold text-[#243B5A]">
                 Hospital Registration Required Before Appointments
               </h2>
-              <p className="text-xs text-[#777985] max-w-2xl">
+              <p className="text-xs text-[#525666] max-w-2xl">
                 Under the One-Patient-One-Hospital policy, you must register with one accredited maternity hospital before scheduling consultations, receiving prescriptions, or contacting specialist care teams.
               </p>
             </div>
@@ -1147,7 +1147,7 @@ export const PregnancyHealthcareVisitsPage: React.FC<PregnancyHealthcareVisitsPa
               <h2 className="font-serif text-lg font-bold text-[#243B5A]">
                 {maternalPatient?.assignedHospitalName}
               </h2>
-              <p className="text-xs text-[#777985] max-w-2xl">
+              <p className="text-xs text-[#525666] max-w-2xl">
                 Your hospital registration request is currently being verified by staff at <strong>{maternalPatient?.assignedHospitalName}</strong>. Consultation booking, verified prescriptions, and direct care-team messaging will be unlocked once hospital staff verify your registration.
               </p>
             </div>
@@ -1211,7 +1211,7 @@ export const PregnancyHealthcareVisitsPage: React.FC<PregnancyHealthcareVisitsPa
               <h2 className="font-serif text-lg font-bold text-[#243B5A]">
                 {maternalPatient?.assignedHospitalName || selectedHospitalForMessages?.name || 'Maternity Healthcare Facility'}
               </h2>
-              <p className="text-xs text-[#777985]">
+              <p className="text-xs text-[#525666]">
                 Attending Specialist:{' '}
                 <strong className="text-[#243B5A]">
                   {maternalPatient?.assignedDoctorName || 'Senior Consultant Obstetrician'}
@@ -1232,7 +1232,7 @@ export const PregnancyHealthcareVisitsPage: React.FC<PregnancyHealthcareVisitsPa
               onClick={handleOpenTransferHistory}
               className="px-3.5 py-2 rounded-xl border border-[#E9E4E5] text-xs font-bold text-[#243B5A] hover:bg-[#F8E8ED] transition-colors flex items-center gap-1.5"
             >
-              <History className="w-3.5 h-3.5 text-[#777985]" />
+              <History className="w-3.5 h-3.5 text-[#525666]" />
               <span>Transfer History</span>
             </button>
             <button
@@ -1253,7 +1253,7 @@ export const PregnancyHealthcareVisitsPage: React.FC<PregnancyHealthcareVisitsPa
       )}
 
       {/* Navigation Sub-Tabs */}
-      <div className="flex border-b border-[#E9E4E5] gap-2 sm:gap-4 text-xs font-bold text-[#777985] overflow-x-auto pb-0.5">
+      <div className="flex border-b border-[#E9E4E5] gap-2 sm:gap-4 text-xs font-bold text-[#525666] overflow-x-auto pb-0.5">
         <button
           type="button"
           onClick={() => setActiveSubTab('appointments')}
@@ -1340,7 +1340,7 @@ export const PregnancyHealthcareVisitsPage: React.FC<PregnancyHealthcareVisitsPa
 
       {/* Main Tab Content */}
       {loading ? (
-        <div className="py-12 text-center text-[#777985]">
+        <div className="py-12 text-center text-[#525666]">
           <Loader2 className="w-6 h-6 animate-spin mx-auto text-[#A84F70] mb-2" />
           <p className="text-xs">Loading healthcare records...</p>
         </div>
@@ -1355,7 +1355,7 @@ export const PregnancyHealthcareVisitsPage: React.FC<PregnancyHealthcareVisitsPa
                 className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
                   statusFilter === 'ALL'
                     ? 'bg-[#243B5A] text-white shadow-xs'
-                    : 'bg-[#FFFCFA] text-[#777985] hover:bg-[#F8E8ED] hover:text-[#243B5A]'
+                    : 'bg-[#FFFCFA] text-[#525666] hover:bg-[#F8E8ED] hover:text-[#243B5A]'
                 }`}
               >
                 All ({appointments.length})
@@ -1366,7 +1366,7 @@ export const PregnancyHealthcareVisitsPage: React.FC<PregnancyHealthcareVisitsPa
                 className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
                   statusFilter === 'UPCOMING'
                     ? 'bg-[#A84F70] text-white shadow-xs'
-                    : 'bg-[#FFFCFA] text-[#777985] hover:bg-[#F8E8ED] hover:text-[#A84F70]'
+                    : 'bg-[#FFFCFA] text-[#525666] hover:bg-[#F8E8ED] hover:text-[#A84F70]'
                 }`}
               >
                 Upcoming ({countUpcoming})
@@ -1377,7 +1377,7 @@ export const PregnancyHealthcareVisitsPage: React.FC<PregnancyHealthcareVisitsPa
                 className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
                   statusFilter === 'PENDING'
                     ? 'bg-amber-600 text-white shadow-xs'
-                    : 'bg-[#FFFCFA] text-[#777985] hover:bg-amber-50 hover:text-amber-800'
+                    : 'bg-[#FFFCFA] text-[#525666] hover:bg-amber-50 hover:text-amber-800'
                 }`}
               >
                 Pending ({countPending})
@@ -1388,7 +1388,7 @@ export const PregnancyHealthcareVisitsPage: React.FC<PregnancyHealthcareVisitsPa
                 className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
                   statusFilter === 'COMPLETED'
                     ? 'bg-emerald-700 text-white shadow-xs'
-                    : 'bg-[#FFFCFA] text-[#777985] hover:bg-emerald-50 hover:text-emerald-800'
+                    : 'bg-[#FFFCFA] text-[#525666] hover:bg-emerald-50 hover:text-emerald-800'
                 }`}
               >
                 Completed ({countCompleted})
@@ -1399,7 +1399,7 @@ export const PregnancyHealthcareVisitsPage: React.FC<PregnancyHealthcareVisitsPa
                 className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
                   statusFilter === 'CANCELLED'
                     ? 'bg-slate-700 text-white shadow-xs'
-                    : 'bg-[#FFFCFA] text-[#777985] hover:bg-slate-100 hover:text-slate-800'
+                    : 'bg-[#FFFCFA] text-[#525666] hover:bg-slate-100 hover:text-slate-800'
                 }`}
               >
                 Cancelled ({countCancelled})
@@ -1417,7 +1417,7 @@ export const PregnancyHealthcareVisitsPage: React.FC<PregnancyHealthcareVisitsPa
           </div>
 
           {filteredAppointments.length === 0 ? (
-            <div className="p-8 text-center rounded-3xl bg-white border border-[#E9E4E5] text-xs text-[#777985] space-y-3">
+            <div className="p-8 text-center rounded-3xl bg-white border border-[#E9E4E5] text-xs text-[#525666] space-y-3">
               <Calendar className="w-8 h-8 text-[#A84F70] mx-auto opacity-60" />
               <p className="font-bold text-[#243B5A] text-sm">
                 {statusFilter === 'ALL'
@@ -1479,17 +1479,17 @@ export const PregnancyHealthcareVisitsPage: React.FC<PregnancyHealthcareVisitsPa
                         </span>
                       </div>
 
-                      <p className="text-xs text-[#777985] mb-2">{appt.purpose || appt.visitType || 'Antenatal Consultation'}</p>
+                      <p className="text-xs text-[#525666] mb-2">{appt.purpose || appt.visitType || 'Antenatal Consultation'}</p>
 
                       <div className="space-y-1.5 text-xs text-[#243B5A] bg-[#FFFCFA] p-3 rounded-2xl border border-[#E9E4E5]">
                         <div className="flex items-center gap-2">
-                          <Clock className="w-3.5 h-3.5 text-[#D58AA0]" />
+                          <Clock className="w-3.5 h-3.5 text-[#A84F70]" />
                           <span className="font-semibold">
                             {appt.appointmentDate} at {appt.appointmentTime}
                           </span>
                         </div>
                         <div className="flex items-center gap-2">
-                          <Stethoscope className="w-3.5 h-3.5 text-[#D58AA0]" />
+                          <Stethoscope className="w-3.5 h-3.5 text-[#A84F70]" />
                           <span>{appt.doctorName || 'Consultant Obstetrician'}</span>
                         </div>
                         {appt.roomNumber && (
@@ -1499,7 +1499,7 @@ export const PregnancyHealthcareVisitsPage: React.FC<PregnancyHealthcareVisitsPa
                           </div>
                         )}
                         {appt.notes && (
-                          <div className="text-[11px] text-[#777985] pt-1 border-t border-[#E9E4E5]/60">
+                          <div className="text-[11px] text-[#525666] pt-1 border-t border-[#E9E4E5]/60">
                             <strong>Note:</strong> {appt.notes}
                           </div>
                         )}
@@ -1510,7 +1510,7 @@ export const PregnancyHealthcareVisitsPage: React.FC<PregnancyHealthcareVisitsPa
                       <button
                         type="button"
                         onClick={() => openPrintSlipModal(appt)}
-                        className="px-3 py-1.5 rounded-xl border border-[#E9E4E5] text-xs font-bold text-[#777985] hover:text-[#243B5A] hover:bg-[#FFFCFA] transition-colors flex items-center gap-1"
+                        className="px-3 py-1.5 rounded-xl border border-[#E9E4E5] text-xs font-bold text-[#525666] hover:text-[#243B5A] hover:bg-[#FFFCFA] transition-colors flex items-center gap-1"
                         title="Print official appointment confirmation slip"
                       >
                         <Printer className="w-3.5 h-3.5 text-[#A84F70]" />
@@ -1530,7 +1530,7 @@ export const PregnancyHealthcareVisitsPage: React.FC<PregnancyHealthcareVisitsPa
                           <button
                             type="button"
                             onClick={() => openCancelModal(appt)}
-                            className="px-3 py-1.5 rounded-xl border border-rose-200 text-xs font-bold text-rose-600 hover:bg-rose-50 transition-colors"
+                            className="px-3 py-1.5 rounded-xl border border-rose-200 text-xs font-bold text-rose-800 hover:bg-rose-50 transition-colors"
                           >
                             Cancel
                           </button>
@@ -1552,7 +1552,7 @@ export const PregnancyHealthcareVisitsPage: React.FC<PregnancyHealthcareVisitsPa
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-4 rounded-3xl border border-[#E9E4E5] shadow-xs">
             <div>
               <h3 className="font-serif text-base font-bold text-[#243B5A]">Hospital Prescriptions & Regimens</h3>
-              <p className="text-xs text-[#777985]">
+              <p className="text-xs text-[#525666]">
                 Prescribed by authorized hospital obstetricians and specialists with scheduled dosages.
               </p>
             </div>
@@ -1563,7 +1563,7 @@ export const PregnancyHealthcareVisitsPage: React.FC<PregnancyHealthcareVisitsPa
                 className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
                   prescriptionFilter === 'ALL'
                     ? 'bg-[#243B5A] text-white shadow-xs'
-                    : 'bg-[#FFFCFA] text-[#777985] hover:text-[#243B5A] border border-[#E9E4E5]'
+                    : 'bg-[#FFFCFA] text-[#525666] hover:text-[#243B5A] border border-[#E9E4E5]'
                 }`}
               >
                 All ({medications.length})
@@ -1574,7 +1574,7 @@ export const PregnancyHealthcareVisitsPage: React.FC<PregnancyHealthcareVisitsPa
                 className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
                   prescriptionFilter === 'ACTIVE'
                     ? 'bg-emerald-700 text-white shadow-xs'
-                    : 'bg-[#FFFCFA] text-[#777985] hover:text-emerald-700 border border-[#E9E4E5]'
+                    : 'bg-[#FFFCFA] text-[#525666] hover:text-emerald-700 border border-[#E9E4E5]'
                 }`}
               >
                 Active ({medications.filter((m) => m.status === 'ACTIVE').length})
@@ -1585,7 +1585,7 @@ export const PregnancyHealthcareVisitsPage: React.FC<PregnancyHealthcareVisitsPa
                 className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
                   prescriptionFilter === 'COMPLETED'
                     ? 'bg-slate-700 text-white shadow-xs'
-                    : 'bg-[#FFFCFA] text-[#777985] hover:text-slate-800 border border-[#E9E4E5]'
+                    : 'bg-[#FFFCFA] text-[#525666] hover:text-slate-800 border border-[#E9E4E5]'
                 }`}
               >
                 Completed / Past ({medications.filter((m) => m.status === 'COMPLETED' || m.status === 'DISCONTINUED').length})
@@ -1594,7 +1594,7 @@ export const PregnancyHealthcareVisitsPage: React.FC<PregnancyHealthcareVisitsPa
           </div>
 
           {filteredMedications.length === 0 ? (
-            <div className="p-10 text-center rounded-3xl bg-white border border-[#E9E4E5] text-xs text-[#777985] space-y-2">
+            <div className="p-10 text-center rounded-3xl bg-white border border-[#E9E4E5] text-xs text-[#525666] space-y-2">
               <Pill className="w-10 h-10 text-[#A84F70] mx-auto opacity-60" />
               <p className="font-bold text-[#243B5A] text-sm">No prescriptions found</p>
               <p>
@@ -1628,7 +1628,7 @@ export const PregnancyHealthcareVisitsPage: React.FC<PregnancyHealthcareVisitsPa
                           <h4 className="font-bold text-base text-[#243B5A]">
                             {med.medicationName || med.medicineName}
                           </h4>
-                          <p className="text-xs text-[#777985] font-medium">Antenatal Maternal Care Regimen</p>
+                          <p className="text-xs text-[#525666] font-medium">Antenatal Maternal Care Regimen</p>
                         </div>
                         <span
                           className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full border flex items-center gap-1 ${
@@ -1655,11 +1655,11 @@ export const PregnancyHealthcareVisitsPage: React.FC<PregnancyHealthcareVisitsPa
                           </span>
                         </div>
                         <div className="flex items-center gap-2">
-                          <Building2 className="w-3.5 h-3.5 text-[#777985] shrink-0" />
+                          <Building2 className="w-3.5 h-3.5 text-[#525666] shrink-0" />
                           <span>{med.hospitalName || 'Maternity Center'}</span>
                         </div>
-                        <div className="flex items-center gap-2 text-[#777985]">
-                          <Calendar className="w-3.5 h-3.5 text-[#777985] shrink-0" />
+                        <div className="flex items-center gap-2 text-[#525666]">
+                          <Calendar className="w-3.5 h-3.5 text-[#525666] shrink-0" />
                           <span>
                             Prescribed on:{' '}
                             <strong className="text-[#243B5A]">
@@ -1682,7 +1682,7 @@ export const PregnancyHealthcareVisitsPage: React.FC<PregnancyHealthcareVisitsPa
                       </div>
 
                       {duration && (
-                        <div className="mt-2 text-xs text-[#777985] flex items-center gap-1.5">
+                        <div className="mt-2 text-xs text-[#525666] flex items-center gap-1.5">
                           <Clock className="w-3.5 h-3.5 text-[#A84F70]" />
                           <span>
                             Duration: <strong className="text-[#243B5A]">{duration.label}</strong>
@@ -1694,7 +1694,7 @@ export const PregnancyHealthcareVisitsPage: React.FC<PregnancyHealthcareVisitsPa
                       <div className="mt-3 pt-3 border-t border-[#E9E4E5]/70 space-y-1.5">
                         <div className="flex items-center justify-between text-xs">
                           <span className="font-bold text-[#243B5A]">Scheduled Dose Times:</span>
-                          <span className="text-[11px] text-[#777985] font-semibold">{timing.slotLabel}</span>
+                          <span className="text-[11px] text-[#525666] font-semibold">{timing.slotLabel}</span>
                         </div>
 
                         <div className="grid grid-cols-3 gap-2">
@@ -1702,7 +1702,7 @@ export const PregnancyHealthcareVisitsPage: React.FC<PregnancyHealthcareVisitsPa
                             className={`p-2 rounded-xl text-center border text-xs flex flex-col items-center justify-center gap-1 transition-all ${
                               timing.morning
                                 ? 'bg-amber-50 text-amber-900 border-amber-300 font-bold shadow-xs'
-                                : 'bg-slate-50 text-slate-400 border-slate-200 opacity-60'
+                                : 'bg-slate-50 text-[#525666] border-slate-200 opacity-60'
                             }`}
                           >
                             <span className="text-sm">🌅</span>
@@ -1716,7 +1716,7 @@ export const PregnancyHealthcareVisitsPage: React.FC<PregnancyHealthcareVisitsPa
                             className={`p-2 rounded-xl text-center border text-xs flex flex-col items-center justify-center gap-1 transition-all ${
                               timing.afternoon
                                 ? 'bg-amber-50 text-amber-900 border-amber-300 font-bold shadow-xs'
-                                : 'bg-slate-50 text-slate-400 border-slate-200 opacity-60'
+                                : 'bg-slate-50 text-[#525666] border-slate-200 opacity-60'
                             }`}
                           >
                             <span className="text-sm">☀️</span>
@@ -1730,7 +1730,7 @@ export const PregnancyHealthcareVisitsPage: React.FC<PregnancyHealthcareVisitsPa
                             className={`p-2 rounded-xl text-center border text-xs flex flex-col items-center justify-center gap-1 transition-all ${
                               timing.night
                                 ? 'bg-indigo-50 text-indigo-900 border-indigo-300 font-bold shadow-xs'
-                                : 'bg-slate-50 text-slate-400 border-slate-200 opacity-60'
+                                : 'bg-slate-50 text-[#525666] border-slate-200 opacity-60'
                             }`}
                           >
                             <span className="text-sm">🌙</span>
@@ -1767,7 +1767,7 @@ export const PregnancyHealthcareVisitsPage: React.FC<PregnancyHealthcareVisitsPa
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-4 rounded-3xl border border-[#E9E4E5] shadow-xs">
             <div>
               <h3 className="font-serif text-base font-bold text-[#243B5A]">Diagnostic Scans & Ultrasound Reports</h3>
-              <p className="text-xs text-[#777985]">
+              <p className="text-xs text-[#525666]">
                 Comprehensive clinical ultrasound evaluations, fetal biometric indices, and radiology impressions.
               </p>
             </div>
@@ -1779,7 +1779,7 @@ export const PregnancyHealthcareVisitsPage: React.FC<PregnancyHealthcareVisitsPa
           </div>
 
           {scans.length === 0 ? (
-            <div className="p-10 text-center rounded-3xl bg-white border border-[#E9E4E5] text-xs text-[#777985] space-y-2">
+            <div className="p-10 text-center rounded-3xl bg-white border border-[#E9E4E5] text-xs text-[#525666] space-y-2">
               <Activity className="w-10 h-10 text-[#A84F70] mx-auto opacity-60" />
               <p className="font-bold text-[#243B5A] text-sm">No ultrasound scan reports on file</p>
               <p>
@@ -1807,7 +1807,7 @@ export const PregnancyHealthcareVisitsPage: React.FC<PregnancyHealthcareVisitsPa
                             <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-[#F8E8ED] text-[#A84F70]">
                               Week {scan.gestationalWeek || 'N/A'}
                             </span>
-                            <span className="text-[10px] font-mono text-[#777985]">
+                            <span className="text-[10px] font-mono text-[#525666]">
                               {scan.scanType?.replace(/_/g, ' ') || 'Ultrasound'}
                             </span>
                           </div>
@@ -1827,14 +1827,14 @@ export const PregnancyHealthcareVisitsPage: React.FC<PregnancyHealthcareVisitsPa
                           </span>
                         </div>
                         <div className="flex items-center gap-2">
-                          <Stethoscope className="w-3.5 h-3.5 text-[#777985] shrink-0" />
+                          <Stethoscope className="w-3.5 h-3.5 text-[#525666] shrink-0" />
                           <span>
                             Radiologist:{' '}
                             <strong>{scan.radiologistName || 'Attending Radiologist'}</strong>
                           </span>
                         </div>
-                        <div className="flex items-center gap-2 text-[#777985]">
-                          <Calendar className="w-3.5 h-3.5 text-[#777985] shrink-0" />
+                        <div className="flex items-center gap-2 text-[#525666]">
+                          <Calendar className="w-3.5 h-3.5 text-[#525666] shrink-0" />
                           <span>
                             Scan Date: <strong className="text-[#243B5A]">{scan.scanDate}</strong>
                           </span>
@@ -1854,19 +1854,19 @@ export const PregnancyHealthcareVisitsPage: React.FC<PregnancyHealthcareVisitsPa
                         <div className="mt-3 grid grid-cols-3 gap-2 text-center text-xs">
                           {scan.presentation && (
                             <div className="p-2 rounded-xl bg-slate-50 border border-slate-200">
-                              <span className="block text-[9px] font-bold text-[#777985] uppercase">Presentation</span>
+                              <span className="block text-[9px] font-bold text-[#525666] uppercase">Presentation</span>
                               <span className="font-semibold text-[#243B5A] text-[11px]">{scan.presentation}</span>
                             </div>
                           )}
                           {scan.placentaLocation && (
                             <div className="p-2 rounded-xl bg-slate-50 border border-slate-200">
-                              <span className="block text-[9px] font-bold text-[#777985] uppercase">Placenta</span>
+                              <span className="block text-[9px] font-bold text-[#525666] uppercase">Placenta</span>
                               <span className="font-semibold text-[#243B5A] text-[11px]">{scan.placentaLocation}</span>
                             </div>
                           )}
                           {scan.amnioticFluidAFI && (
                             <div className="p-2 rounded-xl bg-slate-50 border border-slate-200">
-                              <span className="block text-[9px] font-bold text-[#777985] uppercase">Amniotic Fluid</span>
+                              <span className="block text-[9px] font-bold text-[#525666] uppercase">Amniotic Fluid</span>
                               <span className="font-semibold text-[#243B5A] text-[11px]">{scan.amnioticFluidAFI}</span>
                             </div>
                           )}
@@ -1890,7 +1890,7 @@ export const PregnancyHealthcareVisitsPage: React.FC<PregnancyHealthcareVisitsPa
                           type="button"
                           disabled={!hasDetailedContent}
                           onClick={() => handlePrintScanReport(scan)}
-                          className="px-3 py-1.5 rounded-xl border border-[#E9E4E5] text-xs font-bold text-[#777985] hover:text-[#243B5A] hover:bg-[#FFFCFA] transition-colors flex items-center gap-1 disabled:opacity-40"
+                          className="px-3 py-1.5 rounded-xl border border-[#E9E4E5] text-xs font-bold text-[#525666] hover:text-[#243B5A] hover:bg-[#FFFCFA] transition-colors flex items-center gap-1 disabled:opacity-40"
                           title="Print official ultrasound scan report"
                         >
                           <Printer className="w-3.5 h-3.5 text-[#A84F70]" />
@@ -1900,7 +1900,7 @@ export const PregnancyHealthcareVisitsPage: React.FC<PregnancyHealthcareVisitsPa
                           type="button"
                           disabled={!hasDetailedContent}
                           onClick={() => downloadScanSummary(scan)}
-                          className="px-3 py-1.5 rounded-xl border border-[#E9E4E5] text-xs font-bold text-[#777985] hover:text-[#243B5A] hover:bg-[#FFFCFA] transition-colors flex items-center gap-1 disabled:opacity-40"
+                          className="px-3 py-1.5 rounded-xl border border-[#E9E4E5] text-xs font-bold text-[#525666] hover:text-[#243B5A] hover:bg-[#FFFCFA] transition-colors flex items-center gap-1 disabled:opacity-40"
                           title="Download summary report file"
                         >
                           <Download className="w-3.5 h-3.5 text-[#A84F70]" />
@@ -1922,7 +1922,7 @@ export const PregnancyHealthcareVisitsPage: React.FC<PregnancyHealthcareVisitsPa
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-4 rounded-3xl border border-[#E9E4E5] shadow-xs">
             <div>
               <h3 className="font-serif text-base font-bold text-[#243B5A]">Clinical Notes & Doctor Summaries</h3>
-              <p className="text-xs text-[#777985]">
+              <p className="text-xs text-[#525666]">
                 Attending physician observations, physical exams, and structured follow-up recommendations.
               </p>
             </div>
@@ -1934,7 +1934,7 @@ export const PregnancyHealthcareVisitsPage: React.FC<PregnancyHealthcareVisitsPa
           </div>
 
           {clinicalNotes.length === 0 ? (
-            <div className="p-10 text-center rounded-3xl bg-white border border-[#E9E4E5] text-xs text-[#777985] space-y-2">
+            <div className="p-10 text-center rounded-3xl bg-white border border-[#E9E4E5] text-xs text-[#525666] space-y-2">
               <FileText className="w-10 h-10 text-[#A84F70] mx-auto opacity-60" />
               <p className="font-bold text-[#243B5A] text-sm">No clinical notes recorded</p>
               <p>
@@ -1957,13 +1957,13 @@ export const PregnancyHealthcareVisitsPage: React.FC<PregnancyHealthcareVisitsPa
                           <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-[#F8E8ED] text-[#A84F70]">
                             {note.gestationalWeek ? `Week ${note.gestationalWeek}` : 'Antenatal Visit'}
                           </span>
-                          <span className="text-[10px] font-mono text-[#777985]">
+                          <span className="text-[10px] font-mono text-[#525666]">
                             {note.recordType?.replace(/_/g, ' ') || 'Consultation Note'}
                           </span>
                         </div>
                         <h4 className="font-bold text-base text-[#243B5A] mt-1">{note.title}</h4>
                       </div>
-                      <span className="text-[10px] font-semibold text-[#777985]">
+                      <span className="text-[10px] font-semibold text-[#525666]">
                         {note.recordedDate || 'Recent'}
                       </span>
                     </div>
@@ -1977,7 +1977,7 @@ export const PregnancyHealthcareVisitsPage: React.FC<PregnancyHealthcareVisitsPa
                         </span>
                       </div>
                       <div className="flex items-center gap-2">
-                        <Building2 className="w-3.5 h-3.5 text-[#777985] shrink-0" />
+                        <Building2 className="w-3.5 h-3.5 text-[#525666] shrink-0" />
                         <span>{note.hospitalName || 'Maternity Center'}</span>
                       </div>
                     </div>
@@ -1986,7 +1986,7 @@ export const PregnancyHealthcareVisitsPage: React.FC<PregnancyHealthcareVisitsPa
                     {note.observations && (
                       <div className="mt-3 text-xs text-[#243B5A] space-y-1">
                         <span className="font-bold text-[#243B5A]">Clinical Observations:</span>
-                        <p className="text-[11px] text-[#777985] leading-relaxed line-clamp-3">
+                        <p className="text-[11px] text-[#525666] leading-relaxed line-clamp-3">
                           {note.observations}
                         </p>
                       </div>
@@ -2028,14 +2028,14 @@ export const PregnancyHealthcareVisitsPage: React.FC<PregnancyHealthcareVisitsPa
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
               <div>
                 <h3 className="font-serif text-base font-bold text-[#243B5A]">Chronological Medical History</h3>
-                <p className="text-xs text-[#777985]">
+                <p className="text-xs text-[#525666]">
                   A unified timeline combining all appointments, prescriptions, ultrasound scans, and clinical notes.
                 </p>
               </div>
 
               {/* Hospital Dropdown Filter */}
               <div className="flex items-center gap-2">
-                <span className="text-xs font-semibold text-[#777985]">Hospital:</span>
+                <span className="text-xs font-semibold text-[#525666]">Hospital:</span>
                 <select
                   value={historyHospitalFilter}
                   onChange={(e) => setHistoryHospitalFilter(e.target.value)}
@@ -2060,7 +2060,7 @@ export const PregnancyHealthcareVisitsPage: React.FC<PregnancyHealthcareVisitsPa
                   className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
                     historyTypeFilter === 'ALL'
                       ? 'bg-[#243B5A] text-white shadow-xs'
-                      : 'bg-[#FFFCFA] text-[#777985] hover:text-[#243B5A] border border-[#E9E4E5]'
+                      : 'bg-[#FFFCFA] text-[#525666] hover:text-[#243B5A] border border-[#E9E4E5]'
                   }`}
                 >
                   All ({unifiedHistoryItems.length})
@@ -2071,7 +2071,7 @@ export const PregnancyHealthcareVisitsPage: React.FC<PregnancyHealthcareVisitsPa
                   className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
                     historyTypeFilter === 'APPOINTMENTS'
                       ? 'bg-blue-700 text-white shadow-xs'
-                      : 'bg-[#FFFCFA] text-[#777985] hover:text-blue-700 border border-[#E9E4E5]'
+                      : 'bg-[#FFFCFA] text-[#525666] hover:text-blue-700 border border-[#E9E4E5]'
                   }`}
                 >
                   Appointments ({appointments.length})
@@ -2082,7 +2082,7 @@ export const PregnancyHealthcareVisitsPage: React.FC<PregnancyHealthcareVisitsPa
                   className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
                     historyTypeFilter === 'PRESCRIPTIONS'
                       ? 'bg-rose-700 text-white shadow-xs'
-                      : 'bg-[#FFFCFA] text-[#777985] hover:text-rose-700 border border-[#E9E4E5]'
+                      : 'bg-[#FFFCFA] text-[#525666] hover:text-rose-700 border border-[#E9E4E5]'
                   }`}
                 >
                   Prescriptions ({medications.length})
@@ -2093,7 +2093,7 @@ export const PregnancyHealthcareVisitsPage: React.FC<PregnancyHealthcareVisitsPa
                   className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
                     historyTypeFilter === 'SCANS'
                       ? 'bg-teal-700 text-white shadow-xs'
-                      : 'bg-[#FFFCFA] text-[#777985] hover:text-teal-700 border border-[#E9E4E5]'
+                      : 'bg-[#FFFCFA] text-[#525666] hover:text-teal-700 border border-[#E9E4E5]'
                   }`}
                 >
                   Scans ({scans.length})
@@ -2104,7 +2104,7 @@ export const PregnancyHealthcareVisitsPage: React.FC<PregnancyHealthcareVisitsPa
                   className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
                     historyTypeFilter === 'CLINICAL_NOTES'
                       ? 'bg-purple-700 text-white shadow-xs'
-                      : 'bg-[#FFFCFA] text-[#777985] hover:text-purple-700 border border-[#E9E4E5]'
+                      : 'bg-[#FFFCFA] text-[#525666] hover:text-purple-700 border border-[#E9E4E5]'
                   }`}
                 >
                   Clinical Notes ({clinicalNotes.length})
@@ -2113,13 +2113,13 @@ export const PregnancyHealthcareVisitsPage: React.FC<PregnancyHealthcareVisitsPa
 
               {/* Keyword Search */}
               <div className="relative w-full sm:w-64">
-                <Search className="w-3.5 h-3.5 text-[#777985] absolute left-3 top-1/2 -translate-y-1/2" />
+                <Search className="w-3.5 h-3.5 text-[#525666] absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
                   type="text"
                   value={historySearchQuery}
                   onChange={(e) => setHistorySearchQuery(e.target.value)}
                   placeholder="Search history by doctor or keyword..."
-                  className="w-full pl-8 pr-3 py-1.5 rounded-xl border border-[#E9E4E5] bg-[#FFFCFA] text-xs text-[#243B5A] placeholder:text-[#777985]"
+                  className="w-full pl-9 pr-3 py-1.5 rounded-xl border border-[#E9E4E5] bg-[#FFFCFA] text-xs text-[#243B5A] placeholder:text-[#5E6475]"
                 />
               </div>
             </div>
@@ -2127,7 +2127,7 @@ export const PregnancyHealthcareVisitsPage: React.FC<PregnancyHealthcareVisitsPa
 
           {/* Timeline List */}
           {filteredHistoryItems.length === 0 ? (
-            <div className="p-10 text-center rounded-3xl bg-white border border-[#E9E4E5] text-xs text-[#777985] space-y-2">
+            <div className="p-10 text-center rounded-3xl bg-white border border-[#E9E4E5] text-xs text-[#525666] space-y-2">
               <Clock className="w-10 h-10 text-[#A84F70] mx-auto opacity-60" />
               <p className="font-bold text-[#243B5A] text-sm">No medical records match your criteria</p>
               <p>Try resetting filters or adjusting your search keywords.</p>
@@ -2174,13 +2174,13 @@ export const PregnancyHealthcareVisitsPage: React.FC<PregnancyHealthcareVisitsPa
 
                         <h4 className="font-bold text-sm text-[#243B5A]">{item.title}</h4>
 
-                        <div className="flex flex-wrap items-center gap-3 text-xs text-[#777985]">
+                        <div className="flex flex-wrap items-center gap-3 text-xs text-[#525666]">
                           <span className="flex items-center gap-1">
                             <Stethoscope className="w-3.5 h-3.5 text-[#A84F70]" />
                             <span>{item.doctorName}</span>
                           </span>
                           <span className="flex items-center gap-1">
-                            <Building2 className="w-3.5 h-3.5 text-[#777985]" />
+                            <Building2 className="w-3.5 h-3.5 text-[#525666]" />
                             <span>{item.hospitalName}</span>
                           </span>
                         </div>
@@ -2256,7 +2256,7 @@ export const PregnancyHealthcareVisitsPage: React.FC<PregnancyHealthcareVisitsPa
                   <h3 className="font-serif text-base font-bold text-[#243B5A]">
                     {selectedHospitalForMessages ? selectedHospitalForMessages.name : 'Maternity Care Team'}
                   </h3>
-                  <p className="text-xs text-[#777985] flex items-center gap-1">
+                  <p className="text-xs text-[#525666] flex items-center gap-1">
                     <MapPin className="w-3 h-3 text-[#A84F70]" />
                     <span>{selectedHospitalForMessages ? (selectedHospitalForMessages.location || selectedHospitalForMessages.city) : 'Connected Hospital'}</span>
                   </p>
@@ -2267,7 +2267,7 @@ export const PregnancyHealthcareVisitsPage: React.FC<PregnancyHealthcareVisitsPa
             <div className="flex flex-wrap items-center gap-2.5">
               {facilities.length > 1 && (
                 <div className="flex items-center gap-1.5">
-                  <span className="text-xs font-semibold text-[#777985]">Hospital:</span>
+                  <span className="text-xs font-semibold text-[#525666]">Hospital:</span>
                   <select
                     value={selectedHospitalForMessages?.id || ''}
                     onChange={(e) => {
@@ -2326,7 +2326,7 @@ export const PregnancyHealthcareVisitsPage: React.FC<PregnancyHealthcareVisitsPa
               </span>
             </div>
             {selectedHospitalForMessages?.phone && (
-              <span className="text-[11px] text-[#777985] hidden sm:inline">
+              <span className="text-[11px] text-[#525666] hidden sm:inline">
                 Care Desk: <strong>{selectedHospitalForMessages.phone}</strong>
               </span>
             )}
@@ -2379,7 +2379,7 @@ export const PregnancyHealthcareVisitsPage: React.FC<PregnancyHealthcareVisitsPa
               })}
             </div>
 
-            <div className="text-[11px] text-[#777985] flex items-center gap-1.5 font-medium">
+            <div className="text-[11px] text-[#525666] flex items-center gap-1.5 font-medium">
               <span>Showing {filteredHospitalMessages.length} of {hospitalMessages.length} messages</span>
             </div>
           </div>
@@ -2388,7 +2388,7 @@ export const PregnancyHealthcareVisitsPage: React.FC<PregnancyHealthcareVisitsPa
           {loadingMessages ? (
             <div className="p-12 text-center rounded-3xl bg-white border border-[#E9E4E5] space-y-2">
               <Loader2 className="w-6 h-6 animate-spin mx-auto text-[#A84F70]" />
-              <p className="text-xs text-[#777985]">Loading conversation with hospital care team...</p>
+              <p className="text-xs text-[#525666]">Loading conversation with hospital care team...</p>
             </div>
           ) : hospitalMessages.length === 0 ? (
             <div className="p-8 text-center rounded-3xl bg-white border border-[#E9E4E5] space-y-4">
@@ -2397,7 +2397,7 @@ export const PregnancyHealthcareVisitsPage: React.FC<PregnancyHealthcareVisitsPa
               </div>
               <div className="space-y-1">
                 <h4 className="font-serif text-base font-bold text-[#243B5A]">Direct Care Team Communication</h4>
-                <p className="text-xs text-[#777985] max-w-md mx-auto">
+                <p className="text-xs text-[#525666] max-w-md mx-auto">
                   Send a message to your clinical team at {selectedHospitalForMessages?.name || 'your hospital'}. Inquire about ultrasound preparation, report reviews, visit timing, or follow-up instructions.
                 </p>
               </div>
@@ -2427,7 +2427,7 @@ export const PregnancyHealthcareVisitsPage: React.FC<PregnancyHealthcareVisitsPa
               </div>
 
               <div className="pt-3 border-t border-[#E9E4E5]/60">
-                <span className="text-[11px] font-bold text-[#777985] uppercase tracking-wider block mb-2">
+                <span className="text-[11px] font-bold text-[#525666] uppercase tracking-wider block mb-2">
                   Or Send Quick Clinical Inquiry:
                 </span>
                 <div className="flex flex-wrap justify-center gap-2 max-w-xl mx-auto">
@@ -2455,7 +2455,7 @@ export const PregnancyHealthcareVisitsPage: React.FC<PregnancyHealthcareVisitsPa
                 <Search className="w-5 h-5" />
               </div>
               <h4 className="text-xs font-bold text-[#243B5A]">No messages match this filter</h4>
-              <p className="text-[11px] text-[#777985]">There are no messages in the "{messageFilter}" category.</p>
+              <p className="text-[11px] text-[#525666]">There are no messages in the "{messageFilter}" category.</p>
               <button
                 type="button"
                 onClick={() => setMessageFilter('ALL')}
@@ -2527,7 +2527,7 @@ export const PregnancyHealthcareVisitsPage: React.FC<PregnancyHealthcareVisitsPa
                               <CornerUpLeft className="w-3 h-3" />
                               <span>In reply to {quotedMsg ? (quotedMsg.senderType === 'HOSPITAL' ? 'Hospital Care Desk' : 'Your message') : 'earlier message'}:</span>
                             </div>
-                            <p className="italic truncate line-clamp-2">
+                            <p className="italic line-clamp-2 break-words">
                               "{quotedMsg ? quotedMsg.messageText : 'Earlier message content'}"
                             </p>
                           </div>
@@ -2539,7 +2539,7 @@ export const PregnancyHealthcareVisitsPage: React.FC<PregnancyHealthcareVisitsPa
                         {/* Bottom Timestamp & WhatsApp Ticks inside bubble */}
                         <div
                           className={`flex items-center justify-end gap-1 pt-0.5 text-[10px] select-none ${
-                            isPatient ? 'text-slate-300' : 'text-[#777985]'
+                            isPatient ? 'text-slate-300' : 'text-[#525666]'
                           }`}
                         >
                           <span>{formattedTime}</span>
@@ -2548,7 +2548,7 @@ export const PregnancyHealthcareVisitsPage: React.FC<PregnancyHealthcareVisitsPa
                       </div>
 
                       {/* Interactive Action & Status Bar below bubble */}
-                      <div className={`flex flex-wrap items-center gap-2 mt-1 text-[10px] ${isPatient ? 'justify-end text-[#777985]' : 'justify-start text-[#243B5A]'}`}>
+                      <div className={`flex flex-wrap items-center gap-2 mt-1 text-[10px] ${isPatient ? 'justify-end text-[#525666]' : 'justify-start text-[#243B5A]'}`}>
                         {isPatient ? (
                           <>
                             {m.status === 'REPLIED' ? (
@@ -2623,7 +2623,7 @@ export const PregnancyHealthcareVisitsPage: React.FC<PregnancyHealthcareVisitsPa
                             }
                             setSelectedMessageForDetails(m);
                           }}
-                          className="text-[#777985] hover:text-[#243B5A] flex items-center gap-1 hover:underline ml-1"
+                          className="text-[#525666] hover:text-[#243B5A] flex items-center gap-1 hover:underline ml-1"
                         >
                           <Eye className="w-3 h-3" />
                           <span>Details</span>
@@ -2692,7 +2692,7 @@ export const PregnancyHealthcareVisitsPage: React.FC<PregnancyHealthcareVisitsPa
                       ? `Type your reply to ${replyingToMessage.senderType === 'HOSPITAL' ? 'Hospital Care Desk' : 'earlier message'}...`
                       : `Write a message to ${selectedHospitalForMessages?.name || 'hospital'} care team (e.g. ask about scan prep, report review, appointment timings)...`
                   }
-                  className="w-full p-3.5 pr-28 rounded-2xl border border-[#E9E4E5] bg-[#FFFCFA] text-xs text-[#243B5A] placeholder:text-[#777985] focus:outline-none focus:border-[#A84F70] focus:ring-1 focus:ring-[#A84F70] shadow-xs resize-none"
+                  className="w-full p-3.5 pr-28 rounded-2xl border border-[#E9E4E5] bg-[#FFFCFA] text-xs text-[#243B5A] placeholder:text-[#5E6475] focus:outline-none focus:border-[#A84F70] focus:ring-1 focus:ring-[#A84F70] shadow-xs resize-none"
                 />
                 <button
                   type="submit"
@@ -2708,7 +2708,7 @@ export const PregnancyHealthcareVisitsPage: React.FC<PregnancyHealthcareVisitsPa
                 </button>
               </div>
 
-              <div className="flex items-center justify-between text-[11px] text-[#777985]">
+              <div className="flex items-center justify-between text-[11px] text-[#525666]">
                 <span className="flex items-center gap-1">
                   <Info className="w-3.5 h-3.5 text-[#A84F70]" />
                   <span>Routine queries are typically answered within hospital OPD operating hours.</span>
@@ -2735,7 +2735,7 @@ export const PregnancyHealthcareVisitsPage: React.FC<PregnancyHealthcareVisitsPa
                 <h3 className="font-serif text-lg font-bold text-[#243B5A]">
                   {bookingConfirmation ? 'Booking Confirmation' : 'Book Clinical Consultation'}
                 </h3>
-                <p className="text-xs text-[#777985]">
+                <p className="text-xs text-[#525666]">
                   {bookingConfirmation ? 'Registered with Hospital Care Desk' : 'Direct scheduling with accredited maternity hospital'}
                 </p>
               </div>
@@ -2745,7 +2745,7 @@ export const PregnancyHealthcareVisitsPage: React.FC<PregnancyHealthcareVisitsPa
                   setShowBookModal(false);
                   setBookingConfirmation(null);
                 }}
-                className="text-[#777985] hover:text-[#243B5A]"
+                className="text-[#525666] hover:text-[#243B5A]"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -2755,7 +2755,7 @@ export const PregnancyHealthcareVisitsPage: React.FC<PregnancyHealthcareVisitsPa
               <div className="space-y-4 py-2 animate-fade-in">
                 {/* Success Banner */}
                 <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-center space-y-1.5">
-                  <div className="w-12 h-12 mx-auto rounded-full bg-emerald-100 flex items-center justify-center text-emerald-600">
+                  <div className="w-12 h-12 mx-auto rounded-full bg-emerald-100 flex items-center justify-center text-emerald-800">
                     <CheckCircle2 className="w-6 h-6" />
                   </div>
                   <h4 className="font-serif text-base font-bold text-emerald-900">
@@ -2770,7 +2770,7 @@ export const PregnancyHealthcareVisitsPage: React.FC<PregnancyHealthcareVisitsPa
                 <div className="bg-[#FFFCFA] rounded-2xl border border-[#E9E4E5] p-5 text-xs space-y-3.5 text-[#243B5A]">
                   <div className="flex justify-between items-center border-b border-[#E9E4E5] pb-2.5">
                     <div>
-                      <span className="text-[10px] text-[#777985] uppercase tracking-wider block font-bold">Appointment ID</span>
+                      <span className="text-[10px] text-[#525666] uppercase tracking-wider block font-bold">Appointment ID</span>
                       <div className="flex items-center gap-1.5 mt-0.5">
                         <span className="font-mono font-bold text-sm text-[#A84F70]">
                           #{bookingConfirmation.id ? bookingConfirmation.id.slice(0, 8).toUpperCase() : 'CONFIRMED'}
@@ -2784,7 +2784,7 @@ export const PregnancyHealthcareVisitsPage: React.FC<PregnancyHealthcareVisitsPa
                               setTimeout(() => setCopiedApptId(false), 2000);
                             }
                           }}
-                          className="text-[#777985] hover:text-[#A84F70] p-0.5"
+                          className="text-[#525666] hover:text-[#A84F70] p-0.5"
                           title="Copy ID"
                         >
                           {copiedApptId ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
@@ -2799,16 +2799,16 @@ export const PregnancyHealthcareVisitsPage: React.FC<PregnancyHealthcareVisitsPa
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-1">
                     <div>
-                      <span className="text-[10px] text-[#777985] uppercase tracking-wider block font-bold">Maternity Facility</span>
+                      <span className="text-[10px] text-[#525666] uppercase tracking-wider block font-bold">Maternity Facility</span>
                       <span className="font-semibold text-xs text-[#243B5A] block">{bookingConfirmation.hospitalName}</span>
-                      <span className="text-[11px] text-[#777985] flex items-center gap-1 mt-0.5">
+                      <span className="text-[11px] text-[#525666] flex items-center gap-1 mt-0.5">
                         <MapPin className="w-3 h-3 text-[#A84F70] shrink-0" />
                         <span>{bookingConfirmation.hospitalAddress || bookingConfirmation.hospitalCity || 'Hospital OPD Wing'}</span>
                       </span>
                     </div>
 
                     <div>
-                      <span className="text-[10px] text-[#777985] uppercase tracking-wider block font-bold">Doctor / Specialist</span>
+                      <span className="text-[10px] text-[#525666] uppercase tracking-wider block font-bold">Doctor / Specialist</span>
                       <span className="font-semibold text-xs text-[#243B5A] block">
                         {bookingConfirmation.doctorName || 'Consultant Obstetrician'}
                       </span>
@@ -2818,33 +2818,33 @@ export const PregnancyHealthcareVisitsPage: React.FC<PregnancyHealthcareVisitsPa
                     </div>
 
                     <div>
-                      <span className="text-[10px] text-[#777985] uppercase tracking-wider block font-bold">Appointment Date & Time</span>
+                      <span className="text-[10px] text-[#525666] uppercase tracking-wider block font-bold">Appointment Date & Time</span>
                       <span className="font-semibold text-xs text-[#243B5A] block">
                         {bookingConfirmation.appointmentDate || bookingConfirmation.date} at {bookingConfirmation.appointmentTime || bookingConfirmation.time}
                       </span>
                     </div>
 
                     <div>
-                      <span className="text-[10px] text-[#777985] uppercase tracking-wider block font-bold">Consultation Type</span>
+                      <span className="text-[10px] text-[#525666] uppercase tracking-wider block font-bold">Consultation Type</span>
                       <span className="font-semibold text-xs text-[#243B5A] block">
                         {bookingConfirmation.visitType || 'Antenatal Checkup'}
                       </span>
-                      <span className="text-[11px] text-[#777985]">{bookingConfirmation.purpose}</span>
+                      <span className="text-[11px] text-[#525666]">{bookingConfirmation.purpose}</span>
                     </div>
 
                     <div>
-                      <span className="text-[10px] text-[#777985] uppercase tracking-wider block font-bold">OPD Room / Counter</span>
+                      <span className="text-[10px] text-[#525666] uppercase tracking-wider block font-bold">OPD Room / Counter</span>
                       <span className="font-semibold text-xs text-[#243B5A] block">
                         {bookingConfirmation.roomNumber ? `Room ${bookingConfirmation.roomNumber}` : 'To be assigned at reception'}
                       </span>
                     </div>
 
                     <div>
-                      <span className="text-[10px] text-[#777985] uppercase tracking-wider block font-bold">Patient Details</span>
+                      <span className="text-[10px] text-[#525666] uppercase tracking-wider block font-bold">Patient Details</span>
                       <span className="font-semibold text-xs text-[#243B5A] block">
                         {bookingConfirmation.patientName}
                       </span>
-                      <span className="text-[11px] text-[#777985]">
+                      <span className="text-[11px] text-[#525666]">
                         {bookingConfirmation.gestationalWeeks ? `Week ${bookingConfirmation.gestationalWeeks}` : 'Antenatal OPD'}
                       </span>
                     </div>
@@ -2854,7 +2854,7 @@ export const PregnancyHealthcareVisitsPage: React.FC<PregnancyHealthcareVisitsPa
                 {/* Preparation Instructions */}
                 <div className="p-4 rounded-2xl bg-[#E8F0F8]/50 border border-[#7696B8]/25 text-xs text-[#243B5A] space-y-2">
                   <div className="flex items-center gap-1.5 font-bold text-[#243B5A]">
-                    <Info className="w-4 h-4 text-[#7696B8]" />
+                    <Info className="w-4 h-4 text-[#46617E]" />
                     <span>Booking Preparation & Instructions</span>
                   </div>
                   <ul className="text-[11px] text-[#556980] space-y-1 list-disc list-inside">
@@ -2924,7 +2924,7 @@ export const PregnancyHealthcareVisitsPage: React.FC<PregnancyHealthcareVisitsPa
                   <div className="flex items-center justify-between mb-2">
                     <div>
                       <label className="block text-xs font-bold text-[#243B5A]">Available Obstetricians & Specialists</label>
-                      <p className="text-[11px] text-[#777985]">Select a verified specialist to view their real-time schedule</p>
+                      <p className="text-[11px] text-[#525666]">Select a verified specialist to view their real-time schedule</p>
                     </div>
                     <button
                       type="button"
@@ -2935,7 +2935,7 @@ export const PregnancyHealthcareVisitsPage: React.FC<PregnancyHealthcareVisitsPa
                       className={`px-2.5 py-1 rounded-xl text-xs font-semibold border transition-all ${
                         bookingDoctorStaffId === ''
                           ? 'bg-[#243B5A] text-white border-[#243B5A]'
-                          : 'bg-[#FFFCFA] text-[#777985] border-[#E9E4E5] hover:border-[#A84F70]'
+                          : 'bg-[#FFFCFA] text-[#525666] border-[#E9E4E5] hover:border-[#A84F70]'
                       }`}
                     >
                       Any Available Doctor
@@ -2943,12 +2943,12 @@ export const PregnancyHealthcareVisitsPage: React.FC<PregnancyHealthcareVisitsPa
                   </div>
 
                   {loadingSlots ? (
-                    <div className="p-6 rounded-2xl bg-[#FFFCFA] border border-[#E9E4E5] text-xs text-[#777985] text-center flex items-center justify-center gap-2">
+                    <div className="p-6 rounded-2xl bg-[#FFFCFA] border border-[#E9E4E5] text-xs text-[#525666] text-center flex items-center justify-center gap-2">
                       <Loader2 className="w-4 h-4 animate-spin text-[#A84F70]" />
                       <span>Loading doctors and schedule...</span>
                     </div>
                   ) : facilityDoctors.length === 0 ? (
-                    <div className="p-4 rounded-2xl bg-[#FFFCFA] border border-[#E9E4E5] text-xs text-[#777985] text-center">
+                    <div className="p-4 rounded-2xl bg-[#FFFCFA] border border-[#E9E4E5] text-xs text-[#525666] text-center">
                       No dedicated obstetricians registered for this facility. A senior consultant will be assigned upon arrival.
                     </div>
                   ) : (
@@ -2997,7 +2997,7 @@ export const PregnancyHealthcareVisitsPage: React.FC<PregnancyHealthcareVisitsPa
                                 <span className="inline-block px-1.5 py-0.5 rounded text-[10px] font-semibold bg-[#F8E8ED] text-[#A84F70] mt-0.5">
                                   {doc.specialization || 'Obstetrics & Gynecology'}
                                 </span>
-                                <p className="text-[11px] text-[#777985] mt-1 truncate">
+                                <p className="text-[11px] text-[#525666] mt-1 truncate">
                                   Dept: {doc.department || 'Not specified'}
                                 </p>
                               </div>
@@ -3005,21 +3005,21 @@ export const PregnancyHealthcareVisitsPage: React.FC<PregnancyHealthcareVisitsPa
 
                             <div className="grid grid-cols-2 gap-x-2 gap-y-1 text-[11px] text-[#556980] bg-[#FFFCFA] p-2 rounded-xl border border-[#E9E4E5]/70">
                               <div className="truncate">
-                                <span className="text-[#777985] text-[10px] block">Qualifications:</span>
+                                <span className="text-[#525666] text-[10px] block">Qualifications:</span>
                                 <span className="font-medium text-[#243B5A]">{doc.qualifications || 'Not specified'}</span>
                               </div>
                               <div className="truncate">
-                                <span className="text-[#777985] text-[10px] block">Experience:</span>
+                                <span className="text-[#525666] text-[10px] block">Experience:</span>
                                 <span className="font-medium text-[#243B5A]">
                                   {doc.experienceYears ? `${doc.experienceYears} Years` : 'Not specified'}
                                 </span>
                               </div>
                               <div className="truncate">
-                                <span className="text-[#777985] text-[10px] block">Schedule:</span>
+                                <span className="text-[#525666] text-[10px] block">Schedule:</span>
                                 <span className="font-medium text-[#243B5A]">{doc.consultationDays || doc.availability || 'Not specified'}</span>
                               </div>
                               <div className="truncate">
-                                <span className="text-[#777985] text-[10px] block">Consultation Fee:</span>
+                                <span className="text-[#525666] text-[10px] block">Consultation Fee:</span>
                                 <span className="font-medium text-[#243B5A]">{doc.consultationFee || 'Not specified'}</span>
                               </div>
                             </div>
@@ -3092,7 +3092,7 @@ export const PregnancyHealthcareVisitsPage: React.FC<PregnancyHealthcareVisitsPa
                         onClick={() => setBookingTime(slot.time)}
                         className={`py-2 px-2 rounded-xl text-[11px] font-bold border transition-all ${
                           !slot.available
-                            ? 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed line-through'
+                            ? 'bg-slate-100 text-[#525666] border-slate-200 cursor-not-allowed line-through'
                             : bookingTime === slot.time
                             ? 'bg-[#243B5A] text-white border-[#243B5A] shadow-xs'
                             : 'bg-[#FFFCFA] text-[#243B5A] border-[#E9E4E5] hover:border-[#A84F70]'
@@ -3147,7 +3147,7 @@ export const PregnancyHealthcareVisitsPage: React.FC<PregnancyHealthcareVisitsPa
                   <button
                     type="button"
                     onClick={() => setShowBookModal(false)}
-                    className="px-4 py-2 rounded-xl border border-[#E9E4E5] text-xs font-bold text-[#777985] hover:bg-[#FFFCFA]"
+                    className="px-4 py-2 rounded-xl border border-[#E9E4E5] text-xs font-bold text-[#525666] hover:bg-[#FFFCFA]"
                   >
                     Cancel
                   </button>
@@ -3180,13 +3180,13 @@ export const PregnancyHealthcareVisitsPage: React.FC<PregnancyHealthcareVisitsPa
                 </div>
                 <div>
                   <h3 className="font-serif text-base font-bold text-[#243B5A]">Doctor Profile</h3>
-                  <p className="text-xs text-[#777985]">Accredited Clinical Specialist</p>
+                  <p className="text-xs text-[#525666]">Accredited Clinical Specialist</p>
                 </div>
               </div>
               <button
                 type="button"
                 onClick={() => setSelectedDoctorForDetails(null)}
-                className="text-[#777985] hover:text-[#243B5A]"
+                className="text-[#525666] hover:text-[#243B5A]"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -3222,7 +3222,7 @@ export const PregnancyHealthcareVisitsPage: React.FC<PregnancyHealthcareVisitsPa
                 <p className="text-xs font-semibold text-[#A84F70]">
                   {selectedDoctorForDetails.specialization || 'Obstetrics & Gynecology'}
                 </p>
-                <p className="text-xs text-[#777985]">
+                <p className="text-xs text-[#525666]">
                   Department: {selectedDoctorForDetails.department || 'Not specified'}
                 </p>
                 <p className="text-[11px] font-mono text-[#556980]">
@@ -3235,13 +3235,13 @@ export const PregnancyHealthcareVisitsPage: React.FC<PregnancyHealthcareVisitsPa
             <div className="space-y-2 text-xs">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 <div className="p-3 rounded-xl bg-white border border-[#E9E4E5] space-y-1">
-                  <span className="text-[10px] text-[#777985] uppercase tracking-wider block font-bold">Qualifications</span>
+                  <span className="text-[10px] text-[#525666] uppercase tracking-wider block font-bold">Qualifications</span>
                   <span className="font-semibold text-[#243B5A]">
                     {selectedDoctorForDetails.qualifications || 'Not specified'}
                   </span>
                 </div>
                 <div className="p-3 rounded-xl bg-white border border-[#E9E4E5] space-y-1">
-                  <span className="text-[10px] text-[#777985] uppercase tracking-wider block font-bold">Experience</span>
+                  <span className="text-[10px] text-[#525666] uppercase tracking-wider block font-bold">Experience</span>
                   <span className="font-semibold text-[#243B5A]">
                     {selectedDoctorForDetails.experienceYears
                       ? `${selectedDoctorForDetails.experienceYears} Years of Clinical Practice`
@@ -3249,31 +3249,31 @@ export const PregnancyHealthcareVisitsPage: React.FC<PregnancyHealthcareVisitsPa
                   </span>
                 </div>
                 <div className="p-3 rounded-xl bg-white border border-[#E9E4E5] space-y-1">
-                  <span className="text-[10px] text-[#777985] uppercase tracking-wider block font-bold">Consultation Days</span>
+                  <span className="text-[10px] text-[#525666] uppercase tracking-wider block font-bold">Consultation Days</span>
                   <span className="font-semibold text-[#243B5A]">
                     {selectedDoctorForDetails.consultationDays || selectedDoctorForDetails.availability || 'Not specified'}
                   </span>
                 </div>
                 <div className="p-3 rounded-xl bg-white border border-[#E9E4E5] space-y-1">
-                  <span className="text-[10px] text-[#777985] uppercase tracking-wider block font-bold">Consultation Timings</span>
+                  <span className="text-[10px] text-[#525666] uppercase tracking-wider block font-bold">Consultation Timings</span>
                   <span className="font-semibold text-[#243B5A]">
                     {selectedDoctorForDetails.consultationTimings || selectedDoctorForDetails.availability || 'Consultation hours available'}
                   </span>
                 </div>
                 <div className="p-3 rounded-xl bg-white border border-[#E9E4E5] space-y-1">
-                  <span className="text-[10px] text-[#777985] uppercase tracking-wider block font-bold">Languages Spoken</span>
+                  <span className="text-[10px] text-[#525666] uppercase tracking-wider block font-bold">Languages Spoken</span>
                   <span className="font-semibold text-[#243B5A]">
                     {selectedDoctorForDetails.languages || 'Not specified'}
                   </span>
                 </div>
                 <div className="p-3 rounded-xl bg-white border border-[#E9E4E5] space-y-1">
-                  <span className="text-[10px] text-[#777985] uppercase tracking-wider block font-bold">Consultation Fee</span>
+                  <span className="text-[10px] text-[#525666] uppercase tracking-wider block font-bold">Consultation Fee</span>
                   <span className="font-semibold text-[#243B5A]">
                     {selectedDoctorForDetails.consultationFee || 'Not specified'}
                   </span>
                 </div>
                 <div className="p-3 rounded-xl bg-white border border-[#E9E4E5] space-y-1">
-                  <span className="text-[10px] text-[#777985] uppercase tracking-wider block font-bold">Hospital Affiliation</span>
+                  <span className="text-[10px] text-[#525666] uppercase tracking-wider block font-bold">Hospital Affiliation</span>
                   <span className="font-semibold text-[#243B5A]">
                     {bookingFacility?.name || 'Maternity Hospital'} ({bookingFacility?.city || 'Bengaluru'})
                   </span>
@@ -3294,7 +3294,7 @@ export const PregnancyHealthcareVisitsPage: React.FC<PregnancyHealthcareVisitsPa
               <button
                 type="button"
                 onClick={() => setSelectedDoctorForDetails(null)}
-                className="px-4 py-2 rounded-xl border border-[#E9E4E5] text-xs font-bold text-[#777985] hover:bg-[#FFFCFA]"
+                className="px-4 py-2 rounded-xl border border-[#E9E4E5] text-xs font-bold text-[#525666] hover:bg-[#FFFCFA]"
               >
                 Close
               </button>
@@ -3329,7 +3329,7 @@ export const PregnancyHealthcareVisitsPage: React.FC<PregnancyHealthcareVisitsPa
                 </div>
                 <div>
                   <h3 className="font-serif text-base font-bold text-[#243B5A]">Appointment Confirmation Slip</h3>
-                  <p className="text-xs text-[#777985]">Official clinical appointment pass for hospital reception</p>
+                  <p className="text-xs text-[#525666]">Official clinical appointment pass for hospital reception</p>
                 </div>
               </div>
               <div className="flex items-center gap-2">
@@ -3344,7 +3344,7 @@ export const PregnancyHealthcareVisitsPage: React.FC<PregnancyHealthcareVisitsPa
                 <button
                   type="button"
                   onClick={() => setPrintSlipAppt(null)}
-                  className="text-[#777985] hover:text-[#243B5A] p-1.5"
+                  className="text-[#525666] hover:text-[#243B5A] p-1.5"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -3366,7 +3366,7 @@ export const PregnancyHealthcareVisitsPage: React.FC<PregnancyHealthcareVisitsPa
                     <MapPin className="w-3 h-3 text-[#A84F70]" />
                     <span>{printSlipAppt.hospitalAddress || printSlipAppt.hospitalCity || 'Hospital Campus OPD Wing'}</span>
                   </p>
-                  <p className="text-[11px] text-[#777985] mt-0.5">
+                  <p className="text-[11px] text-[#525666] mt-0.5">
                     Emergency Desk: {printSlipAppt.hospitalEmergencyPhone || '108'} • Helpdesk: {printSlipAppt.hospitalPhone || '+91-80-4567-8900'}
                   </p>
                 </div>
@@ -3377,7 +3377,7 @@ export const PregnancyHealthcareVisitsPage: React.FC<PregnancyHealthcareVisitsPa
                   <div className="mt-2 font-mono text-xs font-bold text-[#243B5A]">
                     SLIP REF: #{printSlipAppt.id ? printSlipAppt.id.slice(0, 8).toUpperCase() : 'CONFIRMED'}
                   </div>
-                  <div className="text-[10px] text-[#777985]">
+                  <div className="text-[10px] text-[#525666]">
                     Issued: {new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}
                   </div>
                 </div>
@@ -3386,21 +3386,21 @@ export const PregnancyHealthcareVisitsPage: React.FC<PregnancyHealthcareVisitsPa
               {/* Patient & Gestational Summary */}
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 p-3.5 rounded-xl bg-[#F8F9FA] border border-[#E9E4E5] text-xs">
                 <div>
-                  <span className="text-[10px] text-[#777985] uppercase block font-semibold">Patient Name</span>
+                  <span className="text-[10px] text-[#525666] uppercase block font-semibold">Patient Name</span>
                   <span className="font-bold text-[#243B5A]">{printSlipAppt.patientName}</span>
                 </div>
                 <div>
-                  <span className="text-[10px] text-[#777985] uppercase block font-semibold">Gestational Week</span>
+                  <span className="text-[10px] text-[#525666] uppercase block font-semibold">Gestational Week</span>
                   <span className="font-bold text-[#243B5A]">
                     {printSlipAppt.gestationalWeeks ? `Week ${printSlipAppt.gestationalWeeks}` : 'Recorded on file'}
                   </span>
                 </div>
                 <div>
-                  <span className="text-[10px] text-[#777985] uppercase block font-semibold">Trimester</span>
+                  <span className="text-[10px] text-[#525666] uppercase block font-semibold">Trimester</span>
                   <span className="font-bold text-[#243B5A]">{printSlipAppt.trimester || 'Current'}</span>
                 </div>
                 <div>
-                  <span className="text-[10px] text-[#777985] uppercase block font-semibold">Contact</span>
+                  <span className="text-[10px] text-[#525666] uppercase block font-semibold">Contact</span>
                   <span className="font-mono text-[#243B5A]">{printSlipAppt.patientPhone || 'On file'}</span>
                 </div>
               </div>
@@ -3409,26 +3409,26 @@ export const PregnancyHealthcareVisitsPage: React.FC<PregnancyHealthcareVisitsPa
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
                 <div className="space-y-3">
                   <div>
-                    <span className="text-[10px] text-[#777985] uppercase tracking-wider block font-bold">Attending Specialist</span>
+                    <span className="text-[10px] text-[#525666] uppercase tracking-wider block font-bold">Attending Specialist</span>
                     <span className="font-serif text-sm font-bold text-[#243B5A] block">{printSlipAppt.doctorName}</span>
                     <span className="text-xs text-[#A84F70] font-semibold">{printSlipAppt.doctorSpecialization}</span>
                   </div>
                   <div>
-                    <span className="text-[10px] text-[#777985] uppercase tracking-wider block font-bold">Consultation Type</span>
+                    <span className="text-[10px] text-[#525666] uppercase tracking-wider block font-bold">Consultation Type</span>
                     <span className="font-medium text-[#243B5A] block">{printSlipAppt.visitType}</span>
-                    <span className="text-[11px] text-[#777985]">{printSlipAppt.purpose}</span>
+                    <span className="text-[11px] text-[#525666]">{printSlipAppt.purpose}</span>
                   </div>
                 </div>
                 <div className="space-y-3">
                   <div>
-                    <span className="text-[10px] text-[#777985] uppercase tracking-wider block font-bold">Scheduled Date & Time</span>
+                    <span className="text-[10px] text-[#525666] uppercase tracking-wider block font-bold">Scheduled Date & Time</span>
                     <span className="text-sm font-bold text-[#243B5A] block">
                       {printSlipAppt.appointmentDate} at {printSlipAppt.appointmentTime}
                     </span>
-                    <span className="text-[11px] text-[#777985]">Please report 15 mins prior</span>
+                    <span className="text-[11px] text-[#525666]">Please report 15 mins prior</span>
                   </div>
                   <div>
-                    <span className="text-[10px] text-[#777985] uppercase tracking-wider block font-bold">OPD Room / Counter</span>
+                    <span className="text-[10px] text-[#525666] uppercase tracking-wider block font-bold">OPD Room / Counter</span>
                     <span className="font-bold text-[#243B5A] block">
                       {printSlipAppt.roomNumber ? `Room ${printSlipAppt.roomNumber}` : 'To be assigned at reception'}
                     </span>
@@ -3451,7 +3451,7 @@ export const PregnancyHealthcareVisitsPage: React.FC<PregnancyHealthcareVisitsPa
               </div>
 
               {/* Verification Barcode & Footer */}
-              <div className="pt-3 border-t border-[#E9E4E5] flex items-center justify-between text-[10px] text-[#777985]">
+              <div className="pt-3 border-t border-[#E9E4E5] flex items-center justify-between text-[10px] text-[#525666]">
                 <div className="space-y-0.5">
                   <span className="font-mono font-bold tracking-widest text-[#243B5A]">
                     * {printSlipAppt.id ? printSlipAppt.id.replace(/-/g, '').slice(0, 16).toUpperCase() : 'CAREERBRIDGE-PASS'} *
@@ -3470,7 +3470,7 @@ export const PregnancyHealthcareVisitsPage: React.FC<PregnancyHealthcareVisitsPa
               <button
                 type="button"
                 onClick={() => setPrintSlipAppt(null)}
-                className="px-4 py-2 rounded-xl border border-[#E9E4E5] text-xs font-bold text-[#777985] hover:bg-[#FFFCFA]"
+                className="px-4 py-2 rounded-xl border border-[#E9E4E5] text-xs font-bold text-[#525666] hover:bg-[#FFFCFA]"
               >
                 Close
               </button>
@@ -3526,12 +3526,12 @@ export const PregnancyHealthcareVisitsPage: React.FC<PregnancyHealthcareVisitsPa
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm animate-fade-in">
           <div className="w-full max-w-md bg-white rounded-3xl p-6 shadow-2xl border border-[#E9E4E5] space-y-4">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center shrink-0">
+              <div className="w-10 h-10 rounded-full bg-rose-100 text-rose-800 flex items-center justify-center shrink-0">
                 <AlertCircle className="w-5 h-5" />
               </div>
               <div>
                 <h3 className="font-serif text-base font-bold text-[#243B5A]">Cancel Appointment?</h3>
-                <p className="text-xs text-[#777985]">Please confirm if you want to cancel this visit.</p>
+                <p className="text-xs text-[#525666]">Please confirm if you want to cancel this visit.</p>
               </div>
             </div>
 
@@ -3558,7 +3558,7 @@ export const PregnancyHealthcareVisitsPage: React.FC<PregnancyHealthcareVisitsPa
               <button
                 type="button"
                 onClick={() => setCancelTargetAppt(null)}
-                className="px-4 py-2 rounded-xl border border-[#E9E4E5] text-xs font-bold text-[#777985] hover:bg-[#FFFCFA]"
+                className="px-4 py-2 rounded-xl border border-[#E9E4E5] text-xs font-bold text-[#525666] hover:bg-[#FFFCFA]"
               >
                 Keep Appointment
               </button>
@@ -3585,12 +3585,12 @@ export const PregnancyHealthcareVisitsPage: React.FC<PregnancyHealthcareVisitsPa
             <div className="flex items-center justify-between pb-3 border-b border-[#E9E4E5]">
               <div>
                 <h3 className="font-serif text-lg font-bold text-[#243B5A]">Reschedule Consultation</h3>
-                <p className="text-xs text-[#777985]">{rescheduleTargetAppt.hospitalName}</p>
+                <p className="text-xs text-[#525666]">{rescheduleTargetAppt.hospitalName}</p>
               </div>
               <button
                 type="button"
                 onClick={() => setRescheduleTargetAppt(null)}
-                className="text-[#777985] hover:text-[#243B5A]"
+                className="text-[#525666] hover:text-[#243B5A]"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -3641,7 +3641,7 @@ export const PregnancyHealthcareVisitsPage: React.FC<PregnancyHealthcareVisitsPa
                       onClick={() => setRescheduleTime(slot.time)}
                       className={`py-2 px-2 rounded-xl text-[11px] font-bold border transition-all ${
                         !slot.available
-                          ? 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed line-through'
+                          ? 'bg-slate-100 text-[#525666] border-slate-200 cursor-not-allowed line-through'
                           : rescheduleTime === slot.time
                           ? 'bg-[#243B5A] text-white border-[#243B5A] shadow-xs'
                           : 'bg-[#FFFCFA] text-[#243B5A] border-[#E9E4E5] hover:border-[#A84F70]'
@@ -3668,7 +3668,7 @@ export const PregnancyHealthcareVisitsPage: React.FC<PregnancyHealthcareVisitsPa
                 <button
                   type="button"
                   onClick={() => setRescheduleTargetAppt(null)}
-                  className="px-4 py-2 rounded-xl border border-[#E9E4E5] text-xs font-bold text-[#777985] hover:bg-[#FFFCFA]"
+                  className="px-4 py-2 rounded-xl border border-[#E9E4E5] text-xs font-bold text-[#525666] hover:bg-[#FFFCFA]"
                 >
                   Cancel
                 </button>
@@ -3700,7 +3700,7 @@ export const PregnancyHealthcareVisitsPage: React.FC<PregnancyHealthcareVisitsPa
                 </div>
                 <div>
                   <h3 className="font-serif text-base font-bold text-[#243B5A]">Clinical Ultrasound Diagnostic Report</h3>
-                  <p className="text-xs text-[#777985]">Official obstetrics and fetal medicine examination record</p>
+                  <p className="text-xs text-[#525666]">Official obstetrics and fetal medicine examination record</p>
                 </div>
               </div>
               <div className="flex items-center gap-2">
@@ -3725,7 +3725,7 @@ export const PregnancyHealthcareVisitsPage: React.FC<PregnancyHealthcareVisitsPa
                 <button
                   type="button"
                   onClick={() => setSelectedScanForDetails(null)}
-                  className="text-[#777985] hover:text-[#243B5A] p-1"
+                  className="text-[#525666] hover:text-[#243B5A] p-1"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -3743,7 +3743,7 @@ export const PregnancyHealthcareVisitsPage: React.FC<PregnancyHealthcareVisitsPa
                   <h2 className="font-serif text-xl sm:text-2xl font-bold text-[#243B5A] mt-0.5">
                     {selectedScanForDetails.hospitalName || 'Cloudnine Care Maternity Center'}
                   </h2>
-                  <p className="text-xs text-[#777985] mt-0.5">
+                  <p className="text-xs text-[#525666] mt-0.5">
                     {selectedScanForDetails.department || 'Ultrasound & Antenatal Screening Unit'}
                   </p>
                 </div>
@@ -3754,7 +3754,7 @@ export const PregnancyHealthcareVisitsPage: React.FC<PregnancyHealthcareVisitsPa
                   <div className="mt-1.5 font-mono text-xs font-bold text-[#243B5A]">
                     REPORT REF: #{selectedScanForDetails.id ? selectedScanForDetails.id.slice(0, 8).toUpperCase() : 'SCAN-2026'}
                   </div>
-                  <div className="text-[10px] text-[#777985]">
+                  <div className="text-[10px] text-[#525666]">
                     Exam Date: {selectedScanForDetails.scanDate || '2026-03-10'}
                   </div>
                 </div>
@@ -3763,21 +3763,21 @@ export const PregnancyHealthcareVisitsPage: React.FC<PregnancyHealthcareVisitsPa
               {/* Patient & Exam Summary Bar */}
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 p-3.5 rounded-2xl bg-[#FFFCFA] border border-[#E9E4E5] text-xs">
                 <div>
-                  <span className="text-[10px] uppercase font-bold text-[#777985] block">Patient Name</span>
+                  <span className="text-[10px] uppercase font-bold text-[#525666] block">Patient Name</span>
                   <span className="font-bold text-[#243B5A]">{user?.profile?.fullName || 'Ananya Rao'}</span>
                 </div>
                 <div>
-                  <span className="text-[10px] uppercase font-bold text-[#777985] block">Gestational Age</span>
+                  <span className="text-[10px] uppercase font-bold text-[#525666] block">Gestational Age</span>
                   <span className="font-bold text-[#A84F70]">Week {selectedScanForDetails.gestationalWeek || 20}</span>
                 </div>
                 <div>
-                  <span className="text-[10px] uppercase font-bold text-[#777985] block">Reporting Doctor</span>
+                  <span className="text-[10px] uppercase font-bold text-[#525666] block">Reporting Doctor</span>
                   <span className="font-semibold text-[#243B5A]">
                     {selectedScanForDetails.radiologistName || 'Attending Radiologist'}
                   </span>
                 </div>
                 <div>
-                  <span className="text-[10px] uppercase font-bold text-[#777985] block">Scan Procedure</span>
+                  <span className="text-[10px] uppercase font-bold text-[#525666] block">Scan Procedure</span>
                   <span className="font-semibold text-[#243B5A]">
                     {selectedScanForDetails.scanType?.replace(/_/g, ' ') || 'Level II Ultrasound'}
                   </span>
@@ -3788,7 +3788,7 @@ export const PregnancyHealthcareVisitsPage: React.FC<PregnancyHealthcareVisitsPa
               <div className="space-y-3">
                 {selectedScanForDetails.indication && (
                   <div className="text-xs">
-                    <span className="font-bold text-[#777985] uppercase text-[10px] block mb-0.5">Clinical Indication:</span>
+                    <span className="font-bold text-[#525666] uppercase text-[10px] block mb-0.5">Clinical Indication:</span>
                     <p className="text-[#243B5A] bg-[#FFFCFA] p-2.5 rounded-xl border border-[#E9E4E5]">
                       {selectedScanForDetails.indication}
                     </p>
@@ -3814,7 +3814,7 @@ export const PregnancyHealthcareVisitsPage: React.FC<PregnancyHealthcareVisitsPa
                   </h4>
                   <div className="overflow-x-auto border border-[#E9E4E5] rounded-2xl">
                     <table className="w-full text-xs text-left">
-                      <thead className="bg-[#FFFCFA] text-[#777985] border-b border-[#E9E4E5] text-[10px] uppercase font-bold">
+                      <thead className="bg-[#FFFCFA] text-[#525666] border-b border-[#E9E4E5] text-[10px] uppercase font-bold">
                         <tr>
                           <th className="p-2.5">Biometric Parameter</th>
                           <th className="p-2.5">Measured Value</th>
@@ -3827,7 +3827,7 @@ export const PregnancyHealthcareVisitsPage: React.FC<PregnancyHealthcareVisitsPa
                           <tr key={idx} className="hover:bg-slate-50/60">
                             <td className="p-2.5 font-bold text-[#243B5A]">{bio.parameter || bio.name}</td>
                             <td className="p-2.5 font-mono text-[#A84F70] font-semibold">{bio.value}</td>
-                            <td className="p-2.5 text-[#777985]">{bio.percentile || 'Normal'}</td>
+                            <td className="p-2.5 text-[#525666]">{bio.percentile || 'Normal'}</td>
                             <td className="p-2.5 text-[#243B5A]">{bio.gestationalAge || 'Concordant'}</td>
                           </tr>
                         ))}
@@ -3853,7 +3853,7 @@ export const PregnancyHealthcareVisitsPage: React.FC<PregnancyHealthcareVisitsPa
                               {org.status || 'NORMAL'}
                             </span>
                           </div>
-                          <p className="text-[11px] text-[#777985] leading-relaxed">{org.details || 'Visualized clear'}</p>
+                          <p className="text-[11px] text-[#525666] leading-relaxed">{org.details || 'Visualized clear'}</p>
                         </div>
                       ))}
                     </div>
@@ -3871,19 +3871,19 @@ export const PregnancyHealthcareVisitsPage: React.FC<PregnancyHealthcareVisitsPa
                   </h4>
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
                     <div>
-                      <span className="text-[10px] text-[#777985] block">Fetus Count</span>
+                      <span className="text-[10px] text-[#525666] block">Fetus Count</span>
                       <span className="font-bold text-[#243B5A]">{selectedScanForDetails.fetalCount || 'Single live fetus'}</span>
                     </div>
                     <div>
-                      <span className="text-[10px] text-[#777985] block">Presentation</span>
+                      <span className="text-[10px] text-[#525666] block">Presentation</span>
                       <span className="font-bold text-[#243B5A]">{selectedScanForDetails.presentation || 'Cephalic'}</span>
                     </div>
                     <div>
-                      <span className="text-[10px] text-[#777985] block">Placenta Site</span>
+                      <span className="text-[10px] text-[#525666] block">Placenta Site</span>
                       <span className="font-bold text-[#243B5A]">{selectedScanForDetails.placentaLocation || 'Posterior High'}</span>
                     </div>
                     <div>
-                      <span className="text-[10px] text-[#777985] block">Amniotic Fluid (AFI)</span>
+                      <span className="text-[10px] text-[#525666] block">Amniotic Fluid (AFI)</span>
                       <span className="font-bold text-[#243B5A]">{selectedScanForDetails.amnioticFluidAFI || 'Adequate (Normal)'}</span>
                     </div>
                   </div>
@@ -3907,7 +3907,7 @@ export const PregnancyHealthcareVisitsPage: React.FC<PregnancyHealthcareVisitsPa
                 )}
 
               {/* Official Seal / Disclaimer */}
-              <div className="pt-3 border-t border-[#E9E4E5] flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[10px] text-[#777985]">
+              <div className="pt-3 border-t border-[#E9E4E5] flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[10px] text-[#525666]">
                 <div className="flex items-center gap-1.5">
                   <ShieldCheck className="w-4 h-4 text-emerald-600" />
                   <span>Electronic diagnostic examination record • CareerBridge Healthcare Network (Patient Reference Export).</span>
@@ -3923,7 +3923,7 @@ export const PregnancyHealthcareVisitsPage: React.FC<PregnancyHealthcareVisitsPa
               <button
                 type="button"
                 onClick={() => setSelectedScanForDetails(null)}
-                className="px-4 py-2 rounded-xl border border-[#E9E4E5] text-xs font-bold text-[#777985] hover:bg-[#FFFCFA]"
+                className="px-4 py-2 rounded-xl border border-[#E9E4E5] text-xs font-bold text-[#525666] hover:bg-[#FFFCFA]"
               >
                 Close Report
               </button>
@@ -3964,7 +3964,7 @@ export const PregnancyHealthcareVisitsPage: React.FC<PregnancyHealthcareVisitsPa
                   <h3 className="font-serif text-base font-bold text-[#243B5A]">
                     {selectedClinicalNoteForDetails.title || 'Clinical Antenatal Consultation Note'}
                   </h3>
-                  <p className="text-xs text-[#777985]">
+                  <p className="text-xs text-[#525666]">
                     {selectedClinicalNoteForDetails.recordType?.replace(/_/g, ' ') || 'Antenatal Visit Note'}
                   </p>
                 </div>
@@ -3972,7 +3972,7 @@ export const PregnancyHealthcareVisitsPage: React.FC<PregnancyHealthcareVisitsPa
               <button
                 type="button"
                 onClick={() => setSelectedClinicalNoteForDetails(null)}
-                className="text-[#777985] hover:text-[#243B5A] p-1"
+                className="text-[#525666] hover:text-[#243B5A] p-1"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -3981,23 +3981,23 @@ export const PregnancyHealthcareVisitsPage: React.FC<PregnancyHealthcareVisitsPa
             {/* Doctor, Hospital & Date Info */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 p-3.5 rounded-2xl bg-[#FFFCFA] border border-[#E9E4E5] text-xs">
               <div>
-                <span className="text-[10px] text-[#777985] uppercase font-bold block">Patient Name</span>
+                <span className="text-[10px] text-[#525666] uppercase font-bold block">Patient Name</span>
                 <span className="font-bold text-[#243B5A]">{user?.profile?.fullName || 'Ananya Rao'}</span>
               </div>
               <div>
-                <span className="text-[10px] text-[#777985] uppercase font-bold block">Attending Doctor</span>
+                <span className="text-[10px] text-[#525666] uppercase font-bold block">Attending Doctor</span>
                 <span className="font-bold text-[#243B5A]">
                   {selectedClinicalNoteForDetails.authorName || 'Attending Obstetrician'}
                 </span>
               </div>
               <div>
-                <span className="text-[10px] text-[#777985] uppercase font-bold block">Hospital</span>
+                <span className="text-[10px] text-[#525666] uppercase font-bold block">Hospital</span>
                 <span className="font-semibold text-[#243B5A]">
                   {selectedClinicalNoteForDetails.hospitalName || 'Maternity Center'}
                 </span>
               </div>
               <div>
-                <span className="text-[10px] text-[#777985] uppercase font-bold block">Consultation Date</span>
+                <span className="text-[10px] text-[#525666] uppercase font-bold block">Consultation Date</span>
                 <span className="font-semibold text-[#A84F70]">
                   {selectedClinicalNoteForDetails.recordedDate || 'Recent'}
                 </span>
@@ -4069,7 +4069,7 @@ export const PregnancyHealthcareVisitsPage: React.FC<PregnancyHealthcareVisitsPa
                   <h3 className="font-serif text-base font-bold text-[#243B5A]">
                     Message Audit Details
                   </h3>
-                  <p className="text-[11px] text-[#777985]">
+                  <p className="text-[11px] text-[#525666]">
                     Ref #{selectedMessageForDetails.id ? selectedMessageForDetails.id.slice(0, 10).toUpperCase() : 'CARE-MSG'}
                   </p>
                 </div>
@@ -4077,7 +4077,7 @@ export const PregnancyHealthcareVisitsPage: React.FC<PregnancyHealthcareVisitsPa
               <button
                 type="button"
                 onClick={() => setSelectedMessageForDetails(null)}
-                className="text-[#777985] hover:text-[#243B5A]"
+                className="text-[#525666] hover:text-[#243B5A]"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -4086,41 +4086,41 @@ export const PregnancyHealthcareVisitsPage: React.FC<PregnancyHealthcareVisitsPa
             {/* Metadata Grid */}
             <div className="grid grid-cols-2 gap-3 text-xs">
               <div className="p-3 rounded-2xl bg-[#FFFCFA] border border-[#E9E4E5]">
-                <span className="text-[10px] text-[#777985] uppercase tracking-wider block font-bold">Sender</span>
+                <span className="text-[10px] text-[#525666] uppercase tracking-wider block font-bold">Sender</span>
                 <span className="font-bold text-[#243B5A] mt-0.5 block">
                   {selectedMessageForDetails.senderType === 'PATIENT' ? 'You (Expectant Mother)' : selectedMessageForDetails.senderName}
                 </span>
-                <span className="text-[10px] text-[#777985]">
+                <span className="text-[10px] text-[#525666]">
                   {selectedMessageForDetails.senderType === 'PATIENT' ? 'Patient Portal' : 'Hospital Care Desk'}
                 </span>
               </div>
 
               <div className="p-3 rounded-2xl bg-[#FFFCFA] border border-[#E9E4E5]">
-                <span className="text-[10px] text-[#777985] uppercase tracking-wider block font-bold">Timestamp</span>
+                <span className="text-[10px] text-[#525666] uppercase tracking-wider block font-bold">Timestamp</span>
                 <span className="font-bold text-[#243B5A] mt-0.5 block">
                   {new Date(selectedMessageForDetails.createdAt).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' })}
                 </span>
-                <span className="text-[10px] text-[#777985]">
+                <span className="text-[10px] text-[#525666]">
                   {new Date(selectedMessageForDetails.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                 </span>
               </div>
 
               <div className="p-3 rounded-2xl bg-[#FFFCFA] border border-[#E9E4E5]">
-                <span className="text-[10px] text-[#777985] uppercase tracking-wider block font-bold">Delivery Status</span>
+                <span className="text-[10px] text-[#525666] uppercase tracking-wider block font-bold">Delivery Status</span>
                 <span className="font-bold text-[#243B5A] mt-0.5 block">
                   {selectedMessageForDetails.status || 'DELIVERED'}
                 </span>
-                <span className="text-[10px] text-[#777985]">
+                <span className="text-[10px] text-[#525666]">
                   {selectedMessageForDetails.readAt ? `Read on ${new Date(selectedMessageForDetails.readAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` : 'Delivered to recipient'}
                 </span>
               </div>
 
               <div className="p-3 rounded-2xl bg-[#FFFCFA] border border-[#E9E4E5]">
-                <span className="text-[10px] text-[#777985] uppercase tracking-wider block font-bold">Acknowledgement</span>
+                <span className="text-[10px] text-[#525666] uppercase tracking-wider block font-bold">Acknowledgement</span>
                 <span className="font-bold text-[#243B5A] mt-0.5 block">
                   {selectedMessageForDetails.isAcknowledged ? 'Acknowledged' : 'Pending'}
                 </span>
-                <span className="text-[10px] text-[#777985]">
+                <span className="text-[10px] text-[#525666]">
                   {selectedMessageForDetails.acknowledgedAt
                     ? new Date(selectedMessageForDetails.acknowledgedAt).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
                     : 'Awaiting formal receipt'}
@@ -4210,7 +4210,7 @@ export const PregnancyHealthcareVisitsPage: React.FC<PregnancyHealthcareVisitsPa
                 <h3 className="font-serif text-lg font-bold text-[#243B5A]">
                   Transfer Hospital Care
                 </h3>
-                <p className="text-xs text-[#777985]">
+                <p className="text-xs text-[#525666]">
                   One Patient, One Assigned Hospital Policy
                 </p>
               </div>
@@ -4220,7 +4220,7 @@ export const PregnancyHealthcareVisitsPage: React.FC<PregnancyHealthcareVisitsPa
                   setShowTransferModal(false);
                   setTransferError(null);
                 }}
-                className="text-[#777985] hover:text-[#243B5A]"
+                className="text-[#525666] hover:text-[#243B5A]"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -4294,7 +4294,7 @@ export const PregnancyHealthcareVisitsPage: React.FC<PregnancyHealthcareVisitsPa
                 <button
                   type="button"
                   onClick={() => setShowTransferModal(false)}
-                  className="px-4 py-2.5 rounded-2xl border border-[#E9E4E5] text-xs font-bold text-[#777985] hover:text-[#243B5A]"
+                  className="px-4 py-2.5 rounded-2xl border border-[#E9E4E5] text-xs font-bold text-[#525666] hover:text-[#243B5A]"
                 >
                   Cancel
                 </button>
@@ -4325,7 +4325,7 @@ export const PregnancyHealthcareVisitsPage: React.FC<PregnancyHealthcareVisitsPa
                   <h3 className="font-serif text-lg font-bold text-[#243B5A]">
                     Hospital Care Transfer Log
                   </h3>
-                  <p className="text-xs text-[#777985]">
+                  <p className="text-xs text-[#525666]">
                     Historical audit trail of hospital facility assignments
                   </p>
                 </div>
@@ -4333,7 +4333,7 @@ export const PregnancyHealthcareVisitsPage: React.FC<PregnancyHealthcareVisitsPa
               <button
                 type="button"
                 onClick={() => setShowTransferHistoryModal(false)}
-                className="text-[#777985] hover:text-[#243B5A]"
+                className="text-[#525666] hover:text-[#243B5A]"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -4342,13 +4342,13 @@ export const PregnancyHealthcareVisitsPage: React.FC<PregnancyHealthcareVisitsPa
             {loadingTransferHistory ? (
               <div className="py-12 text-center space-y-2">
                 <Loader2 className="w-6 h-6 animate-spin text-[#0F766E] mx-auto" />
-                <p className="text-xs text-[#777985]">Loading transfer history...</p>
+                <p className="text-xs text-[#525666]">Loading transfer history...</p>
               </div>
             ) : transferHistory.length === 0 ? (
               <div className="py-10 text-center space-y-2">
                 <ShieldCheck className="w-10 h-10 text-emerald-500 mx-auto" />
                 <h4 className="font-bold text-sm text-[#243B5A]">Primary Assignment Active</h4>
-                <p className="text-xs text-[#777985] max-w-sm mx-auto">
+                <p className="text-xs text-[#525666] max-w-sm mx-auto">
                   You are registered with <strong>{maternalPatient?.assignedHospitalName || 'your hospital'}</strong>. No previous hospital transfers have been recorded for your account.
                 </p>
               </div>
@@ -4356,7 +4356,7 @@ export const PregnancyHealthcareVisitsPage: React.FC<PregnancyHealthcareVisitsPa
               <div className="space-y-3">
                 {transferHistory.map((log) => (
                   <div key={log.id} className="p-4 rounded-2xl bg-[#FFFCFA] border border-[#E9E4E5] space-y-2 text-xs">
-                    <div className="flex items-center justify-between text-[#777985]">
+                    <div className="flex items-center justify-between text-[#525666]">
                       <span className="font-mono text-[11px] font-semibold">
                         {new Date(log.transferredAt).toLocaleString()}
                       </span>
@@ -4370,7 +4370,7 @@ export const PregnancyHealthcareVisitsPage: React.FC<PregnancyHealthcareVisitsPa
                       <span className="text-[#0F766E]">{log.toHospitalName}</span>
                     </div>
                     {log.transferReason && (
-                      <p className="text-[#777985] text-xs">
+                      <p className="text-[#525666] text-xs">
                         Reason: <span className="text-[#243B5A] italic">{log.transferReason}</span>
                       </p>
                     )}
@@ -4407,7 +4407,7 @@ export const PregnancyHealthcareVisitsPage: React.FC<PregnancyHealthcareVisitsPa
                   <h3 className="font-serif text-lg font-bold text-[#243B5A]">
                     Hospital Registration
                   </h3>
-                  <p className="text-xs text-[#777985]">
+                  <p className="text-xs text-[#525666]">
                     Select one accredited hospital to oversee your maternity care
                   </p>
                 </div>
@@ -4418,7 +4418,7 @@ export const PregnancyHealthcareVisitsPage: React.FC<PregnancyHealthcareVisitsPa
                   setShowRegisterHospitalModal(false);
                   setRegisterError(null);
                 }}
-                className="text-[#777985] hover:text-[#243B5A]"
+                className="text-[#525666] hover:text-[#243B5A]"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -4455,7 +4455,7 @@ export const PregnancyHealthcareVisitsPage: React.FC<PregnancyHealthcareVisitsPa
                         <div className="flex items-start justify-between gap-2">
                           <div>
                             <p className="font-bold text-[#243B5A] text-sm">{f.name}</p>
-                            <p className="text-[#777985] text-xs">{f.location || f.city}</p>
+                            <p className="text-[#525666] text-xs">{f.location || f.city}</p>
                             <p className="text-[#0F766E] font-medium text-[11px] mt-0.5">
                               {f.specialties || 'Maternal & Fetal Medicine, Obstetrics'}
                             </p>
@@ -4466,7 +4466,7 @@ export const PregnancyHealthcareVisitsPage: React.FC<PregnancyHealthcareVisitsPa
                                 ★ {f.rating}
                               </span>
                             )}
-                            {f.phone && <p className="text-[10px] text-[#777985] mt-1">{f.phone}</p>}
+                            {f.phone && <p className="text-[10px] text-[#525666] mt-1">{f.phone}</p>}
                           </div>
                         </div>
                       </div>
@@ -4498,7 +4498,7 @@ export const PregnancyHealthcareVisitsPage: React.FC<PregnancyHealthcareVisitsPa
                 <button
                   type="button"
                   onClick={() => setShowRegisterHospitalModal(false)}
-                  className="px-4 py-2.5 rounded-2xl border border-[#E9E4E5] text-xs font-bold text-[#777985] hover:text-[#243B5A]"
+                  className="px-4 py-2.5 rounded-2xl border border-[#E9E4E5] text-xs font-bold text-[#525666] hover:text-[#243B5A]"
                 >
                   Cancel
                 </button>

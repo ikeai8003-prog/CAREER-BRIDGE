@@ -88,6 +88,9 @@ public class SecurityConfig {
                         .requestMatchers("/api/health", "/actuator/health", "/actuator/info", "/actuator/metrics", "/actuator/prometheus").permitAll()
                         .requestMatchers(
                                 "/api/auth/register",
+                                "/api/auth/register-mobile",
+                                "/api/auth/otp/send",
+                                "/api/auth/otp/verify",
                                 "/api/auth/login",
                                 "/api/auth/admin-login",
                                 "/api/auth/demo-login",

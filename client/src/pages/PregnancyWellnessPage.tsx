@@ -224,7 +224,7 @@ export const PregnancyWellnessPage: React.FC<PregnancyWellnessPageProps> = ({
               <Utensils className="w-3.5 h-3.5 text-[#E0F2FE]" />
               <span>Maternal Nutrition & Wellness</span>
             </div>
-            <h1 className="font-serif text-2xl sm:text-3xl font-bold tracking-tight">
+            <h1 className="font-serif text-2xl sm:text-3xl font-bold tracking-tight text-white">
               Doctor-Prescribed Nutrition, Diet & Medications
             </h1>
             <p className="mt-1.5 text-sm text-[#E0F2FE]">
@@ -281,7 +281,7 @@ export const PregnancyWellnessPage: React.FC<PregnancyWellnessPageProps> = ({
                   {displayedPlan?.trimesterFocus || patient?.trimester || profile?.pregnancyStage || 'Trimester Plan'}
                 </span>
               </h2>
-              <p className="text-xs text-[#777985]">
+              <p className="text-xs text-[#525666]">
                 Prescribed by attending clinical obstetrician • Live synchronization with hospital portal
               </p>
             </div>
@@ -343,7 +343,7 @@ export const PregnancyWellnessPage: React.FC<PregnancyWellnessPageProps> = ({
 
         {/* Loading State */}
         {dietLoading && !hasDoctorPlan ? (
-          <div className="p-8 rounded-3xl bg-white border border-[#E7E5E4] text-center text-xs text-[#777985]">
+          <div className="p-8 rounded-3xl bg-white border border-[#E7E5E4] text-center text-xs text-[#525666]">
             Synchronizing prescription diet plan from your hospital portal...
           </div>
         ) : hasDoctorPlan ? (
@@ -360,7 +360,7 @@ export const PregnancyWellnessPage: React.FC<PregnancyWellnessPageProps> = ({
                     {displayedPlan.status || 'ACTIVE'}
                   </span>
                 </div>
-                <div className="flex flex-wrap items-center gap-3 text-xs text-[#777985]">
+                <div className="flex flex-wrap items-center gap-3 text-xs text-[#525666]">
                   <span className="flex items-center gap-1">
                     <Building2 className="w-3.5 h-3.5 text-[#0F766E]" />
                     {displayedPlan.hospitalName || dietData?.assignedHospitalName || 'Registered Hospital'}
@@ -372,7 +372,7 @@ export const PregnancyWellnessPage: React.FC<PregnancyWellnessPageProps> = ({
                     </span>
                   )}
                   <span className="flex items-center gap-1">
-                    <Calendar className="w-3.5 h-3.5 text-[#777985]" />
+                    <Calendar className="w-3.5 h-3.5 text-[#525666]" />
                     Last Updated: {formatDate(displayedPlan.updatedAt || displayedPlan.effectiveDate)}
                   </span>
                 </div>
@@ -392,7 +392,7 @@ export const PregnancyWellnessPage: React.FC<PregnancyWellnessPageProps> = ({
             {/* Target Indicators Banner */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
               <div className="p-3 rounded-2xl bg-[#FFFCFA] border border-[#E7E5E4]">
-                <div className="flex items-center gap-1.5 text-xs text-[#777985] font-semibold">
+                <div className="flex items-center gap-1.5 text-xs text-[#525666] font-semibold">
                   <Flame className="w-3.5 h-3.5 text-amber-600" />
                   <span>Daily Calories</span>
                 </div>
@@ -402,7 +402,7 @@ export const PregnancyWellnessPage: React.FC<PregnancyWellnessPageProps> = ({
               </div>
 
               <div className="p-3 rounded-2xl bg-[#FFFCFA] border border-[#E7E5E4]">
-                <div className="flex items-center gap-1.5 text-xs text-[#777985] font-semibold">
+                <div className="flex items-center gap-1.5 text-xs text-[#525666] font-semibold">
                   <Droplets className="w-3.5 h-3.5 text-[#0F766E]" />
                   <span>Hydration Goal</span>
                 </div>
@@ -412,7 +412,7 @@ export const PregnancyWellnessPage: React.FC<PregnancyWellnessPageProps> = ({
               </div>
 
               <div className="p-3 rounded-2xl bg-[#FFFCFA] border border-[#E7E5E4]">
-                <div className="flex items-center gap-1.5 text-xs text-[#777985] font-semibold">
+                <div className="flex items-center gap-1.5 text-xs text-[#525666] font-semibold">
                   <Clock className="w-3.5 h-3.5 text-[#0284C7]" />
                   <span>Schedule</span>
                 </div>
@@ -420,7 +420,7 @@ export const PregnancyWellnessPage: React.FC<PregnancyWellnessPageProps> = ({
               </div>
 
               <div className="p-3 rounded-2xl bg-[#FFFCFA] border border-[#E7E5E4]">
-                <div className="flex items-center gap-1.5 text-xs text-[#777985] font-semibold">
+                <div className="flex items-center gap-1.5 text-xs text-[#525666] font-semibold">
                   <Sparkles className="w-3.5 h-3.5 text-[#A84F70]" />
                   <span>Trimester Focus</span>
                 </div>
@@ -436,7 +436,7 @@ export const PregnancyWellnessPage: React.FC<PregnancyWellnessPageProps> = ({
                 <h4 className="text-xs font-bold text-[#243B5A] tracking-wider uppercase">
                   Doctor-Prescribed 5-Meal Schedule
                 </h4>
-                <span className="text-[11px] text-[#777985]">Tap checkmark to log completion</span>
+                <span className="text-[11px] text-[#525666]">Tap checkmark to log completion</span>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
@@ -462,14 +462,14 @@ export const PregnancyWellnessPage: React.FC<PregnancyWellnessPageProps> = ({
                             className={`p-1 rounded-lg transition-colors ${
                               isEaten
                                 ? 'text-emerald-700 hover:text-emerald-900 bg-emerald-100'
-                                : 'text-[#777985] hover:text-[#0F766E] hover:bg-[#E0F2FE]'
+                                : 'text-[#525666] hover:text-[#0F766E] hover:bg-[#E0F2FE]'
                             }`}
                           >
                             <CheckCircle2 className="w-4 h-4" />
                           </button>
                         </div>
                         {meal.time && (
-                          <div className="text-[11px] text-[#777985] flex items-center gap-1 mt-0.5">
+                          <div className="text-[11px] text-[#525666] flex items-center gap-1 mt-0.5">
                             <Clock className="w-3 h-3" /> {meal.time}
                           </div>
                         )}
@@ -542,7 +542,7 @@ export const PregnancyWellnessPage: React.FC<PregnancyWellnessPageProps> = ({
             <h3 className="font-serif text-lg sm:text-xl font-bold text-[#243B5A]">
               No Custom Diet Plan Prescribed Yet
             </h3>
-            <p className="text-xs sm:text-sm text-[#777985] max-w-lg mx-auto leading-relaxed">
+            <p className="text-xs sm:text-sm text-[#525666] max-w-lg mx-auto leading-relaxed">
               Your assigned hospital care team{' '}
               {patient?.assignedHospitalName ? `at ${patient.assignedHospitalName}` : ''}{' '}
               has not published a personalized meal schedule for you yet. Once your attending obstetrician or
@@ -576,7 +576,7 @@ export const PregnancyWellnessPage: React.FC<PregnancyWellnessPageProps> = ({
               <Pill className="w-5 h-5 text-[#A84F70]" />
               Doctor-Prescribed Medications & Supplements
             </h2>
-            <p className="text-xs text-[#777985] mt-0.5">
+            <p className="text-xs text-[#525666] mt-0.5">
               Verified medications prescribed by your hospital care provider. Track your daily adherence below.
             </p>
           </div>
@@ -589,7 +589,7 @@ export const PregnancyWellnessPage: React.FC<PregnancyWellnessPageProps> = ({
                 className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition-colors ${
                   medFilter === tab
                     ? 'bg-[#243B5A] text-white border-[#243B5A]'
-                    : 'bg-[#FFFCFA] text-[#777985] border-[#E7E5E4] hover:text-[#243B5A]'
+                    : 'bg-[#FFFCFA] text-[#525666] border-[#E7E5E4] hover:text-[#243B5A]'
                 }`}
               >
                 {tab}
@@ -599,7 +599,7 @@ export const PregnancyWellnessPage: React.FC<PregnancyWellnessPageProps> = ({
         </div>
 
         {filteredMeds.length === 0 ? (
-          <div className="p-8 rounded-2xl bg-[#FFFCFA] border border-[#E7E5E4] text-center text-xs text-[#777985] space-y-1">
+          <div className="p-8 rounded-2xl bg-[#FFFCFA] border border-[#E7E5E4] text-center text-xs text-[#525666] space-y-1">
             <Pill className="w-8 h-8 text-[#A84F70] mx-auto mb-2 opacity-50" />
             <p className="font-bold text-[#243B5A]">No Medications In This Category</p>
             <p>Your doctor has not prescribed any medications matching this filter.</p>
@@ -638,12 +638,12 @@ export const PregnancyWellnessPage: React.FC<PregnancyWellnessPageProps> = ({
                           {med.status || 'ACTIVE'}
                         </span>
                         {med.dosage && (
-                          <span className="text-xs font-semibold text-[#777985] bg-[#FFFCFA] border border-[#E7E5E4] px-2 py-0.5 rounded-lg">
+                          <span className="text-xs font-semibold text-[#525666] bg-[#FFFCFA] border border-[#E7E5E4] px-2 py-0.5 rounded-lg">
                             {med.dosage}
                           </span>
                         )}
                       </div>
-                      <div className="text-xs text-[#777985] flex flex-wrap items-center gap-x-3 gap-y-1">
+                      <div className="text-xs text-[#525666] flex flex-wrap items-center gap-x-3 gap-y-1">
                         {med.frequency && (
                           <span className="flex items-center gap-1 font-medium text-[#243B5A]">
                             <Clock className="w-3.5 h-3.5 text-[#A84F70]" />
@@ -658,7 +658,7 @@ export const PregnancyWellnessPage: React.FC<PregnancyWellnessPageProps> = ({
                         )}
                         {med.createdAt && (
                           <span className="flex items-center gap-1">
-                            <Calendar className="w-3.5 h-3.5 text-[#777985]" />
+                            <Calendar className="w-3.5 h-3.5 text-[#525666]" />
                             Prescribed on {formatDate(med.createdAt)}
                           </span>
                         )}
@@ -686,19 +686,19 @@ export const PregnancyWellnessPage: React.FC<PregnancyWellnessPageProps> = ({
                   {/* Details Grid */}
                   <div className="mt-3 pt-3 border-t border-[#E7E5E4] grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
                     {med.startDate && (
-                      <div className="text-[#777985]">
+                      <div className="text-[#525666]">
                         <span className="font-semibold text-[#243B5A]">Start Date: </span>
                         {formatDate(med.startDate)}
                       </div>
                     )}
                     {med.endDate && (
-                      <div className="text-[#777985]">
+                      <div className="text-[#525666]">
                         <span className="font-semibold text-[#243B5A]">End Date: </span>
                         {formatDate(med.endDate)}
                       </div>
                     )}
                     {med.instructions && (
-                      <div className="sm:col-span-3 text-[#777985] bg-[#FFFCFA] p-2.5 rounded-xl border border-[#E7E5E4] mt-1">
+                      <div className="sm:col-span-3 text-[#525666] bg-[#FFFCFA] p-2.5 rounded-xl border border-[#E7E5E4] mt-1">
                         <span className="font-bold text-[#243B5A]">Doctor Instructions: </span>
                         {med.instructions}
                       </div>
@@ -778,7 +778,7 @@ export const PregnancyWellnessPage: React.FC<PregnancyWellnessPageProps> = ({
           </div>
 
           <div className="pt-2 border-t border-[#E7E5E4] flex items-center justify-between text-xs">
-            <span className="text-[#777985]">Emergency Obstetric Helpline</span>
+            <span className="text-[#525666]">Emergency Obstetric Helpline</span>
             <a href="tel:108" className="font-bold text-rose-700 hover:underline flex items-center gap-1">
               <PhoneCall className="w-3.5 h-3.5" /> 108 Emergency
             </a>
@@ -798,7 +798,7 @@ export const PregnancyWellnessPage: React.FC<PregnancyWellnessPageProps> = ({
                 <ShieldCheck className="w-4 h-4 text-[#A84F70]" />
                 <span>Doctor Recommendations & Safe Nutrition</span>
               </div>
-              <p className="text-xs text-[#777985] leading-relaxed">
+              <p className="text-xs text-[#525666] leading-relaxed">
                 Ensure all meals contain sufficient protein and dietary fiber. Hydrate regularly throughout the day.
                 Notify your doctor or obstetrician immediately if experiencing severe nausea, dizziness or persistent heartburn.
               </p>
@@ -809,7 +809,7 @@ export const PregnancyWellnessPage: React.FC<PregnancyWellnessPageProps> = ({
                 <Info className="w-4 h-4 text-[#0F766E]" />
                 <span>Prescription Synchronization Notice</span>
               </div>
-              <p className="text-xs text-[#777985] leading-relaxed">
+              <p className="text-xs text-[#525666] leading-relaxed">
                 Any modifications made to your medications, dosage schedules, or dietary requirements by your doctor in
                 the Hospital Portal are immediately reflected here in real time.
               </p>

@@ -129,7 +129,7 @@ export const SchemeDetailsPage: React.FC<SchemeDetailsPageProps> = ({
     return (
       <div className="flex flex-col items-center justify-center min-h-[50vh] py-16 space-y-3">
         <Loader2 className="w-8 h-8 text-[#0F766E] animate-spin" />
-        <p className="text-xs font-semibold text-[#777985]">Loading verified scheme details...</p>
+        <p className="text-xs font-semibold text-[#525666]">Loading verified scheme details...</p>
       </div>
     );
   }
@@ -139,7 +139,7 @@ export const SchemeDetailsPage: React.FC<SchemeDetailsPageProps> = ({
       <div className="p-8 rounded-3xl bg-white border border-[#E7E5E4] max-w-xl mx-auto my-12 text-center space-y-4">
         <AlertCircle className="w-10 h-10 text-rose-500 mx-auto" />
         <h2 className="text-lg font-bold text-[#243B5A]">Government Scheme Details</h2>
-        <p className="text-xs text-[#777985]">{error || 'Requested scheme details are unavailable.'}</p>
+        <p className="text-xs text-[#525666]">{error || 'Requested scheme details are unavailable.'}</p>
         <button
           type="button"
           onClick={() => onNavigate('finance')}
@@ -164,7 +164,7 @@ export const SchemeDetailsPage: React.FC<SchemeDetailsPageProps> = ({
           <span>Back to Financial Planning</span>
         </button>
 
-        <div className="flex items-center gap-2 text-[11px] text-[#777985]">
+        <div className="flex items-center gap-2 text-[11px] text-[#525666]">
           <Calendar className="w-3.5 h-3.5 text-emerald-600" />
           <span>Verified on {scheme.lastVerifiedDate || '2026-11-15'}</span>
         </div>
@@ -183,7 +183,7 @@ export const SchemeDetailsPage: React.FC<SchemeDetailsPageProps> = ({
         </div>
 
         <div>
-          <h1 className="font-serif text-2xl sm:text-3xl font-bold tracking-tight">
+          <h1 className="font-serif text-2xl sm:text-3xl font-bold tracking-tight text-white">
             {scheme.name}
           </h1>
           <p className="mt-1 text-sm text-[#E0F2FE]">
@@ -262,11 +262,11 @@ export const SchemeDetailsPage: React.FC<SchemeDetailsPageProps> = ({
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 text-xs">
               <div className="p-3 rounded-2xl bg-[#E0F2FE]/30 border border-[#BAE6FD]/40">
-                <span className="text-[10px] text-[#777985] block font-semibold">Break Duration Criteria</span>
+                <span className="text-[10px] text-[#525666] block font-semibold">Break Duration Criteria</span>
                 <span className="font-bold text-[#0369A1]">{scheme.breakDurationAllowed || 'Flexible'}</span>
               </div>
               <div className="p-3 rounded-2xl bg-[#E0F2FE]/30 border border-[#BAE6FD]/40">
-                <span className="text-[10px] text-[#777985] block font-semibold">Age Bracket</span>
+                <span className="text-[10px] text-[#525666] block font-semibold">Age Bracket</span>
                 <span className="font-bold text-[#0369A1]">{scheme.ageCriteria || 'All Working Ages'}</span>
               </div>
             </div>
@@ -321,7 +321,7 @@ export const SchemeDetailsPage: React.FC<SchemeDetailsPageProps> = ({
               <h3 className="font-serif text-lg font-bold text-[#243B5A]">
                 Official Scheme Redirection
               </h3>
-              <p className="text-xs text-[#777985] mt-1">
+              <p className="text-xs text-[#525666] mt-1">
                 Verified government destinations. Never guesswork or third-party intermediaries.
               </p>
             </div>
@@ -363,7 +363,7 @@ export const SchemeDetailsPage: React.FC<SchemeDetailsPageProps> = ({
             <div className="pt-4 border-t border-[#E7E5E4] space-y-3">
               <div className="flex items-center justify-between">
                 <h4 className="text-xs font-bold text-[#243B5A]">Your Application Status</h4>
-                <span className="text-[10px] text-[#777985]">Tracked for your profile</span>
+                <span className="text-[10px] text-[#525666]">Tracked for your profile</span>
               </div>
 
               {/* Status Segmented Buttons */}
@@ -379,7 +379,7 @@ export const SchemeDetailsPage: React.FC<SchemeDetailsPageProps> = ({
                         ? st === 'APPROVED'
                           ? 'bg-emerald-600 text-white border-emerald-600 shadow-xs'
                           : st === 'APPLIED'
-                          ? 'bg-amber-500 text-white border-amber-500 shadow-xs'
+                          ? 'bg-amber-700 text-white border-amber-700 shadow-xs'
                           : st === 'REJECTED'
                           ? 'bg-rose-600 text-white border-rose-600 shadow-xs'
                           : 'bg-[#243B5A] text-white border-[#243B5A] shadow-xs'

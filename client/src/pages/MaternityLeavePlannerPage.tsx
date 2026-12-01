@@ -71,7 +71,7 @@ export const MaternityLeavePlannerPage: React.FC<MaternityLeavePlannerPageProps>
               <Calendar className="w-3.5 h-3.5 text-[#F8E8ED]" />
               <span>Maternity Leave Planner</span>
             </div>
-            <h1 className="font-serif text-2xl sm:text-3xl font-bold tracking-tight">
+            <h1 className="font-serif text-2xl sm:text-3xl font-bold tracking-tight text-white">
               26-Week Statutory Leave & Workplace Handover Planner
             </h1>
             <p className="mt-1.5 text-sm text-[#E8F0F8] max-w-2xl">
@@ -96,7 +96,7 @@ export const MaternityLeavePlannerPage: React.FC<MaternityLeavePlannerPageProps>
         >
           <div>
             <h2 className="text-base font-bold text-[#243B5A]">Leave Dates & Delivery Window</h2>
-            <p className="text-xs text-[#777985]">
+            <p className="text-xs text-[#525666]">
               Saved directly to your CareerBridge profile for personalized reminders and benefits planning.
             </p>
           </div>
@@ -184,7 +184,7 @@ export const MaternityLeavePlannerPage: React.FC<MaternityLeavePlannerPageProps>
                 <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
                 <span>Pre-Natal Window (Up to 8 Weeks)</span>
               </div>
-              <p className="text-[#777985] mt-1">
+              <p className="text-[#525666] mt-1">
                 Submit medical certificate, finalize project handover notes, and set out-of-office contacts.
               </p>
             </div>
@@ -193,7 +193,7 @@ export const MaternityLeavePlannerPage: React.FC<MaternityLeavePlannerPageProps>
                 <CheckCircle2 className="w-3.5 h-3.5 text-[#A84F70]" />
                 <span>Post-Natal Recovery (18+ Weeks)</span>
               </div>
-              <p className="text-[#777985] mt-1">
+              <p className="text-[#525666] mt-1">
                 Focus on maternal healing, infant care, and pediatric immunizations without work pressure.
               </p>
             </div>

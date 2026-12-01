@@ -10,6 +10,7 @@ import javax.crypto.SecretKey;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.util.Date;
+import java.util.LinkedHashMap;
 import java.util.Map;
 
 @Service
@@ -38,13 +39,13 @@ public class JwtService {
     public String generateToken(String userId, String email, String role, String status) {
         Date now = new Date();
         Date expiry = new Date(now.getTime() + expirationMs);
+        Map<String, Object> claims = new LinkedHashMap<>();
+        claims.put("id", userId);
+        claims.put("email", email == null ? "" : email);
+        claims.put("role", role);
+        claims.put("status", status == null ? "ACTIVE" : status);
         return Jwts.builder()
-                .claims(Map.of(
-                        "id", userId,
-                        "email", email,
-                        "role", role,
-                        "status", status == null ? "ACTIVE" : status
-                ))
+                .claims(claims)
                 .subject(userId)
                 .issuedAt(now)
                 .expiration(expiry)

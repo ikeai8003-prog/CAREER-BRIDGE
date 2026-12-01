@@ -64,7 +64,7 @@ export const MaternityRightsPage: React.FC<MaternityRightsPageProps> = ({
               <Scale className="w-3.5 h-3.5 text-[#F8E8ED]" />
               <span>Maternity Rights & Legal Protections</span>
             </div>
-            <h1 className="font-serif text-2xl sm:text-3xl font-bold tracking-tight">
+            <h1 className="font-serif text-2xl sm:text-3xl font-bold tracking-tight text-white">
               Maternity Benefit Act 2017 & Workplace Rights
             </h1>
             <p className="mt-1.5 text-sm text-[#E8F0F8] max-w-2xl">
@@ -104,7 +104,7 @@ export const MaternityRightsPage: React.FC<MaternityRightsPageProps> = ({
                   <span>{right.badge}</span>
                 </div>
                 <h2 className="text-base font-bold text-[#243B5A]">{right.title}</h2>
-                <p className="text-xs text-[#777985] mt-2 leading-relaxed">{right.detail}</p>
+                <p className="text-xs text-[#525666] mt-2 leading-relaxed">{right.detail}</p>
               </div>
             </div>
           ))}
@@ -115,7 +115,7 @@ export const MaternityRightsPage: React.FC<MaternityRightsPageProps> = ({
             <CheckCircle2 className="w-4 h-4 text-emerald-600" />
             Documentation & HR Checklist
           </h2>
-          <p className="text-xs text-[#777985]">
+          <p className="text-xs text-[#525666]">
             Track key workplace steps before starting your maternity leave.
           </p>
           <div className="space-y-2.5">

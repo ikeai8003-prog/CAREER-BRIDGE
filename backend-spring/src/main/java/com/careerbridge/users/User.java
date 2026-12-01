@@ -19,8 +19,14 @@ public class User {
     @Column(name = "id", length = 191, nullable = false)
     private String id;
 
-    @Column(name = "email", length = 191, nullable = false, unique = true)
+    @Column(name = "email", length = 191, nullable = true, unique = true)
     private String email;
+
+    @Column(name = "phone", length = 64, nullable = true, unique = true)
+    private String phone;
+
+    @Column(name = "phoneVerified", nullable = false)
+    private Boolean phoneVerified = false;
 
     @JsonIgnore
     @Column(name = "password", length = 191, nullable = false)
@@ -78,6 +84,22 @@ public class User {
 
     public void setEmail(String email) {
         this.email = email;
+    }
+
+    public String getPhone() {
+        return phone;
+    }
+
+    public void setPhone(String phone) {
+        this.phone = phone;
+    }
+
+    public Boolean getPhoneVerified() {
+        return phoneVerified != null && phoneVerified;
+    }
+
+    public void setPhoneVerified(Boolean phoneVerified) {
+        this.phoneVerified = phoneVerified != null && phoneVerified;
     }
 
     public String getPassword() {

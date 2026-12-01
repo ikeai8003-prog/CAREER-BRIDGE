@@ -18,15 +18,38 @@ import java.util.Map;
 public class AuthController {
 
     private final AuthService authService;
+    private final OtpAuthService otpAuthService;
 
-    public AuthController(AuthService authService) {
+    public AuthController(AuthService authService, OtpAuthService otpAuthService) {
         this.authService = authService;
+        this.otpAuthService = otpAuthService;
     }
 
     @PostMapping("/register")
     @ResponseStatus(HttpStatus.CREATED)
     public Map<String, Object> register(@Valid @RequestBody AuthDtos.RegisterRequest req) {
         return authService.register(req);
+    }
+
+    @PostMapping("/otp/send")
+    public Map<String, Object> sendOtp(@RequestBody Map<String, Object> body) {
+        String phone = body.get("phone") != null ? body.get("phone").toString() : "";
+        String purpose = body.get("purpose") != null ? body.get("purpose").toString() : "SIGNUP";
+        return otpAuthService.sendOtp(phone, purpose);
+    }
+
+    @PostMapping("/otp/verify")
+    public Map<String, Object> verifyOtp(@RequestBody Map<String, Object> body) {
+        String phone = body.get("phone") != null ? body.get("phone").toString() : "";
+        String otp = body.get("otp") != null ? body.get("otp").toString() : "";
+        String purpose = body.get("purpose") != null ? body.get("purpose").toString() : "SIGNUP";
+        return otpAuthService.verifyOtp(phone, otp, purpose);
+    }
+
+    @PostMapping("/register-mobile")
+    @ResponseStatus(HttpStatus.CREATED)
+    public Map<String, Object> registerWithMobile(@RequestBody Map<String, Object> body) {
+        return otpAuthService.registerWithVerifiedMobile(body);
     }
 
     @PostMapping("/login")

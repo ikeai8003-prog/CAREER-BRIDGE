@@ -284,14 +284,14 @@ export const HospitalSuggestionsSection: React.FC<HospitalSuggestionsSectionProp
           <h2 className="font-serif text-2xl font-bold text-[#243B5A]">
             Find Hospitals & Healthcare Facilities
           </h2>
-          <p className="text-xs text-[#777985] mt-1 max-w-xl leading-relaxed">
+          <p className="text-xs text-[#525666] mt-1 max-w-xl leading-relaxed">
             Browse verified maternity hospitals, high-risk obstetrics centres, and neonatal care units. Choosing or updating a hospital is completely optional and strictly private from employers.
           </p>
         </div>
 
         {preferredFacilityName && (
           <div className="p-4 rounded-2xl bg-[#E8F0F8]/70 border border-[#7696B8]/40 text-xs shrink-0 max-w-xs space-y-1">
-            <div className="text-[10px] font-bold uppercase tracking-wider text-[#7696B8] flex items-center gap-1">
+            <div className="text-[10px] font-bold uppercase tracking-wider text-[#46617E] flex items-center gap-1">
               <CheckCircle2 className="w-3 h-3 text-[#243B5A]" />
               <span>Your Preferred Hospital</span>
             </div>
@@ -313,7 +313,7 @@ export const HospitalSuggestionsSection: React.FC<HospitalSuggestionsSectionProp
           <div className="font-bold text-[#243B5A] text-[11px]">
             Strict Healthcare Confidentiality
           </div>
-          <p className="text-[11px] text-[#777985] leading-relaxed">
+          <p className="text-[11px] text-[#525666] leading-relaxed">
             Hospital selections, doctors, appointments, and pregnancy data are strictly excluded from recruiter candidate profiles. Selection is optional and not required to access any Career Bridge features.
           </p>
         </div>
@@ -338,7 +338,7 @@ export const HospitalSuggestionsSection: React.FC<HospitalSuggestionsSectionProp
       <form onSubmit={handleSearchSubmit} className="p-4 rounded-3xl bg-white border border-[#E9E4E5] shadow-2xs space-y-3">
         <div className="flex flex-col sm:flex-row items-center gap-3">
           <div className="relative flex-1 w-full">
-            <Search className="w-4 h-4 text-[#777985] absolute left-3 top-1/2 -translate-y-1/2" />
+            <Search className="w-4 h-4 text-[#525666] absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               placeholder="Search by hospital name, specialty, or area..."
@@ -392,7 +392,7 @@ export const HospitalSuggestionsSection: React.FC<HospitalSuggestionsSectionProp
         <div className="flex items-center justify-between gap-3">
           <div>
             <h3 className="font-serif text-lg font-bold text-[#243B5A]">My Hospital Appointments</h3>
-            <p className="text-xs text-[#777985]">
+            <p className="text-xs text-[#525666]">
               Live status synchronized directly with the hospital&apos;s care desk.
             </p>
           </div>
@@ -408,7 +408,7 @@ export const HospitalSuggestionsSection: React.FC<HospitalSuggestionsSectionProp
         </div>
 
         {myAppointments.length === 0 ? (
-          <p className="text-xs text-[#777985]">
+          <p className="text-xs text-[#525666]">
             No hospital appointments booked yet. Select any verified hospital below to book an appointment.
           </p>
         ) : (
@@ -425,7 +425,7 @@ export const HospitalSuggestionsSection: React.FC<HospitalSuggestionsSectionProp
                       {appt.status}
                     </span>
                   </div>
-                  <div className="text-xs text-[#777985] flex flex-wrap gap-x-3 gap-y-1">
+                  <div className="text-xs text-[#525666] flex flex-wrap gap-x-3 gap-y-1">
                     <span className="inline-flex items-center gap-1">
                       <Calendar className="w-3 h-3 text-[#A84F70]" /> {appt.appointmentDate}
                     </span>
@@ -438,7 +438,7 @@ export const HospitalSuggestionsSection: React.FC<HospitalSuggestionsSectionProp
                       </span>
                     )}
                   </div>
-                  <div className="text-[11px] text-[#777985]">
+                  <div className="text-[11px] text-[#525666]">
                     {appt.purpose} • Ref #{String(appt.id).slice(0, 8)}
                   </div>
                 </div>
@@ -473,14 +473,14 @@ export const HospitalSuggestionsSection: React.FC<HospitalSuggestionsSectionProp
       {/* Hospital Cards Grid */}
       {loading ? (
         <div className="p-12 text-center bg-white rounded-3xl border border-[#E9E4E5] shadow-xs space-y-3">
-          <RefreshCw className="w-6 h-6 animate-spin text-[#D58AA0] mx-auto" />
-          <p className="text-xs text-[#777985]">Finding verified hospitals and healthcare facilities...</p>
+          <RefreshCw className="w-6 h-6 animate-spin text-[#A84F70] mx-auto" />
+          <p className="text-xs text-[#525666]">Finding verified hospitals and healthcare facilities...</p>
         </div>
       ) : facilities.length === 0 ? (
         <div className="p-12 text-center bg-white rounded-3xl border border-[#E9E4E5] shadow-xs space-y-3">
-          <Building2 className="w-8 h-8 text-[#777985] mx-auto" />
+          <Building2 className="w-8 h-8 text-[#525666] mx-auto" />
           <h3 className="font-serif text-base font-bold text-[#243B5A]">No Facilities Found</h3>
-          <p className="text-xs text-[#777985] max-w-md mx-auto">
+          <p className="text-xs text-[#525666] max-w-md mx-auto">
             Try adjusting your search keyword or city filter to view accredited maternity hospital suggestions.
           </p>
           <button
@@ -519,7 +519,7 @@ export const HospitalSuggestionsSection: React.FC<HospitalSuggestionsSectionProp
                           <span>Verified Provider</span>
                         </span>
                       )}
-                      <span className="inline-flex items-center gap-1 text-[10px] font-bold text-amber-600 bg-amber-50 px-2 py-0.5 rounded-full">
+                      <span className="inline-flex items-center gap-1 text-[10px] font-bold text-amber-800 bg-amber-50 px-2 py-0.5 rounded-full">
                         <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
                         <span>{facility.rating.toFixed(1)}</span>
                       </span>
@@ -532,13 +532,13 @@ export const HospitalSuggestionsSection: React.FC<HospitalSuggestionsSectionProp
                   </h3>
 
                   {/* Location & Distance */}
-                  <div className="space-y-1 text-xs text-[#777985]">
+                  <div className="space-y-1 text-xs text-[#525666]">
                     <div className="flex items-start gap-1.5">
                       <MapPin className="w-3.5 h-3.5 text-[#A84F70] shrink-0 mt-0.5" />
                       <span className="line-clamp-2 leading-tight">{facility.location}</span>
                     </div>
                     {facility.distanceEstimate && (
-                      <div className="text-[11px] font-semibold text-[#7696B8] pl-5">
+                      <div className="text-[11px] font-semibold text-[#46617E] pl-5">
                         Approx. {facility.distanceEstimate} away
                       </div>
                     )}
@@ -546,7 +546,7 @@ export const HospitalSuggestionsSection: React.FC<HospitalSuggestionsSectionProp
 
                   {/* Verified Specialties Tags */}
                   <div className="pt-2 border-t border-[#E9E4E5]">
-                    <div className="text-[10px] font-bold uppercase tracking-wider text-[#777985] mb-1.5">
+                    <div className="text-[10px] font-bold uppercase tracking-wider text-[#525666] mb-1.5">
                       Specialties
                     </div>
                     <div className="flex flex-wrap gap-1">
@@ -563,9 +563,9 @@ export const HospitalSuggestionsSection: React.FC<HospitalSuggestionsSectionProp
 
                   {/* Phone & Emergency */}
                   <div className="pt-2 border-t border-[#E9E4E5] space-y-1 text-xs">
-                    <div className="flex items-center justify-between text-[#777985]">
+                    <div className="flex items-center justify-between text-[#525666]">
                       <span className="flex items-center gap-1">
-                        <Phone className="w-3 h-3 text-[#7696B8]" />
+                        <Phone className="w-3 h-3 text-[#46617E]" />
                         <span>Desk:</span>
                       </span>
                       <span className="font-mono font-bold text-[#243B5A]">{facility.phone}</span>
@@ -609,7 +609,7 @@ export const HospitalSuggestionsSection: React.FC<HospitalSuggestionsSectionProp
                     onClick={() => handleSelectPreferred(isPreferred ? null : facility)}
                     className={`w-full py-2 px-3 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 ${isPreferred
                         ? 'bg-emerald-50 text-emerald-800 border border-emerald-300'
-                        : 'bg-white border border-[#E9E4E5] hover:border-[#D58AA0] text-[#777985] hover:text-[#A84F70]'
+                        : 'bg-white border border-[#E9E4E5] hover:border-[#D58AA0] text-[#525666] hover:text-[#A84F70]'
                       }`}
                   >
                     {isPreferred ? (
@@ -619,7 +619,7 @@ export const HospitalSuggestionsSection: React.FC<HospitalSuggestionsSectionProp
                       </>
                     ) : (
                       <>
-                        <Heart className="w-3.5 h-3.5 text-[#D58AA0]" />
+                        <Heart className="w-3.5 h-3.5 text-[#A84F70]" />
                         <span>Save as Preferred Hospital (Optional)</span>
                       </>
                     )}
@@ -644,7 +644,7 @@ export const HospitalSuggestionsSection: React.FC<HospitalSuggestionsSectionProp
               </div>
               <button
                 onClick={() => setSelectedDetailFacility(null)}
-                className="text-[#777985] hover:text-[#243B5A]"
+                className="text-[#525666] hover:text-[#243B5A]"
               >
                 ✕
               </button>
@@ -652,23 +652,23 @@ export const HospitalSuggestionsSection: React.FC<HospitalSuggestionsSectionProp
 
             <div className="space-y-3 text-xs">
               <div className="p-3 rounded-2xl bg-[#FFFCFA] border border-[#E9E4E5]">
-                <div className="font-bold text-[#777985] text-[10px] uppercase">Address & Location</div>
+                <div className="font-bold text-[#525666] text-[10px] uppercase">Address & Location</div>
                 <div className="font-medium text-[#243B5A] mt-0.5">{selectedDetailFacility.location}</div>
                 {selectedDetailFacility.distanceEstimate && (
-                  <div className="text-[11px] text-[#7696B8] mt-1">
+                  <div className="text-[11px] text-[#46617E] mt-1">
                     Approx. {selectedDetailFacility.distanceEstimate}
                   </div>
                 )}
               </div>
 
               <div className="p-3 rounded-2xl bg-[#FFFCFA] border border-[#E9E4E5]">
-                <div className="font-bold text-[#777985] text-[10px] uppercase">Available Specialties</div>
+                <div className="font-bold text-[#525666] text-[10px] uppercase">Available Specialties</div>
                 <div className="font-medium text-[#243B5A] mt-0.5">{selectedDetailFacility.specialties}</div>
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div className="p-3 rounded-2xl bg-[#FFFCFA] border border-[#E9E4E5]">
-                  <div className="font-bold text-[#777985] text-[10px] uppercase">General Desk</div>
+                  <div className="font-bold text-[#525666] text-[10px] uppercase">General Desk</div>
                   <div className="font-mono font-bold text-[#243B5A] mt-0.5">{selectedDetailFacility.phone}</div>
                 </div>
                 <div className="p-3 rounded-2xl bg-rose-50 border border-rose-200">
@@ -688,7 +688,7 @@ export const HospitalSuggestionsSection: React.FC<HospitalSuggestionsSectionProp
                     className="text-xs text-[#243B5A] hover:underline flex items-center gap-1 font-semibold"
                   >
                     <span>Visit Hospital Official Website</span>
-                    <ExternalLink className="w-3 h-3 text-[#D58AA0]" />
+                    <ExternalLink className="w-3 h-3 text-[#A84F70]" />
                   </a>
                 </div>
               )}
@@ -698,7 +698,7 @@ export const HospitalSuggestionsSection: React.FC<HospitalSuggestionsSectionProp
               <button
                 type="button"
                 onClick={() => setSelectedDetailFacility(null)}
-                className="px-4 py-2 text-[#777985] font-bold text-xs"
+                className="px-4 py-2 text-[#525666] font-bold text-xs"
               >
                 Close
               </button>
@@ -725,7 +725,7 @@ export const HospitalSuggestionsSection: React.FC<HospitalSuggestionsSectionProp
                 <h3 className="font-serif text-lg font-bold text-[#243B5A]">
                   {bookingSuccessResult ? 'Booking Confirmation' : 'Book Appointment'}
                 </h3>
-                <p className="text-xs text-[#777985]">{bookingFacility.name} • {bookingFacility.city}</p>
+                <p className="text-xs text-[#525666]">{bookingFacility.name} • {bookingFacility.city}</p>
               </div>
               <button
                 type="button"
@@ -733,7 +733,7 @@ export const HospitalSuggestionsSection: React.FC<HospitalSuggestionsSectionProp
                   setBookingFacility(null);
                   setBookingSuccessResult(null);
                 }}
-                className="text-[#777985] hover:text-[#243B5A]"
+                className="text-[#525666] hover:text-[#243B5A]"
               >
                 ✕
               </button>
@@ -742,7 +742,7 @@ export const HospitalSuggestionsSection: React.FC<HospitalSuggestionsSectionProp
             {bookingSuccessResult ? (
               <div className="space-y-4 py-2 animate-fade-in">
                 <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-center space-y-2">
-                  <div className="w-12 h-12 mx-auto rounded-full bg-emerald-100 flex items-center justify-center text-emerald-600">
+                  <div className="w-12 h-12 mx-auto rounded-full bg-emerald-100 flex items-center justify-center text-emerald-800">
                     <CheckCircle2 className="w-6 h-6" />
                   </div>
                   <h4 className="font-serif text-base font-bold text-emerald-900">
@@ -755,27 +755,27 @@ export const HospitalSuggestionsSection: React.FC<HospitalSuggestionsSectionProp
 
                 <div className="bg-[#FFFCFA] rounded-2xl border border-[#E9E4E5] p-4 text-xs space-y-2 text-[#243B5A]">
                   <div className="flex justify-between border-b border-[#E9E4E5] pb-1.5">
-                    <span className="text-[#777985]">Appointment ID:</span>
+                    <span className="text-[#525666]">Appointment ID:</span>
                     <span className="font-mono font-bold text-[#A84F70]">{bookingSuccessResult.id}</span>
                   </div>
                   <div className="flex justify-between border-b border-[#E9E4E5] pb-1.5">
-                    <span className="text-[#777985]">Hospital:</span>
+                    <span className="text-[#525666]">Hospital:</span>
                     <span className="font-semibold">{bookingSuccessResult.hospitalName}</span>
                   </div>
                   <div className="flex justify-between border-b border-[#E9E4E5] pb-1.5">
-                    <span className="text-[#777985]">Doctor:</span>
+                    <span className="text-[#525666]">Doctor:</span>
                     <span className="font-semibold">{bookingSuccessResult.doctorName}</span>
                   </div>
                   <div className="flex justify-between border-b border-[#E9E4E5] pb-1.5">
-                    <span className="text-[#777985]">Date & Time:</span>
+                    <span className="text-[#525666]">Date & Time:</span>
                     <span className="font-semibold">{bookingSuccessResult.date} at {bookingSuccessResult.time}</span>
                   </div>
                   <div className="flex justify-between border-b border-[#E9E4E5] pb-1.5">
-                    <span className="text-[#777985]">Reason:</span>
+                    <span className="text-[#525666]">Reason:</span>
                     <span className="font-semibold">{bookingSuccessResult.purpose}</span>
                   </div>
                   <div className="flex justify-between items-center border-b border-[#E9E4E5] pb-1.5">
-                    <span className="text-[#777985]">Approval Decision:</span>
+                    <span className="text-[#525666]">Approval Decision:</span>
                     {bookingSuccessResult.approvalType === 'AUTO_APPROVED' ? (
                       <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 font-bold text-[11px]">
                         ⚡ Auto-Approved (Dr Available)
@@ -792,7 +792,7 @@ export const HospitalSuggestionsSection: React.FC<HospitalSuggestionsSectionProp
                     </div>
                   )}
                   <div className="flex justify-between">
-                    <span className="text-[#777985]">Initial Status:</span>
+                    <span className="text-[#525666]">Initial Status:</span>
                     <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200 font-bold text-[10px]">
                       {bookingSuccessResult.status}
                     </span>
@@ -872,7 +872,7 @@ export const HospitalSuggestionsSection: React.FC<HospitalSuggestionsSectionProp
                         onClick={() => setBookingTime(slot.time)}
                         className={`py-2 px-2 rounded-xl text-[11px] font-bold border transition-all ${
                           !slot.available
-                            ? 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed line-through'
+                            ? 'bg-slate-100 text-[#525666] border-slate-200 cursor-not-allowed line-through'
                             : bookingTime === slot.time
                               ? 'bg-[#243B5A] text-white border-[#243B5A]'
                               : 'bg-[#FFFCFA] text-[#243B5A] border-[#E9E4E5] hover:border-[#A84F70]'
@@ -899,7 +899,7 @@ export const HospitalSuggestionsSection: React.FC<HospitalSuggestionsSectionProp
                     {/* Next Available Dates for Selected Doctor */}
                     {alternatives.nextAvailableDates && alternatives.nextAvailableDates.length > 0 && (
                       <div className="space-y-1">
-                        <span className="text-[11px] font-semibold text-[#777985]">
+                        <span className="text-[11px] font-semibold text-[#525666]">
                           Next Open Dates for this Doctor:
                         </span>
                         <div className="flex flex-wrap gap-1.5">
@@ -923,7 +923,7 @@ export const HospitalSuggestionsSection: React.FC<HospitalSuggestionsSectionProp
                     {/* Alternative Available Doctors in Hospital */}
                     {alternatives.alternativeDoctors && alternatives.alternativeDoctors.length > 0 && (
                       <div className="space-y-1 pt-1 border-t border-[#E9E4E5]/60">
-                        <span className="text-[11px] font-semibold text-[#777985]">
+                        <span className="text-[11px] font-semibold text-[#525666]">
                           Other Available Doctors on {bookingDate}:
                         </span>
                         <div className="flex flex-wrap gap-2">
@@ -938,7 +938,7 @@ export const HospitalSuggestionsSection: React.FC<HospitalSuggestionsSectionProp
                               className="px-3 py-1.5 rounded-xl bg-white border border-[#E9E4E5] text-[11px] text-left hover:border-teal-600 hover:bg-teal-50"
                             >
                               <div className="font-bold text-[#243B5A]">{doc.doctorName}</div>
-                              <div className="text-[10px] text-[#777985]">{doc.specialization || 'Obstetrician'} • {doc.availableSlotsCount} slots open</div>
+                              <div className="text-[10px] text-[#525666]">{doc.specialization || 'Obstetrician'} • {doc.availableSlotsCount} slots open</div>
                             </button>
                           ))}
                         </div>
@@ -988,7 +988,7 @@ export const HospitalSuggestionsSection: React.FC<HospitalSuggestionsSectionProp
                   <button
                     type="button"
                     onClick={() => setBookingFacility(null)}
-                    className="px-4 py-2 text-xs font-bold text-[#777985]"
+                    className="px-4 py-2 text-xs font-bold text-[#525666]"
                   >
                     Cancel
                   </button>
@@ -1014,7 +1014,7 @@ export const HospitalSuggestionsSection: React.FC<HospitalSuggestionsSectionProp
             className="w-full max-w-md bg-white rounded-3xl p-6 shadow-2xl border border-[#E9E4E5] space-y-4"
           >
             <h3 className="font-serif text-lg font-bold text-[#243B5A]">Request Reschedule</h3>
-            <p className="text-xs text-[#777985]">{rescheduleTarget.hospitalName}</p>
+            <p className="text-xs text-[#525666]">{rescheduleTarget.hospitalName}</p>
             <div>
               <label className="block text-xs font-bold text-[#243B5A] mb-1">New Date</label>
               <input
@@ -1041,7 +1041,7 @@ export const HospitalSuggestionsSection: React.FC<HospitalSuggestionsSectionProp
               <button
                 type="button"
                 onClick={() => setRescheduleTarget(null)}
-                className="px-4 py-2 text-xs font-bold text-[#777985]"
+                className="px-4 py-2 text-xs font-bold text-[#525666]"
               >
                 Cancel
               </button>

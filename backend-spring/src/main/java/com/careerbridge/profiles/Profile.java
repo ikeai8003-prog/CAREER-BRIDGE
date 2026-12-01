@@ -135,6 +135,24 @@ public class Profile {
     @Column(name = "preferredLearning", columnDefinition = "TEXT")
     private String preferredLearning;
 
+    @Column(name = "education", length = 128)
+    private String education;
+
+    @Column(name = "preferredLanguage", length = 64)
+    private String preferredLanguage = "en";
+
+    @Column(name = "privacyAccepted", nullable = false)
+    private Boolean privacyAccepted = false;
+
+    @Column(name = "termsAccepted", nullable = false)
+    private Boolean termsAccepted = false;
+
+    @Column(name = "onboardingStatus", length = 64, nullable = false)
+    private String onboardingStatus = "INCOMPLETE";
+
+    @Column(name = "onboardingCompleted", nullable = false)
+    private Boolean onboardingCompleted = false;
+
     @Column(name = "readinessScore", nullable = false)
     private Integer readinessScore = 65;
 
@@ -161,6 +179,11 @@ public class Profile {
         if (this.isPlaced == null) this.isPlaced = false;
         if (this.placementVerified == null) this.placementVerified = false;
         if (this.consentAccepted == null) this.consentAccepted = true;
+        if (this.privacyAccepted == null) this.privacyAccepted = false;
+        if (this.termsAccepted == null) this.termsAccepted = false;
+        if (this.onboardingCompleted == null) this.onboardingCompleted = false;
+        if (this.onboardingStatus == null || this.onboardingStatus.isBlank()) this.onboardingStatus = "INCOMPLETE";
+        if (this.preferredLanguage == null || this.preferredLanguage.isBlank()) this.preferredLanguage = "en";
         if (this.readinessScore == null) this.readinessScore = 65;
         if (this.profileVisibility == null) this.profileVisibility = "EMPLOYERS_ONLY";
         if (this.workPreference == null) this.workPreference = "HYBRID";
@@ -256,6 +279,18 @@ public class Profile {
     public void setAvailability(String availability) { this.availability = availability; }
     public String getPreferredLearning() { return preferredLearning; }
     public void setPreferredLearning(String preferredLearning) { this.preferredLearning = preferredLearning; }
+    public String getEducation() { return education; }
+    public void setEducation(String education) { this.education = education; }
+    public String getPreferredLanguage() { return preferredLanguage; }
+    public void setPreferredLanguage(String preferredLanguage) { this.preferredLanguage = preferredLanguage; }
+    public Boolean getPrivacyAccepted() { return privacyAccepted; }
+    public void setPrivacyAccepted(Boolean privacyAccepted) { this.privacyAccepted = privacyAccepted; }
+    public Boolean getTermsAccepted() { return termsAccepted; }
+    public void setTermsAccepted(Boolean termsAccepted) { this.termsAccepted = termsAccepted; }
+    public String getOnboardingStatus() { return onboardingStatus; }
+    public void setOnboardingStatus(String onboardingStatus) { this.onboardingStatus = onboardingStatus; }
+    public Boolean getOnboardingCompleted() { return onboardingCompleted; }
+    public void setOnboardingCompleted(Boolean onboardingCompleted) { this.onboardingCompleted = onboardingCompleted; }
     public Integer getReadinessScore() { return readinessScore; }
     public void setReadinessScore(Integer readinessScore) { this.readinessScore = readinessScore; }
     public String getProfileVisibility() { return profileVisibility; }

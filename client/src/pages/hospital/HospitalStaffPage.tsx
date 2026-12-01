@@ -317,7 +317,7 @@ export const HospitalStaffPage: React.FC = () => {
             <h1 className="font-playfair text-2xl sm:text-3xl font-bold text-[#243B5A]">
               Doctors & Staff
             </h1>
-            <p className="text-sm text-[#777985] mt-1">
+            <p className="text-sm text-[#525666] mt-1">
               Manage obstetricians, nurses, nutritionists, and receptionists with role-based access.
             </p>
           </div>
@@ -342,7 +342,7 @@ export const HospitalStaffPage: React.FC = () => {
               className={`px-3.5 py-1.5 rounded-xl text-xs font-bold border transition-colors ${
                 roleFilter === role
                   ? 'bg-[#243B5A] text-white border-[#243B5A]'
-                  : 'bg-[#FFFCFA] text-[#777985] border-[#E9E4E5] hover:text-[#243B5A]'
+                  : 'bg-[#FFFCFA] text-[#525666] border-[#E9E4E5] hover:text-[#243B5A]'
               }`}
             >
               {role.replace('_', ' ')}
@@ -361,13 +361,13 @@ export const HospitalStaffPage: React.FC = () => {
       {loading ? (
         <div className="bg-white rounded-3xl border border-[#E9E4E5] p-12 text-center">
           <Loader2 className="w-7 h-7 animate-spin text-[#243B5A] mx-auto mb-3" />
-          <p className="text-sm text-[#777985]">Loading clinical team...</p>
+          <p className="text-sm text-[#525666]">Loading clinical team...</p>
         </div>
       ) : staff.length === 0 ? (
         <div className="bg-white rounded-3xl border border-[#E9E4E5] p-10 text-center">
           <Stethoscope className="w-10 h-10 text-teal-600 mx-auto mb-3" />
           <h3 className="font-playfair text-xl font-bold text-[#243B5A]">No Staff Found</h3>
-          <p className="text-sm text-[#777985] mt-1">Add doctors, nurses, and care coordinators to your roster.</p>
+          <p className="text-sm text-[#525666] mt-1">Add doctors, nurses, and care coordinators to your roster.</p>
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -390,7 +390,7 @@ export const HospitalStaffPage: React.FC = () => {
                       {member.staffRole.replace('_', ' ')}
                     </span>
                   </div>
-                  <p className="text-xs font-medium text-[#777985] mt-0.5">
+                  <p className="text-xs font-medium text-[#525666] mt-0.5">
                     {member.department || 'Maternal Care'}
                     {member.specialization ? ` • ${member.specialization}` : ''}
                   </p>
@@ -428,7 +428,7 @@ export const HospitalStaffPage: React.FC = () => {
                 )}
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-[#777985] pt-1 border-t border-[#E9E4E5]/70">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-[#525666] pt-1 border-t border-[#E9E4E5]/70">
                 {member.email && (
                   <span className="inline-flex items-center gap-1.5 truncate">
                     <Mail className="w-3.5 h-3.5 shrink-0" /> {member.email}
@@ -664,7 +664,7 @@ export const HospitalStaffPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setShowAddModal(false)}
-                  className="px-4 py-2 rounded-xl border border-[#E9E4E5] text-xs font-bold text-[#777985]"
+                  className="px-4 py-2 rounded-xl border border-[#E9E4E5] text-xs font-bold text-[#525666]"
                 >
                   Cancel
                 </button>
@@ -822,7 +822,7 @@ export const HospitalStaffPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setEditTarget(null)}
-                  className="px-4 py-2 rounded-xl border border-[#E9E4E5] text-xs font-bold text-[#777985]"
+                  className="px-4 py-2 rounded-xl border border-[#E9E4E5] text-xs font-bold text-[#525666]"
                 >
                   Cancel
                 </button>
@@ -853,14 +853,14 @@ export const HospitalStaffPage: React.FC = () => {
                     Engine v2.0
                   </span>
                 </div>
-                <p className="text-xs text-[#777985] mt-1">
+                <p className="text-xs text-[#525666] mt-1">
                   Configure working sessions, breaks, leaves, and capacities for <strong className="text-[#243B5A]">{scheduleDoctor.fullName}</strong>.
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setScheduleDoctor(null)}
-                className="p-1.5 rounded-xl border border-[#E9E4E5] text-[#777985] hover:text-[#243B5A]"
+                className="p-1.5 rounded-xl border border-[#E9E4E5] text-[#525666] hover:text-[#243B5A]"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -876,7 +876,7 @@ export const HospitalStaffPage: React.FC = () => {
             {loadingSchedule ? (
               <div className="py-12 text-center">
                 <Loader2 className="w-6 h-6 animate-spin text-teal-700 mx-auto mb-2" />
-                <p className="text-xs text-[#777985]">Loading doctor availability profile...</p>
+                <p className="text-xs text-[#525666]">Loading doctor availability profile...</p>
               </div>
             ) : (
               <form onSubmit={handleSaveSchedule} className="space-y-5 text-xs">
@@ -885,7 +885,7 @@ export const HospitalStaffPage: React.FC = () => {
                   <div className="flex items-center justify-between">
                     <div>
                       <h4 className="font-bold text-sm text-[#243B5A]">Doctor Status & Daily Hours</h4>
-                      <p className="text-[#777985] text-[11px]">Controls whether doctor is active and daily working boundary.</p>
+                      <p className="text-[#525666] text-[11px]">Controls whether doctor is active and daily working boundary.</p>
                     </div>
                     <label className="flex items-center gap-2 cursor-pointer">
                       <span className="font-bold text-[11px] text-[#243B5A]">Active for Bookings:</span>
@@ -964,7 +964,7 @@ export const HospitalStaffPage: React.FC = () => {
                 {/* 2. Working Days */}
                 <div className="bg-[#FFFCFA] p-4 rounded-2xl border border-[#E9E4E5] space-y-2">
                   <h4 className="font-bold text-sm text-[#243B5A]">Working Days</h4>
-                  <p className="text-[#777985] text-[11px]">Select active consultation days for this doctor.</p>
+                  <p className="text-[#525666] text-[11px]">Select active consultation days for this doctor.</p>
                   <div className="flex flex-wrap gap-2 pt-1">
                     {['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY'].map((day) => {
                       const isWorking = scheduleForm.workingDays?.includes(day);
@@ -980,7 +980,7 @@ export const HospitalStaffPage: React.FC = () => {
                           className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition-colors ${
                             isWorking
                               ? 'bg-teal-700 text-white border-teal-700'
-                              : 'bg-white text-[#777985] border-[#E9E4E5] hover:border-teal-700'
+                              : 'bg-white text-[#525666] border-[#E9E4E5] hover:border-teal-700'
                           }`}
                         >
                           {day.substring(0, 3)}
@@ -1034,7 +1034,7 @@ export const HospitalStaffPage: React.FC = () => {
                           placeholder="09:00 AM"
                           className="w-1/4 px-2 py-1 rounded-lg border border-[#E9E4E5] text-[11px]"
                         />
-                        <span className="text-[#777985]">-</span>
+                        <span className="text-[#525666]">-</span>
                         <input
                           type="text"
                           value={sess.endTime}
@@ -1052,7 +1052,7 @@ export const HospitalStaffPage: React.FC = () => {
                             const cur = scheduleForm.workingSessions.filter((_: any, i: number) => i !== idx);
                             setScheduleForm({ ...scheduleForm, workingSessions: cur });
                           }}
-                          className="p-1 text-rose-600 hover:bg-rose-50 rounded"
+                          className="p-1 text-rose-800 hover:bg-rose-50 rounded"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
@@ -1102,7 +1102,7 @@ export const HospitalStaffPage: React.FC = () => {
                           placeholder="01:00 PM"
                           className="w-1/4 px-2 py-1 rounded-lg border border-[#E9E4E5] text-[11px]"
                         />
-                        <span className="text-[#777985]">-</span>
+                        <span className="text-[#525666]">-</span>
                         <input
                           type="text"
                           value={brk.endTime}
@@ -1120,7 +1120,7 @@ export const HospitalStaffPage: React.FC = () => {
                             const cur = scheduleForm.breakTimings.filter((_: any, i: number) => i !== idx);
                             setScheduleForm({ ...scheduleForm, breakTimings: cur });
                           }}
-                          className="p-1 text-rose-600 hover:bg-rose-50 rounded"
+                          className="p-1 text-rose-800 hover:bg-rose-50 rounded"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
@@ -1158,7 +1158,7 @@ export const HospitalStaffPage: React.FC = () => {
                       </span>
                     ))}
                     {(!scheduleForm.plannedLeaveDates?.length && !scheduleForm.emergencyLeaveDates?.length) && (
-                      <span className="text-xs text-[#777985]">No active leaves recorded.</span>
+                      <span className="text-xs text-[#525666]">No active leaves recorded.</span>
                     )}
                   </div>
 
@@ -1216,7 +1216,7 @@ export const HospitalStaffPage: React.FC = () => {
                       </div>
                     ))}
                     {!scheduleForm.temporaryUnavailablePeriods?.length && (
-                      <span className="text-xs text-[#777985]">No temporary slot blocks.</span>
+                      <span className="text-xs text-[#525666]">No temporary slot blocks.</span>
                     )}
                   </div>
 
@@ -1234,7 +1234,7 @@ export const HospitalStaffPage: React.FC = () => {
                       placeholder="02:00 PM"
                       className="w-24 px-2.5 py-1.5 rounded-lg border border-[#E9E4E5] bg-white text-xs"
                     />
-                    <span className="text-[#777985]">-</span>
+                    <span className="text-[#525666]">-</span>
                     <input
                       type="text"
                       value={newBlockEndTime}
@@ -1285,7 +1285,7 @@ export const HospitalStaffPage: React.FC = () => {
                           className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition-colors ${
                             isSupported
                               ? 'bg-teal-700 text-white border-teal-700'
-                              : 'bg-white text-[#777985] border-[#E9E4E5] hover:border-teal-700'
+                              : 'bg-white text-[#525666] border-[#E9E4E5] hover:border-teal-700'
                           }`}
                         >
                           {type.replace(/_/g, ' ')}
@@ -1300,7 +1300,7 @@ export const HospitalStaffPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setScheduleDoctor(null)}
-                    className="px-4 py-2 rounded-xl border border-[#E9E4E5] text-xs font-bold text-[#777985]"
+                    className="px-4 py-2 rounded-xl border border-[#E9E4E5] text-xs font-bold text-[#525666]"
                   >
                     Close
                   </button>

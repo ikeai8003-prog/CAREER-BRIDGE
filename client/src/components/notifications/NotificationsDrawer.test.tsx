@@ -273,4 +273,55 @@ describe('Platform-Specific Dynamic Notifications Suite', () => {
     expect(screen.getAllByText('Support Tickets').length).toBeGreaterThan(0);
     expect(screen.getByText('System Alerts')).toBeInTheDocument();
   });
+
+  it('6. Hospital Portal: requests platform=HOSPITAL notifications, marks read, and navigates on click', async () => {
+    const mockHospitalUser = {
+      id: 'hosp-1',
+      email: 'hospital.care@careerbridge.org',
+      role: 'HOSPITAL_ADMIN',
+    };
+
+    const mockApiRes = {
+      platform: 'HOSPITAL',
+      total: 2,
+      unreadCount: 1,
+      categories: [
+        { id: 'appointments', name: 'Appointments', count: 1, unreadCount: 1, targetTab: 'hospital-appointments' },
+        { id: 'patient-messages', name: 'Patient Messages', count: 1, unreadCount: 0, targetTab: 'hospital-communication' },
+      ],
+      notifications: [
+        {
+          id: 'nh-1',
+          category: 'Appointments',
+          title: 'Appointment Pending Review: Ananya Sharma',
+          message: 'Antenatal Visit booked for 2026-12-15.',
+          isRead: false,
+          targetTab: 'hospital-appointments',
+          createdAt: '2026-12-01T10:00:00Z',
+        },
+        {
+          id: 'nh-2',
+          category: 'Patient Messages',
+          title: 'New Patient Message',
+          message: 'Question about lab report.',
+          isRead: true,
+          targetTab: 'hospital-communication',
+          createdAt: '2026-12-01T09:00:00Z',
+        },
+      ],
+    };
+
+    const mockNavigate = vi.fn();
+    renderDrawer(mockHospitalUser, mockApiRes, mockNavigate);
+
+    expect(await screen.findByText('Hospital Clinical Portal')).toBeInTheDocument();
+    expect(api.getNotifications).toHaveBeenCalledWith({ platform: 'HOSPITAL' });
+    expect(screen.getByText('Appointment Pending Review: Ananya Sharma')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByText('Appointment Pending Review: Ananya Sharma'));
+    await waitFor(() => {
+      expect(api.markNotificationRead).toHaveBeenCalledWith('nh-1');
+      expect(mockNavigate).toHaveBeenCalledWith('hospital-appointments');
+    });
+  });
 });

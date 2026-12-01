@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import api from '../services/api';
-import { User, UserRole } from '../types';
+import { User, UserRole, PersonalizedDashboardConfig } from '../types';
 
 export interface RecruiterNotice {
   type: 'REJECTED' | 'PENDING';
@@ -13,19 +13,29 @@ interface AuthContextType {
   user: User | null;
   token: string | null;
   isLoading: boolean;
+  dashboardConfig: PersonalizedDashboardConfig | null;
   recruiterNotice: RecruiterNotice | null;
   setRecruiterNotice: (notice: RecruiterNotice | null) => void;
   clearRecruiterNotice: () => void;
   login: (emailOrUsername: string, password: string, role?: UserRole) => Promise<User>;
+  verifyOtpLogin: (phone: string, otp: string) => Promise<User>;
+  registerWithMobile: (data: {
+    fullName: string;
+    phone: string;
+    otpVerificationToken: string;
+    email?: string;
+    password?: string;
+  }) => Promise<User>;
   adminLogin: (username: string, password: string) => Promise<User>;
   hospitalLogin: (username: string, password: string) => Promise<{ user: User; hospital: any; mustChangePassword?: boolean }>;
   register: (data: any) => Promise<void>;
   demoLogin: (
     role: UserRole,
-    journey?: 'PREGNANT' | 'MATERNITY_LEAVE' | 'CAREER_BREAK' | 'MATERNITY_RETURN'
+    journey?: string
   ) => Promise<void>;
   logout: () => void;
   refreshUser: () => Promise<void>;
+  refreshDashboard: () => Promise<PersonalizedDashboardConfig | null>;
   updateProfileState: (updatedProfile: any) => void;
 }
 
@@ -33,16 +43,20 @@ const defaultAuthContext: AuthContextType = {
   user: null,
   token: null,
   isLoading: false,
+  dashboardConfig: null,
   recruiterNotice: null,
   setRecruiterNotice: () => {},
   clearRecruiterNotice: () => {},
   login: async () => ({ id: '', email: '', role: 'RETURNER' }),
+  verifyOtpLogin: async () => ({ id: '', email: '', role: 'RETURNER' }),
+  registerWithMobile: async () => ({ id: '', email: '', role: 'RETURNER' }),
   adminLogin: async () => ({ id: '', email: '', role: 'ADMIN' }),
   hospitalLogin: async () => ({ user: { id: '', email: '', role: 'HOSPITAL_ADMIN' }, hospital: null, mustChangePassword: false }),
   register: async () => {},
   demoLogin: async () => {},
   logout: () => {},
   refreshUser: async () => {},
+  refreshDashboard: async () => null,
   updateProfileState: () => {},
 };
 
@@ -66,9 +80,26 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [user, setUser] = useState<User | null>(null);
   const [token, setToken] = useState<string | null>(localStorage.getItem('careerbridge_token'));
   const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [dashboardConfig, setDashboardConfig] = useState<PersonalizedDashboardConfig | null>(null);
   const [recruiterNotice, setRecruiterNotice] = useState<RecruiterNotice | null>(null);
 
   const clearRecruiterNotice = () => setRecruiterNotice(null);
+
+  const fetchDashboardConfig = async (): Promise<PersonalizedDashboardConfig | null> => {
+    try {
+      const currentToken = localStorage.getItem('careerbridge_token');
+      if (!currentToken) {
+        setDashboardConfig(null);
+        return null;
+      }
+      const config = await api.getPersonalizedDashboard();
+      setDashboardConfig(config);
+      return config;
+    } catch (err) {
+      console.warn('Failed to load personalized dashboard configuration:', err);
+      return null;
+    }
+  };
 
   useEffect(() => {
     const handleRecruiterRejected = (event: any) => {
@@ -76,6 +107,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       clearLocalSession();
       setToken(null);
       setUser(null);
+      setDashboardConfig(null);
       setRecruiterNotice({
         type: 'REJECTED',
         message:
@@ -113,14 +145,17 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         setToken(currentToken);
         if (data.user?.email) localStorage.setItem('careerbridge_user_email', data.user.email);
         if (data.user?.profile?.fullName) localStorage.setItem('careerbridge_user_name', data.user.profile.fullName);
+        await fetchDashboardConfig();
       } else {
         setToken(null);
         setUser(null);
+        setDashboardConfig(null);
       }
     } catch {
       clearLocalSession();
       setToken(null);
       setUser(null);
+      setDashboardConfig(null);
     } finally {
       setIsLoading(false);
     }
@@ -137,6 +172,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setToken(res.token);
       setUser(res.user);
       setRecruiterNotice(null);
+      await fetchDashboardConfig();
       return res.user;
     } catch (err: any) {
       if (
@@ -176,6 +212,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setToken(res.token);
       setUser(res.user);
       setRecruiterNotice(null);
+      await fetchDashboardConfig();
       return res.user;
     } finally {
       setIsLoading(false);
@@ -189,6 +226,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setToken(res.token);
       setUser(res.user);
       setRecruiterNotice(null);
+      await fetchDashboardConfig();
       return res;
     } finally {
       setIsLoading(false);
@@ -202,6 +240,44 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setToken(res.token);
       setUser(res.user);
       setRecruiterNotice(null);
+      await fetchDashboardConfig();
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const verifyOtpLogin = async (phone: string, otp: string): Promise<User> => {
+    setIsLoading(true);
+    try {
+      const res = await api.verifyOtp(phone, otp, 'LOGIN');
+      if (!res.token || !res.user) {
+        throw new Error('OTP login response missing session token.');
+      }
+      setToken(res.token);
+      setUser(res.user);
+      setRecruiterNotice(null);
+      await fetchDashboardConfig();
+      return res.user;
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const registerWithMobile = async (data: {
+    fullName: string;
+    phone: string;
+    otpVerificationToken: string;
+    email?: string;
+    password?: string;
+  }): Promise<User> => {
+    setIsLoading(true);
+    try {
+      const res = await api.registerWithMobile(data);
+      setToken(res.token);
+      setUser(res.user);
+      setRecruiterNotice(null);
+      await fetchDashboardConfig();
+      return res.user;
     } finally {
       setIsLoading(false);
     }
@@ -209,7 +285,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const demoLogin = async (
     role: UserRole,
-    journey?: 'PREGNANT' | 'MATERNITY_LEAVE' | 'CAREER_BREAK' | 'MATERNITY_RETURN'
+    journey?: string
   ) => {
     setIsLoading(true);
     try {
@@ -217,6 +293,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setToken(res.token);
       setUser(res.user);
       setRecruiterNotice(null);
+      await fetchDashboardConfig();
     } finally {
       setIsLoading(false);
     }
@@ -226,11 +303,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     clearLocalSession();
     setToken(null);
     setUser(null);
+    setDashboardConfig(null);
     setRecruiterNotice(null);
   };
 
   const refreshUser = async () => {
     await fetchCurrentUser();
+    await fetchDashboardConfig();
   };
 
   const updateProfileState = (updatedProfile: any) => {
@@ -242,6 +321,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           ...updatedProfile,
         },
       });
+      fetchDashboardConfig();
     }
   };
 
@@ -251,16 +331,20 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         user,
         token,
         isLoading,
+        dashboardConfig,
         recruiterNotice,
         setRecruiterNotice,
         clearRecruiterNotice,
         login,
+        verifyOtpLogin,
+        registerWithMobile,
         adminLogin,
         hospitalLogin,
         register,
         demoLogin,
         logout,
         refreshUser,
+        refreshDashboard: fetchDashboardConfig,
         updateProfileState,
       }}
     >

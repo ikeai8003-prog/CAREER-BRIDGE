@@ -82,7 +82,7 @@ export const PostpartumPrepPage: React.FC<PostpartumPrepPageProps> = ({
               <Shield className="w-3.5 h-3.5 text-[#F8E8ED]" />
               <span>Postpartum Prep</span>
             </div>
-            <h1 className="font-serif text-2xl sm:text-3xl font-bold tracking-tight">
+            <h1 className="font-serif text-2xl sm:text-3xl font-bold tracking-tight text-white">
               Postpartum Recovery & Fourth-Trimester Readiness
             </h1>
             <p className="mt-1.5 text-sm text-[#E8F0F8] max-w-2xl">
@@ -117,7 +117,7 @@ export const PostpartumPrepPage: React.FC<PostpartumPrepPageProps> = ({
         >
           <div>
             <h2 className="text-base font-bold text-[#243B5A]">Postpartum Care Preferences</h2>
-            <p className="text-xs text-[#777985]">
+            <p className="text-xs text-[#525666]">
               Customize your fourth-trimester support priorities stored in your CareerBridge profile.
             </p>
           </div>
@@ -197,7 +197,7 @@ export const PostpartumPrepPage: React.FC<PostpartumPrepPageProps> = ({
           </div>
 
           <div className="pt-3 border-t border-[#E9E4E5] flex items-center justify-between text-xs">
-            <span className="text-[#777985]">24x7 Maternal Helpline:</span>
+            <span className="text-[#525666]">24x7 Maternal Helpline:</span>
             <a href="tel:108" className="font-bold text-[#A84F70] hover:underline flex items-center gap-1">
               <PhoneCall className="w-3.5 h-3.5" /> 108 Emergency
             </a>

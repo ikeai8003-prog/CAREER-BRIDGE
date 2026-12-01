@@ -270,7 +270,7 @@ export const HospitalCommunicationPage: React.FC = () => {
           <h1 className="font-playfair text-2xl sm:text-3xl font-bold text-[#243B5A]">
             Patient Communication & Acknowledgements
           </h1>
-          <p className="text-sm text-[#777985] mt-1">
+          <p className="text-sm text-[#525666] mt-1">
             Two-way clinical messaging, patient acknowledgements, and follow-up guidance for authorized mothers.
           </p>
         </div>
@@ -283,7 +283,7 @@ export const HospitalCommunicationPage: React.FC = () => {
             className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 ${
               activeViewMode === 'conversations'
                 ? 'bg-[#243B5A] text-white shadow-xs'
-                : 'text-[#777985] hover:text-[#243B5A]'
+                : 'text-[#525666] hover:text-[#243B5A]'
             }`}
           >
             <MessageSquare className="w-3.5 h-3.5" />
@@ -295,7 +295,7 @@ export const HospitalCommunicationPage: React.FC = () => {
             className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 ${
               activeViewMode === 'acknowledgements'
                 ? 'bg-[#243B5A] text-white shadow-xs'
-                : 'text-[#777985] hover:text-[#243B5A]'
+                : 'text-[#525666] hover:text-[#243B5A]'
             }`}
           >
             <FileCheck2 className="w-3.5 h-3.5 text-emerald-400" />
@@ -353,11 +353,11 @@ export const HospitalCommunicationPage: React.FC = () => {
           {loadingAcks ? (
             <div className="py-12 text-center space-y-2">
               <Loader2 className="w-6 h-6 animate-spin text-[#243B5A] mx-auto" />
-              <p className="text-xs text-[#777985]">Loading acknowledgement audit log...</p>
+              <p className="text-xs text-[#525666]">Loading acknowledgement audit log...</p>
             </div>
           ) : allHospitalAcks.length === 0 ? (
-            <div className="py-12 text-center space-y-2 text-[#777985]">
-              <FileCheck2 className="w-10 h-10 text-slate-300 mx-auto" />
+            <div className="py-12 text-center space-y-2 text-[#525666]">
+              <FileCheck2 className="w-10 h-10 text-slate-500 mx-auto" />
               <p className="text-sm font-bold text-[#243B5A]">No Patient Acknowledgements Yet</p>
               <p className="text-xs max-w-md mx-auto">
                 When expectant mothers acknowledge notifications or preparation guidelines, formal records will be logged here.
@@ -367,7 +367,7 @@ export const HospitalCommunicationPage: React.FC = () => {
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
                 <thead>
-                  <tr className="bg-[#FFFCFA] border-b border-[#E9E4E5] text-[#777985] uppercase tracking-wider font-bold text-[10px]">
+                  <tr className="bg-[#FFFCFA] border-b border-[#E9E4E5] text-[#525666] uppercase tracking-wider font-bold text-[10px]">
                     <th className="p-3.5">Acknowledged By</th>
                     <th className="p-3.5">Timestamp</th>
                     <th className="p-3.5">Message Ref</th>
@@ -381,10 +381,10 @@ export const HospitalCommunicationPage: React.FC = () => {
                       <td className="p-3.5 font-bold text-[#243B5A]">
                         {ack.acknowledgedByName || 'Patient'}
                       </td>
-                      <td className="p-3.5 text-[#777985] font-mono">
+                      <td className="p-3.5 text-[#525666] font-mono">
                         {new Date(ack.acknowledgedAt).toLocaleString()}
                       </td>
-                      <td className="p-3.5 text-[#777985] font-mono text-[11px]">
+                      <td className="p-3.5 text-[#525666] font-mono text-[11px]">
                         {ack.messageId.slice(0, 12)}...
                       </td>
                       <td className="p-3.5 text-[#243B5A]">
@@ -413,13 +413,13 @@ export const HospitalCommunicationPage: React.FC = () => {
             {/* Thread Search & Filters */}
             <div className="space-y-2 pb-2 border-b border-[#E9E4E5]">
               <div className="relative">
-                <Search className="w-3.5 h-3.5 text-[#777985] absolute left-3 top-2.5" />
+                <Search className="w-3.5 h-3.5 text-[#525666] absolute left-3 top-2.5" />
                 <input
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Search patient conversations..."
-                  className="w-full pl-8 pr-3 py-1.5 rounded-xl border border-[#E9E4E5] bg-[#FFFCFA] text-xs text-[#243B5A] placeholder:text-[#777985] focus:outline-none focus:ring-1 focus:ring-[#243B5A]"
+                  className="w-full pl-9 pr-3 py-1.5 rounded-xl border border-[#E9E4E5] bg-[#FFFCFA] text-xs text-[#243B5A] placeholder:text-[#5E6475] focus:outline-none focus:ring-1 focus:ring-[#243B5A]"
                 />
               </div>
 
@@ -431,7 +431,7 @@ export const HospitalCommunicationPage: React.FC = () => {
                   className={`px-2.5 py-1 rounded-lg font-bold transition-all ${
                     threadFilter === 'ALL'
                       ? 'bg-[#243B5A] text-white'
-                      : 'bg-[#FFFCFA] border border-[#E9E4E5] text-[#777985] hover:text-[#243B5A]'
+                      : 'bg-[#FFFCFA] border border-[#E9E4E5] text-[#525666] hover:text-[#243B5A]'
                   }`}
                 >
                   All ({threads.length})
@@ -442,7 +442,7 @@ export const HospitalCommunicationPage: React.FC = () => {
                   className={`px-2.5 py-1 rounded-lg font-bold transition-all ${
                     threadFilter === 'UNREAD'
                       ? 'bg-[#A84F70] text-white'
-                      : 'bg-[#FFFCFA] border border-[#E9E4E5] text-[#777985] hover:text-[#A84F70]'
+                      : 'bg-[#FFFCFA] border border-[#E9E4E5] text-[#525666] hover:text-[#A84F70]'
                   }`}
                 >
                   Unread ({threads.filter((t) => t.unreadCount > 0).length})
@@ -453,7 +453,7 @@ export const HospitalCommunicationPage: React.FC = () => {
                   className={`px-2.5 py-1 rounded-lg font-bold transition-all ${
                     threadFilter === 'PENDING_ACK'
                       ? 'bg-amber-600 text-white'
-                      : 'bg-[#FFFCFA] border border-[#E9E4E5] text-[#777985] hover:text-amber-700'
+                      : 'bg-[#FFFCFA] border border-[#E9E4E5] text-[#525666] hover:text-amber-700'
                   }`}
                 >
                   Pending Ack ({threads.filter((t) => (t.unacknowledgedCount || 0) > 0).length})
@@ -466,10 +466,10 @@ export const HospitalCommunicationPage: React.FC = () => {
               {loadingThreads ? (
                 <div className="py-12 text-center space-y-2">
                   <Loader2 className="w-6 h-6 animate-spin text-[#243B5A] mx-auto" />
-                  <p className="text-xs text-[#777985]">Loading conversations...</p>
+                  <p className="text-xs text-[#525666]">Loading conversations...</p>
                 </div>
               ) : filteredThreads.length === 0 ? (
-                <p className="text-xs text-[#777985] p-4 text-center">
+                <p className="text-xs text-[#525666] p-4 text-center">
                   No patient conversations match your filter.
                 </p>
               ) : (
@@ -510,7 +510,7 @@ export const HospitalCommunicationPage: React.FC = () => {
                         </div>
                       </div>
 
-                      <p className="text-xs text-[#777985] truncate mt-1">
+                      <p className="text-xs text-[#525666] truncate mt-1">
                         {t.lastMessage ? (
                           <span>
                             {t.lastSenderType === 'HOSPITAL' ? 'You: ' : ''}
@@ -521,7 +521,7 @@ export const HospitalCommunicationPage: React.FC = () => {
                         )}
                       </p>
 
-                      <div className="flex items-center justify-between mt-1 text-[10px] text-[#777985]">
+                      <div className="flex items-center justify-between mt-1 text-[10px] text-[#525666]">
                         <span>{t.trimester || 'Maternal Patient'}</span>
                         {t.lastMessageAt && (
                           <span>{new Date(t.lastMessageAt).toLocaleDateString([], { month: 'short', day: 'numeric' })}</span>
@@ -546,7 +546,7 @@ export const HospitalCommunicationPage: React.FC = () => {
                     </div>
                     <div>
                       <h2 className="font-bold text-sm text-[#243B5A]">{selectedThread.patientName}</h2>
-                      <p className="text-xs text-[#777985]">
+                      <p className="text-xs text-[#525666]">
                         {selectedThread.patientEmail}
                         {selectedThread.trimester ? ` • ${selectedThread.trimester}` : ''}
                       </p>
@@ -576,11 +576,11 @@ export const HospitalCommunicationPage: React.FC = () => {
                   {loadingMessages ? (
                     <div className="py-12 text-center space-y-2">
                       <Loader2 className="w-6 h-6 animate-spin text-[#243B5A] mx-auto" />
-                      <p className="text-xs text-[#777985]">Loading conversation thread...</p>
+                      <p className="text-xs text-[#525666]">Loading conversation thread...</p>
                     </div>
                   ) : messages.length === 0 ? (
-                    <div className="py-12 text-center text-xs text-[#777985] space-y-2">
-                      <MessageSquare className="w-8 h-8 text-[#7696B8] mx-auto" />
+                    <div className="py-12 text-center text-xs text-[#525666] space-y-2">
+                      <MessageSquare className="w-8 h-8 text-[#46617E] mx-auto" />
                       <p className="font-bold text-sm text-[#243B5A]">No messages exchanged yet</p>
                       <p>Send prenatal instructions, scan preparation details, or appointment guidance below.</p>
                     </div>
@@ -648,7 +648,7 @@ export const HospitalCommunicationPage: React.FC = () => {
                                       In reply to {originalMsg.senderType === 'HOSPITAL' ? 'Care Team' : originalMsg.senderName}:
                                     </span>
                                   </div>
-                                  <p className="italic truncate line-clamp-2">
+                                  <p className="italic line-clamp-2 break-words">
                                     "{originalMsg.messageText}"
                                   </p>
                                 </div>
@@ -660,7 +660,7 @@ export const HospitalCommunicationPage: React.FC = () => {
                               {/* Bottom Timestamp & WhatsApp Ticks inside bubble */}
                               <div
                                 className={`flex items-center justify-end gap-1 pt-0.5 text-[10px] select-none ${
-                                  isHospital ? 'text-slate-300' : 'text-[#777985]'
+                                  isHospital ? 'text-slate-300' : 'text-[#525666]'
                                 }`}
                               >
                                 <span>{formattedTime}</span>
@@ -669,7 +669,7 @@ export const HospitalCommunicationPage: React.FC = () => {
                             </div>
 
                             {/* Interactive Action & Status Bar below bubble */}
-                            <div className={`flex flex-wrap items-center gap-2 mt-1 text-[10px] ${isHospital ? 'justify-end text-[#777985]' : 'justify-start text-[#243B5A]'}`}>
+                            <div className={`flex flex-wrap items-center gap-2 mt-1 text-[10px] ${isHospital ? 'justify-end text-[#525666]' : 'justify-start text-[#243B5A]'}`}>
                               {isHospital ? (
                                 <>
                                   {m.isAcknowledged ? (
@@ -748,12 +748,12 @@ export const HospitalCommunicationPage: React.FC = () => {
                     <div className="flex items-center gap-2 truncate">
                       <CornerUpLeft className="w-3.5 h-3.5 text-[#A84F70] shrink-0" />
                       <span className="font-bold shrink-0">Replying to {replyingToMessage.senderName}:</span>
-                      <span className="truncate italic text-[#777985]">"{replyingToMessage.messageText}"</span>
+                      <span className="truncate italic text-[#525666]">"{replyingToMessage.messageText}"</span>
                     </div>
                     <button
                       type="button"
                       onClick={() => setReplyingToMessage(null)}
-                      className="text-xs text-[#777985] hover:text-[#243B5A] font-bold px-1"
+                      className="text-xs text-[#525666] hover:text-[#243B5A] font-bold px-1"
                     >
                       <X className="w-4 h-4" />
                     </button>
@@ -784,8 +784,8 @@ export const HospitalCommunicationPage: React.FC = () => {
                 </form>
               </>
             ) : (
-              <div className="flex-1 flex flex-col items-center justify-center p-10 text-sm text-[#777985] space-y-2">
-                <User className="w-10 h-10 text-slate-300 mx-auto" />
+              <div className="flex-1 flex flex-col items-center justify-center p-10 text-sm text-[#525666] space-y-2">
+                <User className="w-10 h-10 text-slate-500 mx-auto" />
                 <p className="font-bold text-[#243B5A]">Select a patient conversation</p>
                 <p className="text-xs">Choose an authorized expectant mother on the left to review communication or send updates.</p>
               </div>

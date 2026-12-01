@@ -82,7 +82,7 @@ export const HospitalServicesPage: React.FC = () => {
     return (
       <div className="bg-white rounded-3xl border border-[#E9E4E5] p-12 text-center">
         <Loader2 className="w-7 h-7 animate-spin text-[#243B5A] mx-auto mb-3" />
-        <p className="text-sm text-[#777985]">Loading maternity services...</p>
+        <p className="text-sm text-[#525666]">Loading maternity services...</p>
       </div>
     );
   }
@@ -94,7 +94,7 @@ export const HospitalServicesPage: React.FC = () => {
           <h1 className="font-playfair text-2xl sm:text-3xl font-bold text-[#243B5A]">
             Maternity Services
           </h1>
-          <p className="text-sm text-[#777985] mt-1">
+          <p className="text-sm text-[#525666] mt-1">
             Configure maternity care packages, NICU capabilities, emergency availability, and fee ranges.
           </p>
         </div>
@@ -178,7 +178,7 @@ export const HospitalServicesPage: React.FC = () => {
                   <Baby className="w-4 h-4 text-[#A84F70]" />
                   <h3 className="font-bold text-sm text-[#243B5A]">{s.name}</h3>
                 </div>
-                <p className="text-xs text-[#777985] mt-1">
+                <p className="text-xs text-[#525666] mt-1">
                   {s.category} • {s.feeRange || 'Standard Tariff'}
                 </p>
               </div>
@@ -186,7 +186,7 @@ export const HospitalServicesPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => removeService(s.id)}
-                  className="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50"
+                  className="p-1.5 rounded-lg text-rose-800 hover:bg-rose-50"
                 >
                   <Trash2 className="w-4 h-4" />
                 </button>

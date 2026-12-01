@@ -3,6 +3,8 @@ import { useAuth } from '../../context/AuthContext';
 import api from '../../services/api';
 import { LifeSituation, isHospitalRole } from '../../types';
 import { navigateTo } from '../../services/router';
+import { buildDynamicSidebarFromNeeds } from '../../config/supportMapping';
+import { DynamicSidebar } from '../dashboard/DynamicSidebar';
 import {
   LayoutDashboard,
   Compass,
@@ -63,13 +65,40 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onOpenSettings,
   onOpenRaiseTicket,
 }) => {
-  const { user, logout } = useAuth();
+  const { user, logout, dashboardConfig } = useAuth();
   const [isCollapsed, setIsCollapsed] = useState(false);
   const readiness = user?.profile?.readinessScore || 78;
 
   const activeSituation: LifeSituation =
+    (dashboardConfig?.primarySituation as LifeSituation) ||
     (user?.profile?.lifeSituation as LifeSituation) ||
     'CAREER_BREAK_RETURN';
+
+  const parseNeedsFromProfile = (raw?: string | null): string[] => {
+    if (!raw) return [];
+    const cleaned = raw.includes('|') ? raw.slice(0, raw.indexOf('|')).trim() : raw.trim();
+    if (!cleaned) return [];
+    if (cleaned.startsWith('[') && cleaned.endsWith(']')) {
+      return cleaned.slice(1, -1).split(',').map((s) => s.replace(/["']/g, '').trim()).filter(Boolean);
+    }
+    return cleaned.split(',').map((s) => s.trim()).filter(Boolean);
+  };
+
+  const resolvedNeeds =
+    (dashboardConfig?.selectedNeeds && dashboardConfig.selectedNeeds.length > 0
+      ? dashboardConfig.selectedNeeds
+      : dashboardConfig?.supportRequirements && dashboardConfig.supportRequirements.length > 0
+      ? dashboardConfig.supportRequirements
+      : parseNeedsFromProfile(user?.profile?.additionalSupportRequirements)) || [];
+
+  const dynamicSidebarItems =
+    user?.role === 'RETURNER' && !user?.profile?.isPlaced
+      ? dashboardConfig?.sidebarItems && dashboardConfig.sidebarItems.length > 0
+        ? dashboardConfig.sidebarItems
+        : resolvedNeeds.length > 0
+        ? buildDynamicSidebarFromNeeds(resolvedNeeds)
+        : null
+      : null;
 
   const handleSelect = (id: string) => {
     if (id === 'logout') {
@@ -319,9 +348,15 @@ export const Sidebar: React.FC<SidebarProps> = ({
       case 'CAREER_BREAK_RETURN':
         return careerBreakSections;
       case 'MATERNITY_RETURN':
+      case 'NEW_MOTHER':
         return maternityReturnSections;
       case 'CAREGIVER_BREAK':
+      case 'CAREGIVER_FAMILY':
         return caregiverSections;
+      case 'PLANNING_RETURN':
+      case 'CURRENTLY_WORKING':
+      case 'OTHER':
+        return careerBreakSections;
       default:
         return careerBreakSections;
     }
@@ -329,11 +364,20 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
   const situationLabels: Record<LifeSituation, { title: string; subtitle: string; icon: any }> = {
     PREGNANT: { title: 'Currently Pregnant', subtitle: 'Healthcare & Maternity Benefits', icon: Baby },
+    CURRENTLY_PREGNANT: { title: 'Currently Pregnant', subtitle: 'Healthcare & Maternity Benefits', icon: Baby },
     MATERNITY_LEAVE: { title: 'On Maternity Leave', subtitle: 'Recovery & Childcare Support', icon: HeartHandshake },
     CAREER_BREAK_RETURN: { title: 'Career Break Return', subtitle: 'Passport & Jobs Relaunch', icon: Briefcase },
     CAREER_BREAK: { title: 'Career Break Return', subtitle: 'Passport & Jobs Relaunch', icon: Briefcase },
     MATERNITY_RETURN: { title: 'Maternity Return', subtitle: 'Career Restart & Creche', icon: Sparkles },
+    NEW_MOTHER: { title: 'Recently Mother', subtitle: 'Postpartum & Baby Care', icon: Sparkles },
+    RECENTLY_BECAME_A_MOTHER: { title: 'Recently Mother', subtitle: 'Postpartum & Baby Care', icon: Sparkles },
     CAREGIVER_BREAK: { title: 'Family Caregiver', subtitle: 'Transferable Strength Comeback', icon: Compass },
+    CAREGIVER_FAMILY: { title: 'Family Caregiver', subtitle: 'Transferable Strength Comeback', icon: Compass },
+    CHILDCARE_FAMILY: { title: 'Family Caregiver', subtitle: 'Transferable Strength Comeback', icon: Compass },
+    PLANNING_RETURN: { title: 'Planning Return', subtitle: 'Job Readiness & Reskilling', icon: Briefcase },
+    RETURN_TO_WORK: { title: 'Planning Return', subtitle: 'Job Readiness & Reskilling', icon: Briefcase },
+    CURRENTLY_WORKING: { title: 'Currently Working', subtitle: 'Growth, Upskilling & Balance', icon: Briefcase },
+    OTHER: { title: 'Personalized Journey', subtitle: 'Custom Resources & Support', icon: Compass },
   };
 
   // Select the appropriate sidebar sections according to the user role and life situation
@@ -386,16 +430,16 @@ export const Sidebar: React.FC<SidebarProps> = ({
             <button
               type="button"
               onClick={() => setIsCollapsed(!isCollapsed)}
-              className={`hidden lg:flex items-center justify-center p-1.5 rounded-xl text-[#777985] hover:text-[#243B5A] hover:bg-[#F8E8ED]/60 transition-colors ${
+              className={`hidden lg:flex items-center justify-center p-1.5 rounded-xl text-[#525666] hover:text-[#243B5A] hover:bg-[#F8E8ED]/60 transition-colors ${
                 isCollapsed ? 'mx-auto' : ''
               }`}
               title={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
               aria-label={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
             >
               {isCollapsed ? (
-                <ChevronRight className="w-4 h-4 text-[#7696B8]" />
+                <ChevronRight className="w-4 h-4 text-[#46617E]" />
               ) : (
-                <ChevronLeft className="w-4 h-4 text-[#7696B8]" />
+                <ChevronLeft className="w-4 h-4 text-[#46617E]" />
               )}
             </button>
 
@@ -403,7 +447,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             <button
               type="button"
               onClick={onCloseMobile}
-              className="lg:hidden p-1.5 rounded-xl text-[#777985] hover:text-[#243B5A] hover:bg-[#F8E8ED]/60 transition-colors"
+              className="lg:hidden p-1.5 rounded-xl text-[#525666] hover:text-[#243B5A] hover:bg-[#F8E8ED]/60 transition-colors"
               aria-label="Close mobile navigation"
             >
               <X className="w-4 h-4" />
@@ -415,7 +459,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             <div className="relative mb-2 pb-2 border-b border-[#E9E4E5]">
               {!isCollapsed ? (
                 <>
-                  <div className="text-[10px] font-black uppercase tracking-wider text-[#777985] mb-1.5 flex items-center justify-between">
+                  <div className="text-[10px] font-black uppercase tracking-wider text-[#525666] mb-1.5 flex items-center justify-between">
                     <span>Active Journey</span>
                     <span className="text-[9px] font-bold text-slate-700 bg-slate-100 px-1.5 py-0.2 rounded border border-slate-200">
                       Admin Verified
@@ -431,7 +475,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                         <div className="text-xs font-bold text-[#243B5A] truncate">
                           {currentSitInfo.title}
                         </div>
-                        <div className="text-[10px] text-[#777985] truncate leading-tight">
+                        <div className="text-[10px] text-[#525666] truncate leading-tight">
                           {currentSitInfo.subtitle}
                         </div>
                       </div>
@@ -465,10 +509,18 @@ export const Sidebar: React.FC<SidebarProps> = ({
             </div>
           )}
 
-          {activeSections.map((section, idx) => (
+          {dynamicSidebarItems ? (
+            <DynamicSidebar
+              items={dynamicSidebarItems}
+              isCollapsed={isCollapsed}
+              isItemActive={isItemActive}
+              onSelect={handleSelect}
+            />
+          ) : (
+            activeSections.map((section, idx) => (
             <div key={idx} className="space-y-1">
               {!isCollapsed && (
-                <div className="px-3 pt-1 pb-1 text-[10px] font-black uppercase tracking-wider text-[#777985] flex items-center justify-between">
+                <div className="px-3 pt-1 pb-1 text-[10px] font-black uppercase tracking-wider text-[#525666] flex items-center justify-between">
                   <span>{section.title}</span>
                   {user && (
                     <span className="text-[9px] font-bold px-1.5 py-0.2 rounded bg-[#F8E8ED] text-[#A84F70] uppercase">
@@ -491,20 +543,20 @@ export const Sidebar: React.FC<SidebarProps> = ({
                       isCollapsed ? 'justify-center p-2.5' : 'justify-between px-3 py-2'
                     } rounded-xl text-xs font-semibold transition-all relative ${
                       item.isDanger
-                        ? 'text-rose-600 hover:bg-rose-50 hover:text-rose-700'
+                        ? 'text-rose-800 hover:bg-rose-50 hover:text-rose-700'
                         : isActive
-                        ? 'bg-[#F8E8ED] text-[#243B5A] shadow-xs font-bold border-l-4 border-[#D58AA0]'
-                        : 'text-[#243B5A]/85 hover:text-[#243B5A] hover:bg-[#F8E8ED]/40'
+                        ? 'bg-[#F8E8ED] text-[#243B5A] shadow-xs font-bold border-l-4 border-[#A84F70]'
+                        : 'text-[#243B5A] hover:text-[#1B2E46] hover:bg-[#F8E8ED]/50'
                     }`}
                   >
                     <div className="flex items-center gap-2.5 truncate">
                       <Icon
                         className={`w-4 h-4 shrink-0 ${
                           item.isDanger
-                            ? 'text-rose-500'
+                            ? 'text-rose-700'
                             : isActive
-                            ? 'text-[#D58AA0]'
-                            : 'text-[#7696B8]'
+                            ? 'text-[#A84F70]'
+                            : 'text-[#46617E]'
                         }`}
                       />
                       {!isCollapsed && <span className="truncate">{item.label}</span>}
@@ -514,12 +566,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
                       <span
                         className={`text-[9px] font-extrabold px-1.5 py-0.2 rounded-full uppercase tracking-wider shrink-0 ${
                           isActive
-                            ? 'bg-[#D58AA0] text-white'
+                            ? 'bg-[#A84F70] text-white'
                             : item.id === 'schemes' || item.id === 'admin-learning'
-                            ? 'bg-emerald-50 text-emerald-700 border border-emerald-200/60'
+                            ? 'bg-emerald-50 text-emerald-800 border border-emerald-200/60'
                             : item.id === 'resources' || item.id === 'admin-recruiters'
-                            ? 'bg-[#F8E8ED] text-[#A84F70] border border-[#D58AA0]/40'
-                            : 'bg-[#E8F0F8] text-[#243B5A] border border-[#7696B8]/30'
+                            ? 'bg-[#F8E8ED] text-[#8E3E5C] border border-[#D58AA0]/40'
+                            : 'bg-[#E8F0F8] text-[#243B5A] border border-[#7696B8]/40'
                         }`}
                       >
                         {item.tag}
@@ -529,7 +581,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 );
               })}
             </div>
-          ))}
+          ))
+          )}
         </div>
 
         {/* Sidebar Footer */}
@@ -548,7 +601,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     Protected
                   </span>
                 </div>
-                <div className="flex items-center justify-between text-[10px] text-[#777985] font-medium">
+                <div className="flex items-center justify-between text-[10px] text-[#525666] font-medium">
                   <span>Encrypted Data Privacy</span>
                   <span className="text-[#243B5A] font-semibold">Active</span>
                 </div>
@@ -559,20 +612,20 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 <div className="p-3 rounded-2xl bg-gradient-to-br from-[#F8E8ED]/60 via-white to-[#E8F0F8]/50 border border-[#E9E4E5] shadow-xs">
                   <div className="flex items-center justify-between mb-1.5">
                     <div className="flex items-center gap-1.5">
-                      <TrendingUp className="w-3.5 h-3.5 text-[#D58AA0]" />
+                      <TrendingUp className="w-3.5 h-3.5 text-[#A84F70]" />
                       <span className="text-[11px] font-bold text-[#243B5A]">
-                        {activeSituation === 'PREGNANT'
-                          ? 'Trimester 2 Progress'
+                        {dynamicSidebarItems
+                          ? 'Active Focus Areas'
+                          : activeSituation === 'PREGNANT'
+                          ? 'Maternal Wellness'
                           : activeSituation === 'MATERNITY_LEAVE'
-                          ? 'Leave Timeline'
+                          ? 'Leave & Recovery'
                           : 'Comeback Readiness'}
                       </span>
                     </div>
                     <span className="text-xs font-black text-[#243B5A]">
-                      {activeSituation === 'PREGNANT'
-                        ? '60%'
-                        : activeSituation === 'MATERNITY_LEAVE'
-                        ? '46%'
+                      {dynamicSidebarItems
+                        ? `${resolvedNeeds.length} Selected`
                         : `${readiness}%`}
                     </span>
                   </div>
@@ -581,21 +634,18 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     <div
                       className="h-full bg-gradient-to-r from-[#243B5A] to-[#D58AA0] rounded-full transition-all duration-500"
                       style={{
-                        width:
-                          activeSituation === 'PREGNANT'
-                            ? '60%'
-                            : activeSituation === 'MATERNITY_LEAVE'
-                            ? '46%'
-                            : `${readiness}%`,
+                        width: dynamicSidebarItems
+                          ? `${Math.min(100, Math.max(15, resolvedNeeds.length * 10))}%`
+                          : `${readiness}%`,
                       }}
                     />
                   </div>
-                  <p className="text-[10px] text-[#777985] font-medium mt-1 leading-tight">
-                    {activeSituation === 'PREGNANT'
-                      ? 'Prenatal checkups & PMMVY benefits active'
-                      : activeSituation === 'MATERNITY_LEAVE'
-                      ? 'Childcare planning & leave pay verified'
-                      : 'Verified Passport & transferable skills active'}
+                  <p className="text-[10px] text-[#525666] font-medium mt-1 leading-tight truncate">
+                    {dynamicSidebarItems
+                      ? user?.profile?.preferredLocation
+                        ? `Personalized for ${user.profile.preferredLocation}`
+                        : 'Tailored to your saved support selections'
+                      : 'Verified profile & personalized modules active'}
                   </p>
                 </div>
               ) : (
@@ -604,11 +654,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     <div className="text-[11px] font-bold text-[#243B5A] truncate">
                       {user?.profile?.fullName || user?.email}
                     </div>
-                    <div className="text-[10px] text-[#D58AA0] font-bold uppercase">{user?.role}</div>
+                    <div className="text-[10px] text-[#A84F70] font-bold uppercase">{user?.role}</div>
                   </div>
                   <button
                     onClick={() => handleSelect('logout')}
-                    className="p-1.5 text-slate-400 hover:text-rose-600 transition-colors"
+                    className="p-1.5 text-[#525666] hover:text-rose-600 transition-colors"
                     title="Sign out"
                   >
                     <LogOut className="w-4 h-4" />
@@ -627,7 +677,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               <button
                 type="button"
                 onClick={() => handleSelect('logout')}
-                className="w-10 h-10 rounded-xl hover:bg-rose-50 text-slate-400 hover:text-rose-600 flex items-center justify-center transition-colors"
+                className="w-10 h-10 rounded-xl hover:bg-rose-50 text-[#525666] hover:text-rose-800 flex items-center justify-center transition-colors"
                 title="Sign out"
               >
                 <LogOut className="w-4 h-4" />

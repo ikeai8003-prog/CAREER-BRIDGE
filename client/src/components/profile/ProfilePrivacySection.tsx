@@ -21,7 +21,7 @@ export const ProfilePrivacySection: React.FC<ProfilePrivacySectionProps> = ({ on
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <div className="flex items-center gap-2.5">
-              <div className="w-9 h-9 rounded-xl bg-white/10 flex items-center justify-center text-[#D58AA0]">
+              <div className="w-9 h-9 rounded-xl bg-white/10 flex items-center justify-center text-[#A84F70]">
                 <ShieldCheck className="w-5 h-5" />
               </div>
               <h2 className="font-playfair text-xl sm:text-2xl font-bold text-white tracking-tight">
@@ -45,7 +45,7 @@ export const ProfilePrivacySection: React.FC<ProfilePrivacySectionProps> = ({ on
             </div>
             <div>
               <h4 className="text-xs font-bold text-[#243B5A]">How Personal Information is Protected</h4>
-              <p className="text-[11px] text-[#777985] mt-1 leading-relaxed">
+              <p className="text-[11px] text-[#525666] mt-1 leading-relaxed">
                 All account credentials, mobile numbers, and personal identifiers are safeguarded with industry-standard TLS 1.3 transit encryption, salted bcrypt hashes, and encrypted database stores. Personal records are strictly protected from unauthorized scraping.
               </p>
             </div>
@@ -58,7 +58,7 @@ export const ProfilePrivacySection: React.FC<ProfilePrivacySectionProps> = ({ on
             </div>
             <div>
               <h4 className="text-xs font-bold text-[#243B5A]">Who Can Access Profile Information</h4>
-              <p className="text-[11px] text-[#777985] mt-1 leading-relaxed">
+              <p className="text-[11px] text-[#525666] mt-1 leading-relaxed">
                 Only authenticated users with verified corporate recruiter credentials or platform administrator privileges have scoped access. Access permissions are dynamically bound to your chosen profile visibility setting above.
               </p>
             </div>
@@ -71,7 +71,7 @@ export const ProfilePrivacySection: React.FC<ProfilePrivacySectionProps> = ({ on
             </div>
             <div>
               <h4 className="text-xs font-bold text-[#243B5A]">Sharing Professional Info with Recruiters</h4>
-              <p className="text-[11px] text-[#777985] mt-1 leading-relaxed">
+              <p className="text-[11px] text-[#525666] mt-1 leading-relaxed">
                 Recruiters receive an empowered resume view emphasizing your skills, verified Career Gap Passport achievements, and pre-break career experience. Unselected personal details remain private and excluded from employer exports.
               </p>
             </div>
@@ -84,7 +84,7 @@ export const ProfilePrivacySection: React.FC<ProfilePrivacySectionProps> = ({ on
             </div>
             <div>
               <h4 className="text-xs font-bold text-[#243B5A]">Sensitive Healthcare & Maternity Protection</h4>
-              <p className="text-[11px] text-[#777985] mt-1 leading-relaxed">
+              <p className="text-[11px] text-[#525666] mt-1 leading-relaxed">
                 Pregnancy stage, expected delivery date, maternity leave timelines, postpartum healthcare preferences, and financial budget goals are air-gapped in a private vault. They are <strong>strictly never visible</strong> to employers or included in job application packages.
               </p>
             </div>
@@ -97,7 +97,7 @@ export const ProfilePrivacySection: React.FC<ProfilePrivacySectionProps> = ({ on
             </div>
             <div>
               <h4 className="text-xs font-bold text-[#243B5A]">User-Driven Visibility Management</h4>
-              <p className="text-[11px] text-[#777985] mt-1 leading-relaxed">
+              <p className="text-[11px] text-[#525666] mt-1 leading-relaxed">
                 You maintain real-time authority over your profile discoverability. Manage your visibility preference anytime from Account Settings.
               </p>
             </div>
@@ -110,7 +110,7 @@ export const ProfilePrivacySection: React.FC<ProfilePrivacySectionProps> = ({ on
             </div>
             <div>
               <h4 className="text-xs font-bold text-[#243B5A]">Admin Governance of Restricted Changes</h4>
-              <p className="text-[11px] text-[#777985] mt-1 leading-relaxed">
+              <p className="text-[11px] text-[#525666] mt-1 leading-relaxed">
                 To prevent fraud and maintain the integrity of verified Career Gap Passports, career journey categories (e.g., transition from Maternity Leave to Returner) require administrative approval via a formal audit-logged ticket.
               </p>
               {onOpenRaiseTicket && (
