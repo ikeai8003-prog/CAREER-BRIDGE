@@ -67,7 +67,9 @@ public class DevAccountsInitializer implements ApplicationRunner {
                 new Woman("newmother@careerbridge.test", "Charu NewMother", "NEW_MOTHER", List.of("HEALTHCARE_WELLNESS", "MENTAL_HEALTH")),
                 new Woman("careerbreak@careerbridge.test", "Divya CareerBreak", "CAREER_BREAK_RETURN", List.of("CAREER_GUIDANCE", "SKILL_DEVELOPMENT")),
                 new Woman("returning@careerbridge.test", "Esha Returning", "PLANNING_RETURN", List.of("JOBS_RETURNSHIPS", "INTERVIEW_PREP")),
-                new Woman("working@careerbridge.test", "Farah Working", "CURRENTLY_WORKING", List.of("SKILL_DEVELOPMENT", "CHILDCARE_SUPPORT")))) {
+                new Woman("working@careerbridge.test", "Farah Working", "CURRENTLY_WORKING", List.of("SKILL_DEVELOPMENT", "CHILDCARE_SUPPORT")),
+                new Woman("shailaja@careerbridge.test", "Shailaja", "CAREER_BREAK_RETURN", List.of("CAREER_GUIDANCE", "SKILL_DEVELOPMENT", "JOBS_RETURNSHIPS", "INTERVIEW_PREP")),
+                new Woman("varsha@careerbridge.test", "Varsha", "PREGNANT", List.of("PREGNANCY_MATERNITY", "HEALTHCARE_WELLNESS", "GOV_SCHEMES_BENEFITS")))) {
             User u = user(w.email(), "RETURNER");
             if (u == null) continue;
             Profile p = new Profile();
@@ -80,6 +82,9 @@ public class DevAccountsInitializer implements ApplicationRunner {
             p.setTermsAccepted(true);
             p.setOnboardingStatus("COMPLETED");
             p.setOnboardingCompleted(true);
+            if ("varsha@careerbridge.test".equals(w.email())) {
+                p.setExpectedDeliveryDate(java.time.LocalDate.now().plusWeeks(16).toString());   // about week 24 today
+            }
             profiles.save(p);
             dashboard.saveNormalizedSupportRequirements(u.getId(), w.needs());
             p.setAdditionalSupportRequirements("[\"" + String.join("\",\"", w.needs()) + "\"]");
@@ -96,24 +101,28 @@ public class DevAccountsInitializer implements ApplicationRunner {
         }
         User admin = user("admin@careerbridge.test", "ADMIN");
         if (admin != null) profile(admin, "Platform Admin");
-        User hosp = user("hospital@careerbridge.test", "HOSPITAL_ADMIN");
-        if (hosp != null) {
-            profile(hosp, "Hospital Admin");
-            HealthcareFacility f = new HealthcareFacility();
-            f.setOwnerUserId(hosp.getId());
-            f.setName("Test Maternity Hospital");
-            f.setFacilityType("HOSPITAL");
-            f.setCity("Pune");
-            f.setLocation("Test Road, Pune");
-            f.setEmail("hospital@careerbridge.test");
-            f.setPhone("+91 20 0000 0000");
-            f.setSpecialties("Obstetrics, Gynaecology");
-            f.setRegistrationNumber("TEST-HOSP-0001");
-            f.setVerificationStatus("VERIFIED");
-            f.setIsVerified(true);
-            f.setIsActive(true);
-            facilities.save(f);
-        }
+        hospital("hospital@careerbridge.test", "Hospital Admin", "Test Maternity Hospital", "Pune", "Test Road, Pune", "+91 20 0000 0000", "TEST-HOSP-0001");
+        hospital("reshma@careerbridge.test", "Reshma", "Sunrise Mother & Child Hospital", "Bengaluru", "Indiranagar, Bengaluru", "+91 80 0000 0001", "TEST-HOSP-0002");
+    }
+
+    private void hospital(String email, String adminName, String name, String city, String location, String phone, String regNo) {
+        User hosp = user(email, "HOSPITAL_ADMIN");
+        if (hosp == null) return;
+        profile(hosp, adminName);
+        HealthcareFacility f = new HealthcareFacility();
+        f.setOwnerUserId(hosp.getId());
+        f.setName(name);
+        f.setFacilityType("HOSPITAL");
+        f.setCity(city);
+        f.setLocation(location);
+        f.setEmail(email);
+        f.setPhone(phone);
+        f.setSpecialties("Obstetrics, Gynaecology");
+        f.setRegistrationNumber(regNo);
+        f.setVerificationStatus("VERIFIED");
+        f.setIsVerified(true);
+        f.setIsActive(true);
+        facilities.save(f);
     }
 
     /** Creates the user, or returns null if it already exists (never touched). */

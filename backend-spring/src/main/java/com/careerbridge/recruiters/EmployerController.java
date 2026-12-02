@@ -323,7 +323,7 @@ public class EmployerController {
         }
         jobApplicationRepository.save(app);
 
-        notificationService.createNotification(
+        notificationService.sendToUser(
                 app.getUserId(),
                 "Application Update: " + job.getTitle(),
                 "Your application status at " + job.getCompanyName() + " changed to " + normalized + ".",
@@ -401,7 +401,7 @@ public class EmployerController {
                 + ". Link: " + meetingLink + ". Notes: " + (notes != null ? notes : ""));
         jobApplicationRepository.save(app);
 
-        notificationService.createNotification(
+        notificationService.sendToUser(
                 app.getUserId(),
                 "Interview Scheduled: " + job.getTitle(),
                 interviewType + " interview scheduled on " + interviewDate + " at " + interviewTime + ".",

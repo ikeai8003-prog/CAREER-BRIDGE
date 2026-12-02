@@ -718,7 +718,8 @@ public class HospitalAppointmentService {
                 "Your visit on " + saved.getAppointmentDate() + " at " + saved.getAppointmentTime()
                         + " is now " + saved.getStatus()
                         + (saved.getDoctorName() != null ? " with " + saved.getDoctorName() : "") + ".",
-                saved.getAppointmentTime()
+                saved.getAppointmentTime(),
+                !java.util.Set.of("CONFIRMED", "REJECTED", "RESCHEDULE_REQUESTED").contains(String.valueOf(saved.getStatus()).toUpperCase())
         ));
         String targetPatientName = profileRepository.findByUserId(saved.getPatientUserId())
                 .map(Profile::getFullName)
@@ -885,6 +886,11 @@ public class HospitalAppointmentService {
     }
 
     private void notifyPatient(String userId, String email, String title, String message, String scheduledTime) {
+        notifyPatient(userId, email, title, message, scheduledTime, true);
+    }
+
+    /** central=false: a dedicated message (confirmed / rejected / rescheduled) is sent separately, so avoid a duplicate. */
+    private void notifyPatient(String userId, String email, String title, String message, String scheduledTime, boolean central) {
         String safeEmail = (email != null && !email.isBlank())
                 ? email.trim().toLowerCase()
                 : ("mobile-" + (userId != null ? userId : "user") + "@mobile.local");
@@ -898,7 +904,7 @@ public class HospitalAppointmentService {
         notificationRepository.save(notif);
 
         // Also record in central notification table
-        notificationService.notifyPatient(
+        if (central) notificationService.notifyPatient(
                 userId,
                 safeEmail,
                 "Appointments",

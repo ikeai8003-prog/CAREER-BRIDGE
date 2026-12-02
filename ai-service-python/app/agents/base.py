@@ -69,7 +69,10 @@ import re as _re
 import time as _time
 
 _TRANSIENT = _re.compile(r"\b(429|500|502|503|504)\b|timed? ?out|temporarily|connection (reset|aborted)", _re.I)
-RETRY_DELAYS = (1.0, 2.5)   # seconds; 3 attempts in total
+RETRY_DELAYS = (1.0, 2.5)
+# Text of the approval button the app shows for each kind of suggestion.
+BUTTON_LABELS = {"propose_appointment": "Book appointment", "propose_reminder": "Add reminder",
+                 "propose_weekly_checkin": "Add reminder", "propose_career_plan": "Save to Passport"}   # seconds; 3 attempts in total
 
 
 def invoke_with_retry(llm, msgs, delays=RETRY_DELAYS):
@@ -163,6 +166,11 @@ class AgentRunner:
             reply = "I gathered your information but couldn't finish the answer. Please ask again in a shorter way."
         if proposals and not re.search(r"\b(press|tap|approve|review)\b", reply, re.IGNORECASE):
             reply += "\n\nNothing is saved until you press the button below."
+        # Name the real button: models often say "press Save" even when the button says "Book appointment".
+        labels = {BUTTON_LABELS.get(str(p.get("type"))) for p in proposals} - {None}
+        if len(labels) == 1:
+            label = labels.pop()
+            reply = re.sub(r"\b(press|tap|click)\s+(\*{0,2})[\"“]?Save[\"”]?(\*{0,2})", rf"\1 \2{label}\3", reply, flags=re.IGNORECASE)
         return {"reply": reply, "proposals": proposals,
                 "toolsUsed": sorted(set(state.get("tools_used") or []))}
 

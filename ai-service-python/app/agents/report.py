@@ -79,6 +79,40 @@ def propose_reminder(ctx, args):
     return {"title": title, "reminderType": rtype, "repeat": repeat, "firstDueLocal": due, "notes": notes}
 
 
+def get_my_care_hospital(ctx, _args):
+    h = ctx.get("careHospital") or {}
+    status = str(h.get("registrationStatus") or "UNREGISTERED").upper()
+    if status != "APPROVED":
+        return {"registrationStatus": status,
+                "note": "She cannot book yet. She must register with a hospital (Appointments & Care) and be approved first."}
+    return {"registrationStatus": status, "hospitalName": h.get("hospitalName"), "doctorName": h.get("doctorName"),
+            "freeSlots": h.get("freeSlots") or []}
+
+
+VISIT_TYPES = {"IN_PERSON", "VIDEO"}
+
+
+def propose_appointment(ctx, args):
+    """Validated in code: only her APPROVED hospital and only a slot that is really free."""
+    h = ctx.get("careHospital") or {}
+    if str(h.get("registrationStatus") or "").upper() != "APPROVED" or not h.get("hospitalId"):
+        raise ValueError("She has no approved hospital yet; ask her to register with a hospital first.")
+    day = str(args.get("date") or "").strip()
+    t = str(args.get("time") or "").strip()
+    free = {d.get("date"): d.get("freeTimes") or [] for d in (h.get("freeSlots") or [])}
+    if day not in free:
+        raise ValueError(f"No free slots on {day or 'that day'}. Free days: {sorted(free)[:7]}")
+    if t not in free[day]:
+        raise ValueError(f"{t or 'That time'} is not free on {day}. Free times: {free[day]}")
+    purpose = str(args.get("purpose") or "Antenatal check-up").strip()[:120]
+    visit = str(args.get("visit_type") or "IN_PERSON").upper()
+    if visit not in VISIT_TYPES:
+        visit = "IN_PERSON"
+    return {"title": f"{purpose} at {h.get('hospitalName')}", "hospitalId": h.get("hospitalId"),
+            "hospitalName": h.get("hospitalName"), "doctorName": h.get("doctorName"),
+            "appointmentDate": day, "appointmentTime": t, "purpose": purpose, "visitType": visit}
+
+
 TOOLS = [
     Tool("get_my_reminders", "List the user's existing reminders (avoid creating duplicates).",
          {"type": "object", "properties": {}}, get_my_reminders),
@@ -98,6 +132,18 @@ TOOLS = [
              "notes": {"type": "string"}},
           "required": ["title", "type", "time", "repeat"]},
          propose_reminder, is_proposal=True),
+    Tool("get_my_care_hospital", "Her registered hospital, registration status and the real free appointment slots for the next 7 days.",
+         {"type": "object", "properties": {}}, get_my_care_hospital),
+    Tool("propose_appointment",
+         "Show her an appointment booking to approve at her registered hospital. NOT booked until she presses Book. "
+         "Use only a date and time listed in get_my_care_hospital freeSlots.",
+         {"type": "object", "properties": {
+             "date": {"type": "string", "description": "YYYY-MM-DD from freeSlots"},
+             "time": {"type": "string", "description": "exactly as listed in freeTimes"},
+             "purpose": {"type": "string", "description": "e.g. 'Antenatal check-up'"},
+             "visit_type": {"type": "string", "enum": sorted(VISIT_TYPES)}},
+          "required": ["date", "time", "purpose"]},
+         propose_appointment, is_proposal=True),
 ]
 
 
@@ -126,6 +172,12 @@ REMINDERS
   (check get_my_reminders first to avoid duplicates). Do not calculate dates yourself: use after_days / after_weeks with a time
   (e.g. 'repeat after 4 weeks' -> after_weeks=4, time=09:00; a daily medicine starting today -> after_days=0, repeat=DAILY).
   Sensible times: 'morning' 08:00, 'after lunch' 14:00, 'night' 21:00. Never say a reminder is saved; tell her to press Add.
+
+APPOINTMENTS
+- When she asks to book a visit, call get_my_care_hospital first. If she is not approved, tell her to register with a
+  hospital in Appointments & Care and wait for approval; do not propose a booking.
+- Otherwise pick the free slot closest to what she asked (day, morning/afternoon) and call propose_appointment once.
+  If her wished time is not free, offer the nearest free times. Never say it is booked; tell her to press Book.
 
 STYLE
 - Warm, calm, simple language; short bullets; under 220 words. Never mention tool names. Never invent tests or values.

@@ -758,7 +758,7 @@ public class HospitalController {
         healthNotificationRepository.save(notif);
 
         // Universal cross-platform notification dispatch
-        notificationService.createNotification(
+        notificationService.sendToUser(
                 patientUserId,
                 "Registration Approved: " + ctx.facility().getName(),
                 "Your hospital registration has been approved. Your official UHID is " + uhid + " under " + doctorName + ".",

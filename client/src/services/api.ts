@@ -520,7 +520,11 @@ class ApiClient {
         let ev: any;
         try { ev = JSON.parse(line.slice(5).trim()); } catch { continue; }
         if (ev.type === 'step') onStep(ev);
-        else if (ev.type === 'final') final = ev;
+        else if (ev.type === 'final') {
+          // Show the answer as soon as it arrives; do not wait for the server to close the connection.
+          reader.cancel().catch(() => undefined);
+          return ev as { reply: string; proposals: any[]; toolsUsed: string[] };
+        }
         else if (ev.type === 'error') throw Object.assign(new Error(ev.detail || 'The AI assistant had a problem.'), { status: 502 });
       }
     }

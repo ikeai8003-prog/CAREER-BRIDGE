@@ -229,7 +229,7 @@ public class JobsController {
         application.setStatus("APPLIED");
         jobApplicationRepository.save(application);
 
-        notificationService.createNotification(
+        notificationService.sendToUser(
                 job.getEmployerId(),
                 "New Candidate Application: " + job.getTitle(),
                 "A returning candidate (" + current.getEmail() + ") applied for " + job.getTitle() + ".",
@@ -240,7 +240,7 @@ public class JobsController {
                 current.getEmail(),
                 "EMPLOYER"
         );
-        notificationService.createNotification(
+        notificationService.sendToUser(
                 current.getId(),
                 "Application Submitted: " + job.getTitle(),
                 "Your application for " + job.getTitle() + " at " + job.getCompanyName() + " was submitted.",

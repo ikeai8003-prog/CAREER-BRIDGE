@@ -322,7 +322,41 @@ public class AgentController {
             try { t = java.time.LocalDate.parse(today.toString()).toString(); } catch (Exception ignored) { /* keep server date */ }
         }
         ctx.put("today", t);
+        ctx.put("careHospital", careHospitalContext(userId, t));
         return ctx;
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.careerbridge.healthcare.MaternalPatientRepository maternalPatientRepository;
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.careerbridge.healthcare.HospitalAppointmentService hospitalAppointmentService;
+
+    /** Her hospital and real free slots for the next 7 days, so the assistant can only suggest bookable times. */
+    private Map<String, Object> careHospitalContext(String userId, String today) {
+        Map<String, Object> out = new LinkedHashMap<>();
+        var patient = maternalPatientRepository.findByUserId(userId).orElse(null);
+        String status = patient == null || patient.getHospitalRegistrationStatus() == null ? "UNREGISTERED" : patient.getHospitalRegistrationStatus();
+        out.put("registrationStatus", status);
+        if (patient == null || patient.getAssignedHospitalId() == null || !"APPROVED".equalsIgnoreCase(status)) return out;
+        out.put("hospitalId", patient.getAssignedHospitalId());
+        out.put("hospitalName", patient.getAssignedHospitalName());
+        out.put("doctorName", patient.getAssignedDoctorName());
+        List<Map<String, Object>> days = new java.util.ArrayList<>();
+        java.time.LocalDate start = java.time.LocalDate.parse(today);
+        for (int i = 0; i < 7; i++) {
+            String d = start.plusDays(i).toString();
+            try {
+                var res = hospitalAppointmentService.getSlotAvailability(patient.getAssignedHospitalId(), d, null, userId);
+                List<String> free = res.slots() == null ? List.of() : res.slots().stream()
+                        .filter(com.careerbridge.healthcare.AppointmentDtos.SlotDto::available)
+                        .map(com.careerbridge.healthcare.AppointmentDtos.SlotDto::time).limit(12).toList();
+                if (!free.isEmpty()) days.add(Map.of("date", d, "freeTimes", free));
+            } catch (Exception ex) {
+                log.debug("Slots unavailable for {} on {}: {}", patient.getAssignedHospitalId(), d, ex.getMessage());
+            }
+        }
+        out.put("freeSlots", days);
+        return out;
     }
 
     @SuppressWarnings("unchecked")

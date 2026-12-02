@@ -539,7 +539,7 @@ public class AdminController {
         String notifBody = verified
                 ? "Your recruiter account has been verified by Platform Administration."
                 : "Your recruiter verification status is " + resolvedStatus + (reason != null ? ". Remarks: " + reason : ".");
-        notificationService.createNotification(
+        notificationService.sendToUser(
                 recruiterUserId,
                 notifTitle,
                 notifBody,

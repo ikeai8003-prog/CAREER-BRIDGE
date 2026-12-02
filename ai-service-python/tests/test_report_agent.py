@@ -207,3 +207,19 @@ def test_nvidia_failure_falls_back_to_groq(monkeypatch):
     monkeypatch.setattr(rx, "_call", lambda p, c, v: (_ for _ in ()).throw(rx.AgentNotConfigured(f"{p} is not configured")))
     with pytest.raises(rx.AgentNotConfigured):
         rx.ask_model("x")
+
+
+def test_appointment_proposal_only_for_approved_hospital_and_free_slot():
+    from app.agents.report import propose_appointment, get_my_care_hospital
+    approved = {"careHospital": {"registrationStatus": "APPROVED", "hospitalId": "h1", "hospitalName": "Test Hospital",
+                                 "doctorName": "Dr. A", "freeSlots": [{"date": "2026-12-05", "freeTimes": ["10:00", "10:30"]}]}}
+    p = propose_appointment(approved, {"date": "2026-12-05", "time": "10:30", "purpose": "Antenatal check-up"})
+    assert p["hospitalId"] == "h1" and p["appointmentTime"] == "10:30" and p["visitType"] == "IN_PERSON"
+    with pytest.raises(ValueError):   # time not free
+        propose_appointment(approved, {"date": "2026-12-05", "time": "11:00", "purpose": "x"})
+    with pytest.raises(ValueError):   # day without slots
+        propose_appointment(approved, {"date": "2026-12-06", "time": "10:00", "purpose": "x"})
+    pending = {"careHospital": {"registrationStatus": "PENDING_APPROVAL"}}
+    with pytest.raises(ValueError):
+        propose_appointment(pending, {"date": "2026-12-05", "time": "10:00", "purpose": "x"})
+    assert "register" in get_my_care_hospital(pending, {})["note"]

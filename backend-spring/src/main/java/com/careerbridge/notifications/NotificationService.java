@@ -367,6 +367,16 @@ public class NotificationService {
     }
 
     @Transactional
+    /**
+     * Notification to one user, with arguments in reading order (title before message).
+     * The audienceTag (e.g. "CAREER_BREAK") is informational only.
+     */
+    public Notification sendToUser(String userId, String title, String message, String type, String category,
+                                   String audienceTag, String senderId, String senderName, String targetRole) {
+        return createNotification(userId, determinePlatform(userId, targetRole), category, title, message, type,
+                null, senderId, senderName, targetRole);
+    }
+
     public Notification createNotification(
             String userId,
             String platform,
