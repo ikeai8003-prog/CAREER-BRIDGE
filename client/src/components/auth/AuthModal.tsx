@@ -29,6 +29,7 @@ import {
 import { CareerBridgeLogo } from '../layout/CareerBridgeLogo';
 import { UserRole, LifeSituation, CAREER_BREAK_REASONS } from '../../types';
 import api from '../../services/api';
+import { navigateTo } from '../../services/router';
 import { SignupWizard } from './wizard/SignupWizard';
 import { HospitalOnboardingWizard } from './HospitalOnboardingWizard';
 import { OtpVerificationPanel } from './OtpVerificationPanel';
@@ -2253,7 +2254,18 @@ export const AuthModal: React.FC<AuthModalProps> = ({
             </div>
           )}
 
-          <div className="mt-4 pt-3 border-t border-[#E9E4E5] text-center">
+          <div className="mt-4 pt-3 border-t border-[#E9E4E5] text-center space-y-2">
+            {mode === 'login' && (
+              <div className="flex items-center justify-center gap-4 text-xs font-semibold">
+                <button type="button" onClick={() => { onClose(); navigateTo('hospital'); }} className="min-h-[36px] px-2 text-[#243B5A] hover:text-[#A84F70]">
+                  Hospital staff sign in
+                </button>
+                <span className="text-[#E9E4E5]" aria-hidden="true">|</span>
+                <button type="button" onClick={() => { onClose(); navigateTo('admin-login'); }} className="min-h-[36px] px-2 text-[#243B5A] hover:text-[#A84F70]">
+                  Admin sign in
+                </button>
+              </div>
+            )}
             <span className="inline-flex items-center gap-1.5 text-[10px] font-semibold text-[#525666]">
               Your information is used only to support your journey.
             </span>

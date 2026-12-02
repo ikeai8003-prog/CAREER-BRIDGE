@@ -20,11 +20,11 @@ describe('Career Bridge Frontend Component Suite', () => {
     expect(screen.getAllByText(/Career Bridge/i).length).toBeGreaterThan(0);
   });
 
-  it('renders quick demo personas for instant evaluation', () => {
+  it('shows direct Sign In and Sign Up buttons (no dropdown menus)', () => {
     render(<App />);
-    expect(screen.getByText(/Priya \(Returner\)/i)).toBeInTheDocument();
-    expect(screen.getByText(/Sarah \(Employer\)/i)).toBeInTheDocument();
-    expect(screen.getByText(/Elena \(Admin\)/i)).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: /^Sign In$/ }).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole('button', { name: /^Sign Up$/ }).length).toBeGreaterThan(0);
+    expect(screen.queryByText(/Sign In as/i)).not.toBeInTheDocument();   // old role dropdown is gone
   });
 
   it('renders core ecosystem feature badges', () => {
