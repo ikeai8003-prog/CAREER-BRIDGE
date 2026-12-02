@@ -15,6 +15,7 @@ build/
 **/.env.*
 !.env.example
 !**/.env.example
+!**/.env.*.example
 .env.local
 .env.development.local
 .env.test.local
@@ -52,3 +53,11 @@ ai-service-python/.venv/
 uploads/
 server/uploads/
 scratch/
+
+# start-demo.ps1 runtime files (logs, pids)
+.demo/
+
+# Agent conversation memory (private user data)
+ai-service-python/data/
+*.sqlite-wal
+*.sqlite-shm

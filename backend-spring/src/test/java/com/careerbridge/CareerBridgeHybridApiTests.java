@@ -217,6 +217,16 @@ class CareerBridgeHybridApiTests {
                 .andExpect(jsonPath("$.patient.isEnrolled").value(true))
                 .andExpect(jsonPath("$.patient.trimester").value("Second Trimester"));
 
+        // enrolling never invents medicines, vitals, a diet plan or an adherence score
+        mockMvc.perform(get("/api/healthcare/patient").header("Authorization", "Bearer " + returnerToken))
+                .andExpect(status().isOk())
+                .andExpect(content().string(not(containsString("Autrin"))))
+                .andExpect(content().string(not(containsString("118/76"))))
+                .andExpect(content().string(not(containsString("cephalic"))))
+                .andExpect(content().string(not(containsString("\"adherenceScore\":96"))));
+        mockMvc.perform(post("/api/healthcare/enroll").header("Authorization", "Bearer " + returnerToken)
+                .contentType(MediaType.APPLICATION_JSON).content("{}")).andExpect(status().isBadRequest());
+
         // 7. Create Admin directly & test Admin login + Ticket Approval workflow
         User admin = new User();
         admin.setEmail("admin.test@careerbridge.com");
@@ -370,5 +380,94 @@ class CareerBridgeHybridApiTests {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.response").isNotEmpty());
     }
-}
 
+    @Test
+    void financeBudgetIsNullUntilUserCreatesOne() throws Exception {
+        Map<String, Object> reg = Map.of(
+                "email", "budget.empty@test.com",
+                "password", "Password123!",
+                "fullName", "Budget Empty",
+                "role", "RETURNER",
+                "lifeSituation", "CAREER_BREAK_RETURN",
+                "previousRole", "Analyst",
+                "breakDuration", "1 year",
+                "breakReason", "CHILDCARE",
+                "targetRole", "Data Analyst",
+                "skills", "SQL, Excel"
+        );
+        MvcResult res = mockMvc.perform(post("/api/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(reg)))
+                .andExpect(status().isCreated()).andReturn();
+        String token = objectMapper.readTree(res.getResponse().getContentAsString()).get("token").asText();
+
+        // No fabricated placeholder budget for a new user
+        mockMvc.perform(get("/api/finance/budget").header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.hasBudget").value(false))
+                .andExpect(jsonPath("$.budget").doesNotExist())
+                .andExpect(jsonPath("$.summary.totalIncome").value(0.0));
+        // Calling GET again must still not have persisted anything
+        mockMvc.perform(get("/api/finance/budget").header("Authorization", "Bearer " + token))
+                .andExpect(jsonPath("$.hasBudget").value(false));
+
+        // After the user saves a budget, it is returned with only their values
+        mockMvc.perform(post("/api/finance/budget").header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"expectedReturnSalary\": 5000}"))
+                .andExpect(status().isOk());
+        mockMvc.perform(get("/api/finance/budget").header("Authorization", "Bearer " + token))
+                .andExpect(jsonPath("$.hasBudget").value(true))
+                .andExpect(jsonPath("$.budget.expectedReturnSalary").value(5000.0))
+                .andExpect(jsonPath("$.budget.childcareExpense").value(0.0))
+                .andExpect(jsonPath("$.summary.totalIncome").value(5000.0));
+    }
+
+    @Test
+    void agentGatewayRequiresAuthAndValidatesInput() throws Exception {
+        mockMvc.perform(post("/api/agents/career/chat").contentType(MediaType.APPLICATION_JSON).content("{\"message\":\"hi\"}"))
+                .andExpect(status().isUnauthorized());
+
+        MvcResult res = mockMvc.perform(post("/api/auth/demo-login").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"role\":\"RETURNER\"}"))
+                .andExpect(status().isOk()).andReturn();
+        String token = objectMapper.readTree(res.getResponse().getContentAsString()).get("token").asText();
+
+        mockMvc.perform(get("/api/agents/unknown/history").header("Authorization", "Bearer " + token))
+                .andExpect(status().isNotFound());
+        mockMvc.perform(post("/api/agents/career/chat").header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"message\":\"   \"}"))
+                .andExpect(status().isBadRequest());
+        // AI service is not running in tests -> clear 503, never a fake answer
+        mockMvc.perform(post("/api/agents/career/chat").header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"message\":\"hello\"}"))
+                .andExpect(status().isServiceUnavailable());
+        // the finance assistant is not connected to the app (kept as standalone code)
+        mockMvc.perform(get("/api/agents/finance/history").header("Authorization", "Bearer " + token))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void careerQuizGradingRequiresAuthAndValidAnswers() throws Exception {
+        mockMvc.perform(post("/api/agents/career/quiz/q1/grade").contentType(MediaType.APPLICATION_JSON).content("{\"answers\":[0]}"))
+                .andExpect(status().isUnauthorized());
+        String token = objectMapper.readTree(mockMvc.perform(post("/api/auth/demo-login").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"role\":\"RETURNER\"}")).andReturn().getResponse().getContentAsString()).get("token").asText();
+        mockMvc.perform(post("/api/agents/career/quiz/q1/grade").header("Authorization", "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"answers\":[7]}")).andExpect(status().isBadRequest());
+        mockMvc.perform(post("/api/agents/career/quiz/q1/grade").header("Authorization", "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"answers\":[1,2]}")).andExpect(status().isServiceUnavailable());
+    }
+
+    @Test
+    void agentStreamRequiresAuthAndReportsAiDown() throws Exception {
+        mockMvc.perform(post("/api/agents/career/stream").contentType(MediaType.APPLICATION_JSON).content("{\"message\":\"hi\"}"))
+                .andExpect(status().isUnauthorized());
+        String token = objectMapper.readTree(mockMvc.perform(post("/api/auth/demo-login").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"role\":\"RETURNER\"}")).andReturn().getResponse().getContentAsString()).get("token").asText();
+        mockMvc.perform(post("/api/agents/career/stream").header("Authorization", "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"message\":\"  \"}")).andExpect(status().isBadRequest());
+        mockMvc.perform(post("/api/agents/career/stream").header("Authorization", "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"message\":\"hello\"}")).andExpect(status().isServiceUnavailable());
+    }
+}

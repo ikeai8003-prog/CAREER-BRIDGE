@@ -77,6 +77,10 @@ export interface DynamicSidebarItemConfig {
   icon: string;
   tag?: string | null;
   needCode?: string | null;
+  /** Set for modules allocated from the database catalogue. */
+  code?: string;
+  description?: string | null;
+  group?: string | null;
 }
 
 export interface WidgetConfig {
@@ -113,6 +117,11 @@ export interface PersonalizedDashboardConfig {
   dashboardSections?: DashboardSectionConfig[];
   widgetConfigs?: WidgetConfig[];
   sidebarItems?: DynamicSidebarItemConfig[];
+  /** Modules allocated to this user, and every module available to her. */
+  modules?: DynamicSidebarItemConfig[];
+  allModules?: DynamicSidebarItemConfig[];
+  /** Selected needs plus the sections her life situation brings. */
+  effectiveNeeds?: string[];
   routeIds?: string[];
   activeWidgets: string[];
   recommendedModules: Array<{ id: string; title: string; tab: string; badge: string }>;

@@ -55,7 +55,6 @@ public class OnboardingProfileController {
         boolean completed = profile != null && (
                 Boolean.TRUE.equals(profile.getOnboardingCompleted())
                 || "COMPLETED".equalsIgnoreCase(profile.getOnboardingStatus())
-                || !selectedNeeds.isEmpty()
         );
 
         Map<String, Object> resp = new LinkedHashMap<>();

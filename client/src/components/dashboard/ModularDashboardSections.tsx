@@ -19,6 +19,7 @@ import {
   Activity,
   FileText,
   Sparkles,
+  Circle,
 } from 'lucide-react';
 import {
   Job,
@@ -29,6 +30,8 @@ import {
   SupportResource,
   PersonalizedDashboardConfig,
 } from '../../types';
+import { useHomeChecklist } from '../home/homeChecklist';
+import { OPEN_NOTIFICATIONS_EVENT } from '../layout/HubNav';
 import { LIFE_SITUATION_OPTIONS } from '../../config/onboardingOptions';
 
 interface ModularDashboardSectionsProps {
@@ -66,14 +69,6 @@ interface ProgressMetric {
   statusText: string;
   barColor: string;
   targetTab: string;
-}
-
-interface StatCard {
-  id: string;
-  label: string;
-  value: string | number;
-  subtext: string;
-  tab: string;
 }
 
 interface ActivityItem {
@@ -159,40 +154,24 @@ export const ModularDashboardSections: React.FC<ModularDashboardSectionsProps> =
     );
   }
 
+  const checklist = useHomeChecklist();
   const firstName = profile?.fullName?.trim().split(' ')[0] || 'there';
   const situationTitle = formatSituationTitle(currentSituation, dashboardConfig);
   const unreadNotifications = notifications.filter((n: any) => !n.isRead && !n.read);
 
-  const upcomingAppointments = appointments.filter(
-    (a: any) => !['CANCELLED', 'REJECTED', 'COMPLETED'].includes(String(a.status || '').toUpperCase())
-  );
-  const nextAppointment = upcomingAppointments[0] || appointments[0];
+  const now = new Date();
+  const todayLocal = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  const upcomingAppointments = appointments
+    .filter((a: any) =>
+      !['CANCELLED', 'REJECTED', 'COMPLETED'].includes(String(a.status || '').toUpperCase())
+      && String(a.appointmentDate || '').slice(0, 10) >= todayLocal)
+    .sort((a: any, b: any) => String(a.appointmentDate).localeCompare(String(b.appointmentDate)));
+  const nextAppointment = upcomingAppointments[0];
 
   // ---------------------------------------------------------------------------
   // B. PROGRESS OVERVIEW (Strictly computed from real backend records)
   // ---------------------------------------------------------------------------
   const progressItems: ProgressMetric[] = [];
-
-  // 1. Onboarding / Profile Completion
-  const profileChecks = [
-    Boolean(profile?.fullName?.trim()),
-    Boolean(profile?.phone?.trim() || profile?.userId),
-    Boolean(dashboardConfig?.preferences?.location || profile?.preferredLocation),
-    Boolean(dashboardConfig?.preferences?.education || profile?.education),
-    Boolean(dashboardConfig?.preferences?.workPreference || profile?.workPreference),
-    Boolean(dashboardConfig?.isOnboardingCompleted || profile?.onboardingCompleted),
-  ];
-  const completedProfileCount = profileChecks.filter(Boolean).length;
-  const profileCompletionPct = Math.round((completedProfileCount / profileChecks.length) * 100);
-
-  progressItems.push({
-    id: 'profile-progress',
-    label: 'Onboarding & Profile',
-    percentage: profileCompletionPct,
-    statusText: `${completedProfileCount} of ${profileChecks.length} milestones complete`,
-    barColor: 'bg-[#243B5A]',
-    targetTab: 'profile',
-  });
 
   // 2. Pregnancy Journey Progress (when applicable & backed by data)
   if (hasNeed('PREGNANCY_MATERNITY') || currentSituation === 'PREGNANT') {
@@ -224,28 +203,16 @@ export const ModularDashboardSections: React.FC<ModularDashboardSectionsProps> =
 
   // 3. Wellness / Clinical Adherence (when healthcare or mental health selected)
   if (hasNeed('HEALTHCARE_WELLNESS') || hasNeed('MENTAL_HEALTH')) {
-    const adherence = Number(maternalPatient?.adherenceScore || 0);
-    if (maternalPatient?.isEnrolled && adherence > 0) {
-      progressItems.push({
-        id: 'care-adherence',
-        label: 'Health & Wellness Adherence',
-        percentage: Math.min(100, adherence),
-        statusText: `${adherence}% care plan adherence`,
-        barColor: 'bg-rose-500',
-        targetTab: hasNeed('MENTAL_HEALTH') ? 'maternity-mental-health' : 'resources',
-      });
-    } else {
-      progressItems.push({
-        id: 'care-adherence',
-        label: 'Health & Appointments',
-        percentage: null,
-        statusText: upcomingAppointments.length > 0
-          ? `${upcomingAppointments.length} upcoming visit${upcomingAppointments.length === 1 ? '' : 's'}`
-          : 'No active care schedule yet',
-        barColor: 'bg-rose-500',
-        targetTab: 'healthcare-visits',
-      });
-    }
+    progressItems.push({
+      id: 'care-adherence',
+      label: 'Health & Appointments',
+      percentage: null,
+      statusText: upcomingAppointments.length > 0
+        ? `${upcomingAppointments.length} upcoming visit${upcomingAppointments.length === 1 ? '' : 's'}${nextAppointment?.appointmentDate ? `, next ${nextAppointment.appointmentDate}` : ''}`
+        : 'No active care schedule yet',
+      barColor: 'bg-rose-500',
+      targetTab: 'healthcare-visits',
+    });
   }
 
   // 4. Learning Progress (from actual enrollments)
@@ -254,7 +221,7 @@ export const ModularDashboardSections: React.FC<ModularDashboardSectionsProps> =
       const totalPct = learningProgress.reduce((acc: number, e: any) => {
         if (typeof e.progressPercent === 'number') return acc + e.progressPercent;
         if (String(e.status || '').toUpperCase() === 'COMPLETED') return acc + 100;
-        return acc + 25;
+        return acc; // unknown progress is not counted
       }, 0);
       const avgPct = Math.min(100, Math.round(totalPct / learningProgress.length));
       progressItems.push({
@@ -286,7 +253,7 @@ export const ModularDashboardSections: React.FC<ModularDashboardSectionsProps> =
       percentage: safeScore,
       statusText: applications.length > 0
         ? `${applications.length} active application${applications.length === 1 ? '' : 's'}`
-        : `${safeScore}% profile readiness`,
+        : 'Based on your skills, target role and applications',
       barColor: 'bg-emerald-600',
       targetTab: 'passport',
     });
@@ -304,111 +271,11 @@ export const ModularDashboardSections: React.FC<ModularDashboardSectionsProps> =
       percentage: trackedCount > 0 ? Math.round((approvedCount / trackedCount) * 100) : null,
       statusText: trackedCount > 0
         ? `${approvedCount} approved of ${trackedCount} tracked`
-        : `${schemes.length} eligible schemes available`,
+        : `${schemes.length} schemes to check`,
       barColor: 'bg-amber-600',
       targetTab: 'schemes',
     });
   }
-
-  // ---------------------------------------------------------------------------
-  // C. KEY STATISTICS (Compact numbers for selected needs only)
-  // ---------------------------------------------------------------------------
-  const statCards: StatCard[] = [];
-
-  if (hasNeed('PREGNANCY_MATERNITY') || hasNeed('HEALTHCARE_WELLNESS')) {
-    statCards.push({
-      id: 'stat-appointments',
-      label: 'Upcoming Appointments',
-      value: upcomingAppointments.length,
-      subtext: nextAppointment
-        ? `Next: ${nextAppointment.appointmentDate || 'Scheduled'}`
-        : 'No upcoming visits',
-      tab: 'healthcare-visits',
-    });
-  }
-
-  if (hasNeed('PREGNANCY_MATERNITY')) {
-    statCards.push({
-      id: 'stat-scans',
-      label: 'Maternal Records',
-      value: scanReports.length,
-      subtext: maternalPatient?.gestationalWeeks ? `Week ${maternalPatient.gestationalWeeks}` : 'Scan timeline',
-      tab: 'pregnancy-tracker',
-    });
-  }
-
-  if (hasNeed('GOV_SCHEMES_BENEFITS')) {
-    statCards.push({
-      id: 'stat-schemes',
-      label: 'Eligible Schemes',
-      value: schemes.length,
-      subtext: `${schemeApplications.length} tracked`,
-      tab: 'schemes',
-    });
-  }
-
-  if (hasNeed('CHILDCARE_SUPPORT')) {
-    statCards.push({
-      id: 'stat-childcare',
-      label: 'Childcare Options',
-      value: childcareResources.length,
-      subtext: 'Verified directory',
-      tab: 'childcare-creche',
-    });
-  }
-
-  if (hasNeed('JOBS_RETURNSHIPS')) {
-    statCards.push({
-      id: 'stat-applications',
-      label: 'Active Applications',
-      value: applications.length,
-      subtext: `${scheduledInterviews.length} interview${scheduledInterviews.length === 1 ? '' : 's'}`,
-      tab: 'applications',
-    });
-    statCards.push({
-      id: 'stat-saved-jobs',
-      label: 'Saved Jobs',
-      value: savedJobs.length,
-      subtext: 'Bookmarked roles',
-      tab: 'jobs',
-    });
-  } else if (hasNeed('CAREER_GUIDANCE') || hasNeed('INTERVIEW_PREP')) {
-    statCards.push({
-      id: 'stat-readiness',
-      label: 'Career Readiness',
-      value: `${readinessScore}%`,
-      subtext: scheduledInterviews.length > 0 ? `${scheduledInterviews.length} scheduled` : 'Career Gap Passport™',
-      tab: hasNeed('INTERVIEW_PREP') ? 'interview-prep' : 'passport',
-    });
-  }
-
-  if (hasNeed('SKILL_DEVELOPMENT')) {
-    statCards.push({
-      id: 'stat-learning',
-      label: 'Learning Activities',
-      value: learningProgress.length,
-      subtext: `${recommendedCourses.length} curated courses`,
-      tab: 'learning',
-    });
-  }
-
-  if (hasNeed('MENTORSHIP_COMMUNITY')) {
-    statCards.push({
-      id: 'stat-community',
-      label: 'Community Discussions',
-      value: communityPosts.length,
-      subtext: 'Mentors & peer circles',
-      tab: 'community',
-    });
-  }
-
-  statCards.push({
-    id: 'stat-notifications',
-    label: 'Unread Notifications',
-    value: unreadNotifications.length,
-    subtext: unreadNotifications.length > 0 ? 'Updates waiting' : 'All caught up',
-    tab: 'profile',
-  });
 
   // ---------------------------------------------------------------------------
   // D. PRIORITY ACTIONS (Maximum 3-5 time-sensitive / pending items)
@@ -419,9 +286,6 @@ export const ModularDashboardSections: React.FC<ModularDashboardSectionsProps> =
     computedActions.push({ id, label, tab, badge });
   };
 
-  if (profileCompletionPct < 100) {
-    pushAction('act-profile', 'Complete Your Profile', 'profile', `${profileCompletionPct}%`);
-  }
   if ((hasNeed('HEALTHCARE_WELLNESS') || hasNeed('PREGNANCY_MATERNITY')) && upcomingAppointments.length > 0) {
     pushAction('act-appt', 'View Upcoming Appointment', 'healthcare-visits', nextAppointment?.appointmentDate);
   } else if (hasNeed('PREGNANCY_MATERNITY') && !maternalPatient?.gestationalWeeks) {
@@ -500,7 +364,13 @@ export const ModularDashboardSections: React.FC<ModularDashboardSectionsProps> =
     });
   }
 
-  const displayActivities = recentActivities.slice(0, 5);
+  // Calm, readable titles: "Appointment CONFIRMED: X" -> "Appointment confirmed: X"; drop repeats.
+  const calm = (t: string) => t.replace(/\b([A-Z]{4,})\b/g, (w) => w.toLowerCase());
+  const seenTitles = new Set<string>();
+  const displayActivities = recentActivities
+    .map((a) => ({ ...a, title: calm(a.title) }))
+    .filter((a) => { const k = a.title.toLowerCase(); if (seenTitles.has(k)) return false; seenTitles.add(k); return true; })
+    .slice(0, 4);
 
   // ---------------------------------------------------------------------------
   // F. QUICK ACCESS (Short 1-line summary cards -> dedicated sidebar pages)
@@ -609,6 +479,12 @@ export const ModularDashboardSections: React.FC<ModularDashboardSectionsProps> =
     });
   }
 
+  // Each service appears once: if a progress card already opens it, it is not repeated below.
+  const progressTabs = new Set(progressItems.slice(0, 4).map((p) => p.targetTab));
+  const iconFor = (tab: string) => quickModules.find((m) => m.tab === tab);
+  const otherModules = quickModules.filter((m) => !progressTabs.has(m.tab));
+  const openSteps = checklist?.steps.filter((st) => !st.done) || [];
+
   return (
     <div className="space-y-6 animate-fade-in">
       {/* A. COMPACT WELCOME SECTION */}
@@ -632,7 +508,7 @@ export const ModularDashboardSections: React.FC<ModularDashboardSectionsProps> =
             className="self-start sm:self-center px-3.5 py-2 rounded-xl bg-white text-[#243B5A] hover:bg-[#F8E8ED] text-xs font-bold transition-colors inline-flex items-center gap-1.5 shrink-0"
           >
             <SlidersHorizontal className="w-3.5 h-3.5 text-[#A84F70]" />
-            <span>Manage Support Needs</span>
+            <span>Change my support</span>
           </button>
         </div>
       </div>
@@ -640,76 +516,90 @@ export const ModularDashboardSections: React.FC<ModularDashboardSectionsProps> =
       {/* B. PROGRESS OVERVIEW */}
       <section aria-label="Progress Overview" className="p-5 rounded-2xl bg-white border border-[#E9E4E5] shadow-xs space-y-4">
         <div className="flex items-center justify-between">
-          <h2 className="text-xs font-black uppercase tracking-wider text-[#243B5A] flex items-center gap-1.5">
+          <h2 className="text-base font-bold text-[#243B5A] flex items-center gap-1.5">
             <Activity className="w-4 h-4 text-[#A84F70]" />
-            <span>Progress Overview</span>
+            <span>My Journey</span>
           </h2>
           {loading && <span className="text-[11px] text-[#525666]">Updating...</span>}
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {progressItems.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => onNavigate(item.targetTab)}
-              className="p-3.5 rounded-xl bg-[#FFFCFA] border border-[#E9E4E5] hover:border-[#D58AA0] text-left transition-all space-y-2"
-            >
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-bold text-[#243B5A]">{item.label}</span>
-                <span className="text-xs font-extrabold text-[#A84F70]">
-                  {item.percentage !== null ? `${item.percentage}%` : 'Status'}
-                </span>
-              </div>
-              {item.percentage !== null && (
-                <div className="w-full h-2 rounded-full bg-slate-100 overflow-hidden">
-                  <div
-                    className={`h-full rounded-full transition-all duration-300 ${item.barColor}`}
-                    style={{ width: `${Math.max(4, Math.min(100, item.percentage))}%` }}
-                  />
+          {progressItems.slice(0, 4).map((item) => {
+            const mod = iconFor(item.targetTab);
+            const Icon = mod?.icon;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => onNavigate(item.targetTab)}
+                className="group min-h-[44px] p-3.5 rounded-xl bg-[#FFFCFA] border border-[#E9E4E5] hover:border-[#D58AA0] text-left transition-all flex items-start gap-3"
+              >
+                {Icon && (
+                  <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${mod!.accent}`}>
+                    <Icon className="w-4 h-4" />
+                  </div>
+                )}
+                <div className="flex-1 min-w-0 space-y-1.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-sm font-bold text-[#243B5A]">{item.label}</span>
+                    {item.percentage !== null
+                      ? <span className="text-xs font-extrabold text-[#A84F70]">{item.percentage}%</span>
+                      : <ArrowRight className="w-4 h-4 text-[#525666] group-hover:text-[#A84F70] shrink-0" aria-hidden="true" />}
+                  </div>
+                  {item.percentage !== null && (
+                    <div className="w-full h-2 rounded-full bg-slate-100 overflow-hidden" role="progressbar" aria-valuenow={item.percentage} aria-valuemin={0} aria-valuemax={100} aria-label={item.label}>
+                      <div
+                        className={`h-full rounded-full transition-all duration-300 ${item.barColor}`}
+                        style={{ width: `${Math.max(4, Math.min(100, item.percentage))}%` }}
+                      />
+                    </div>
+                  )}
+                  <div className="text-xs text-[#525666] line-clamp-2">{item.statusText}</div>
                 </div>
-              )}
-              <div className="text-[11px] text-[#525666] truncate">{item.statusText}</div>
-            </button>
-          ))}
-        </div>
-      </section>
-
-      {/* C. KEY STATISTICS */}
-      <section aria-label="Key Statistics">
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3.5">
-          {statCards.slice(0, 8).map((stat) => (
-            <button
-              key={stat.id}
-              type="button"
-              onClick={() => onNavigate(stat.tab)}
-              className="p-4 rounded-2xl bg-white border border-[#E9E4E5] hover:border-[#D58AA0] shadow-xs text-left transition-all"
-            >
-              <div className="text-[10px] font-bold uppercase tracking-wider text-[#525666] truncate">
-                {stat.label}
-              </div>
-              <div className="text-2xl font-extrabold text-[#243B5A] mt-1">{stat.value}</div>
-              <div className="text-[11px] text-[#A84F70] font-medium mt-0.5 truncate">{stat.subtext}</div>
-            </button>
-          ))}
+              </button>
+            );
+          })}
         </div>
       </section>
 
       {/* D. PRIORITY ACTIONS & E. RECENT ACTIVITY */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
         <section aria-label="Priority Actions" className="p-5 rounded-2xl bg-white border border-[#E9E4E5] shadow-xs space-y-3">
-          <h2 className="text-xs font-black uppercase tracking-wider text-[#243B5A] flex items-center gap-1.5">
+          <h2 className="text-base font-bold text-[#243B5A] flex items-center gap-1.5">
             <CheckCircle2 className="w-4 h-4 text-[#A84F70]" />
-            <span>Priority Actions</span>
+            <span>What to do next</span>
+            {checklist && checklist.steps.length > 0 && (
+              <span className="ml-auto font-sans text-xs font-semibold text-[#525666]">
+                {checklist.steps.length - openSteps.length} of {checklist.steps.length} done
+              </span>
+            )}
           </h2>
+          {checklist && checklist.steps.length > 0 && (
+            <div className="w-full h-1.5 rounded-full bg-slate-100 overflow-hidden" aria-hidden="true">
+              <div className="h-full rounded-full bg-[#A84F70] transition-all duration-500"
+                style={{ width: `${Math.round(((checklist.steps.length - openSteps.length) / checklist.steps.length) * 100)}%` }} />
+            </div>
+          )}
           <div className="space-y-2">
-            {priorityActions.map((act) => (
+            {openSteps.map((st) => (
+              <button
+                key={`step-${st.id}`}
+                type="button"
+                onClick={() => checklist!.open(st)}
+                className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl bg-[#FFFCFA] hover:bg-[#F8E8ED]/40 border border-[#E9E4E5] hover:border-[#D58AA0] flex items-center gap-3 text-left transition-all"
+              >
+                <Circle className="w-4 h-4 text-[#C9B6BF] shrink-0" aria-hidden="true" />
+                <span className="flex-1 text-sm font-semibold text-[#243B5A]">{st.label}</span>
+                <ArrowRight className="w-3.5 h-3.5 text-[#A84F70] shrink-0" />
+              </button>
+            ))}
+            {priorityActions.filter((a) => !openSteps.some((st) => st.tab === a.tab)).slice(0, Math.max(2, 5 - openSteps.length)).map((act) => (
               <button
                 key={act.id}
                 type="button"
                 onClick={() => onNavigate(act.tab)}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-[#FFFCFA] hover:bg-[#F8E8ED]/40 border border-[#E9E4E5] hover:border-[#D58AA0] flex items-center justify-between gap-2 text-left transition-all"
+                className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl bg-[#FFFCFA] hover:bg-[#F8E8ED]/40 border border-[#E9E4E5] hover:border-[#D58AA0] flex items-center justify-between gap-2 text-left transition-all"
               >
-                <span className="text-xs font-bold text-[#243B5A]">{act.label}</span>
+                <span className="text-sm font-semibold text-[#243B5A]">{act.label}</span>
                 <div className="flex items-center gap-2 shrink-0">
                   {act.badge && (
                     <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#F8E8ED] text-[#A84F70]">
@@ -725,15 +615,21 @@ export const ModularDashboardSections: React.FC<ModularDashboardSectionsProps> =
 
         <section aria-label="Recent Activity" className="p-5 rounded-2xl bg-white border border-[#E9E4E5] shadow-xs space-y-3">
           <div className="flex items-center justify-between">
-            <h2 className="text-xs font-black uppercase tracking-wider text-[#243B5A] flex items-center gap-1.5">
+            <h2 className="text-base font-bold text-[#243B5A] flex items-center gap-1.5">
               <Bell className="w-4 h-4 text-[#A84F70]" />
               <span>Recent Activity</span>
             </h2>
-            {unreadNotifications.length > 0 && (
-              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#F8E8ED] text-[#A84F70]">
-                {unreadNotifications.length} unread
-              </span>
-            )}
+            <div className="flex items-center gap-2">
+              {unreadNotifications.length > 0 && (
+                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#F8E8ED] text-[#A84F70]">
+                  {unreadNotifications.length} unread
+                </span>
+              )}
+              <button type="button" onClick={() => window.dispatchEvent(new Event(OPEN_NOTIFICATIONS_EVENT))}
+                className="min-h-[36px] px-2 text-xs font-semibold text-[#243B5A] hover:text-[#A84F70]">
+                See all
+              </button>
+            </div>
           </div>
           {displayActivities.length === 0 ? (
             <div className="p-6 rounded-xl bg-[#FFFCFA] border border-dashed border-[#E9E4E5] text-center text-xs text-[#525666]">
@@ -746,12 +642,12 @@ export const ModularDashboardSections: React.FC<ModularDashboardSectionsProps> =
                   key={item.id}
                   type="button"
                   onClick={() => onNavigate(item.tab)}
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#FFFCFA] hover:bg-[#F8E8ED]/30 border border-[#E9E4E5] flex items-center justify-between gap-3 text-left transition-all"
+                  className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl bg-[#FFFCFA] hover:bg-[#F8E8ED]/30 border border-[#E9E4E5] flex items-center justify-between gap-3 text-left transition-all"
                 >
                   <div className="min-w-0">
-                    <div className="text-xs font-bold text-[#243B5A] truncate flex items-center gap-1.5">
-                      {item.isUnread && <span className="w-1.5 h-1.5 rounded-full bg-[#A84F70] shrink-0" />}
-                      <span className="truncate">{item.title}</span>
+                    <div className="text-sm font-semibold text-[#243B5A] flex items-start gap-1.5">
+                      {item.isUnread && <span className="w-1.5 h-1.5 mt-2 rounded-full bg-[#A84F70] shrink-0" aria-label="Unread" />}
+                      <span className="line-clamp-2">{item.title}</span>
                     </div>
                     <div className="text-[11px] text-[#525666] truncate">{item.subtitle}</div>
                   </div>
@@ -764,13 +660,14 @@ export const ModularDashboardSections: React.FC<ModularDashboardSectionsProps> =
       </div>
 
       {/* F. QUICK ACCESS (Short summaries linking to full dedicated pages) */}
+      {otherModules.length > 0 && (
       <section aria-label="Quick Access" className="space-y-3">
-        <h2 className="text-xs font-black uppercase tracking-wider text-[#243B5A] flex items-center gap-1.5 px-0.5">
+        <h2 className="text-base font-bold text-[#243B5A] flex items-center gap-1.5 px-0.5">
           <FileText className="w-4 h-4 text-[#A84F70]" />
-          <span>Quick Access</span>
+          <span>More for you</span>
         </h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
-          {quickModules.map((mod) => {
+          {otherModules.map((mod) => {
             const Icon = mod.icon;
             return (
               <button
@@ -794,6 +691,7 @@ export const ModularDashboardSections: React.FC<ModularDashboardSectionsProps> =
           })}
         </div>
       </section>
+      )}
     </div>
   );
 };

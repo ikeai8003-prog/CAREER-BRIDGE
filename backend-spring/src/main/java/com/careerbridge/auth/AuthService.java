@@ -177,9 +177,10 @@ public class AuthService {
             String existingReqs = profile.getAdditionalSupportRequirements();
             profile.setAdditionalSupportRequirements(existingReqs != null ? existingReqs + " | " + ecInfo : ecInfo);
         }
-        profile.setSkills(req.getSkills() == null || req.getSkills().isBlank() ? "Communication, Problem Solving" : req.getSkills().trim());
-        profile.setConsentAccepted(req.getConsentAccepted() == null || req.getConsentAccepted());
-        profile.setConsentDate(Instant.now());
+        profile.setSkills(ResponseMapper.nonBlankOrNull(req.getSkills()));
+        boolean consented = Boolean.TRUE.equals(req.getConsentAccepted());
+        profile.setConsentAccepted(consented);
+        profile.setConsentDate(consented ? Instant.now() : null);
         profile.setReadinessScore("EMPLOYER".equals(role) ? 100 : 60);
         profileRepository.save(profile);
 
@@ -421,6 +422,13 @@ public class AuthService {
             user = createFallbackDemoUser(normalizedKey, email);
         }
         ensureAccountActive(user);
+        if ("RETURNER".equals(user.getRole())) {   // older demo accounts predate onboarding
+            profileRepository.findByUserId(user.getId()).filter(p -> !Boolean.TRUE.equals(p.getOnboardingCompleted())).ifPresent(p -> {
+                p.setOnboardingStatus("COMPLETED");
+                p.setOnboardingCompleted(true);
+                profileRepository.save(p);
+            });
+        }
         if ("hospital".equals(normalizedKey)) {
             ensureIsolatedDemoHospitalEnvironment(user);
         } else if ("employer".equals(normalizedKey)) {
@@ -495,7 +503,12 @@ public class AuthService {
         });
         profile.setTargetRole("RETURNER".equals(role) ? "Full Stack Developer" : ("HOSPITAL_ADMIN".equals(role) ? "Hospital Administrator" : "Technical Recruiter"));
         profile.setSkills("EMPLOYER".equals(role) ? "Talent Acquisition" : ("HOSPITAL_ADMIN".equals(role) ? "Maternal Healthcare, Clinical Operations" : "React, TypeScript, Spring Boot, SQL"));
+        // demo accounts are created fully onboarded
         profile.setConsentAccepted(true);
+        profile.setPrivacyAccepted(true);
+        profile.setTermsAccepted(true);
+        profile.setOnboardingStatus("COMPLETED");
+        profile.setOnboardingCompleted(true);
         profile.setReadinessScore("RETURNER".equals(role) ? 75 : 100);
         profileRepository.save(profile);
 

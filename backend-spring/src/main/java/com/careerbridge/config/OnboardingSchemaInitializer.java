@@ -47,14 +47,18 @@ public class OnboardingSchemaInitializer {
         safeAddColumn("profile", "onboardingStatus", "VARCHAR(64) NOT NULL DEFAULT 'INCOMPLETE'");
         safeAddColumn("profile", "onboardingCompleted", "TINYINT(1) NOT NULL DEFAULT 0");
 
+        // Consent must be given, never assumed
+        safeExecute("ALTER TABLE `profile` ALTER COLUMN `consentAccepted` SET DEFAULT 0");
+        safeExecute("ALTER TABLE `profile` MODIFY COLUMN `consentDate` DATETIME(3) NULL DEFAULT NULL");
+
         // Backfill existing profiles that already saved support requirements
         safeExecute("""
                 UPDATE `profile`
                 SET `onboardingStatus` = 'COMPLETED',
                     `onboardingCompleted` = 1,
-                    `privacyAccepted` = COALESCE(`consentAccepted`, 1),
-                    `termsAccepted` = COALESCE(`consentAccepted`, 1)
-                WHERE (`onboardingStatus` IS NULL OR `onboardingStatus` = 'INCOMPLETE')
+                    `privacyAccepted` = 1,
+                    `termsAccepted` = 1
+                WHERE `consentAccepted` = 1 AND `consentDate` IS NOT NULL AND (`onboardingStatus` IS NULL OR `onboardingStatus` = 'INCOMPLETE')
                   AND `additionalSupportRequirements` IS NOT NULL
                   AND TRIM(`additionalSupportRequirements`) <> ''
                   AND TRIM(`additionalSupportRequirements`) <> '[]'
@@ -88,6 +92,23 @@ public class OnboardingSchemaInitializer {
                   INDEX `idx_otp_phone_purpose` (`phone`, `purpose`)
                 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
                 """);
+        verifySchema();
+    }
+
+    /** Fail fast with a clear message instead of starting with a half-migrated database. */
+    private void verifySchema() {
+        for (String[] c : new String[][]{{"user", "phone"}, {"user", "phoneVerified"}, {"profile", "education"},
+                {"profile", "preferredLanguage"}, {"profile", "privacyAccepted"}, {"profile", "termsAccepted"},
+                {"profile", "onboardingStatus"}, {"profile", "onboardingCompleted"},
+                {"user_support_requirements", "requirementCode"}, {"mobile_otp_verifications", "otpHash"}}) {
+            Integer count = jdbcTemplate.queryForObject(
+                    "SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND COLUMN_NAME = ?",
+                    Integer.class, c[0], c[1]);
+            if (count == null || count == 0) {
+                throw new IllegalStateException("Database is missing " + c[0] + "." + c[1]
+                        + ". Run the SQL migrations in backend-spring/src/main/resources/db (V13) and restart.");
+            }
+        }
     }
 
     private void safeAddColumn(String table, String column, String definition) {

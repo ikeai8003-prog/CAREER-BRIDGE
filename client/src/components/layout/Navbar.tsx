@@ -1,8 +1,10 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, Suspense, lazy } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import api from '../../services/api';
-import { NotificationsDrawer } from '../notifications/NotificationsDrawer';
-import { SettingsModal } from './SettingsModal';
+// Loaded on first open to keep the startup bundle small
+const NotificationsDrawer = lazy(() => import('../notifications/NotificationsDrawer').then((m) => ({ default: m.NotificationsDrawer })));
+const SettingsModal = lazy(() => import('./SettingsModal').then((m) => ({ default: m.SettingsModal })));
+import { OPEN_NOTIFICATIONS_EVENT } from './HubNav';
 import { CareerBridgeLogo } from './CareerBridgeLogo';
 import { UserRole, isHospitalRole } from '../../types';
 import { navigateTo } from '../../services/router';
@@ -52,6 +54,13 @@ export const Navbar: React.FC<NavbarProps> = ({
   const { user, token, logout, demoLogin } = useAuth();
   const [activeDropdown, setActiveDropdown] = useState<DropdownKey>(null);
   const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
+
+  // phone bottom bar -> notifications drawer
+  useEffect(() => {
+    const open = () => setIsNotificationsOpen(true);
+    window.addEventListener(OPEN_NOTIFICATIONS_EVENT, open);
+    return () => window.removeEventListener(OPEN_NOTIFICATIONS_EVENT, open);
+  }, []);
   const [unreadNotificationsCount, setUnreadNotificationsCount] = useState<number>(0);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isMobileDrawerOpen, setIsMobileDrawerOpen] = useState(false);
@@ -612,7 +621,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               </div>
             </nav>
             ) : (
-              <div className="hidden lg:flex items-center gap-2">
+              <div className={user.role === 'RETURNER' ? 'hidden' : 'hidden lg:flex items-center gap-2'}>
                 <div className="flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#F8E8ED]/50 border border-[#D58AA0]/20 text-[#243B5A] text-xs font-bold">
                   <span className="w-2 h-2 rounded-full bg-[#D58AA0] animate-pulse" />
                   <span>
@@ -620,6 +629,8 @@ export const Navbar: React.FC<NavbarProps> = ({
                       ? 'Admin Governance Console'
                       : user.role === 'EMPLOYER'
                       ? 'Recruiter Platform'
+                      : isHospitalRole(user.role)
+                      ? 'Hospital Portal'
                       : 'Returning Professional Portal'}
                   </span>
                 </div>
@@ -722,11 +733,11 @@ export const Navbar: React.FC<NavbarProps> = ({
 
                       {/* Dropdown navigation items */}
                       <button
-                        onClick={() => handleNavigate(user.role === 'RETURNER' ? 'profile' : user.role === 'EMPLOYER' ? 'employer' : 'admin-profile')}
+                        onClick={() => handleNavigate(isHospitalRole(user.role) ? 'hospital-profile' : user.role === 'RETURNER' ? 'profile' : user.role === 'EMPLOYER' ? 'employer' : 'admin-profile')}
                         className="w-full flex items-center gap-2.5 p-2 rounded-xl text-xs font-semibold text-[#243B5A] hover:bg-[#F8E8ED]/50 transition-colors"
                       >
                         <User className="w-4 h-4 text-[#A84F70]" />
-                        <span>My Profile</span>
+                        <span>{isHospitalRole(user.role) ? 'Hospital Profile' : 'My Profile'}</span>
                       </button>
 
                       <button
@@ -788,7 +799,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                     <button
                       type="button"
                       onClick={() => toggleDropdown('signin')}
-                      className={`px-3.5 py-1.5 text-xs font-bold rounded-xl border transition-all flex items-center gap-1.5 ${
+                      className={`px-2.5 sm:px-3.5 py-1.5 text-xs font-bold rounded-xl border transition-all flex items-center gap-1.5 ${
                         activeDropdown === 'signin'
                           ? 'border-[#243B5A] bg-[#F8E8ED] text-[#243B5A] shadow-xs'
                           : 'border-[#243B5A] text-[#243B5A] hover:bg-[#F8E8ED]/60 bg-white'
@@ -796,7 +807,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                     >
                       <span>Sign In</span>
                       <ChevronDown
-                        className={`w-3.5 h-3.5 transition-transform duration-200 ${
+                        className={`hidden min-[380px]:inline w-3.5 h-3.5 transition-transform duration-200 ${
                           activeDropdown === 'signin' ? 'rotate-180 text-[#A84F70]' : 'text-[#243B5A]'
                         }`}
                       />
@@ -1150,6 +1161,8 @@ export const Navbar: React.FC<NavbarProps> = ({
       </header>
 
       {/* Real-time Notifications Drawer */}
+      {isNotificationsOpen && (
+      <Suspense fallback={null}>
       <NotificationsDrawer
         isOpen={isNotificationsOpen}
         onClose={() => setIsNotificationsOpen(false)}
@@ -1176,13 +1189,17 @@ export const Navbar: React.FC<NavbarProps> = ({
             navigateTo(defTab);
             setActiveTab(defTab);
           }
-        }}/>
+        }}
+      />
+      </Suspense>
+      )}
 
       {/* Account & Profile Settings Modal */}
-      <SettingsModal
-        isOpen={isSettingsOpen}
-        onClose={() => setIsSettingsOpen(false)}
-      />
+      {isSettingsOpen && (
+        <Suspense fallback={null}>
+          <SettingsModal isOpen={isSettingsOpen} onClose={() => setIsSettingsOpen(false)} />
+        </Suspense>
+      )}
     </>
   );
 };

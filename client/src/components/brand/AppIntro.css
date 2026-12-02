@@ -1,0 +1,95 @@
+/* CareerBridge logo loading intro. Timeline in ms; see AppIntro.tsx. */
+@property --cb-r { syntax: '<percentage>'; inherits: false; initial-value: 0%; }
+@property --cb-p { syntax: '<percentage>'; inherits: false; initial-value: 0%; }
+
+.cb-intro {
+  position: fixed; inset: 0; z-index: 9999; overflow: hidden; cursor: pointer;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px;
+  background: radial-gradient(120% 90% at 50% 45%, #fff 0%, #fff 45%, #fbf4fa 75%, #f3e6f2 100%);
+  padding: 16px;
+}
+.cb-intro .orb { position: absolute; border-radius: 50%; filter: blur(40px); opacity: 0; pointer-events: none; }
+.cb-intro .orb.a { width: 55vmax; height: 55vmax; left: -18vmax; top: -16vmax; background: rgba(107, 47, 160, .18); }
+.cb-intro .orb.b { width: 50vmax; height: 50vmax; right: -16vmax; bottom: -16vmax; background: rgba(194, 56, 127, .13); }
+.cb-intro .dust { position: absolute; width: 4px; height: 4px; border-radius: 50%; background: rgba(194, 56, 127, .45); opacity: 0; }
+
+.cb-intro .logo { position: relative; width: min(94vw, 680px); aspect-ratio: 1279 / 508; }
+.cb-intro .layer {
+  position: absolute; inset: 0; background-size: 100% 100%; background-repeat: no-repeat;
+  mix-blend-mode: multiply; opacity: 0; will-change: opacity, transform, filter;
+}
+.cb-intro .glow {
+  position: absolute; left: 26%; top: 30%; width: 34%; aspect-ratio: 1; border-radius: 50%; opacity: 0;
+  transform: translate(-50%, -50%) scale(.3);
+  background: radial-gradient(circle, rgba(255, 210, 140, .75) 0%, rgba(255, 190, 200, .35) 40%, transparent 70%);
+}
+.cb-intro .fx { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.cb-intro .shimmer {
+  position: absolute; left: 31%; top: 37%; width: 69%; height: 28%; mix-blend-mode: soft-light; opacity: 0;
+  background: linear-gradient(105deg, transparent 40%, rgba(255, 255, 255, .95) 49%, rgba(255, 255, 255, .95) 51%, transparent 60%);
+  background-size: 250% 100%; background-position: 120% 0;
+  -webkit-mask-image: radial-gradient(70% 60% at 50% 50%, #000 55%, transparent 100%);
+  mask-image: radial-gradient(70% 60% at 50% 50%, #000 55%, transparent 100%);
+}
+.cb-intro .m-radial {
+  -webkit-mask-image: radial-gradient(circle at 25% 30%, #000 var(--cb-r), transparent calc(var(--cb-r) + 16%));
+  mask-image: radial-gradient(circle at 25% 30%, #000 var(--cb-r), transparent calc(var(--cb-r) + 16%));
+}
+.cb-intro .m-wipe {
+  -webkit-mask-image: linear-gradient(90deg, #000 calc(var(--cb-p) - 5%), transparent var(--cb-p));
+  mask-image: linear-gradient(90deg, #000 calc(var(--cb-p) - 5%), transparent var(--cb-p));
+}
+.cb-intro .bar { width: min(46vw, 260px); height: 4px; border-radius: 99px; background: rgba(74, 31, 122, .1); overflow: hidden; opacity: 0; }
+.cb-intro .bar i {
+  display: block; height: 100%; width: 0; border-radius: inherit;
+  background: linear-gradient(90deg, #471C6B, #C3317A); transition: width .35s ease-out;
+}
+.cb-intro .caption { font-size: 12px; letter-spacing: .02em; color: #7b6a8c; opacity: 0; margin-top: -12px; }
+.cb-intro .spark-p, .cb-intro .halo, .cb-intro .halo2 { opacity: 0; transform-box: fill-box; transform-origin: center; }
+
+/* ---------- timeline ---------- */
+.cb-intro.play .orb.a { animation: cbFade 900ms ease forwards, cbDriftA 7s ease-in-out infinite alternate; }
+.cb-intro.play .orb.b { animation: cbFade 900ms ease 200ms forwards, cbDriftB 8s ease-in-out infinite alternate; }
+.cb-intro.play .dust { animation: cbDust 3.2s ease-in-out var(--d) infinite; }
+.cb-intro.play .glow { animation: cbGlow 1500ms cubic-bezier(.2, .7, .2, 1) 250ms forwards; }
+.cb-intro.play .L-illus { animation: cbIllus 1000ms cubic-bezier(.2, .7, .2, 1) 150ms forwards; }
+.cb-intro.play .L-bridge { animation: cbWipeBridge 560ms cubic-bezier(.55, 0, .25, 1) 700ms forwards; }
+.cb-intro.play .L-swoosh { animation: cbWipeSwoosh 700ms cubic-bezier(.3, 0, .2, 1) 1180ms forwards; }
+.cb-intro.play .L-star { animation: cbStar 650ms cubic-bezier(.34, 1.56, .64, 1) 1280ms forwards, cbTwinkle 1800ms ease-in-out 2100ms infinite; }
+.cb-intro.play .L-career { animation: cbWipeCareer 520ms cubic-bezier(.3, 0, .2, 1) 1450ms forwards; }
+.cb-intro.play .L-brand { animation: cbWipeBrand 520ms cubic-bezier(.3, 0, .2, 1) 1720ms forwards; }
+.cb-intro.play .shimmer { animation: cbShimmer 900ms ease-in-out 2200ms forwards; }
+.cb-intro.play .L-t1 { animation: cbWord 460ms cubic-bezier(.2, .8, .2, 1) 2050ms forwards; }
+.cb-intro.play .L-t2 { animation: cbWord 460ms cubic-bezier(.2, .8, .2, 1) 2240ms forwards; }
+.cb-intro.play .L-t3 { animation: cbWord 460ms cubic-bezier(.2, .8, .2, 1) 2430ms forwards; }
+.cb-intro.play .bar { animation: cbFade 400ms ease 300ms forwards; }
+.cb-intro.play .caption { animation: cbFade 500ms ease 500ms forwards; }
+.cb-intro.play .spark-p { animation: cbBurst 800ms cubic-bezier(.1, .7, .2, 1) 1380ms forwards; }
+.cb-intro.play .halo { animation: cbHalo 900ms ease-out 1300ms forwards; }
+.cb-intro.play .halo2 { animation: cbHalo2 1800ms ease-in-out 2100ms infinite; }
+.cb-intro.exit { animation: cbExit 550ms cubic-bezier(.4, 0, .2, 1) forwards; pointer-events: none; }
+
+@keyframes cbFade { to { opacity: 1; } }
+@keyframes cbDriftA { to { transform: translate(18%, 12%) scale(1.1); } }
+@keyframes cbDriftB { to { transform: translate(-14%, -10%) scale(1.15); } }
+@keyframes cbDust { 0% { opacity: 0; transform: translateY(10px); } 40% { opacity: .9; } 100% { opacity: 0; transform: translateY(-40px); } }
+@keyframes cbGlow { 0% { opacity: 0; transform: translate(-50%, -50%) scale(.3); } 45% { opacity: 1; } 100% { opacity: .55; transform: translate(-50%, -50%) scale(1); } }
+@keyframes cbIllus { from { opacity: 1; --cb-r: 0%; filter: blur(10px) saturate(.6); transform: translateY(3%); } to { opacity: 1; --cb-r: 120%; filter: none; transform: none; } }
+@keyframes cbWipeBridge { from { opacity: 1; --cb-p: 4%; } to { opacity: 1; --cb-p: 48%; } }
+@keyframes cbWipeSwoosh { from { opacity: 1; --cb-p: 42%; } to { opacity: 1; --cb-p: 100%; } }
+@keyframes cbWipeCareer { from { opacity: 1; --cb-p: 30%; filter: blur(4px); } to { opacity: 1; --cb-p: 70%; filter: none; } }
+@keyframes cbWipeBrand { from { opacity: 1; --cb-p: 64%; filter: blur(4px); } to { opacity: 1; --cb-p: 104%; filter: none; } }
+@keyframes cbStar { 0% { opacity: 0; transform: scale(0) rotate(-140deg); } 100% { opacity: 1; transform: none; } }
+@keyframes cbTwinkle { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.07); } }
+@keyframes cbShimmer { 0% { opacity: 1; background-position: 120% 0; } 100% { opacity: 1; background-position: -60% 0; } }
+@keyframes cbWord { from { opacity: 0; transform: translateY(4%); filter: blur(5px); } to { opacity: 1; transform: none; filter: none; } }
+@keyframes cbBurst { 0% { opacity: 0; transform: translate(0, 0) scale(.2); } 25% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(1); } }
+@keyframes cbHalo { 0% { opacity: 0; transform: scale(.2); } 30% { opacity: .9; } 100% { opacity: 0; transform: scale(2.2); } }
+@keyframes cbHalo2 { 0%, 100% { opacity: 0; transform: scale(.8); } 50% { opacity: .55; transform: scale(1.1); } }
+@keyframes cbExit { to { opacity: 0; transform: scale(1.06); filter: blur(3px); } }
+
+/* Reduced motion: static logo, only the loading bar and a quick fade */
+.cb-intro.reduced .layer { animation: none !important; opacity: 1 !important; -webkit-mask-image: none !important; mask-image: none !important; filter: none !important; transform: none !important; }
+.cb-intro.reduced .orb, .cb-intro.reduced .dust, .cb-intro.reduced .glow, .cb-intro.reduced .shimmer, .cb-intro.reduced .fx { display: none; }
+.cb-intro.reduced .bar, .cb-intro.reduced .caption { animation: none !important; opacity: 1 !important; }
+.cb-intro.reduced.exit { animation-duration: 250ms; transform: none; }

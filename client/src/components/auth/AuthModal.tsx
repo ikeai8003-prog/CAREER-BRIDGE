@@ -30,6 +30,7 @@ import { CareerBridgeLogo } from '../layout/CareerBridgeLogo';
 import { UserRole, LifeSituation, CAREER_BREAK_REASONS } from '../../types';
 import api from '../../services/api';
 import { SignupWizard } from './wizard/SignupWizard';
+import { HospitalOnboardingWizard } from './HospitalOnboardingWizard';
 import { OtpVerificationPanel } from './OtpVerificationPanel';
 
 interface AuthModalProps {
@@ -120,7 +121,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   const [careerGoals, setCareerGoals] = useState('');
 
   // Consent & UI State
-  const [consentAccepted, setConsentAccepted] = useState(true);
+  const [consentAccepted, setConsentAccepted] = useState(false); // never pre-ticked
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -487,6 +488,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         fullName: fullName.trim(),
         phone: phone.trim(),
         role,
+        consentAccepted,
       };
 
       if (role === 'RETURNER') {
@@ -557,13 +559,13 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-sm animate-fade-in overflow-y-auto">
-      <div className="relative w-full max-w-xl bg-white rounded-3xl shadow-2xl border border-[#E9E4E5] overflow-hidden my-auto max-h-[92vh] flex flex-col">
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4 bg-slate-900/50 animate-fade-in" role="dialog" aria-modal="true">
+      <div className="cb-sheet-up relative w-full sm:max-w-xl bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden h-[100dvh] sm:h-auto sm:max-h-[92vh] flex flex-col" style={{ paddingTop: 'env(safe-area-inset-top)', paddingBottom: 'env(safe-area-inset-bottom)' }}>
         {/* Header decoration */}
-        <div className="p-5 sm:p-6 bg-gradient-to-br from-[#243B5A] via-[#1B2E46] to-[#A84F70] text-white shrink-0 relative">
+        <div className="p-5 sm:p-6 bg-white border-b border-[#EFE6EA] shrink-0 relative">
           <button
             onClick={onClose}
-            className="absolute top-5 right-5 p-1.5 rounded-full bg-white/10 hover:bg-white/20 text-white transition-colors"
+            className="absolute top-4 right-4 w-11 h-11 flex items-center justify-center rounded-full hover:bg-[#F6EEF1] text-[#5E6472] transition-colors"
             aria-label="Close modal"
           >
             <X className="w-5 h-5" />
@@ -573,7 +575,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
             <CareerBridgeLogo size="sm" showText={true} showTagline={false} />
           </div>
 
-          <h3 className="font-playfair text-xl sm:text-2xl font-bold text-white">
+          <h3 className="font-playfair text-xl sm:text-2xl font-bold text-[#243B5A]">
             {role === 'ADMIN'
               ? 'Administrator Sign In'
               : mode === 'forgot_password'
@@ -582,7 +584,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                   ? 'Welcome Back!'
                   : 'Join Career Bridge'}
           </h3>
-          <p className="text-xs text-white/80 mt-1 leading-relaxed">
+          <p className="text-sm text-[#5E6472] mt-1 leading-relaxed">
             {role === 'ADMIN'
               ? 'Enter your administrator credentials to access platform governance and audit controls.'
               : mode === 'forgot_password'
@@ -595,11 +597,11 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           {/* Mode Switcher Tabs - Strictly Hidden for Admin */}
           {role !== 'ADMIN' && (
             mode !== 'forgot_password' ? (
-              <div className="flex bg-white/15 p-1 rounded-xl mt-4 text-xs font-semibold">
+              <div className="flex bg-[#F4EEF1] p-1 rounded-xl mt-4 text-sm font-semibold">
                 <button
                   type="button"
                   onClick={() => { setMode('login'); setError(null); }}
-                  className={`flex-1 py-1.5 rounded-lg transition-all ${mode === 'login' ? 'bg-white text-[#243B5A] shadow-sm font-bold' : 'text-white/90 hover:text-white'
+                  className={`flex-1 min-h-[40px] rounded-lg transition-all ${mode === 'login' ? 'bg-white text-[#243B5A] shadow-sm font-bold' : 'text-[#5E6472] hover:text-[#243B5A]'
                     }`}
                 >
                   Sign In
@@ -607,7 +609,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                 <button
                   type="button"
                   onClick={() => { setMode('register'); setError(null); setRegStep(1); }}
-                  className={`flex-1 py-1.5 rounded-lg transition-all ${mode === 'register' ? 'bg-white text-[#243B5A] shadow-sm font-bold' : 'text-white/90 hover:text-white'
+                  className={`flex-1 min-h-[40px] rounded-lg transition-all ${mode === 'register' ? 'bg-white text-[#243B5A] shadow-sm font-bold' : 'text-[#5E6472] hover:text-[#243B5A]'
                     }`}
                 >
                   Create Account
@@ -617,7 +619,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               <button
                 type="button"
                 onClick={() => { setMode('login'); setError(null); setResetSent(false); }}
-                className="mt-3 inline-flex items-center gap-1.5 text-xs text-white/90 hover:text-white font-medium hover:underline"
+                className="mt-3 inline-flex items-center gap-1.5 text-sm text-[#A84F70] font-medium hover:underline"
               >
                 <ArrowLeft className="w-3.5 h-3.5" />
                 <span>Back to Sign In</span>
@@ -627,8 +629,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
           {/* Registration Step Progress Indicator (for Employer legacy flow) */}
           {mode === 'register' && role === 'EMPLOYER' && (
-            <div className="mt-4 pt-3 border-t border-white/15">
-              <div className="flex items-center justify-between text-[11px] font-bold text-white/90 mb-1.5">
+            <div className="mt-4 pt-3 border-t border-[#EFE6EA]">
+              <div className="flex items-center justify-between text-xs font-bold text-[#5E6472] mb-1.5">
                 <span>
                   Step {regStep} of 4:{' '}
                   {regStep === 1
@@ -639,11 +641,11 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                         ? 'Category Profile'
                         : 'Review & Confirm'}
                 </span>
-                <span className="text-white/95 font-bold">{regStep * 25}%</span>
+                <span className="text-[#243B5A] font-bold">{regStep * 25}%</span>
               </div>
-              <div className="w-full bg-white/20 h-1.5 rounded-full overflow-hidden">
+              <div className="w-full bg-[#F1E7EB] h-1.5 rounded-full overflow-hidden">
                 <div
-                  className="bg-emerald-400 h-full rounded-full transition-all duration-300"
+                  className="bg-[#A84F70] h-full rounded-full transition-all duration-300"
                   style={{ width: `${regStep * 25}%` }}
                 />
               </div>
@@ -653,11 +655,12 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
         {/* 1-Click Demo Login Bar */}
         {mode !== 'forgot_password' && (
-          <div className="px-6 py-2 bg-[#F8E8ED]/30 border-b border-[#E9E4E5] shrink-0">
-            <div className="text-[10px] font-bold text-[#525666] uppercase tracking-wider mb-1.5 flex items-center justify-between">
-              <span>{role === 'ADMIN' ? 'Admin Access:' : 'Instant Demo Sign In (Evaluator Testing):'}</span>
-              <span className="text-[10px] text-[#A84F70] font-semibold">1-Click</span>
-            </div>
+          <details className="px-6 py-2 bg-[#FBF7F8] border-b border-[#EFE6EA] shrink-0 group">
+            <summary className="min-h-[36px] flex items-center justify-between cursor-pointer text-xs font-semibold text-[#5E6472] list-none">
+              <span>Demo accounts (for testing)</span>
+              <span className="text-[#A84F70] group-open:rotate-180 transition-transform">▾</span>
+            </summary>
+            <div className="pb-2">
             {role === 'ADMIN' ? (
               <button
                 type="button"
@@ -731,7 +734,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                 </div>
               </div>
             )}
-          </div>
+            </div>
+          </details>
         )}
 
         {/* Modal Scrollable Content */}
@@ -1226,499 +1230,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
                   {/* DEDICATED HOSPITAL SIGNUP FLOW */}
                   {role === 'HOSPITAL_ADMIN' ? (
-                    hospSubmittedSuccess ? (
-                      <div className="p-6 rounded-2xl bg-teal-50/80 border border-teal-200 text-teal-950 space-y-4 animate-fade-in">
-                        <div className="flex items-center gap-3">
-                          <div className="w-10 h-10 rounded-full bg-teal-600 text-white flex items-center justify-center shrink-0 shadow-sm">
-                            <Check className="w-6 h-6 stroke-[2.5]" />
-                          </div>
-                          <div>
-                            <h4 className="font-serif font-bold text-sm sm:text-base text-teal-950">
-                              Hospital Registration Submitted
-                            </h4>
-                            <span className="inline-block mt-0.5 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-300">
-                              Status: PENDING ADMIN VERIFICATION
-                            </span>
-                          </div>
-                        </div>
-
-                        <div className="p-4 rounded-xl bg-white/90 border border-teal-100 text-xs text-[#243B5A] space-y-2">
-                          <p className="font-semibold text-teal-900 text-xs leading-relaxed">
-                            "Your hospital registration has been submitted successfully. Your account is awaiting Admin verification."
-                          </p>
-                          <div className="pt-2 border-t border-teal-100/60 grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px] text-[#525666]">
-                            <div>
-                              <span className="font-bold text-[#243B5A]">Hospital:</span>{' '}
-                              {hospSubmittedSuccess?.hospitalName || hospName}
-                            </div>
-                            <div>
-                              <span className="font-bold text-[#243B5A]">Reg No:</span>{' '}
-                              {hospSubmittedSuccess?.registrationNumber || hospRegNumber}
-                            </div>
-                            <div>
-                              <span className="font-bold text-[#243B5A]">Portal Username:</span>{' '}
-                              <span className="font-mono font-bold text-[#243B5A]">{hospSubmittedSuccess?.username || hospUsername}</span>
-                            </div>
-                            <div>
-                              <span className="font-bold text-[#243B5A]">Contact Person:</span>{' '}
-                              {hospContactPerson}
-                            </div>
-                          </div>
-                        </div>
-
-                        <p className="text-[11px] text-teal-800 leading-relaxed">
-                          For security and patient safety, operational portal access (patients, appointments, prescriptions, and messaging) will be enabled once our Platform Administrators verify your hospital registration certificate.
-                        </p>
-
-                        <div className="pt-2 flex flex-col sm:flex-row gap-2">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setMode('login');
-                              setRole('HOSPITAL_ADMIN');
-                              setEmail(hospUsername);
-                              setHospSubmittedSuccess(null);
-                            }}
-                            className="flex-1 py-2.5 px-4 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-bold text-xs uppercase tracking-wider transition-all shadow-sm text-center"
-                          >
-                            Sign In to Check Status
-                          </button>
-                          <button
-                            type="button"
-                            onClick={onClose}
-                            className="py-2.5 px-4 rounded-xl border border-teal-300 bg-white hover:bg-teal-50 text-teal-900 font-bold text-xs transition-all text-center"
-                          >
-                            Close
-                          </button>
-                        </div>
-                      </div>
-                    ) : (
-                      <form onSubmit={handleHospitalSignupSubmit} className="space-y-3.5 animate-fade-in">
-                        <div className="p-3 rounded-xl bg-teal-50 border border-teal-200 text-teal-900 text-xs">
-                          <div className="font-bold flex items-center gap-1.5 text-teal-950">
-                            <Building2 className="w-3.5 h-3.5 text-teal-700" />
-                            <span>Institutional Hospital Portal Account</span>
-                          </div>
-                          <p className="text-[11px] text-teal-800 mt-0.5">
-                            Each registered hospital receives one centralized Hospital Portal administration account. Complete all 13 required verification fields below.
-                          </p>
-                        </div>
-
-                        {/* Field 1: Hospital Name */}
-                        <div>
-                          <label className="block text-xs font-bold text-[#243B5A] mb-1">
-                            1. Hospital Name <span className="text-rose-500">*</span>
-                          </label>
-                          <div className="relative">
-                            <input
-                              type="text"
-                              value={hospName}
-                              onChange={(e) => {
-                                setHospName(e.target.value);
-                                clearFieldError('hospName');
-                              }}
-                              placeholder="e.g., St. Jude Memorial Healthcare"
-                              className={`w-full pl-9 pr-3.5 py-2 rounded-xl border text-xs focus:ring-2 focus:ring-teal-600 bg-[#FFFCFA] transition-colors ${fieldErrors.hospName ? 'border-rose-400 bg-rose-50/20 ring-1 ring-rose-400' : 'border-[#E9E4E5]'
-                                }`}
-                            />
-                            <Building2 className="w-4 h-4 text-[#525666] absolute left-3 top-2.5" />
-                          </div>
-                          {fieldErrors.hospName && (
-                            <p className="mt-1 text-xs text-rose-600 flex items-center gap-1 font-medium">
-                              <AlertCircle className="w-3.5 h-3.5 shrink-0" />
-                              {fieldErrors.hospName}
-                            </p>
-                          )}
-                        </div>
-
-                        {/* Field 2 & 3: Registration Number & Contact Person Name */}
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                          <div>
-                            <label className="block text-xs font-bold text-[#243B5A] mb-1">
-                              2. Registration Number <span className="text-rose-500">*</span>
-                            </label>
-                            <div className="relative">
-                              <input
-                                type="text"
-                                value={hospRegNumber}
-                                onChange={(e) => {
-                                  setHospRegNumber(e.target.value);
-                                  clearFieldError('hospRegNumber');
-                                }}
-                                placeholder="e.g., MED-REG-2026-908"
-                                className={`w-full pl-9 pr-3.5 py-2 rounded-xl border text-xs focus:ring-2 focus:ring-teal-600 bg-[#FFFCFA] font-mono transition-colors ${fieldErrors.hospRegNumber ? 'border-rose-400 bg-rose-50/20 ring-1 ring-rose-400' : 'border-[#E9E4E5]'
-                                  }`}
-                              />
-                              <FileText className="w-4 h-4 text-[#525666] absolute left-3 top-2.5" />
-                            </div>
-                            {fieldErrors.hospRegNumber && (
-                              <p className="mt-1 text-xs text-rose-600 flex items-center gap-1 font-medium">
-                                <AlertCircle className="w-3.5 h-3.5 shrink-0" />
-                                {fieldErrors.hospRegNumber}
-                              </p>
-                            )}
-                          </div>
-
-                          <div>
-                            <label className="block text-xs font-bold text-[#243B5A] mb-1">
-                              3. Contact Person Name <span className="text-rose-500">*</span>
-                            </label>
-                            <div className="relative">
-                              <input
-                                type="text"
-                                value={hospContactPerson}
-                                onChange={(e) => {
-                                  setHospContactPerson(e.target.value);
-                                  clearFieldError('hospContactPerson');
-                                }}
-                                placeholder="e.g., Dr. Rajesh Kumar, Medical Director"
-                                className={`w-full pl-9 pr-3.5 py-2 rounded-xl border text-xs focus:ring-2 focus:ring-teal-600 bg-[#FFFCFA] transition-colors ${fieldErrors.hospContactPerson ? 'border-rose-400 bg-rose-50/20 ring-1 ring-rose-400' : 'border-[#E9E4E5]'
-                                  }`}
-                              />
-                              <User className="w-4 h-4 text-[#525666] absolute left-3 top-2.5" />
-                            </div>
-                            {fieldErrors.hospContactPerson && (
-                              <p className="mt-1 text-xs text-rose-600 flex items-center gap-1 font-medium">
-                                <AlertCircle className="w-3.5 h-3.5 shrink-0" />
-                                {fieldErrors.hospContactPerson}
-                              </p>
-                            )}
-                          </div>
-                        </div>
-
-                        {/* Field 4 & 5: Official Email & Contact Phone */}
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                          <div>
-                            <label className="block text-xs font-bold text-[#243B5A] mb-1">
-                              4. Official Email Address <span className="text-rose-500">*</span>
-                            </label>
-                            <div className="relative">
-                              <input
-                                type="email"
-                                value={hospEmail}
-                                onChange={(e) => {
-                                  setHospEmail(e.target.value);
-                                  clearFieldError('hospEmail');
-                                }}
-                                placeholder="administration@hospital.org"
-                                className={`w-full pl-9 pr-3.5 py-2 rounded-xl border text-xs focus:ring-2 focus:ring-teal-600 bg-[#FFFCFA] transition-colors ${fieldErrors.hospEmail ? 'border-rose-400 bg-rose-50/20 ring-1 ring-rose-400' : 'border-[#E9E4E5]'
-                                  }`}
-                              />
-                              <Mail className="w-4 h-4 text-[#525666] absolute left-3 top-2.5" />
-                            </div>
-                            {fieldErrors.hospEmail && (
-                              <p className="mt-1 text-xs text-rose-600 flex items-center gap-1 font-medium">
-                                <AlertCircle className="w-3.5 h-3.5 shrink-0" />
-                                {fieldErrors.hospEmail}
-                              </p>
-                            )}
-                          </div>
-
-                          <div>
-                            <label className="block text-xs font-bold text-[#243B5A] mb-1">
-                              5. Contact Phone Number <span className="text-rose-500">*</span>
-                            </label>
-                            <div className="relative">
-                              <input
-                                type="tel"
-                                value={hospPhone}
-                                onChange={(e) => {
-                                  setHospPhone(e.target.value);
-                                  clearFieldError('hospPhone');
-                                }}
-                                placeholder="+91 98765 43210 (Min 10 digits)"
-                                className={`w-full pl-9 pr-3.5 py-2 rounded-xl border text-xs focus:ring-2 focus:ring-teal-600 bg-[#FFFCFA] transition-colors ${fieldErrors.hospPhone ? 'border-rose-400 bg-rose-50/20 ring-1 ring-rose-400' : 'border-[#E9E4E5]'
-                                  }`}
-                              />
-                              <Phone className="w-4 h-4 text-[#525666] absolute left-3 top-2.5" />
-                            </div>
-                            {fieldErrors.hospPhone && (
-                              <p className="mt-1 text-xs text-rose-600 flex items-center gap-1 font-medium">
-                                <AlertCircle className="w-3.5 h-3.5 shrink-0" />
-                                {fieldErrors.hospPhone}
-                              </p>
-                            )}
-                          </div>
-                        </div>
-
-                        {/* Field 6: Hospital Address */}
-                        <div>
-                          <label className="block text-xs font-bold text-[#243B5A] mb-1">
-                            6. Hospital Address <span className="text-rose-500">*</span>
-                          </label>
-                          <div className="relative">
-                            <input
-                              type="text"
-                              value={hospAddress}
-                              onChange={(e) => {
-                                setHospAddress(e.target.value);
-                                clearFieldError('hospAddress');
-                              }}
-                              placeholder="Plot No, Street, Landmark, Area"
-                              className={`w-full pl-9 pr-3.5 py-2 rounded-xl border text-xs focus:ring-2 focus:ring-teal-600 bg-[#FFFCFA] transition-colors ${fieldErrors.hospAddress ? 'border-rose-400 bg-rose-50/20 ring-1 ring-rose-400' : 'border-[#E9E4E5]'
-                                }`}
-                            />
-                            <MapPin className="w-4 h-4 text-[#525666] absolute left-3 top-2.5" />
-                          </div>
-                          {fieldErrors.hospAddress && (
-                            <p className="mt-1 text-xs text-rose-600 flex items-center gap-1 font-medium">
-                              <AlertCircle className="w-3.5 h-3.5 shrink-0" />
-                              {fieldErrors.hospAddress}
-                            </p>
-                          )}
-                        </div>
-
-                        {/* Field 7 & 8: City & State */}
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                          <div>
-                            <label className="block text-xs font-bold text-[#243B5A] mb-1">
-                              7. City <span className="text-rose-500">*</span>
-                            </label>
-                            <input
-                              type="text"
-                              value={hospCity}
-                              onChange={(e) => {
-                                setHospCity(e.target.value);
-                                clearFieldError('hospCity');
-                              }}
-                              placeholder="e.g., Bengaluru"
-                              className={`w-full px-3 py-2 rounded-xl border text-xs focus:ring-2 focus:ring-teal-600 bg-[#FFFCFA] transition-colors ${fieldErrors.hospCity ? 'border-rose-400 bg-rose-50/20 ring-1 ring-rose-400' : 'border-[#E9E4E5]'
-                                }`}
-                            />
-                            {fieldErrors.hospCity && (
-                              <p className="mt-1 text-xs text-rose-600 flex items-center gap-1 font-medium">
-                                <AlertCircle className="w-3.5 h-3.5 shrink-0" />
-                                {fieldErrors.hospCity}
-                              </p>
-                            )}
-                          </div>
-
-                          <div>
-                            <label className="block text-xs font-bold text-[#243B5A] mb-1">
-                              8. State <span className="text-rose-500">*</span>
-                            </label>
-                            <input
-                              type="text"
-                              value={hospState}
-                              onChange={(e) => {
-                                setHospState(e.target.value);
-                                clearFieldError('hospState');
-                              }}
-                              placeholder="e.g., Karnataka"
-                              className={`w-full px-3 py-2 rounded-xl border text-xs focus:ring-2 focus:ring-teal-600 bg-[#FFFCFA] transition-colors ${fieldErrors.hospState ? 'border-rose-400 bg-rose-50/20 ring-1 ring-rose-400' : 'border-[#E9E4E5]'
-                                }`}
-                            />
-                            {fieldErrors.hospState && (
-                              <p className="mt-1 text-xs text-rose-600 flex items-center gap-1 font-medium">
-                                <AlertCircle className="w-3.5 h-3.5 shrink-0" />
-                                {fieldErrors.hospState}
-                              </p>
-                            )}
-                          </div>
-                        </div>
-
-                        {/* Field 9: Portal Username */}
-                        <div>
-                          <label className="block text-xs font-bold text-[#243B5A] mb-1">
-                            9. Username <span className="text-rose-500">*</span>
-                          </label>
-                          <div className="relative">
-                            <input
-                              type="text"
-                              value={hospUsername}
-                              onChange={(e) => {
-                                setHospUsername(e.target.value);
-                                clearFieldError('hospUsername');
-                              }}
-                              placeholder="e.g., admin.stjude (min 3 characters)"
-                              className={`w-full pl-9 pr-3.5 py-2 rounded-xl border text-xs focus:ring-2 focus:ring-teal-600 bg-[#FFFCFA] font-mono transition-colors ${fieldErrors.hospUsername ? 'border-rose-400 bg-rose-50/20 ring-1 ring-rose-400' : 'border-[#E9E4E5]'
-                                }`}
-                            />
-                            <User className="w-4 h-4 text-[#525666] absolute left-3 top-2.5" />
-                          </div>
-                          {fieldErrors.hospUsername && (
-                            <p className="mt-1 text-xs text-rose-600 flex items-center gap-1 font-medium">
-                              <AlertCircle className="w-3.5 h-3.5 shrink-0" />
-                              {fieldErrors.hospUsername}
-                            </p>
-                          )}
-                        </div>
-
-                        {/* Field 10 & 11: Password & Confirm Password */}
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                          <div>
-                            <label className="block text-xs font-bold text-[#243B5A] mb-1">
-                              10. Password <span className="text-rose-500">*</span>
-                            </label>
-                            <div className="relative">
-                              <input
-                                type="password"
-                                value={hospPassword}
-                                onChange={(e) => {
-                                  setHospPassword(e.target.value);
-                                  clearFieldError('hospPassword');
-                                }}
-                                placeholder="Min 6 characters"
-                                className={`w-full pl-9 pr-3.5 py-2 rounded-xl border text-xs focus:ring-2 focus:ring-teal-600 bg-[#FFFCFA] transition-colors ${fieldErrors.hospPassword ? 'border-rose-400 bg-rose-50/20 ring-1 ring-rose-400' : 'border-[#E9E4E5]'
-                                  }`}
-                              />
-                              <Lock className="w-4 h-4 text-[#525666] absolute left-3 top-2.5" />
-                            </div>
-                            {fieldErrors.hospPassword && (
-                              <p className="mt-1 text-xs text-rose-600 flex items-center gap-1 font-medium">
-                                <AlertCircle className="w-3.5 h-3.5 shrink-0" />
-                                {fieldErrors.hospPassword}
-                              </p>
-                            )}
-                          </div>
-
-                          <div>
-                            <label className="block text-xs font-bold text-[#243B5A] mb-1">
-                              11. Confirm Password <span className="text-rose-500">*</span>
-                            </label>
-                            <div className="relative">
-                              <input
-                                type="password"
-                                value={hospConfirmPassword}
-                                onChange={(e) => {
-                                  setHospConfirmPassword(e.target.value);
-                                  clearFieldError('hospConfirmPassword');
-                                }}
-                                placeholder="Re-enter password"
-                                className={`w-full pl-9 pr-3.5 py-2 rounded-xl border text-xs focus:ring-2 focus:ring-teal-600 bg-[#FFFCFA] transition-colors ${fieldErrors.hospConfirmPassword ? 'border-rose-400 bg-rose-50/20 ring-1 ring-rose-400' : 'border-[#E9E4E5]'
-                                  }`}
-                              />
-                              <Lock className="w-4 h-4 text-[#525666] absolute left-3 top-2.5" />
-                            </div>
-                            {fieldErrors.hospConfirmPassword && (
-                              <p className="mt-1 text-xs text-rose-600 flex items-center gap-1 font-medium">
-                                <AlertCircle className="w-3.5 h-3.5 shrink-0" />
-                                {fieldErrors.hospConfirmPassword}
-                              </p>
-                            )}
-                          </div>
-                        </div>
-
-                        {/* Field 12: Hospital Registration Certificate Upload */}
-                        <div className="p-3.5 rounded-xl border border-dashed border-[#D58AA0] bg-[#F8E8ED]/20 space-y-2">
-                          <div className="flex items-center justify-between">
-                            <label className="block text-xs font-bold text-[#243B5A]">
-                              12. Hospital Registration Certificate Upload <span className="text-rose-500">*</span>
-                            </label>
-                            <span className="text-[10px] text-[#525666]">PDF, PNG, JPG (Max 5MB)</span>
-                          </div>
-                          <div className="flex items-center gap-2">
-                            <label className="cursor-pointer px-3 py-1.5 rounded-lg bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold transition-colors flex items-center gap-1.5 shrink-0">
-                              <Upload className="w-3.5 h-3.5" />
-                              <span>Select Certificate</span>
-                              <input
-                                type="file"
-                                accept=".pdf,image/png,image/jpeg,image/jpg"
-                                onChange={handleCertFileUpload}
-                                className="hidden"
-                              />
-                            </label>
-                            <span className="text-xs text-[#525666] truncate">
-                              {hospCertFileName ? (
-                                <span className="text-emerald-700 font-semibold flex items-center gap-1">
-                                  <Check className="w-3.5 h-3.5 text-emerald-600" />
-                                  {hospCertFileName}
-                                </span>
-                              ) : (
-                                'No certificate selected yet'
-                              )}
-                            </span>
-                          </div>
-                          {fieldErrors.hospCert && (
-                            <p className="mt-1 text-xs text-rose-600 flex items-center gap-1 font-medium">
-                              <AlertCircle className="w-3.5 h-3.5 shrink-0" />
-                              {fieldErrors.hospCert}
-                            </p>
-                          )}
-                        </div>
-
-                        {/* Field 13: Other Applicable Verification Documents */}
-                        <div className="p-3.5 rounded-xl border border-dashed border-[#E9E4E5] bg-[#FFFCFA] space-y-2">
-                          <div className="flex items-center justify-between">
-                            <label className="block text-xs font-bold text-[#243B5A]">
-                              13. Other Applicable Verification Documents (Optional)
-                            </label>
-                            <span className="text-[10px] text-[#525666]">NABH / ISO / State Clinical Reg</span>
-                          </div>
-                          <div className="flex items-center gap-2">
-                            <label className="cursor-pointer px-3 py-1.5 rounded-lg bg-white border border-[#E9E4E5] hover:bg-[#F8E8ED] text-[#243B5A] text-xs font-bold transition-colors flex items-center gap-1.5 shrink-0">
-                              <Upload className="w-3.5 h-3.5 text-[#525666]" />
-                              <span>Attach Documents</span>
-                              <input
-                                type="file"
-                                accept=".pdf,image/png,image/jpeg,image/jpg"
-                                onChange={handleOtherDocsUpload}
-                                className="hidden"
-                              />
-                            </label>
-                            <span className="text-xs text-[#525666] truncate">
-                              {hospOtherDocsFileName ? (
-                                <span className="text-teal-700 font-semibold flex items-center gap-1">
-                                  <Check className="w-3.5 h-3.5 text-teal-600" />
-                                  {hospOtherDocsFileName}
-                                </span>
-                              ) : (
-                                'Optional supporting document'
-                              )}
-                            </span>
-                          </div>
-                        </div>
-
-                        {/* Declarations & Accuracy Checkbox */}
-                        <div className="pt-1">
-                          <label className="flex items-start gap-2 text-xs text-[#525666] cursor-pointer">
-                            <input
-                              type="checkbox"
-                              checked={hospConsent}
-                              onChange={(e) => {
-                                setHospConsent(e.target.checked);
-                                clearFieldError('hospConsent');
-                              }}
-                              className="mt-0.5 rounded border-[#E9E4E5] text-teal-600 focus:ring-teal-500"
-                            />
-                            <span>
-                              I certify that all hospital credentials and registration documents uploaded are genuine, official, and authorized by the institution.
-                            </span>
-                          </label>
-                          {fieldErrors.hospConsent && (
-                            <p className="mt-1 text-xs text-rose-600 flex items-center gap-1 font-medium">
-                              <AlertCircle className="w-3.5 h-3.5 shrink-0" />
-                              {fieldErrors.hospConsent}
-                            </p>
-                          )}
-                        </div>
-
-                        <div className="pt-2">
-                          <button
-                            type="submit"
-                            disabled={loading}
-                            className="w-full py-3 px-4 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-bold text-xs uppercase tracking-wider shadow-md transition-all flex items-center justify-center gap-2 disabled:opacity-50"
-                          >
-                            {loading ? (
-                              <span className="animate-spin inline-block w-4 h-4 border-2 border-white border-t-transparent rounded-full" />
-                            ) : (
-                              <>
-                                <Building2 className="w-4 h-4 text-teal-200" />
-                                <span>Submit Hospital Registration</span>
-                              </>
-                            )}
-                          </button>
-                        </div>
-                      </form>
-                    )
-                  ) : role === 'RETURNER' ? (
-                    <SignupWizard
-                      initialStep={1}
-                      onCompleted={() => {
-                        onClose();
-                        if (onSuccess) onSuccess();
-                      }}
-                    />
+                    <HospitalOnboardingWizard onBack={() => setRole('RETURNER')} onSignIn={() => setMode('login')} />
                   ) : (
                     /* REGULAR EMPLOYER STEP 1 FIELDS */
                     <form onSubmit={handleValidateStep1} className="space-y-3.5">
@@ -2743,8 +2255,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
           <div className="mt-4 pt-3 border-t border-[#E9E4E5] text-center">
             <span className="inline-flex items-center gap-1.5 text-[10px] font-semibold text-[#525666]">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-              Role-Based Access Control • Transparent Data Privacy Protected
+              Your information is used only to support your journey.
             </span>
           </div>
         </div>

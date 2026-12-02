@@ -1,11 +1,12 @@
 from datetime import datetime, timezone
 from fastapi import FastAPI, Header, HTTPException, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from prometheus_client import CONTENT_TYPE_LATEST, Counter, Histogram, generate_latest
 import time
 
 from app.config import settings
-from app.routers import assistant, matching, resume
+from app.routers import agents, assistant, matching, resume
 
 REQUEST_COUNT = Counter(
     "careerbridge_ai_requests_total",
@@ -38,7 +39,7 @@ async def security_and_metrics_middleware(request: Request, call_next):
     if settings.internal_service_key and request.url.path.startswith("/api/"):
         header_key = request.headers.get("X-Internal-Service-Key", "")
         if header_key != settings.internal_service_key:
-            raise HTTPException(status_code=403, detail="Forbidden: invalid internal service key.")
+            return JSONResponse(status_code=403, content={"detail": "Forbidden: invalid internal service key."})
 
     start = time.perf_counter()
     response = await call_next(request)
@@ -56,6 +57,8 @@ async def health():
         "version": settings.app_version,
         "timestamp": datetime.now(timezone.utc).isoformat(),
         "llmConfigured": bool(settings.gemini_api_key or settings.openai_api_key),
+        "agentsConfigured": bool(settings.nvidia_api_key),
+        "agentModel": settings.nvidia_model,
     }
 
 
@@ -67,4 +70,5 @@ async def metrics():
 app.include_router(resume.router)
 app.include_router(matching.router)
 app.include_router(assistant.router)
+app.include_router(agents.router)
 

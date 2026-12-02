@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
+import { clearOnboardingDraft } from '../components/auth/wizard/onboardingDraft';
 import api from '../services/api';
 import { User, UserRole, PersonalizedDashboardConfig } from '../types';
 
@@ -300,6 +301,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const logout = () => {
+    clearOnboardingDraft(user?.id);
     clearLocalSession();
     setToken(null);
     setUser(null);

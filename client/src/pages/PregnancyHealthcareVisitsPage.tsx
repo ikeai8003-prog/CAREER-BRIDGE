@@ -1,3 +1,5 @@
+import { PartnerPriceBanner } from '../components/healthcare/PartnerPriceBanner';
+import { fileUrl } from '../config/env';
 import React, { useEffect, useRef, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import api from '../services/api';
@@ -1035,18 +1037,16 @@ export const PregnancyHealthcareVisitsPage: React.FC<PregnancyHealthcareVisitsPa
   return (
     <div className="space-y-6 animate-fade-in pb-12">
       {/* 1. Header Banner */}
-      <div className="relative overflow-hidden p-6 sm:p-8 rounded-3xl bg-gradient-to-r from-[#243B5A] via-[#1B2E46] to-[#A84F70] text-white shadow-xl">
+      <div className="relative overflow-hidden p-5 sm:p-8 rounded-3xl bg-gradient-to-r from-[#243B5A] via-[#1B2E46] to-[#A84F70] text-white shadow-xl">
         <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 text-xs font-semibold backdrop-blur-md mb-3 border border-white/20">
               <HeartHandshake className="w-3.5 h-3.5 text-[#F8E8ED]" />
-              <span>Healthcare Visits & Records Hub</span>
+              <span>Visits & records</span>
             </div>
-            <h1 className="font-serif text-2xl sm:text-3xl font-bold tracking-tight text-white">
-              Clinical Consultations, Prescriptions & Reports
-            </h1>
+            <h1 className="font-serif text-2xl sm:text-3xl font-bold tracking-tight text-white">Appointments & Care</h1>
             <p className="mt-1.5 text-sm text-[#E8F0F8] max-w-2xl">
-              Book consultations, reschedule follow-ups, and review hospital-verified antenatal records in real-time.
+              Book a visit, see your prescriptions and reports from your hospital.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2.5">
@@ -1444,6 +1444,7 @@ export const PregnancyHealthcareVisitsPage: React.FC<PregnancyHealthcareVisitsPa
                 const isRescheduled = appt.status === 'RESCHEDULE_REQUESTED' || appt.status === 'RESCHEDULED';
                 const isCompleted = appt.status === 'COMPLETED';
                 const isCancelled = appt.status === 'CANCELLED' || appt.status === 'REJECTED';
+                const isPast = String(appt.appointmentDate || '') < todayStr;
 
                 return (
                   <div
@@ -1517,7 +1518,10 @@ export const PregnancyHealthcareVisitsPage: React.FC<PregnancyHealthcareVisitsPa
                         <span>Print Slip</span>
                       </button>
 
-                      {!isCancelled && !isCompleted && (
+                      {isPast && !isCancelled && !isCompleted && (
+                        <span className="text-xs font-semibold text-[#525666]">Past visit</span>
+                      )}
+                      {!isPast && !isCancelled && !isCompleted && (
                         <div className="flex items-center gap-2">
                           <button
                             type="button"
@@ -2976,7 +2980,7 @@ export const PregnancyHealthcareVisitsPage: React.FC<PregnancyHealthcareVisitsPa
                             <div className="flex items-start gap-3">
                               {doc.photoUrl ? (
                                 <img
-                                  src={doc.photoUrl}
+                                  src={fileUrl(doc.photoUrl)}
                                   alt={doc.fullName}
                                   className="w-11 h-11 rounded-full object-cover border border-[#E9E4E5] shrink-0"
                                 />
@@ -3054,6 +3058,8 @@ export const PregnancyHealthcareVisitsPage: React.FC<PregnancyHealthcareVisitsPa
                     </div>
                   )}
                 </div>
+
+                <PartnerPriceBanner doctorStaffId={bookingDoctorStaffId || undefined} />
 
                 <div>
                   <label className="block text-xs font-bold text-[#243B5A] mb-1">Appointment Date *</label>
@@ -3196,7 +3202,7 @@ export const PregnancyHealthcareVisitsPage: React.FC<PregnancyHealthcareVisitsPa
             <div className="flex items-start gap-4 p-4 rounded-2xl bg-[#FFFCFA] border border-[#E9E4E5]">
               {selectedDoctorForDetails.photoUrl ? (
                 <img
-                  src={selectedDoctorForDetails.photoUrl}
+                  src={fileUrl(selectedDoctorForDetails.photoUrl)}
                   alt={selectedDoctorForDetails.fullName}
                   className="w-16 h-16 rounded-full object-cover border-2 border-[#D58AA0]/40 shrink-0"
                 />

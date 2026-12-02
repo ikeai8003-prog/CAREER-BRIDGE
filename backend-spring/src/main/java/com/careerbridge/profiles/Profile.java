@@ -160,7 +160,7 @@ public class Profile {
     private String profileVisibility = "EMPLOYERS_ONLY";
 
     @Column(name = "consentAccepted", nullable = false)
-    private Boolean consentAccepted = true;
+    private Boolean consentAccepted = false;
 
     @Column(name = "consentDate")
     private Instant consentDate;
@@ -178,7 +178,7 @@ public class Profile {
         }
         if (this.isPlaced == null) this.isPlaced = false;
         if (this.placementVerified == null) this.placementVerified = false;
-        if (this.consentAccepted == null) this.consentAccepted = true;
+        if (this.consentAccepted == null) this.consentAccepted = false;
         if (this.privacyAccepted == null) this.privacyAccepted = false;
         if (this.termsAccepted == null) this.termsAccepted = false;
         if (this.onboardingCompleted == null) this.onboardingCompleted = false;

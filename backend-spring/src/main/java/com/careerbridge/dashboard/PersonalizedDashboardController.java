@@ -99,10 +99,6 @@ public class PersonalizedDashboardController {
             String jsonArray = "[" + resolvedCleanNeeds.stream().map(s -> "\"" + s + "\"").collect(Collectors.joining(",")) + "]";
             profile.setAdditionalSupportRequirements(jsonArray);
             saveNormalizedSupportRequirements(user.getId(), resolvedCleanNeeds);
-            if (!resolvedCleanNeeds.isEmpty()) {
-                profile.setOnboardingStatus("COMPLETED");
-                profile.setOnboardingCompleted(true);
-            }
         }
 
         // 3. Update Basic Preferences (location, workPreference, mainGoal, education, language)
@@ -154,9 +150,30 @@ public class PersonalizedDashboardController {
             }
         }
 
+        // 4. Stage-specific answers collected by the onboarding wizard (all optional)
+        if (body.get("pregnancyStage") != null) {
+            String stage = body.get("pregnancyStage").toString().trim();
+            if (!stage.isEmpty() && stage.length() <= 64) profile.setPregnancyStage(stage);
+        }
+        String due = isoDateOrNull(body.get("expectedDeliveryDate"), "expected delivery date");
+        if (due != null) profile.setExpectedDeliveryDate(due);
+        String leave = isoDateOrNull(body.get("leaveStartDate"), "leave start date");
+        if (leave != null) profile.setLeaveStartDate(leave);
+        String ret = isoDateOrNull(body.get("expectedReturnDate"), "planned return date");
+        if (ret != null) profile.setExpectedReturnDate(ret);
+
         profileRepository.save(profile);
 
         return configurationService.buildPersonalizedConfiguration(user, profile);
+    }
+
+    private static String isoDateOrNull(Object raw, String label) {
+        if (raw == null || raw.toString().isBlank()) return null;
+        try {
+            return java.time.LocalDate.parse(raw.toString().trim()).toString();
+        } catch (java.time.format.DateTimeParseException e) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Please enter a valid " + label + ".");
+        }
     }
 
     public void saveNormalizedSupportRequirements(String userId, List<String> codes) {

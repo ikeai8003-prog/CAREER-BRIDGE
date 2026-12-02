@@ -4,7 +4,7 @@ import { LifeSituation } from '../../../types';
 import { LIFE_SITUATION_OPTIONS } from '../../../config/onboardingOptions';
 
 interface LifeSituationStepProps {
-  value: LifeSituation;
+  value: LifeSituation | '';
   onChange: (situation: LifeSituation) => void;
   pregnancyStage: string;
   onPregnancyStageChange: (val: string) => void;
@@ -47,6 +47,7 @@ export const LifeSituationStep: React.FC<LifeSituationStepProps> = ({
             <button
               key={opt.id}
               type="button"
+              aria-pressed={isSelected}
               onClick={() => onChange(opt.id)}
               className={`p-4 rounded-2xl border text-left transition-all flex items-start gap-3 ${
                 isSelected
@@ -82,6 +83,7 @@ export const LifeSituationStep: React.FC<LifeSituationStepProps> = ({
               onChange={(e) => onPregnancyStageChange(e.target.value)}
               className="w-full px-3 py-2 rounded-xl border border-[#E9E4E5] text-xs bg-white text-[#243B5A]"
             >
+              <option value="">Prefer not to say</option>
               <option value="First Trimester">First Trimester (Weeks 1–12)</option>
               <option value="Second Trimester">Second Trimester (Weeks 13–26)</option>
               <option value="Third Trimester">Third Trimester (Weeks 27–40)</option>

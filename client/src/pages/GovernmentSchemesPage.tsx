@@ -29,11 +29,17 @@ import {
 } from 'lucide-react';
 
 export const GovernmentSchemesPage: React.FC = () => {
-  const { user } = useAuth();
+  const { user, dashboardConfig } = useAuth();
+  // Open on the category that fits her situation; "All Schemes" is one tap away.
+  const situation = String(dashboardConfig?.lifeSituation || dashboardConfig?.primarySituation || user?.profile?.lifeSituation || '').toUpperCase();
+  const startCategory: GovernmentSchemeCategory =
+    /PREGNANT|MATERNITY|MOTHER/.test(situation) ? 'MATERNITY_BENEFITS'
+      : /CAREER_BREAK|RETURN/.test(situation) ? 'RESKILLING'
+        : 'ALL';
   const profile = user?.profile;
 
   const [schemes, setSchemes] = useState<GovernmentScheme[]>([]);
-  const [selectedCategory, setSelectedCategory] = useState<GovernmentSchemeCategory>('ALL');
+  const [selectedCategory, setSelectedCategory] = useState<GovernmentSchemeCategory>(startCategory);
   const [selectedLevel, setSelectedLevel] = useState<string>('ALL');
   const [searchQuery, setSearchQuery] = useState('');
   const [loading, setLoading] = useState(true);
@@ -124,22 +130,18 @@ export const GovernmentSchemesPage: React.FC = () => {
     <div className="space-y-6 pb-20 w-full max-w-[1840px] mx-auto">
 
       {/* Sleek Hero Banner */}
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-slate-900 via-slate-800 to-emerald-950 p-6 sm:p-10 text-white shadow-xl">
+      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-slate-900 via-slate-800 to-emerald-950 p-5 sm:p-10 text-white shadow-xl">
         <div className="relative z-10 max-w-3xl">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 text-xs font-semibold backdrop-blur-md mb-4 border border-emerald-400/30">
             <Landmark className="w-3.5 h-3.5" />
-            <span>Government Support & Entitlements Directory</span>
-            <span className="w-1 h-1 rounded-full bg-emerald-400" />
-            <span className="text-emerald-200 text-[11px]">Central & Global 2026</span>
+            <span>Government support</span>
           </div>
 
           <h1 className="text-2xl sm:text-4xl font-extrabold tracking-tight leading-tight text-white">
-            Government Schemes & Financial Grants <br className="hidden sm:inline" />
-            for Career Comeback
+            Schemes and benefits for you
           </h1>
           <p className="mt-2 text-xs sm:text-sm text-slate-200 leading-relaxed max-w-2xl">
-            Access statutory entitlements, research fellowships up to <strong>₹55,000/month</strong>,
-            collateral-free business credit, and free subsidized crèches to accelerate your return.
+            Maternity benefits, childcare, training and loans you may be able to get. Check your eligibility in one tap.
           </p>
 
           <div className="mt-6 flex flex-wrap items-center gap-3">
@@ -168,8 +170,8 @@ export const GovernmentSchemesPage: React.FC = () => {
         <div className="absolute -right-10 -bottom-10 w-80 h-80 bg-emerald-500/15 rounded-full blur-3xl pointer-events-none" />
       </div>
 
-      {/* 4 Clean Metric Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+      {/* Highlights: desktop only (on phones the list itself comes first) */}
+      <div className="hidden lg:grid grid-cols-4 gap-3.5">
         <div className="p-4 rounded-2xl bg-white border border-slate-200/70 shadow-xs flex items-center gap-3">
           <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-800 flex items-center justify-center shrink-0">
             <Award className="w-5 h-5" />

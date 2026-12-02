@@ -25,28 +25,28 @@ public class BudgetPlan {
     private String monthYear;
 
     @Column(name = "expectedReturnSalary", nullable = false)
-    private Double expectedReturnSalary = 6500.0;
+    private Double expectedReturnSalary = 0.0;
 
     @Column(name = "otherIncome", nullable = false)
     private Double otherIncome = 0.0;
 
     @Column(name = "childcareExpense", nullable = false)
-    private Double childcareExpense = 1400.0;
+    private Double childcareExpense = 0.0;
 
     @Column(name = "housingExpense", nullable = false)
-    private Double housingExpense = 1800.0;
+    private Double housingExpense = 0.0;
 
     @Column(name = "transportExpense", nullable = false)
-    private Double transportExpense = 300.0;
+    private Double transportExpense = 0.0;
 
     @Column(name = "healthcareExpense", nullable = false)
-    private Double healthcareExpense = 350.0;
+    private Double healthcareExpense = 0.0;
 
     @Column(name = "otherExpenses", nullable = false)
-    private Double otherExpenses = 650.0;
+    private Double otherExpenses = 0.0;
 
     @Column(name = "targetSavings", nullable = false)
-    private Double targetSavings = 2000.0;
+    private Double targetSavings = 0.0;
 
     @Column(name = "notes", columnDefinition = "TEXT")
     private String notes;

@@ -52,7 +52,7 @@ public class HealthcareFacility {
     private Double rating = 4.8;
 
     @Column(name = "isVerified", nullable = false)
-    private Boolean isVerified = true;
+    private Boolean isVerified = false;   // safe default: admin verification required
 
     @Column(name = "isActive", nullable = false)
     private Boolean isActive = true;
@@ -67,7 +67,7 @@ public class HealthcareFacility {
     private String email;
 
     @Column(name = "verificationStatus", length = 64, nullable = false)
-    private String verificationStatus = "VERIFIED";
+    private String verificationStatus = "PENDING";
 
     @Column(name = "contactPersonName", length = 191)
     private String contactPersonName;

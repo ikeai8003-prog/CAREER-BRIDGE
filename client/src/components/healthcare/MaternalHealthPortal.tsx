@@ -1,3 +1,4 @@
+import { fileUrl } from '../../config/env';
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import api from '../../services/api';
@@ -2234,14 +2235,14 @@ export const MaternalHealthPortal: React.FC<MaternalHealthPortalProps> = () => {
                     {(selectedScanReport.sampleImages || []).map((imgUrl, i) => (
                       <div key={i} className="relative group rounded-xl overflow-hidden border border-[#C7D7E8] bg-white shadow-sm">
                         <img
-                          src={imgUrl}
+                          src={fileUrl(imgUrl)}
                           alt={`Ultrasound scan ${i + 1}`}
                           className="w-full h-44 object-cover group-hover:scale-105 transition-transform duration-300"
                         />
                         <div className="p-2.5 flex items-center justify-between bg-white border-t border-slate-100">
                           <span className="text-[11px] font-bold text-slate-700">Scan Frame #{i + 1}</span>
                           <a
-                            href={imgUrl}
+                            href={fileUrl(imgUrl)}
                             target="_blank"
                             rel="noopener noreferrer"
                             className="text-[11px] font-black text-[#46617E] hover:text-[#243B5A] flex items-center gap-1"

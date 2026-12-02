@@ -35,6 +35,12 @@ export const TAB_TO_PATH: Record<string, string> = {
   'tickets': '/tickets',
   'profile': '/profile',
   'settings': '/settings',
+  'my-journey': '/my-journey',
+  'explore': '/explore',
+  'assistant': '/assistant',
+  'assistant-career': '/assistant/career',
+  'assistant-report': '/assistant/reports',
+  'health-records': '/health/reminders',
 
   // Returning Professional - Placed
   'placed-refer-candidate': '/referrals/new',
@@ -96,6 +102,7 @@ export const TAB_TO_PATH: Record<string, string> = {
   'hospital-patients': '/hospital/patients',
   'hospital-appointments': '/hospital/appointments',
   'hospital-staff': '/hospital/staff',
+  'hospital-care': '/hospital/care',
   'hospital-medications': '/hospital/medications',
   'hospital-diet-plans': '/hospital/diet-plans',
   'hospital-communication': '/hospital/messages',
@@ -134,6 +141,7 @@ PATH_TO_TAB['/pregnancy/dashboard'] = 'dashboard';
 PATH_TO_TAB['/pregnancy/journey-tracker'] = 'pregnancy-tracker';
 PATH_TO_TAB['/pregnancy/healthcare'] = 'resources';
 PATH_TO_TAB['/pregnancy/healthcare-visits'] = 'resources';
+PATH_TO_TAB['/assistant/finance'] = 'finance'; // old link to the removed finance assistant
 PATH_TO_TAB['/pregnancy/finance'] = 'finance';
 PATH_TO_TAB['/pregnancy/financial-planning'] = 'finance';
 PATH_TO_TAB['/pregnancy/schemes'] = 'schemes';

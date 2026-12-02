@@ -204,13 +204,13 @@ export const JobsPage: React.FC<JobsPageProps> = ({
           <div>
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#F8E8ED] text-[#243B5A] text-xs font-bold mb-2 border border-[#D58AA0]/30">
               <Briefcase className="w-3.5 h-3.5 text-[#A84F70]" />
-              <span>Inclusive Returnships & Comeback Marketplace</span>
+              <span>Returner-friendly jobs</span>
             </div>
             <h2 className="font-serif text-2xl sm:text-3xl font-bold text-[#243B5A] tracking-tight">
               Jobs & Returnships
             </h2>
             <p className="mt-1 text-xs text-[#525666] max-w-2xl">
-              Vetted opportunities with supportive onboarding, structured mentorship cohorts, and 1-click Career Gap Passport integration.
+              Jobs and returnships that welcome women back after a break. Apply with your Career Gap Passport.
             </p>
           </div>
         </div>

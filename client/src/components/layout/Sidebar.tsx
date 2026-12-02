@@ -3,6 +3,7 @@ import { useAuth } from '../../context/AuthContext';
 import api from '../../services/api';
 import { LifeSituation, isHospitalRole } from '../../types';
 import { navigateTo } from '../../services/router';
+import { RETURNER_HUBS, canonicalTab, getHubForTab, visibleTabs } from '../../config/hubs';
 import { buildDynamicSidebarFromNeeds } from '../../config/supportMapping';
 import { DynamicSidebar } from '../dashboard/DynamicSidebar';
 import {
@@ -92,7 +93,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       : parseNeedsFromProfile(user?.profile?.additionalSupportRequirements)) || [];
 
   const dynamicSidebarItems =
-    user?.role === 'RETURNER' && !user?.profile?.isPlaced
+    user?.role === 'RETURNER'
       ? dashboardConfig?.sidebarItems && dashboardConfig.sidebarItems.length > 0
         ? dashboardConfig.sidebarItems
         : resolvedNeeds.length > 0
@@ -100,7 +101,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
         : null
       : null;
 
-  const handleSelect = (id: string) => {
+  const handleSelect = (rawId: string) => {
+    let id = rawId;
+    if (id.startsWith('hub:')) {
+      const hub = RETURNER_HUBS.find((h) => h.id === id.slice(4));
+      id = hub ? visibleTabs(hub, !!user?.profile?.isPlaced)[0].id : 'dashboard';
+    }
     if (id === 'logout') {
       logout();
       navigateTo('landing');
@@ -119,7 +125,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
   };
 
   const isItemActive = (itemId: string): boolean => {
-    if (activeTab === itemId) return true;
+    if (itemId.startsWith('hub:')) return getHubForTab(activeTab)?.id === itemId.slice(4);
+    if (activeTab === itemId || canonicalTab(activeTab) === itemId) return true;
+    if (itemId === 'hospital-care' && ['hospital-medications', 'hospital-diet-plans', 'hospital-services'].includes(activeTab)) return true;
+    if (itemId === 'hospital-communication' && activeTab === 'hospital-notifications') return true;
     if (itemId === 'admin' && activeTab === 'admin') return true;
     if (itemId === 'employer' && activeTab === 'employer') return true;
     if (itemId === 'dashboard' && activeTab === 'dashboard') return true;
@@ -180,25 +189,24 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
   // 2B. HOSPITAL PORTAL SIDEBAR (13 dedicated pages)
   const hospitalSections = [
-    {
-      title: 'Hospital Care Operations',
-      items: [
+    { title: 'Hospital', items: [
         { id: 'hospital', label: 'Dashboard', icon: LayoutDashboard },
-        { id: 'hospital-profile', label: 'Hospital Profile', icon: Building2 },
-        { id: 'hospital-patients', label: 'Patient Management', icon: Users },
-        { id: 'hospital-appointments', label: 'Appointment Management', icon: Calendar },
+        { id: 'hospital-patients', label: 'Patients', icon: Users },
+        { id: 'hospital-appointments', label: 'Appointments', icon: Calendar },
+    ] },
+    { title: 'Medical Team', items: [
         { id: 'hospital-staff', label: 'Doctors & Staff', icon: ShieldCheck },
-        { id: 'hospital-medications', label: 'Medication Management', icon: Activity },
-        { id: 'hospital-diet-plans', label: 'Patient Diet Plans', icon: Utensils },
-        { id: 'hospital-communication', label: 'Patient Communication', icon: Send },
-        { id: 'hospital-records', label: 'Patient Medical Records', icon: FileText },
-        { id: 'hospital-services', label: 'Maternity Services', icon: Baby },
-        { id: 'hospital-notifications', label: 'Notifications', icon: Bell },
+    ] },
+    { title: 'Patient Care', items: [
+        { id: 'hospital-care', label: 'Care Management', icon: Activity },
+        { id: 'hospital-records', label: 'Medical Records', icon: FileText },
+    ] },
+    { title: 'Communication', items: [
+        { id: 'hospital-communication', label: 'Messages & Notifications', icon: Send },
         { id: 'hospital-analytics', label: 'Reports & Analytics', icon: TrendingUp },
         { id: 'hospital-settings', label: 'Settings', icon: Settings },
         { id: 'logout', label: 'Logout', icon: LogOut, isDanger: true },
-      ],
-    },
+    ] },
   ];
 
   // 3. PLACED EMPLOYEE SIDEBAR: Alumni Impact & Candidate Referrals
@@ -336,7 +344,22 @@ export const Sidebar: React.FC<SidebarProps> = ({
   ];
 
   // Helper to map situation to section list
-  const getReturnerSections = () => {
+  // Phase 1: one unified menu for every returner life stage (see config/hubs.ts).
+  // The stage-specific arrays above are kept for reference / rollback.
+  const unifiedReturnerSections = [
+    {
+      title: 'Career Bridge',
+      items: [
+        ...RETURNER_HUBS.map((h) => ({ id: `hub:${h.id}`, label: h.label, icon: h.icon as any })),
+        { id: 'settings', label: 'Settings', icon: Settings },
+        { id: 'logout', label: 'Logout', icon: LogOut, isDanger: true },
+      ],
+    },
+  ];
+
+  const getReturnerSections = () => unifiedReturnerSections;
+
+  const getLegacyReturnerSections = () => {
     if (user?.profile?.isPlaced) {
       return placedSections;
     }
@@ -422,7 +445,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   ? 'Recruiter Hub'
                   : isHospitalRole(user?.role)
                   ? 'Hospital Portal'
-                  : 'Comeback Portal'}
+                  : 'Menu'}
               </span>
             )}
 
@@ -461,9 +484,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 <>
                   <div className="text-[10px] font-black uppercase tracking-wider text-[#525666] mb-1.5 flex items-center justify-between">
                     <span>Active Journey</span>
-                    <span className="text-[9px] font-bold text-slate-700 bg-slate-100 px-1.5 py-0.2 rounded border border-slate-200">
-                      Admin Verified
-                    </span>
                   </div>
 
                   <div className="w-full p-2.5 rounded-2xl bg-gradient-to-br from-[#F8E8ED]/80 via-white to-[#E8F0F8]/80 border border-[#D58AA0]/40 text-left transition-all shadow-2xs flex items-center justify-between gap-2">
@@ -497,7 +517,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               ) : (
                 <div
                   className="w-10 h-10 mx-auto rounded-xl bg-gradient-to-br from-[#F8E8ED] to-[#E8F0F8] text-[#A84F70] border border-[#D58AA0]/40 flex items-center justify-center shadow-2xs cursor-pointer"
-                  title={`Active Journey: ${currentSitInfo.title} (Admin Verified)`}
+                  title={`Active Journey: ${currentSitInfo.title}`}
                   onClick={() => {
                     if (onOpenRaiseTicket) onOpenRaiseTicket();
                     else setActiveTab('tickets');
@@ -522,11 +542,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               {!isCollapsed && (
                 <div className="px-3 pt-1 pb-1 text-[10px] font-black uppercase tracking-wider text-[#525666] flex items-center justify-between">
                   <span>{section.title}</span>
-                  {user && (
-                    <span className="text-[9px] font-bold px-1.5 py-0.2 rounded bg-[#F8E8ED] text-[#A84F70] uppercase">
-                      {user.role === 'RETURNER' ? 'MEMBER' : user.role}
-                    </span>
-                  )}
+
                 </div>
               )}
 
@@ -589,8 +605,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
         <div className="space-y-2 mt-2 pt-2 border-t border-[#E9E4E5]">
           {!isCollapsed ? (
             <>
-              {/* Platform Status Indicator */}
-              <div className="p-2.5 rounded-2xl bg-[#E8F0F8]/50 border border-[#E9E4E5] shadow-2xs">
+              {/* Platform status badge removed: it claimed encryption that is not verified */}
+              {false && <div className="p-2.5 rounded-2xl bg-[#E8F0F8]/50 border border-[#E9E4E5] shadow-2xs">
                 <div className="flex items-center justify-between mb-0.5">
                   <div className="flex items-center gap-1.5">
                     <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
@@ -605,50 +621,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   <span>Encrypted Data Privacy</span>
                   <span className="text-[#243B5A] font-semibold">Active</span>
                 </div>
-              </div>
+              </div>}
 
               {/* Role Status or Readiness Widget */}
-              {user?.role === 'RETURNER' ? (
-                <div className="p-3 rounded-2xl bg-gradient-to-br from-[#F8E8ED]/60 via-white to-[#E8F0F8]/50 border border-[#E9E4E5] shadow-xs">
-                  <div className="flex items-center justify-between mb-1.5">
-                    <div className="flex items-center gap-1.5">
-                      <TrendingUp className="w-3.5 h-3.5 text-[#A84F70]" />
-                      <span className="text-[11px] font-bold text-[#243B5A]">
-                        {dynamicSidebarItems
-                          ? 'Active Focus Areas'
-                          : activeSituation === 'PREGNANT'
-                          ? 'Maternal Wellness'
-                          : activeSituation === 'MATERNITY_LEAVE'
-                          ? 'Leave & Recovery'
-                          : 'Comeback Readiness'}
-                      </span>
-                    </div>
-                    <span className="text-xs font-black text-[#243B5A]">
-                      {dynamicSidebarItems
-                        ? `${resolvedNeeds.length} Selected`
-                        : `${readiness}%`}
-                    </span>
-                  </div>
-
-                  <div className="w-full h-1.5 bg-[#E9E4E5] rounded-full overflow-hidden">
-                    <div
-                      className="h-full bg-gradient-to-r from-[#243B5A] to-[#D58AA0] rounded-full transition-all duration-500"
-                      style={{
-                        width: dynamicSidebarItems
-                          ? `${Math.min(100, Math.max(15, resolvedNeeds.length * 10))}%`
-                          : `${readiness}%`,
-                      }}
-                    />
-                  </div>
-                  <p className="text-[10px] text-[#525666] font-medium mt-1 leading-tight truncate">
-                    {dynamicSidebarItems
-                      ? user?.profile?.preferredLocation
-                        ? `Personalized for ${user.profile.preferredLocation}`
-                        : 'Tailored to your saved support selections'
-                      : 'Verified profile & personalized modules active'}
-                  </p>
-                </div>
-              ) : (
+              {user?.role === 'RETURNER' ? null : (
                 <div className="px-3 py-2 rounded-xl bg-white border border-[#E9E4E5] flex items-center justify-between">
                   <div className="truncate">
                     <div className="text-[11px] font-bold text-[#243B5A] truncate">

@@ -833,7 +833,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                 </p>
               </div>
               <span className="text-[10px] font-bold px-2.5 py-1 rounded-full bg-[#F8E8ED] text-[#A84F70] border border-[#D58AA0]/30 uppercase">
-                Zero Duplicates • Real-Time DB
+                Live database counts
               </span>
             </div>
 
@@ -1008,27 +1008,24 @@ export const AdminPage: React.FC<AdminPageProps> = ({
             <div className="p-6 rounded-3xl bg-white border border-[#E9E4E5] shadow-card">
               <h3 className="font-serif text-base font-bold text-[#243B5A] mb-3 flex items-center justify-between">
                 <span>User Registration & Recruiter Growth</span>
-                <span className="text-xs text-[#525666] font-normal">Last 6 Months</span>
+                <span className="text-xs text-[#525666] font-normal">New accounts, last 6 months</span>
               </h3>
               <div className="h-44 flex items-end gap-3 pt-6 px-2 border-b border-[#E9E4E5]">
-                {[
-                  { month: 'Jun', returners: 45, recruiters: 8 },
-                  { month: 'Jul', returners: 60, recruiters: 12 },
-                  { month: 'Aug', returners: 78, recruiters: 18 },
-                  { month: 'Sep', returners: 92, recruiters: 24 },
-                  { month: 'Oct', returners: 104, recruiters: 28 },
-                  { month: 'Nov', returners: 112, recruiters: 32 },
-                ].map((item, idx) => (
+                {(() => {
+                  const rows: Array<{ month: string; returners: number; recruiters: number }> = metrics?.monthlySignups || [];
+                  const peak = Math.max(1, ...rows.map((r) => Math.max(r.returners, r.recruiters)));
+                  return rows.map((item) => ({ ...item, peak }));
+                })().map((item, idx) => (
                   <div key={idx} className="flex-1 flex flex-col items-center gap-1.5 h-full justify-end">
                     <div className="w-full flex items-end justify-center gap-1 h-32">
                       <div
                         className="w-3.5 bg-[#243B5A] rounded-t-md transition-all hover:opacity-80"
-                        style={{ height: `${(item.returners / 120) * 100}%` }}
+                        style={{ height: `${(item.returners / item.peak) * 100}%` }}
                         title={`${item.returners} Returners`}
                       />
                       <div
                         className="w-3.5 bg-[#D58AA0] rounded-t-md transition-all hover:opacity-80"
-                        style={{ height: `${(item.recruiters / 40) * 80}%` }}
+                        style={{ height: `${(item.recruiters / item.peak) * 100}%` }}
                         title={`${item.recruiters} Recruiters`}
                       />
                     </div>
@@ -1051,47 +1048,42 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                 <span>Applications & Comeback Placement Conversion</span>
                 <span className="text-xs text-[#525666] font-normal">Funnel Efficiency</span>
               </h3>
-              <div className="space-y-3 pt-2">
-                <div>
-                  <div className="flex justify-between text-xs font-bold text-[#243B5A] mb-1">
-                    <span>Applied to Returnships (68 candidates)</span>
-                    <span>100%</span>
+              {(() => {
+                // Funnel from real application statuses (each stage includes the later ones).
+                const by: Record<string, number> = metrics?.applicationsByStatus || {};
+                const count = (...st: string[]) => st.reduce((n, k) => n + (by[k] || 0), 0);
+                const total = Object.values(by).reduce((n, v) => n + Number(v || 0), 0);
+                const offer = count('SELECTED', 'OFFERED', 'OFFER', 'HIRED');
+                const interview = offer + count('INTERVIEW_SCHEDULED', 'INTERVIEW');
+                const reviewed = interview + count('SHORTLISTED', 'UNDER_REVIEW', 'REVIEWED');
+                const stages = [
+                  { label: 'Applied', n: total, bar: 'bg-[#243B5A]' },
+                  { label: 'Shortlisted or reviewed', n: reviewed, bar: 'bg-[#7696B8]' },
+                  { label: 'Interview scheduled', n: interview, bar: 'bg-[#D58AA0]' },
+                  { label: 'Offer or selected', n: offer, bar: 'bg-emerald-600' },
+                ];
+                if (total === 0) {
+                  return <p className="text-sm text-[#525666] py-6 text-center">No applications yet.</p>;
+                }
+                return (
+                  <div className="space-y-3 pt-2">
+                    {stages.map((st) => {
+                      const pct = Math.round((st.n / total) * 1000) / 10;
+                      return (
+                        <div key={st.label}>
+                          <div className="flex justify-between text-xs font-bold text-[#243B5A] mb-1">
+                            <span>{st.label} ({st.n})</span>
+                            <span>{pct}%</span>
+                          </div>
+                          <div className="w-full h-3 rounded-full bg-[#E8F0F8] overflow-hidden">
+                            <div className={`h-full ${st.bar}`} style={{ width: `${pct}%` }} />
+                          </div>
+                        </div>
+                      );
+                    })}
                   </div>
-                  <div className="w-full h-3 rounded-full bg-[#E8F0F8] overflow-hidden">
-                    <div className="w-full h-full bg-[#243B5A]" />
-                  </div>
-                </div>
-
-                <div>
-                  <div className="flex justify-between text-xs font-bold text-[#243B5A] mb-1">
-                    <span>Shortlisted & Profile Reviewed (42 candidates)</span>
-                    <span>61.7%</span>
-                  </div>
-                  <div className="w-full h-3 rounded-full bg-[#E8F0F8] overflow-hidden">
-                    <div className="w-[61.7%] h-full bg-[#7696B8]" />
-                  </div>
-                </div>
-
-                <div>
-                  <div className="flex justify-between text-xs font-bold text-[#243B5A] mb-1">
-                    <span>Interview Scheduled (26 candidates)</span>
-                    <span>38.2%</span>
-                  </div>
-                  <div className="w-full h-3 rounded-full bg-[#E8F0F8] overflow-hidden">
-                    <div className="w-[38.2%] h-full bg-[#D58AA0]" />
-                  </div>
-                </div>
-
-                <div>
-                  <div className="flex justify-between text-xs font-bold text-[#243B5A] mb-1">
-                    <span>Offers Extended & Accepted (18 returnees)</span>
-                    <span>26.4%</span>
-                  </div>
-                  <div className="w-full h-3 rounded-full bg-[#E8F0F8] overflow-hidden">
-                    <div className="w-[26.4%] h-full bg-emerald-600" />
-                  </div>
-                </div>
-              </div>
+                );
+              })()}
             </div>
           </div>
         </div>

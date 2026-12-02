@@ -3,14 +3,25 @@ import { AuthProvider, useAuth } from './context/AuthContext';
 import { Navbar } from './components/layout/Navbar';
 import { Sidebar } from './components/layout/Sidebar';
 import { Footer } from './components/layout/Footer';
-import { AuthModal } from './components/auth/AuthModal';
+import { ModuleTabs, MobileBottomNav } from './components/layout/HubNav';
+import { AgentLauncher } from './components/agents/AgentLauncher';
+import { ProfileCompletionPanel, profileCompletion } from './components/profile/ProfileCompletionPanel';
+import { HomeOverview } from './components/home/HomeOverview';
+import { AppIntro } from './components/brand/AppIntro';
+import { installBackButton } from './native/backButton';
+import { clearReminderNotifications, onReminderTapped, refreshReminderNotifications } from './native/reminderNotifications';
 import { ShieldCheck, Building2 } from 'lucide-react';
 
-import { LandingPage } from './pages/LandingPage';
+const LandingPage = lazy(() => import('./pages/LandingPage').then((m) => ({ default: m.LandingPage })));
+
 // Lazy-loaded pages for optimized bundle splitting & route performance
+// Dialogs are loaded on first open (keeps them out of the startup bundle)
+const SettingsModal = lazy(() => import('./components/layout/SettingsModal').then((m) => ({ default: m.SettingsModal })));
+const AuthModal = lazy(() => import('./components/auth/AuthModal').then((m) => ({ default: m.AuthModal })));
+const InitialExperienceOnboardingModal = lazy(() => import('./components/auth/InitialExperienceOnboardingModal').then((m) => ({ default: m.InitialExperienceOnboardingModal })));
+const ManageSupportNeedsModal = lazy(() => import('./components/dashboard/ManageSupportNeedsModal').then((m) => ({ default: m.ManageSupportNeedsModal })));
 const DashboardPage = lazy(() => import('./pages/DashboardPage').then((m) => ({ default: m.DashboardPage })));
 const CareerGapPassportPage = lazy(() => import('./pages/CareerGapPassportPage').then((m) => ({ default: m.CareerGapPassportPage })));
-const AIAssistantPage = lazy(() => import('./pages/AIAssistantPage').then((m) => ({ default: m.AIAssistantPage })));
 const JobsPage = lazy(() => import('./pages/JobsPage').then((m) => ({ default: m.JobsPage })));
 const LearningPage = lazy(() => import('./pages/LearningPage').then((m) => ({ default: m.LearningPage })));
 const ResourcesPage = lazy(() => import('./pages/ResourcesPage').then((m) => ({ default: m.ResourcesPage })));
@@ -19,6 +30,10 @@ const CommunityPage = lazy(() => import('./pages/CommunityPage').then((m) => ({ 
 const EmployerPage = lazy(() => import('./pages/EmployerPage').then((m) => ({ default: m.EmployerPage })));
 const AdminPage = lazy(() => import('./pages/AdminPage').then((m) => ({ default: m.AdminPage })));
 const AdminLoginPage = lazy(() => import('./pages/AdminLoginPage').then((m) => ({ default: m.AdminLoginPage })));
+const AgentsOverviewPage = lazy(() => import('./pages/AgentsOverviewPage').then((m) => ({ default: m.AgentsOverviewPage })));
+const HealthRecordsPage = lazy(() => import('./pages/HealthRecordsPage').then((m) => ({ default: m.HealthRecordsPage })));
+const ModulesPage = lazy(() => import('./pages/ModulesPage').then((m) => ({ default: m.ModulesPage })));
+const AssistantPage = lazy(() => import('./pages/AssistantPage').then((m) => ({ default: m.AssistantPage })));
 const GovernmentSchemesPage = lazy(() => import('./pages/GovernmentSchemesPage').then((m) => ({ default: m.GovernmentSchemesPage })));
 const PregnancyDashboardPage = lazy(() => import('./pages/PregnancyDashboardPage').then((m) => ({ default: m.PregnancyDashboardPage })));
 const MaternityLeaveDashboardPage = lazy(() => import('./pages/MaternityLeaveDashboardPage').then((m) => ({ default: m.MaternityLeaveDashboardPage })));
@@ -50,12 +65,10 @@ const HospitalServicesPage = lazy(() => import('./pages/hospital/HospitalService
 const HospitalNotificationsPage = lazy(() => import('./pages/hospital/HospitalNotificationsPage').then((m) => ({ default: m.HospitalNotificationsPage })));
 const HospitalAnalyticsPage = lazy(() => import('./pages/hospital/HospitalAnalyticsPage').then((m) => ({ default: m.HospitalAnalyticsPage })));
 const HospitalSettingsPage = lazy(() => import('./pages/hospital/HospitalSettingsPage').then((m) => ({ default: m.HospitalSettingsPage })));
+const HospitalTabsPage = lazy(() => import('./pages/hospital/HospitalTabsPage').then((m) => ({ default: m.HospitalTabsPage })));
 const HospitalLoginPage = lazy(() => import('./pages/hospital/HospitalLoginPage').then((m) => ({ default: m.HospitalLoginPage })));
 import { HospitalForceChangePasswordModal } from './components/auth/HospitalForceChangePasswordModal';
 import { isHospitalRole } from './types';
-import { InitialExperienceOnboardingModal } from './components/auth/InitialExperienceOnboardingModal';
-import { SettingsModal } from './components/layout/SettingsModal';
-import { ManageSupportNeedsModal } from './components/dashboard/ManageSupportNeedsModal';
 import { UserRole } from './types';
 import {
   getTabFromLocation,
@@ -74,7 +87,7 @@ const PageLoadingFallback: React.FC = () => (
 );
 
 const MainApp: React.FC = () => {
-  const { user, logout, dashboardConfig, refreshDashboard } = useAuth();
+  const { user, logout, isLoading, dashboardConfig, refreshDashboard } = useAuth();
   const [activeTab, setActiveTab] = useState<string>(() => {
     const fromUrl = getTabFromLocation();
     if (fromUrl !== 'landing') return fromUrl;
@@ -96,6 +109,7 @@ const MainApp: React.FC = () => {
   const [isOnboardingModalOpen, setIsOnboardingModalOpen] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [isProfilePanelOpen, setIsProfilePanelOpen] = useState(false);
   const [isManageNeedsOpen, setIsManageNeedsOpen] = useState(false);
 
   // Synchronize browser URL history with activeTab
@@ -145,6 +159,7 @@ const MainApp: React.FC = () => {
 
   // Route & Auth Guard: If user is not authenticated and requests any internal page, redirect to landing & prompt login
   useEffect(() => {
+    if (isLoading) return; // wait for the session check, otherwise a refresh logs the page back to Home
     if (!user) {
       if (activeTab === 'admin' || activeTab === 'admin-login' || activeTab.startsWith('admin')) {
         if (activeTab !== 'admin-login') {
@@ -164,7 +179,7 @@ const MainApp: React.FC = () => {
         handleNavigate(homeTab);
       }
     }
-  }, [user]);
+  }, [user, isLoading]);
 
   const handleOpenAuth = (mode: 'login' | 'register' = 'login', role: UserRole = 'RETURNER') => {
     setAuthModalState({ isOpen: true, mode, role });
@@ -332,18 +347,25 @@ const MainApp: React.FC = () => {
           return <HospitalAppointmentsPage />;
         case 'hospital-staff':
           return <HospitalStaffPage />;
+        case 'hospital-care':
         case 'hospital-medications':
-          return <HospitalMedicationsPage />;
         case 'hospital-diet-plans':
-          return <HospitalDietPlansPage />;
+        case 'hospital-services':
+          // Care Management: one sidebar item, three tabs
+          return <HospitalTabsPage title="Care Management" activeId={activeTab === 'hospital-care' ? 'hospital-medications' : activeTab} onNavigate={handleNavigate} tabs={[
+            { id: 'hospital-medications', label: 'Medications', render: () => <HospitalMedicationsPage /> },
+            { id: 'hospital-diet-plans', label: 'Diet & Nutrition', render: () => <HospitalDietPlansPage /> },
+            { id: 'hospital-services', label: 'Maternity Services', render: () => <HospitalServicesPage /> },
+          ]} />;
         case 'hospital-communication':
-          return <HospitalCommunicationPage />;
+        case 'hospital-notifications':
+          return <HospitalTabsPage title="Messages & Notifications" activeId={activeTab} onNavigate={handleNavigate} tabs={[
+            { id: 'hospital-communication', label: 'Messages', render: () => <HospitalCommunicationPage /> },
+            { id: 'hospital-notifications', label: 'Notifications', render: () => <HospitalNotificationsPage onNavigate={handleNavigate} /> },
+          ]} />;
         case 'hospital-records':
           return <HospitalMedicalRecordsPage />;
-        case 'hospital-services':
-          return <HospitalServicesPage />;
-        case 'hospital-notifications':
-          return <HospitalNotificationsPage onNavigate={handleNavigate} />;
+
         case 'hospital-analytics':
           return <HospitalAnalyticsPage />;
         case 'hospital-settings':
@@ -381,11 +403,13 @@ const MainApp: React.FC = () => {
           return <HospitalDashboardPage onNavigate={handleNavigate} />;
         }
         return (
-          <DashboardPage
-            activeSection="overview"
-            onNavigate={handleNavigate}
-            onOpenOnboarding={() => setIsOnboardingModalOpen(true)}
-          />
+          <HomeOverview onNavigate={handleNavigate} onOpenProfile={() => setIsProfilePanelOpen(true)}>
+              <DashboardPage
+                activeSection="overview"
+                onNavigate={handleNavigate}
+                onOpenOnboarding={() => setIsOnboardingModalOpen(true)}
+              />
+          </HomeOverview>
         );
       case 'pregnancy-dashboard':
         return <PregnancyDashboardPage onNavigate={handleNavigate} />;
@@ -424,15 +448,15 @@ const MainApp: React.FC = () => {
       case 'pregnancy-hospitals':
         return <PregnancyHospitalsPage onNavigate={handleNavigate} />;
       case 'pregnancy-leave-planner':
+      case 'maternity-leave-planner': // one leave planner
         return <MaternityLeavePlannerPage onNavigate={handleNavigate} />;
       case 'pregnancy-childcare-planning':
         return <PregnancyChildcarePlanningPage onNavigate={handleNavigate} />;
       case 'pregnancy-postpartum-prep':
+      case 'maternity-postpartum': // one postpartum page
         return <PostpartumPrepPage onNavigate={handleNavigate} />;
       case 'placed-refer-candidate':
       case 'placed-my-referrals':
-      case 'maternity-leave-planner':
-      case 'maternity-postpartum':
       case 'maternity-return-planner':
         return (
           <DashboardPage
@@ -441,6 +465,21 @@ const MainApp: React.FC = () => {
             onOpenOnboarding={() => setIsOnboardingModalOpen(true)}
           />
         );
+      case 'my-journey':
+        return <ModulesPage key="journey" mode="journey" onNavigate={handleNavigate} onManageNeeds={() => setIsManageNeedsOpen(true)} />;
+      case 'explore':
+        return <ModulesPage key="explore" mode="explore" onNavigate={handleNavigate} onManageNeeds={() => setIsManageNeedsOpen(true)} />;
+      case 'assistant':
+        return <AgentsOverviewPage onNavigate={handleNavigate} />;
+      case 'ai':
+      case 'skills-assessment':
+      case 'interview-prep':
+      case 'assistant-career':
+        return <AssistantPage key="career" agent="career" />;
+      case 'assistant-report':
+        return <AssistantPage key="report" agent="report" />;
+      case 'health-records':
+        return <HealthRecordsPage onNavigate={handleNavigate} />;
       case 'passport':
         if (user?.role === 'ADMIN') {
           return <AdminPage initialSection="admin-profile" onNavigate={handleNavigate} />;
@@ -451,12 +490,6 @@ const MainApp: React.FC = () => {
         return <CareerGapPassportPage initialSection="passport" />;
       case 'resume-builder':
         return <CareerGapPassportPage initialSection="resume" />;
-      case 'ai':
-        return <AIAssistantPage initialTab="chat" onNavigateTab={handleNavigate} />;
-      case 'skills-assessment':
-        return <AIAssistantPage initialTab="gaps" onNavigateTab={handleNavigate} />;
-      case 'interview-prep':
-        return <AIAssistantPage initialTab="interview" onNavigateTab={handleNavigate} />;
       case 'jobs':
         return <JobsPage initialTab="explore" onNavigateTab={handleNavigate} />;
       case 'returnships':
@@ -533,10 +566,47 @@ const MainApp: React.FC = () => {
     </Suspense>
   );
 
+  // "Complete your profile" side panel: once per session for returners with an incomplete profile,
+  // after the intro animation. Agents and modules use this data.
+  useEffect(() => {
+    if (!user || isLoading) return;
+    const returner = user.role !== 'ADMIN' && user.role !== 'EMPLOYER' && !isHospitalRole(user.role);
+    let prompted = false;
+    try { prompted = sessionStorage.getItem('cb_profile_prompted') === '1'; } catch { /* storage blocked */ }
+    if (!dashboardConfig?.isOnboardingCompleted) return; // onboarding first, then progressive profile
+    if (!returner || prompted || profileCompletion(user.profile, false).percent >= 80) return;
+    const open = () => {
+      setIsProfilePanelOpen(true);
+      try { sessionStorage.setItem('cb_profile_prompted', '1'); } catch { /* ignore */ }
+    };
+    let tourDone = false;
+    try { tourDone = localStorage.getItem(`cb_tour_done_${user.id}`) === '1'; } catch { tourDone = true; }
+    if (tourDone) {
+      const t = window.setTimeout(open, 4000);          // after the intro animation
+      return () => window.clearTimeout(t);
+    }
+    // first visit: wait until the welcome tour is finished or skipped
+    let t = 0;
+    const onTour = () => { t = window.setTimeout(open, 700); };
+    window.addEventListener('cb:tour-done', onTour, { once: true });
+    return () => { window.removeEventListener('cb:tour-done', onTour); window.clearTimeout(t); };
+  }, [user?.id, isLoading, dashboardConfig?.isOnboardingCompleted]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Native (Android) integrations: hardware back button, reminder notification taps and sync.
+  useEffect(() => installBackButton(), []);
+  useEffect(() => onReminderTapped((tab) => handleNavigate(tab)), []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (user) refreshReminderNotifications();
+    else if (!isLoading) clearReminderNotifications();
+  }, [user?.id, isLoading]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const isLandingOrPublic = !user || activeTab === 'landing';
+  const isReturner = !!user && user.role !== 'ADMIN' && user.role !== 'EMPLOYER' && !isHospitalRole(user.role);
+  const isPlaced = !!user?.profile?.isPlaced;
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#FFFCFA] text-[#292D35]">
+    <div className={`min-h-screen flex flex-col bg-[#FFFCFA] text-[#292D35] ${!isLandingOrPublic && isReturner ? 'pb-16 lg:pb-0' : ''}`}>
+      <AppIntro ready={!isLoading} />
       <Navbar
         activeTab={activeTab}
         setActiveTab={handleNavigate}
@@ -558,32 +628,47 @@ const MainApp: React.FC = () => {
             onOpenSettings={() => setIsSettingsOpen(true)}
             onOpenRaiseTicket={() => handleNavigate('tickets')}
           />
-          <main className="flex-1 min-w-0 py-6 lg:pl-8 xl:pl-10">
-            {renderActiveView()}
+          <main className={`flex-1 min-w-0 py-6 lg:pl-8 xl:pl-10 ${isReturner ? 'pb-24 lg:pb-6' : ''}`}>
+            {isReturner && <ModuleTabs activeTab={activeTab} onNavigate={handleNavigate} modules={dashboardConfig?.modules || []} />}
+            <div key={activeTab} className="cb-page">{renderActiveView()}</div>
           </main>
         </div>
       )}
+      {!isLandingOrPublic && isReturner && (
+        <>
+          <MobileBottomNav activeTab={activeTab} onNavigate={handleNavigate} modules={dashboardConfig?.modules || []} />
+          <AgentLauncher activeTab={activeTab} />
+        </>
+      )}
 
-      <Footer />
+      {/* In the signed-in phone app the bottom bar replaces the website footer */}
+      <div className={!isLandingOrPublic && isReturner ? 'hidden lg:block' : ''}><Footer /></div>
 
-      <SettingsModal
-        isOpen={isSettingsOpen}
-        onClose={() => setIsSettingsOpen(false)}
-        onOpenRaiseTicket={() => {
-          setIsSettingsOpen(false);
-          handleNavigate('tickets');
-        }}
-        onOpenManageNeeds={() => {
-          setIsSettingsOpen(false);
-          setIsManageNeedsOpen(true);
-        }}
-      />
+      {isSettingsOpen && (
+        <Suspense fallback={null}>
+          <SettingsModal
+            isOpen={isSettingsOpen}
+            onClose={() => setIsSettingsOpen(false)}
+            onOpenRaiseTicket={() => {
+              setIsSettingsOpen(false);
+              handleNavigate('tickets');
+            }}
+            onOpenManageNeeds={() => {
+              setIsSettingsOpen(false);
+              setIsManageNeedsOpen(true);
+            }}
+          />
+        </Suspense>
+      )}
 
-      <ManageSupportNeedsModal
-        isOpen={isManageNeedsOpen}
-        onClose={() => setIsManageNeedsOpen(false)}
-      />
+      {isManageNeedsOpen && (
+        <Suspense fallback={null}>
+          <ManageSupportNeedsModal isOpen={isManageNeedsOpen} onClose={() => setIsManageNeedsOpen(false)} />
+        </Suspense>
+      )}
 
+      {authModalState.isOpen && (
+      <Suspense fallback={null}>
       <AuthModal
         isOpen={authModalState.isOpen}
         initialMode={authModalState.mode}
@@ -593,17 +678,27 @@ const MainApp: React.FC = () => {
           const effectiveRole = user?.role || authModalState.role;
           const defaultTab = getDefaultTabForRole(effectiveRole);
           handleNavigate(defaultTab);
+          // The profile panel may prompt again after signup, once onboarding is complete.
+          try { sessionStorage.removeItem('cb_profile_prompted'); } catch { /* ignore */ }
         }}
       />
+      </Suspense>
+      )}
 
-      <InitialExperienceOnboardingModal
-        isOpen={isOnboardingModalOpen}
-        onClose={() => setIsOnboardingModalOpen(false)}
-        onCompleted={async () => {
-          setIsOnboardingModalOpen(false);
-          await refreshDashboard();
-        }}
-      />
+      <ProfileCompletionPanel open={isProfilePanelOpen} onClose={() => setIsProfilePanelOpen(false)} />
+
+      {isOnboardingModalOpen && (
+        <Suspense fallback={null}>
+          <InitialExperienceOnboardingModal
+            isOpen={isOnboardingModalOpen}
+            onClose={() => setIsOnboardingModalOpen(false)}
+            onCompleted={async () => {
+              setIsOnboardingModalOpen(false);
+              await refreshDashboard();
+            }}
+          />
+        </Suspense>
+      )}
     </div>
   );
 };

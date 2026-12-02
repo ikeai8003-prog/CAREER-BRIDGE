@@ -1,6 +1,12 @@
 import { DoctorSummary, HospitalPatientMessage, HospitalMessageAcknowledgement, LearningResource, UserRole } from '../types';
 
-const API_BASE = '/api';
+import { API_BASE } from '../config/env';
+
+/** User's local calendar date (YYYY-MM-DD), so agents schedule relative to the user's day, not the server's. */
+const localDateString = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
 
 class ApiClient {
   public getToken(): string | null {
@@ -470,6 +476,108 @@ class ApiClient {
     if (q) query.set('q', q);
     const qs = query.toString() ? `?${query.toString()}` : '';
     return this.request<{ courses: any[] }>(`/learning/courses${qs}`);
+  }
+
+  // ---- LangGraph AI agents (NVIDIA) ----
+  async agentChat(agent: string, message: string) {
+    return this.request<{ reply: string; proposals: any[]; toolsUsed: string[] }>(`/agents/${agent}/chat`, {
+      method: 'POST',
+      body: JSON.stringify({ message, today: localDateString() }),
+    });
+  }
+
+  /**
+   * Streamed agent chat (Server-Sent Events). Calls onStep for each live step, resolves with the final answer.
+   * Throws on HTTP errors so the caller can show the message or fall back to agentChat().
+   */
+  async agentStream(agent: string, message: string, onStep: (ev: { id: string; tool: string; status: string }) => void) {
+    const headers: Record<string, string> = { 'Content-Type': 'application/json', Accept: 'text/event-stream' };
+    const token = this.getToken();
+    if (token) headers['Authorization'] = `Bearer ${token}`;
+    const response = await fetch(`${API_BASE}/agents/${agent}/stream`, {
+      method: 'POST', headers, body: JSON.stringify({ message, today: localDateString() }),
+    });
+    if (!response.ok) {
+      const data = await response.json().catch(() => ({}));
+      const err: any = new Error(data?.error || data?.message || data?.detail || `Request failed (${response.status})`);
+      err.status = response.status;
+      throw err;
+    }
+    if (!response.body) throw Object.assign(new Error('Streaming not supported'), { status: 0 });
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = '';
+    let final: { reply: string; proposals: any[]; toolsUsed: string[] } | null = null;
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      let idx: number;
+      while ((idx = buffer.indexOf('\n')) >= 0) {
+        const line = buffer.slice(0, idx).trim();
+        buffer = buffer.slice(idx + 1);
+        if (!line.startsWith('data:')) continue;
+        let ev: any;
+        try { ev = JSON.parse(line.slice(5).trim()); } catch { continue; }
+        if (ev.type === 'step') onStep(ev);
+        else if (ev.type === 'final') final = ev;
+        else if (ev.type === 'error') throw Object.assign(new Error(ev.detail || 'The AI assistant had a problem.'), { status: 502 });
+      }
+    }
+    if (!final) throw Object.assign(new Error('The answer was interrupted. Please try again.'), { status: 0 });
+    return final;
+  }
+
+  /** Upload a report (PDF/photo) for AI extraction. Multipart, so it bypasses the JSON request helper. */
+  async analyzeReport(file: File, consent: boolean, path = '/agents/report/analyze') {
+    const form = new FormData();
+    form.append('file', file);
+    form.append('consent', String(consent));
+    form.append('today', localDateString());
+    const headers: Record<string, string> = {};
+    const token = this.getToken();
+    if (token) headers['Authorization'] = `Bearer ${token}`;
+    let response: Response;
+    try {
+      response = await fetch(`${API_BASE}${path}`, { method: 'POST', body: form, headers });
+    } catch {
+      throw new Error('Network error while uploading. Please check your connection.');
+    }
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data?.error || data?.message || data?.detail || `Upload failed (${response.status})`);
+    return data as { report?: any; resume?: any; advice?: any; gaps?: any; profile?: any; reply: string; proposals?: any[]; toolsUsed?: string[] };
+  }
+
+  /** Resume -> career_agent.py pipeline (profile, career gaps, advice). */
+  async analyzeResume(file: File, consent: boolean) {
+    return this.analyzeReport(file, consent, '/agents/career/analyze-resume');
+  }
+
+  async getPartnerPricing(doctorStaffId: string) {
+    return this.request<{ standardFee: number | null; partnerFee: number | null; saving: number | null; discountPct: number; chargedByCareerBridge: number }>(
+      `/healthcare/partner-pricing?doctorStaffId=${encodeURIComponent(doctorStaffId)}`);
+  }
+
+  async gradeCareerQuiz(quizId: string, answers: number[]) {
+    return this.request<{ skill: string; score: number; total: number; level: string;
+      results: { question: string; yourAnswer: number; correctAnswer: number; correct: boolean; explanation: string }[] }>(
+      `/agents/career/quiz/${encodeURIComponent(quizId)}/grade`, { method: 'POST', body: JSON.stringify({ answers }) });
+  }
+
+  async listReminders() { return this.request<{ reminders: any[] }>('/reminders'); }
+  async createReminder(r: any) { return this.request<{ reminder: any }>('/reminders', { method: 'POST', body: JSON.stringify(r) }); }
+  async updateReminder(id: string, r: any) { return this.request<{ reminder: any }>(`/reminders/${id}`, { method: 'PATCH', body: JSON.stringify(r) }); }
+  async deleteReminder(id: string) { return this.request<{ message: string }>(`/reminders/${id}`, { method: 'DELETE' }); }
+  async listHealthReports() { return this.request<{ reports: any[] }>('/health-reports'); }
+  async saveHealthReport(r: any) { return this.request<{ report: any }>('/health-reports', { method: 'POST', body: JSON.stringify(r) }); }
+  async deleteHealthReport(id: string) { return this.request<{ message: string }>(`/health-reports/${id}`, { method: 'DELETE' }); }
+
+  async agentHistory(agent: string) {
+    return this.request<{ messages: { role: 'user' | 'assistant'; content: string }[] }>(`/agents/${agent}/history`);
+  }
+
+  async agentReset(agent: string) {
+    return this.request<{ ok: boolean }>(`/agents/${agent}/reset`, { method: 'POST' });
   }
 
   async getMyLearningProgress() {

@@ -239,19 +239,18 @@ describe('Career Bridge – Centralized Sidebar Navigation & Routing Suite', () 
         </AuthProvider>
       );
 
-      // Verify Career Break items
-      const passportItem = await screen.findByText('Career Gap Passport™');
-      expect(passportItem).toBeDefined();
+      // Unified hub menu (Phase 1): same 5 hubs for every life stage
+      for (const label of ['Home', 'Health & Family', 'Career', 'Learn', 'Money']) {
+        expect(await screen.findByText(label)).toBeDefined();
+      }
 
-      // Click Skills Assessment
-      const assessmentItem = await screen.findByText('Skills Assessment');
-      fireEvent.click(assessmentItem);
-
-      expect(mockSetActiveTab).toHaveBeenCalledWith('skills-assessment');
-      expect(window.location.pathname).toBe('/skills-assessment');
+      // Clicking a hub navigates to that hub's first tab
+      fireEvent.click(await screen.findByText('Learn'));
+      expect(mockSetActiveTab).toHaveBeenCalledWith('learning');
+      expect(window.location.pathname).toBe('/learning');
     });
 
-    it('renders all 12 pregnant women sidebar items and isolates them from career break features', async () => {
+    it('shows the same unified hubs to pregnant users so no feature is walled off', async () => {
       const mockSetActiveTab = vi.fn();
       const mockUser = {
         id: 'pregnant-1',
@@ -279,39 +278,17 @@ describe('Career Bridge – Centralized Sidebar Navigation & Routing Suite', () 
         </AuthProvider>
       );
 
-      // Verify all 12 Pregnancy Portal sidebar items are rendered
-      expect(await screen.findByText('Pregnancy Dashboard')).toBeDefined();
-      expect(await screen.findByText('Journey Tracker')).toBeDefined();
-      expect(await screen.findByText('Healthcare & Visits')).toBeDefined();
-      expect(await screen.findByText('Nutrition & Wellness')).toBeDefined();
-      expect(await screen.findByText('Financial Planning')).toBeDefined();
-      expect(await screen.findByText('Government Schemes')).toBeDefined();
-      expect(await screen.findByText('Maternity Rights')).toBeDefined();
-      expect(await screen.findByText('Mental Health Support')).toBeDefined();
-      expect(await screen.findByText('Hospital Facilities')).toBeDefined();
-      expect(await screen.findByText('Maternity Leave Planner')).toBeDefined();
-      expect(await screen.findByText('Childcare Planning')).toBeDefined();
-      expect(await screen.findByText('Postpartum Prep')).toBeDefined();
+      // Pregnant users see the same hubs; health-specific pages live inside Health & Family
+      for (const label of ['Home', 'Health & Family', 'Career', 'Learn', 'Money']) {
+        expect(await screen.findByText(label)).toBeDefined();
+      }
+      expect(screen.queryByText('Pregnancy Dashboard')).toBeNull();
 
-      // Ensure Career Break / Returner specific items are NOT shown
-      expect(screen.queryByText('Career Gap Passport™')).toBeNull();
-      expect(screen.queryByText('Resume Builder')).toBeNull();
-      expect(screen.queryByText('Mock Interviews')).toBeNull();
+      fireEvent.click(await screen.findByText('Health & Family'));
+      expect(mockSetActiveTab).toHaveBeenCalledWith('pregnancy-tracker');
 
-      // Click Healthcare & Visits
-      const healthcareItem = await screen.findByText('Healthcare & Visits');
-      fireEvent.click(healthcareItem);
-      expect(mockSetActiveTab).toHaveBeenCalledWith('resources');
-
-      // Click Mental Health Support
-      const mentalHealthItem = await screen.findByText('Mental Health Support');
-      fireEvent.click(mentalHealthItem);
-      expect(mockSetActiveTab).toHaveBeenCalledWith('pregnancy-mental-health');
-
-      // Click Childcare Planning
-      const childcareItem = await screen.findByText('Childcare Planning');
-      fireEvent.click(childcareItem);
-      expect(mockSetActiveTab).toHaveBeenCalledWith('pregnancy-childcare-planning');
+      fireEvent.click(await screen.findByText('Money'));
+      expect(mockSetActiveTab).toHaveBeenCalledWith('finance');
     });
   });
 });

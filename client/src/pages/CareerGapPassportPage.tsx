@@ -1,3 +1,4 @@
+import { fileUrl } from '../config/env';
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
 import api from '../services/api';
@@ -455,7 +456,7 @@ export const CareerGapPassportPage: React.FC<CareerGapPassportPageProps> = ({
                 <span>{parsingAiSkills ? 'Analyzing...' : 'AI Extract Skills'}</span>
               </button>
               <a
-                href={resumeUrl}
+                href={fileUrl(resumeUrl)}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="px-3 py-1.5 rounded-xl bg-white border border-emerald-300 text-emerald-800 text-xs font-bold hover:bg-emerald-50 flex items-center gap-1 transition-colors"
@@ -662,7 +663,7 @@ export const CareerGapPassportPage: React.FC<CareerGapPassportPageProps> = ({
                 {entry.evidenceUrl && (
                   <div className="mt-3 pt-3 border-t border-slate-100 flex items-center justify-between">
                     <a
-                      href={entry.evidenceUrl}
+                      href={fileUrl(entry.evidenceUrl)}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="text-xs font-semibold text-brand-600 hover:underline inline-flex items-center gap-1.5"

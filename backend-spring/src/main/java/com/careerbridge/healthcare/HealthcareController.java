@@ -225,7 +225,10 @@ public class HealthcareController {
         AuthenticatedUser current = SecurityUtils.requireCurrentUser();
         MaternalPatient patient = getOrCreatePatient(current);
 
-        int weeks = body.get("gestationalWeeks") instanceof Number n ? Math.max(1, Math.min(42, n.intValue())) : 20;
+        if (!(body.get("gestationalWeeks") instanceof Number n) || n.intValue() < 1 || n.intValue() > 42) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Please enter your pregnancy week (1 to 42).");
+        }
+        int weeks = n.intValue();
         String trimester = MaternalDefaults.computeTrimester(weeks);
         patient.setIsEnrolled(true);
         patient.setEnrolledAt(Instant.now());
@@ -241,10 +244,11 @@ public class HealthcareController {
             patient.setEmergencyContactJson(jsonUtils.toJson(ec));
         }
 
-        patient.setClinicalVitalsJson(jsonUtils.toJson(MaternalDefaults.initialVitals(true, weeks)));
-        patient.setDietPlanJson(jsonUtils.toJson(MaternalDefaults.enrolledDietPlan(trimester)));
-        patient.setMedicationScheduleJson(jsonUtils.toJson(MaternalDefaults.defaultMedications()));
-        patient.setAdherenceScore(96);
+        // Never invent clinical data: vitals, medicines and diet plans exist only when a care provider records them
+        // (or the patient adds her own). Anything already on record is kept.
+        if (str(patient.getClinicalVitalsJson()) == null) patient.setClinicalVitalsJson(jsonUtils.toJson(MaternalDefaults.initialVitals(false, 0)));
+        if (str(patient.getDietPlanJson()) == null) patient.setDietPlanJson(jsonUtils.toJson(MaternalDefaults.emptyDietPlan()));
+        if (str(patient.getMedicationScheduleJson()) == null) patient.setMedicationScheduleJson(jsonUtils.toJson(List.of()));
         patientRepository.save(patient);
 
         HealthNotification notif = new HealthNotification();
@@ -252,7 +256,7 @@ public class HealthcareController {
         notif.setUserEmail(patientEmailKey(current));
         notif.setType("MEDICATION");
         notif.setTitle("Maternal Care Plan Activated");
-        notif.setMessage("Your " + trimester + " nutrition plan and prenatal medication schedule are now active.");
+        notif.setMessage("You are enrolled (" + trimester + "). Medicines and diet plans will appear here when your care provider adds them.");
         notif.setScheduledTime("08:30 AM");
         healthNotificationRepository.save(notif);
 
@@ -1530,9 +1534,9 @@ public class HealthcareController {
                 updated.add(m);
             }
         }
-        int adherence = updated.isEmpty() ? 100 : (int) Math.min(100, Math.round((takenCount * 100.0) / updated.size()));
+        int adherence = updated.isEmpty() ? 0 : (int) Math.min(100, Math.round((takenCount * 100.0) / updated.size()));
         patient.setMedicationScheduleJson(jsonUtils.toJson(updated));
-        patient.setAdherenceScore(Math.max(patient.getAdherenceScore(), adherence));
+        patient.setAdherenceScore(adherence); // today's real share, may go down
         patientRepository.save(patient);
 
         Map<String, Object> resp = new LinkedHashMap<>();

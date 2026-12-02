@@ -394,6 +394,9 @@ export const EmployerPage: React.FC<EmployerPageProps> = ({
   });
 
   // Shortlisted candidates
+  // Overview counts come only from real records (0 is shown as 0).
+  const selectedApps = applications.filter((a) => ['SELECTED', 'OFFERED', 'HIRED'].includes(String(a.status || '').toUpperCase()));
+  const closedJobs = jobs.filter((j: any) => ['CLOSED', 'FILLED'].includes(String(j.status || '').toUpperCase()) || j.isActive === false);
   const shortlistedApps = applications.filter(
     (a) => a.status === 'SHORTLISTED' || a.status === 'INTERVIEW_SCHEDULED' || a.status === 'SELECTED'
   );
@@ -425,7 +428,7 @@ export const EmployerPage: React.FC<EmployerPageProps> = ({
             {companyProfile.companyName} Recruitment Hub
           </h2>
           <p className="mt-1 text-xs text-[#525666] max-w-2xl leading-relaxed">
-            Source pre-vetted female talent, review candidate Career Gap Passports, manage returnship cohorts, and schedule interviews.
+            Post roles, review applicants and their Career Gap Passports, and schedule interviews.
           </p>
         </div>
 
@@ -447,37 +450,37 @@ export const EmployerPage: React.FC<EmployerPageProps> = ({
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
             <div className="p-4 rounded-2xl bg-white border border-[#E9E4E5] shadow-xs">
               <span className="text-[11px] font-bold text-[#525666] uppercase">Active Jobs</span>
-              <h4 className="text-2xl font-black text-[#243B5A] mt-1">{jobs.length || 4}</h4>
+              <h4 className="text-2xl font-black text-[#243B5A] mt-1">{jobs.length - closedJobs.length}</h4>
               <span className="text-[10px] text-emerald-700 font-semibold">Live in marketplace</span>
             </div>
 
             <div className="p-4 rounded-2xl bg-white border border-[#E9E4E5] shadow-xs">
               <span className="text-[11px] font-bold text-[#525666] uppercase">Applications</span>
-              <h4 className="text-2xl font-black text-[#A84F70] mt-1">{applications.length || 12}</h4>
+              <h4 className="text-2xl font-black text-[#A84F70] mt-1">{applications.length}</h4>
               <span className="text-[10px] text-[#525666]">Candidate submissions</span>
             </div>
 
             <div className="p-4 rounded-2xl bg-white border border-[#E9E4E5] shadow-xs">
               <span className="text-[11px] font-bold text-[#525666] uppercase">Shortlisted</span>
-              <h4 className="text-2xl font-black text-[#46617E] mt-1">{shortlistedApps.length || 4}</h4>
+              <h4 className="text-2xl font-black text-[#46617E] mt-1">{shortlistedApps.length}</h4>
               <span className="text-[10px] text-[#243B5A]">Qualified talent</span>
             </div>
 
             <div className="p-4 rounded-2xl bg-white border border-[#E9E4E5] shadow-xs">
               <span className="text-[11px] font-bold text-[#525666] uppercase">Interviews</span>
-              <h4 className="text-2xl font-black text-[#243B5A] mt-1">{scheduledInterviews.length || 2}</h4>
+              <h4 className="text-2xl font-black text-[#243B5A] mt-1">{scheduledInterviews.length}</h4>
               <span className="text-[10px] text-[#A84F70]">Scheduled rounds</span>
             </div>
 
             <div className="p-4 rounded-2xl bg-white border border-[#E9E4E5] shadow-xs">
               <span className="text-[11px] font-bold text-[#525666] uppercase">Selected</span>
-              <h4 className="text-2xl font-black text-emerald-700 mt-1">1</h4>
+              <h4 className="text-2xl font-black text-emerald-700 mt-1">{selectedApps.length}</h4>
               <span className="text-[10px] text-emerald-700">Cohort hire accepted</span>
             </div>
 
             <div className="p-4 rounded-2xl bg-white border border-[#E9E4E5] shadow-xs">
               <span className="text-[11px] font-bold text-[#525666] uppercase">Closed Roles</span>
-              <h4 className="text-2xl font-black text-[#525666] mt-1">1</h4>
+              <h4 className="text-2xl font-black text-[#525666] mt-1">{closedJobs.length}</h4>
               <span className="text-[10px] text-[#525666]">Filled positions</span>
             </div>
           </div>

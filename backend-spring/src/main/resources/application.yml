@@ -17,6 +17,9 @@ spring:
     properties:
       hibernate:
         dialect: org.hibernate.dialect.MySQLDialect
+  mvc:
+    async:
+      request-timeout: 180s   # streamed agent answers can take longer than the 30 s default
   servlet:
     multipart:
       max-file-size: 15MB
@@ -35,6 +38,9 @@ management:
       show-details: when-authorized
 
 careerbridge:
+  dev-accounts:   # development only: one test login per dashboard (see devtools/DevAccountsInitializer)
+    enabled: ${CAREERBRIDGE_DEV_ACCOUNTS_ENABLED:false}
+    password: ${CAREERBRIDGE_DEV_ACCOUNTS_PASSWORD:}
   jwt:
     secret: ${JWT_SECRET:}
     expiration-ms: ${JWT_EXPIRATION_MS:604800000}

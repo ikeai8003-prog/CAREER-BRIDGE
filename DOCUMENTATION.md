@@ -430,7 +430,7 @@ Executed via Vitest with JSDOM and React Testing Library:
 - `FinancePage.test.tsx` (6 tests): Validates return salary calculation arithmetic, tax deductions, daycare expense subtraction, and goal creation.
 - **Client Test Status:** 28 passing tests.
 
-### 10.2 Backend Integration Tests (`server/src/tests`)
+### 10.2 Backend Integration Tests (`backend-spring/src/test`)
 Executed via Vitest and Supertest:
 - `api.test.ts`: Base health check and API smoke tests.
 - `job_workflow.test.ts`: Tests recruiter job creation (`PENDING_APPROVAL`), admin approval to `ACTIVE`, visibility filtering, and application submission.

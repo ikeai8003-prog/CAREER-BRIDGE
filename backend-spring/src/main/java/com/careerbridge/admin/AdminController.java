@@ -164,6 +164,16 @@ public class AdminController {
         this.passwordEncoder = passwordEncoder;
     }
 
+    /** PLACED / PREGNANT / MATERNITY_LEAVE / CAREER_BREAK for a woman's (RETURNER) profile; null for other roles. */
+    static String womanCategory(String role, Profile p) {
+        if (p == null || !"RETURNER".equalsIgnoreCase(role)) return null;
+        if (Boolean.TRUE.equals(p.getIsPlaced())) return "PLACED";
+        String s = p.getLifeSituation() == null ? "" : p.getLifeSituation().toUpperCase();
+        if (s.equals("PREGNANT") || s.equals("CURRENTLY_PREGNANT")) return "PREGNANT";
+        if (s.equals("MATERNITY_LEAVE") || s.equals("NEW_MOTHER") || s.equals("RECENTLY_BECAME_A_MOTHER")) return "MATERNITY_LEAVE";
+        return "CAREER_BREAK";
+    }
+
     @GetMapping("/metrics")
     public Map<String, Object> getMetrics() {
         List<User> allUsers = userRepository.findAll();
@@ -185,13 +195,42 @@ public class AdminController {
         long pendingReferrals = jobReferralRepository.countByStatus("PENDING");
         long totalLearningResources = learningResourceRepository.count();
 
-        long pregnantCount = allProfiles.stream().filter(p -> "PREGNANT".equalsIgnoreCase(p.getLifeSituation()) && !Boolean.TRUE.equals(p.getIsPlaced())).count();
-        long maternityLeaveCount = allProfiles.stream().filter(p -> "MATERNITY_LEAVE".equalsIgnoreCase(p.getLifeSituation()) && !Boolean.TRUE.equals(p.getIsPlaced())).count();
-        long careerBreakCount = allProfiles.stream().filter(p -> !Boolean.TRUE.equals(p.getIsPlaced())
-                && !"PREGNANT".equalsIgnoreCase(p.getLifeSituation())
-                && !"MATERNITY_LEAVE".equalsIgnoreCase(p.getLifeSituation())).count();
-        long placedCount = allProfiles.stream().filter(p -> Boolean.TRUE.equals(p.getIsPlaced())).count();
-        long verifiedPlacedCount = allProfiles.stream().filter(p -> Boolean.TRUE.equals(p.getIsPlaced()) && Boolean.TRUE.equals(p.getPlacementVerified())).count();
+        // Women's categories: only RETURNER accounts (employer/admin/hospital profiles are never counted).
+        Map<String, String> roleByUser = new java.util.HashMap<>();
+        for (User u : allUsers) roleByUser.put(u.getId(), u.getRole());
+        Map<String, Long> byCategory = new java.util.HashMap<>();
+        for (Profile p : allProfiles) {
+            String c = womanCategory(roleByUser.get(p.getUserId()), p);
+            if (c != null) byCategory.merge(c, 1L, Long::sum);
+        }
+        long pregnantCount = byCategory.getOrDefault("PREGNANT", 0L);
+        long maternityLeaveCount = byCategory.getOrDefault("MATERNITY_LEAVE", 0L);
+        long careerBreakCount = byCategory.getOrDefault("CAREER_BREAK", 0L);
+        long placedCount = byCategory.getOrDefault("PLACED", 0L);
+        long verifiedPlacedCount = allProfiles.stream().filter(p -> "PLACED".equals(womanCategory(roleByUser.get(p.getUserId()), p))
+                && Boolean.TRUE.equals(p.getPlacementVerified())).count();
+
+        // Real sign-ups for the last 6 months (by account creation date).
+        java.time.ZoneId zone = java.time.ZoneId.systemDefault();
+        java.time.YearMonth thisMonth = java.time.YearMonth.now(zone);
+        List<Map<String, Object>> monthlySignups = new java.util.ArrayList<>();
+        for (int i = 5; i >= 0; i--) {
+            java.time.YearMonth ym = thisMonth.minusMonths(i);
+            long ret = 0, emp = 0;
+            for (User u : allUsers) {
+                if (u.getCreatedAt() == null || !java.time.YearMonth.from(u.getCreatedAt().atZone(zone)).equals(ym)) continue;
+                if ("RETURNER".equalsIgnoreCase(u.getRole())) ret++;
+                else if ("EMPLOYER".equalsIgnoreCase(u.getRole())) emp++;
+            }
+            Map<String, Object> row = new LinkedHashMap<>();
+            row.put("month", ym.getMonth().getDisplayName(java.time.format.TextStyle.SHORT, java.util.Locale.ENGLISH));
+            row.put("returners", ret);
+            row.put("recruiters", emp);
+            monthlySignups.add(row);
+        }
+        Map<String, Long> applicationsByStatus = new LinkedHashMap<>();
+        jobApplicationRepository.findAll().forEach(a ->
+                applicationsByStatus.merge(a.getStatus() == null ? "APPLIED" : a.getStatus().toUpperCase(), 1L, Long::sum));
 
         Map<String, Object> categoryCounts = new LinkedHashMap<>();
         categoryCounts.put("PREGNANT", pregnantCount);
@@ -226,6 +265,8 @@ public class AdminController {
         metrics.put("categoryCounts", categoryCounts);
         metrics.put("placedCount", placedCount);
         metrics.put("verifiedPlacedCount", verifiedPlacedCount);
+        metrics.put("monthlySignups", monthlySignups);
+        metrics.put("applicationsByStatus", applicationsByStatus);
         return Map.of("metrics", metrics);
     }
 
@@ -257,9 +298,9 @@ public class AdminController {
                 if ("PLACED".equalsIgnoreCase(category)) {
                     if (p == null || !Boolean.TRUE.equals(p.getIsPlaced())) continue;
                 } else if ("CAREER_BREAK".equalsIgnoreCase(category)) {
-                    if (p == null || Boolean.TRUE.equals(p.getIsPlaced())
-                            || "PREGNANT".equalsIgnoreCase(p.getLifeSituation())
-                            || "MATERNITY_LEAVE".equalsIgnoreCase(p.getLifeSituation())) continue;
+                    if (!"CAREER_BREAK".equals(womanCategory(u.getRole(), p))) continue;
+                } else if ("PREGNANT".equalsIgnoreCase(category) || "MATERNITY_LEAVE".equalsIgnoreCase(category)) {
+                    if (!category.equalsIgnoreCase(womanCategory(u.getRole(), p))) continue;   // same grouping as the counts
                 } else {
                     if (p == null || !category.equalsIgnoreCase(p.getLifeSituation())) continue;
                 }
