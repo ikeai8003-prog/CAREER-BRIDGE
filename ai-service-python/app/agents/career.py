@@ -68,6 +68,25 @@ def find_courses(ctx, args):
             "note": None if scored else "No matching course in the platform catalog."}
 
 
+def propose_learning_path(ctx, args):
+    """A from-scratch learning path (modules + objectives). Lessons and exams are generated later, one module at a time."""
+    title = str(args.get("title") or "").strip()[:120]
+    role = str(args.get("target_role") or "").strip()[:80]
+    mods = []
+    for m in (args.get("modules") or [])[:6]:
+        if not isinstance(m, dict):
+            continue
+        name = str(m.get("title") or "").strip()[:100]
+        objs = [str(o).strip()[:160] for o in (m.get("objectives") or []) if str(o).strip()][:4]
+        if name and len(objs) >= 2:
+            mods.append({"title": name, "objectives": objs})
+    if not title or not role:
+        raise ValueError("title and target_role are required")
+    if not 3 <= len(mods) <= 6:
+        raise ValueError("Give 3 to 6 modules, each with 2 to 4 objectives, ordered from basics to job-ready")
+    return {"title": title, "targetRole": role, "modules": mods}
+
+
 def get_my_recommendations(ctx, _args):
     """Personal picks ranked by the platform from her own data, each with its reason."""
     r = ctx.get("recommendations") or {}
@@ -222,6 +241,17 @@ TOOLS = [
     Tool("get_my_recommendations", "Courses and resources picked for her (weak quiz topics, target role, saved plan, skills), "
          "each with the reason. Use this first when she asks what to learn next.",
          {"type": "object", "properties": {}}, get_my_recommendations),
+    Tool("propose_learning_path",
+         "Propose a learning path that trains her from scratch for her target role: 3-6 modules from basics to job-ready, "
+         "each with 2-4 clear objectives. The app then teaches each module with a lesson and a quiz, and ends with a final exam "
+         "automatically, so do not add an exam or revision module. "
+         "NOT started until she presses Start learning path.",
+         {"type": "object", "properties": {
+             "title": {"type": "string"}, "target_role": {"type": "string"},
+             "modules": {"type": "array", "items": {"type": "object", "properties": {
+                 "title": {"type": "string"}, "objectives": {"type": "array", "items": {"type": "string"}}},
+                 "required": ["title", "objectives"]}}},
+          "required": ["title", "target_role", "modules"]}, propose_learning_path, is_proposal=True),
     Tool("find_courses", "Search the platform course catalog for courses that teach given skills.",
          {"type": "object", "properties": {"skills": {"type": "array", "items": {"type": "string"}}}, "required": ["skills"]},
          find_courses),
@@ -273,6 +303,8 @@ How to work:
 - Use tools to look up real data before giving specific advice. Never invent jobs, courses, companies or numbers;
   only mention jobs/courses returned by tools. If a tool returns nothing, say so honestly.
 - Frame the career break positively (transferable skills, resilience) without being preachy.
+- When she wants to be trained, learn from scratch, or prepare for exams, call propose_learning_path based on her target role
+  and approved plan (check get_my_profile first). Each module gets a lesson, a quiz and the path ends with a final exam.
 - When she asks what to learn or which course to take, call get_my_recommendations and explain each pick with its reason.
 - For a plan, call propose_career_plan with 3 phases (Days 1-30, 31-60, 61-90) of concrete actions. Never say a plan is saved;
   tell the user to press "Save to Passport" if they like it.

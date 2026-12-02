@@ -77,7 +77,7 @@ RETRY_DELAYS = (1.0, 2.5)
 # Text of the approval button the app shows for each kind of suggestion.
 BUTTON_LABELS = {"propose_appointment": "Book appointment", "propose_reminder": "Add reminder",
                  "propose_weekly_checkin": "Add reminder", "propose_career_plan": "Save to Passport",
-                 "propose_medicine_schedule": "Save medicine"}   # seconds; 3 attempts in total
+                 "propose_medicine_schedule": "Save medicine", "propose_learning_path": "Start learning path"}   # seconds; 3 attempts in total
 
 
 def invoke_with_retry(llm, msgs, delays=RETRY_DELAYS):

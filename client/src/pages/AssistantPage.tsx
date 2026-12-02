@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { navigateTo } from '../services/router';
 import { Formatted } from '../components/common/Formatted';
 import { firstOccurrence } from '../utils/localTime';
 import { Bot, Send, RotateCcw, CheckCircle2, Loader2, AlertCircle, Wrench, Paperclip, Camera, ShieldAlert } from 'lucide-react';
@@ -23,6 +24,7 @@ interface Proposal {
   targetAmount?: number; targetDate?: string | null; reason?: string;              // savings goal
   changes?: Record<string, number>; previous?: Record<string, number> | null;      // budget update
   reminderType?: string; firstDueLocal?: string; repeat?: string; notes?: string;   // reminder
+  targetRole?: string; modules?: { title: string; objectives: string[] }[];   // learning path
   name?: string; doseText?: string; times?: string[]; startDate?: string; endDate?: string | null; source?: string; instructions?: string;   // medicine
   hospitalId?: string; hospitalName?: string; doctorName?: string; appointmentDate?: string; appointmentTime?: string; purpose?: string; visitType?: string;   // appointment
   quizId?: string; skill?: string; questions?: { question: string; options: string[] }[];  // skill quiz
@@ -92,6 +94,8 @@ const TOOL_LABELS: Record<string, string> = {
   get_my_medicines: 'Checked your medicines',
   propose_medicine_schedule: 'Drafted a medicine schedule',
   safety_check: 'Safety check',
+  get_my_recommendations: 'Checked your personal picks',
+  propose_learning_path: 'Designed a learning path',
   get_my_assessments: 'Checked past quizzes',
   find_learning_resources: 'Searched resources',
   propose_skill_quiz: 'Created a quiz',
@@ -280,6 +284,8 @@ export const AssistantPage: React.FC<{ agent?: string; embedded?: boolean }> = (
         // phone notification (Android): ask permission on this user action, then mirror reminders to the device
         await requestReminderPermission();
         refreshReminderNotifications();
+      } else if (p.type === 'propose_learning_path') {
+        await api.createTrainingPath({ title: p.title as string, targetRole: p.targetRole as string, modules: p.modules || [] });
       } else if (p.type === 'propose_medicine_schedule') {
         const times = p.times || [];
         await api.addMedication({
@@ -415,7 +421,7 @@ export const AssistantPage: React.FC<{ agent?: string; embedded?: boolean }> = (
                     <p className="text-[10px] uppercase tracking-wide font-semibold text-[#A84F70]">
                       {p.type === 'propose_savings_goal' ? 'Proposed savings goal' : p.type === 'propose_budget_update' ? 'Proposed budget changes'
                         : p.type === 'propose_reminder' ? 'Proposed reminder' : p.type === 'propose_weekly_checkin' ? 'Proposed weekly check-in'
-                        : p.type === 'propose_learning_plan' ? 'Proposed learning plan' : p.type === 'propose_appointment' ? 'Proposed appointment' : p.type === 'propose_medicine_schedule' ? 'Medicine to track' : 'Proposed plan'}{st === 'saved' ? '' : ' · not saved yet'}
+                        : p.type === 'propose_learning_plan' ? 'Proposed learning plan' : p.type === 'propose_appointment' ? 'Proposed appointment' : p.type === 'propose_medicine_schedule' ? 'Medicine to track' : p.type === 'propose_learning_path' ? 'Learning path' : 'Proposed plan'}{st === 'saved' ? '' : ' · not saved yet'}
                     </p>
                     {p.type === 'propose_budget_update' ? (
                       <table className="w-full text-xs mt-2">
@@ -443,6 +449,13 @@ export const AssistantPage: React.FC<{ agent?: string; embedded?: boolean }> = (
                       <p className="text-xs text-[#292D35] mt-1">{fmtLocal(p.firstDueLocal)} · {REPEAT_LABEL[p.repeat || 'NONE']} · {(p.reminderType || 'OTHER').toLowerCase()}</p>
                     )}
                     {p.type === 'propose_reminder' && p.notes && <p className="text-xs text-[#4F6B8A] mt-1">{p.notes}</p>}
+                    {p.type === 'propose_learning_path' && (
+                      <div className="mt-1 text-xs text-[#292D35]">
+                        <p>For <strong>{p.targetRole}</strong> · each module has a lesson and a quiz, then a final exam.</p>
+                        <ol className="list-decimal pl-5 mt-1 space-y-0.5">{(p.modules || []).map((m) => <li key={m.title}><strong>{m.title}</strong>: {m.objectives.join(', ')}</li>)}</ol>
+                        {st === 'saved' && <button type="button" onClick={() => navigateTo('learning-path')} className="mt-2 font-semibold text-[#A84F70] underline">Open my learning path</button>}
+                      </div>
+                    )}
                     {p.type === 'propose_medicine_schedule' && (
                       <p className="text-xs text-[#292D35] mt-1">
                         {p.doseText ? <><strong>{p.doseText}</strong> · </> : null}at <strong>{(p.times || []).join(', ')}</strong>
@@ -471,7 +484,7 @@ export const AssistantPage: React.FC<{ agent?: string; embedded?: boolean }> = (
                       {st === 'saved' ? <><CheckCircle2 className="w-3.5 h-3.5 cb-pop" />{p.type === 'propose_appointment' ? 'Requested' : 'Saved'}</>
                         : st === 'saving' ? <><Loader2 className="w-3.5 h-3.5 animate-spin" />Saving…</>
                         : p.type === 'propose_career_plan' ? 'Save to Passport' : p.type === 'propose_budget_update' ? 'Apply to budget' : p.type === 'propose_reminder' || p.type === 'propose_weekly_checkin' ? 'Add reminder'
-                        : p.type === 'propose_learning_plan' ? 'Enroll in all' : p.type === 'propose_appointment' ? 'Book appointment' : p.type === 'propose_medicine_schedule' ? 'Save medicine' : 'Save goal'}
+                        : p.type === 'propose_learning_plan' ? 'Enroll in all' : p.type === 'propose_appointment' ? 'Book appointment' : p.type === 'propose_medicine_schedule' ? 'Save medicine' : p.type === 'propose_learning_path' ? 'Start learning path' : 'Save goal'}
                     </button>
                     {st === 'error' && <p className="text-xs text-rose-600 mt-1">Could not save. Please try again.</p>}
                   </div>

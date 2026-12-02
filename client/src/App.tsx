@@ -24,6 +24,7 @@ const DashboardPage = lazy(() => import('./pages/DashboardPage').then((m) => ({ 
 const CareerGapPassportPage = lazy(() => import('./pages/CareerGapPassportPage').then((m) => ({ default: m.CareerGapPassportPage })));
 const JobsPage = lazy(() => import('./pages/JobsPage').then((m) => ({ default: m.JobsPage })));
 const LearningPage = lazy(() => import('./pages/LearningPage').then((m) => ({ default: m.LearningPage })));
+const TrainingPage = lazy(() => import('./pages/TrainingPage').then((m) => ({ default: m.TrainingPage })));
 const ResourcesPage = lazy(() => import('./pages/ResourcesPage').then((m) => ({ default: m.ResourcesPage })));
 const FinancePage = lazy(() => import('./pages/FinancePage').then((m) => ({ default: m.FinancePage })));
 const CommunityPage = lazy(() => import('./pages/CommunityPage').then((m) => ({ default: m.CommunityPage })));
@@ -501,6 +502,8 @@ const MainApp: React.FC = () => {
       case 'applications':
       case 'my-applications':
         return <JobsPage initialTab="applications" onNavigateTab={handleNavigate} />;
+      case 'learning-path':
+        return <TrainingPage onNavigate={handleNavigate} />;
       case 'learning':
       case 'learning-all':
       case 'learning-catalog':

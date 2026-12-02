@@ -22,6 +22,7 @@ export const TAB_TO_PATH: Record<string, string> = {
   'gap-employers': '/gap-employers',
   'applications': '/applications',
   'learning': '/learning',
+  'learning-path': '/learning/path',
   'learning-all': '/learning/all',
   'learning-catalog': '/learning/catalog',
   'learning-enrolled': '/learning/enrolled',

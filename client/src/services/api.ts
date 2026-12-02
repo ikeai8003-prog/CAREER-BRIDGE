@@ -610,6 +610,19 @@ class ApiClient {
     });
   }
 
+  // ---- Training from scratch: learning paths, lessons, quizzes, final exam (graded on the server) ----
+  async getTrainingPaths() { return this.request<{ paths: any[]; passPercent: number }>('/training/paths'); }
+  async createTrainingPath(p: { title: string; targetRole: string; modules: { title: string; objectives: string[] }[] }) {
+    return this.request<{ path: any }>('/training/paths', { method: 'POST', body: JSON.stringify(p) });
+  }
+  async getModuleLesson(moduleId: string) { return this.request<{ moduleId: string; lesson: any }>(`/training/modules/${moduleId}/lesson`, { method: 'POST' }); }
+  async startModuleQuiz(moduleId: string) { return this.request<{ attemptId: string; kind: string; questions: { question: string; options: string[] }[]; passPercent: number }>(`/training/modules/${moduleId}/quiz`, { method: 'POST' }); }
+  async startFinalExam(pathId: string) { return this.request<{ attemptId: string; kind: string; questions: { question: string; options: string[] }[]; passPercent: number }>(`/training/paths/${pathId}/final-exam`, { method: 'POST' }); }
+  async submitAttempt(attemptId: string, answers: number[]) {
+    return this.request<{ score: number; total: number; passed: boolean; passPercent: number; review: { correct: boolean; answerIndex: number; explanation: string }[]; path: any }>(
+      `/training/attempts/${attemptId}/submit`, { method: 'POST', body: JSON.stringify({ answers }) });
+  }
+
   async getRecommendedResources() {
     return this.request<{ resources: any[] }>('/learning/resources/recommended');
   }

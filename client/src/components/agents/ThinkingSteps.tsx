@@ -29,6 +29,8 @@ export const STEP_LABELS: Record<string, string> = {
   check_symptoms: 'Checking your symptoms safely',
   get_my_medicines: 'Checking your medicines',
   propose_medicine_schedule: 'Preparing your medicine schedule',
+  get_my_recommendations: 'Checking your personal picks',
+  propose_learning_path: 'Designing your learning path',
 };
 
 /**
