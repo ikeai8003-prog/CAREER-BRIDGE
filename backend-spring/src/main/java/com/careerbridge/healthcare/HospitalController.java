@@ -381,10 +381,10 @@ public class HospitalController {
     @GetMapping({"/profile", "/verification-status"})
     public Map<String, Object> getHospitalProfile() {
         HospitalContext ctx = requireHospitalContext(false);
-        return Map.of(
-                "hospital", ctx.facility(),
-                "staff", ctx.staff()
-        );
+        Map<String, Object> out = new java.util.LinkedHashMap<>();   // Map.of() throws on null (e.g. no staff record)
+        out.put("hospital", ctx.facility());
+        out.put("staff", ctx.staff());
+        return out;
     }
 
     @PutMapping("/profile")

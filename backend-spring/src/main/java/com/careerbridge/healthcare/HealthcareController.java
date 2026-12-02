@@ -33,6 +33,9 @@ import java.util.UUID;
 @RequestMapping("/api/healthcare")
 public class HealthcareController {
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private org.springframework.transaction.PlatformTransactionManager transactionManager;
+
     private final MaternalPatientRepository patientRepository;
     private final ClinicalScanReportRepository scanReportRepository;
     private final HealthNotificationRepository healthNotificationRepository;
@@ -1813,7 +1816,19 @@ public class HealthcareController {
             p.setDietPlanJson(jsonUtils.toJson(MaternalDefaults.emptyDietPlan()));
             p.setMedicationScheduleJson(jsonUtils.toJson(List.of()));
             p.setAdherenceScore(0);
-            return patientRepository.save(p);
+            // Pages load several health endpoints at once; two may try to create the same record.
+            // Create it in its own transaction and, if another request won the race, use that record.
+            org.springframework.transaction.support.TransactionTemplate tx =
+                    new org.springframework.transaction.support.TransactionTemplate(transactionManager);
+            tx.setPropagationBehavior(org.springframework.transaction.TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+            try {
+                return tx.execute(status -> patientRepository.saveAndFlush(p));
+            } catch (org.springframework.dao.DataIntegrityViolationException race) {
+                MaternalPatient existing = tx.execute(status -> patientRepository.findByUserId(current.getId())
+                        .or(() -> patientRepository.findByUserEmail(email)).orElse(null));
+                if (existing == null) throw race;
+                return existing;
+            }
         });
     }
 

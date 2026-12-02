@@ -118,6 +118,14 @@ public class SchemeController {
         return Map.of("schemes", filtered, "total", filtered.size());
     }
 
+    @GetMapping("/categories")
+    public Map<String, Object> listCategories() {
+        List<String> categories = schemeRepository.findAll().stream()
+                .map(GovernmentScheme::getCategory).filter(c -> c != null && !c.isBlank())
+                .distinct().sorted().toList();
+        return Map.of("categories", categories);
+    }
+
     @GetMapping("/{id}")
     public Map<String, Object> getScheme(@PathVariable String id) {
         Map<String, Object> schemeMap = loadSchemeByIdAsMap(id);
