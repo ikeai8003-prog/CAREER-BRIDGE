@@ -52,6 +52,19 @@ class HealthRecordsApiTests {
                 .andExpect(status().isOk()).andExpect(jsonPath("$.duplicate").value(true)).andReturn().getResponse().getContentAsString();
         org.junit.jupiter.api.Assertions.assertEquals(id, om.readTree(again).get("reminder").get("id").asText());
 
+        // edit: new title, repeat and time
+        String later = Instant.now().plus(Duration.ofDays(1)).toString();
+        mvc.perform(patch("/api/reminders/" + id).header("Authorization", a).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"title\":\"Iron tablet after lunch\",\"repeatRule\":\"WEEKLY\",\"nextDueAt\":\"" + later + "\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.reminder.title").value("Iron tablet after lunch"))
+                .andExpect(jsonPath("$.reminder.repeatRule").value("WEEKLY"))
+                .andExpect(jsonPath("$.reminder.active").value(true));
+        mvc.perform(patch("/api/reminders/" + id).header("Authorization", a).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"nextDueAt\":\"2020-01-01T09:00:00Z\"}")).andExpect(status().isBadRequest());
+        mvc.perform(patch("/api/reminders/" + id).header("Authorization", a).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"title\":\"  \"}")).andExpect(status().isBadRequest());
+
         // validation
         mvc.perform(post("/api/reminders").header("Authorization", a).contentType(MediaType.APPLICATION_JSON)
                 .content("{\"title\":\"x\",\"type\":\"PILL\",\"nextDueAt\":\"" + due + "\"}")).andExpect(status().isBadRequest());

@@ -134,6 +134,31 @@ public class HealthRecordsController {
             }
             r.setActive(b);
         }
+        // Edit: title, notes, repeat and time (a new time also switches the reminder back on).
+        if (body.containsKey("title")) {
+            String title = text(body.get("title"), 191, null);
+            if (title == null) throw new ApiException(HttpStatus.BAD_REQUEST, "Title is required.");
+            r.setTitle(title);
+        }
+        if (body.containsKey("notes")) r.setNotes(text(body.get("notes"), 500, null));
+        if (body.containsKey("repeatRule")) {
+            String repeat = upper(body.get("repeatRule"), "NONE");
+            if (!REPEATS.contains(repeat)) throw new ApiException(HttpStatus.BAD_REQUEST, "Invalid repeat rule.");
+            r.setRepeatRule(repeat);
+        }
+        if (body.containsKey("type")) {
+            String type = upper(body.get("type"), "OTHER");
+            if (!TYPES.contains(type)) throw new ApiException(HttpStatus.BAD_REQUEST, "Invalid reminder type.");
+            r.setType(type);
+        }
+        if (body.get("nextDueAt") != null) {
+            Instant due = instant(body.get("nextDueAt"));
+            if (due.isBefore(Instant.now().minusSeconds(60))) {
+                throw new ApiException(HttpStatus.BAD_REQUEST, "Reminder time must be in the future.");
+            }
+            r.setNextDueAt(due);
+            r.setActive(true);
+        }
         return Map.of("message", "Reminder updated", "reminder", reminders.save(r));
     }
 

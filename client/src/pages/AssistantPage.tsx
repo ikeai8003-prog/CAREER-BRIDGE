@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { Formatted } from '../components/common/Formatted';
 import { Bot, Send, RotateCcw, CheckCircle2, Loader2, AlertCircle, Wrench, Paperclip, Camera, ShieldAlert } from 'lucide-react';
 import api from '../services/api';
 import { ThinkingSteps, applyStepEvent, LiveStep } from '../components/agents/ThinkingSteps';
@@ -89,24 +90,6 @@ const TOOL_LABELS: Record<string, string> = {
   propose_weekly_checkin: 'Drafted a check-in',
 };
 
-/** Minimal, safe formatting: **bold** and bullet lines. No HTML injection. */
-const Formatted: React.FC<{ text: string }> = ({ text }) => (
-  <>
-    {text.split('\n').map((line, i) => {
-      const bullet = /^\s*[-*•]\s+/.test(line);
-      const clean = line.replace(/^\s*[-*•]\s+/, '');
-      // **bold** and *italic* (no HTML is ever injected)
-      const parts = clean.split(/(\*\*[^*]+\*\*|\*[^*\s][^*]*\*)/g).map((p, j) =>
-        p.startsWith('**') && p.endsWith('**') && p.length > 4 ? <strong key={j}>{p.slice(2, -2)}</strong>
-          : p.startsWith('*') && p.endsWith('*') && p.length > 2 ? <em key={j}>{p.slice(1, -1)}</em>
-          : <React.Fragment key={j}>{p}</React.Fragment>);
-      if (!clean.trim()) return <div key={i} className="h-2" />;
-      return bullet
-        ? <div key={i} className="flex gap-2 pl-1"><span className="text-[#A84F70]">•</span><span>{parts}</span></div>
-        : <p key={i}>{parts}</p>;
-    })}
-  </>
-);
 
 /** Interactive skill quiz. Answers are graded on the server against a key the browser never sees. */
 const QuizCard: React.FC<{ p: Proposal }> = ({ p }) => {
