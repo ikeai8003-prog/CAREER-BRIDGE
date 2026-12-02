@@ -1104,12 +1104,7 @@ export const MaternalHealthPortal: React.FC<MaternalHealthPortalProps> = () => {
                           <CheckCircle2 className="w-3.5 h-3.5" />
                           Registered
                         </span>
-                      ) : (
-                        <div className="flex items-center gap-1 text-xs font-bold text-amber-800 bg-amber-50 px-2.5 py-1 rounded-full border border-amber-200">
-                          <span>★ {hospital.rating ?? 4.8}</span>
-                          <span className="text-[#525666]">({hospital.reviewsCount ?? (hospital as any).reviewCount ?? 120})</span>
-                        </div>
-                      )}
+                      ) : null /* no invented rating or review count */}
                     </div>
 
                     <p className="text-xs text-slate-500 flex items-center gap-1 mb-3">

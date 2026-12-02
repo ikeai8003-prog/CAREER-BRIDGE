@@ -4467,11 +4467,6 @@ export const PregnancyHealthcareVisitsPage: React.FC<PregnancyHealthcareVisitsPa
                             </p>
                           </div>
                           <div className="text-right">
-                            {f.rating && (
-                              <span className="px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 text-[10px] font-bold border border-amber-200">
-                                ★ {f.rating}
-                              </span>
-                            )}
                             {f.phone && <p className="text-[10px] text-[#525666] mt-1">{f.phone}</p>}
                           </div>
                         </div>
