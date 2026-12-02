@@ -651,7 +651,7 @@ export const EmployerPage: React.FC<EmployerPageProps> = ({
               <span>Post a Returnship or Inclusive Opportunity</span>
             </h3>
             <p className="text-xs text-[#525666]">
-              Create an inclusive, career-gap-friendly job posting with structured mentorship and flexible working arrangements. Submissions are stored in MySQL and reviewed by Platform Administrators before marketplace publication.
+              Create an inclusive, career-gap-friendly job posting with structured mentorship and flexible working arrangements. Submissions are reviewed by the platform administrators before marketplace publication.
             </p>
           </div>
 

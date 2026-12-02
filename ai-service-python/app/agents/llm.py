@@ -42,13 +42,21 @@ class FallbackChat:
         return FallbackChat([(n, m.bind_tools(tools)) for n, m in self.models])
 
     def invoke(self, msgs):
-        last = None
-        for name, m in self.models:
+        last, result = None, None
+        for i, (name, m) in enumerate(self.models):
             try:
-                return m.invoke(msgs)
+                result = m.invoke(msgs)
             except Exception as exc:  # noqa: BLE001 - try the next provider
                 log.warning("%s chat failed, trying next provider: %s", name, str(exc)[:200])
                 last = exc
+                continue
+            empty = not clean_reply(getattr(result, "content", "")) and not getattr(result, "tool_calls", None)
+            if empty and i < len(self.models) - 1:
+                log.warning("%s returned an empty answer, trying next provider", name)
+                continue
+            return result
+        if result is not None:
+            return result
         raise last
 
 

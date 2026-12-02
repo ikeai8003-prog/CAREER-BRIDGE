@@ -46,6 +46,12 @@ class HealthRecordsApiTests {
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
         String id = om.readTree(res).get("reminder").get("id").asText();
 
+        // the same reminder added again is not duplicated
+        String again = mvc.perform(post("/api/reminders").header("Authorization", a).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"title\":\"iron tablet\",\"type\":\"MEDICINE\",\"repeatRule\":\"DAILY\",\"nextDueAt\":\"" + due + "\"}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.duplicate").value(true)).andReturn().getResponse().getContentAsString();
+        org.junit.jupiter.api.Assertions.assertEquals(id, om.readTree(again).get("reminder").get("id").asText());
+
         // validation
         mvc.perform(post("/api/reminders").header("Authorization", a).contentType(MediaType.APPLICATION_JSON)
                 .content("{\"title\":\"x\",\"type\":\"PILL\",\"nextDueAt\":\"" + due + "\"}")).andExpect(status().isBadRequest());

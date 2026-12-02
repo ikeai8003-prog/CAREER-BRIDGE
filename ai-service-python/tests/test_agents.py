@@ -31,7 +31,8 @@ def test_agent_runs_tools_and_returns_proposal(monkeypatch):
     fake = FakeLLM()
     monkeypatch.setattr(base, "get_llm", lambda: fake)
     r = career_agent.chat("u1", "plan please", CTX)
-    assert r["reply"] == "Here is your plan."            # <think> stripped
+    assert r["reply"].startswith("Here is your plan.") and "<think>" not in r["reply"]
+    assert "Nothing is saved until you press" in r["reply"]   # a proposal always says it is not saved yet
     assert r["toolsUsed"] == ["analyze_skill_gap", "propose_career_plan"]
     assert r["proposals"][0]["title"] == "Plan"           # proposal, not a write
     assert len(career_agent.history("u1")) == 2
@@ -76,7 +77,7 @@ def test_stream_emits_live_steps_then_final(monkeypatch):
     assert ("propose_career_plan", "done") in steps
     assert steps.index(("analyze_skill_gap", "start")) < steps.index(("analyze_skill_gap", "done"))
     final = events[-1]
-    assert final["type"] == "final" and final["reply"] == "Here is your plan." and final["proposals"][0]["title"] == "Plan"
+    assert final["type"] == "final" and final["reply"].startswith("Here is your plan.") and final["proposals"][0]["title"] == "Plan"
 
 
 def test_stream_endpoint_sse(monkeypatch):
@@ -108,3 +109,17 @@ def test_non_transient_errors_fail_fast():
     with pytest.raises(ValueError):
         base.invoke_with_retry(Bad(), [], delays=(0, 0))
     assert calls["n"] == 1
+
+
+def test_empty_answer_falls_back_to_next_provider():
+    from langchain_core.messages import AIMessage as AM
+    from app.agents.llm import FallbackChat
+
+    class Fixed:
+        def __init__(self, msg): self.msg = msg
+        def invoke(self, msgs): return self.msg
+
+    chat = FallbackChat([("nvidia", Fixed(AM(content=""))), ("groq", Fixed(AM(content="Answer from second provider")))])
+    assert chat.invoke([]).content == "Answer from second provider"
+    only = FallbackChat([("nvidia", Fixed(AM(content="")))])
+    assert only.invoke([]).content == ""          # last provider's answer is returned as-is (reply text is handled later)

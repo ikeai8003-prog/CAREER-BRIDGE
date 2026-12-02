@@ -342,7 +342,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose, o
               <Lock className="w-4 h-4 text-[#A84F70] shrink-0" />
               <div>
                 <div className="text-xs font-bold text-[#243B5A]">Password & Security</div>
-                <div className="text-[11px] text-[#525666]">JWT session active • Bcrypt credential protection</div>
+                <div className="text-[11px] text-[#525666]">Signed in securely • Password encrypted</div>
               </div>
             </div>
             {onOpenRaiseTicket && (

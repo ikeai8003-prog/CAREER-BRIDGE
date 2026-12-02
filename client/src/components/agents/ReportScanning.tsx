@@ -7,7 +7,7 @@ import { FileText } from 'lucide-react';
  * (this component simply disappears then).
  */
 const STAGES = {
-  report: ['Uploading securely', 'Reading the report with NVIDIA vision', 'Comparing results with the report’s ranges', 'Writing a simple explanation'],
+  report: ['Uploading securely', 'Reading your report', 'Comparing results with the report’s ranges', 'Writing a simple explanation'],
   resume: ['Uploading securely', 'Reading your resume', 'Checking dates and career gaps', 'Preparing your plan'],
 };
 const STAGE_AT_MS = [0, 1500, 7000, 11000];

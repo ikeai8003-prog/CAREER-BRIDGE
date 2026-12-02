@@ -8,6 +8,10 @@ spring:
     username: ${DB_USERNAME:}
     password: ${DB_PASSWORD:}
     driver-class-name: com.mysql.cj.jdbc.Driver
+    hikari:
+      # Each statement sees rows committed by other requests (standard in most databases).
+      # Needed when one request creates a record that a parallel request then reads or updates.
+      transaction-isolation: TRANSACTION_READ_COMMITTED
   jpa:
     open-in-view: false
     hibernate:

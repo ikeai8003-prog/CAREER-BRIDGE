@@ -48,6 +48,16 @@ import java.util.*;
 @RequestMapping("/api/agents")
 public class AgentController {
 
+    /** Users never see service, provider or model names; technical details go to the log only. */
+    private static final String UNAVAILABLE = "The assistant is not available right now. Please try again in a few minutes.";
+
+    static String userMessage(int status, String detail) {
+        if (status == 422 && detail != null && !detail.isBlank()) return detail;   // file/content problems are already plain language
+        if (status == 503) return UNAVAILABLE;
+        return "The assistant could not finish this request. Please try again.";
+    }
+
+
     private static final Logger log = LoggerFactory.getLogger(AgentController.class);
     private static final Set<String> AGENTS = Set.of("career", "report");
     private static final int MAX_JOBS = 40;
@@ -127,7 +137,7 @@ public class AgentController {
             if (aiInternalKey != null && !aiInternalKey.isBlank()) rb.header("X-Internal-Service-Key", aiInternalKey);
             resp = streamClient.send(rb.build(), java.net.http.HttpResponse.BodyHandlers.ofInputStream());
         } catch (java.io.IOException ex) {
-            throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "The AI service is not running. Start ai-service-python and try again.");
+            throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, UNAVAILABLE);
         } catch (InterruptedException ex) {
             Thread.currentThread().interrupt();
             throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "AI request was interrupted.");
@@ -138,7 +148,9 @@ public class AgentController {
                 Object d = objectMapper.readValue(new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8), Map.class).get("detail");
                 if (d != null) detail = d.toString();
             } catch (Exception ignored) { /* keep generic */ }
-            throw new ApiException(resp.statusCode() == 503 ? HttpStatus.SERVICE_UNAVAILABLE : HttpStatus.BAD_GATEWAY, detail);
+            log.warn("Agent stream failed: {} {}", resp.statusCode(), detail);
+            throw new ApiException(resp.statusCode() == 503 ? HttpStatus.SERVICE_UNAVAILABLE : HttpStatus.BAD_GATEWAY,
+                    userMessage(resp.statusCode(), detail));
         }
         final java.io.InputStream upstream = resp.body();
         // SseEmitter pushes each event to the client immediately (StreamingResponseBody was held until completion).
@@ -228,7 +240,7 @@ public class AgentController {
             throw new ApiException(code == 404 ? HttpStatus.NOT_FOUND : code == 400 ? HttpStatus.BAD_REQUEST : HttpStatus.BAD_GATEWAY,
                     code == 404 ? "Quiz not found." : code == 400 ? "This quiz was already submitted or is incomplete." : "Grading failed.");
         } catch (ResourceAccessException ex) {
-            throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "The AI service is not running. Start ai-service-python and try again.");
+            throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, UNAVAILABLE);
         }
         if (result != null && result.get("score") instanceof Number score && result.get("total") instanceof Number total) {
             SkillAssessment a = new SkillAssessment();
@@ -328,9 +340,10 @@ public class AgentController {
             int code = ex.getStatusCode().value();
             HttpStatus status = code == 422 ? HttpStatus.UNPROCESSABLE_ENTITY
                     : code == 503 ? HttpStatus.SERVICE_UNAVAILABLE : HttpStatus.BAD_GATEWAY;
-            throw new ApiException(status, detail);
+            log.warn("Upload analysis failed: {} {}", code, detail);
+            throw new ApiException(status, userMessage(code, detail));
         } catch (ResourceAccessException ex) {
-            throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "The AI service is not running. Start ai-service-python and try again.");
+            throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, UNAVAILABLE);
         }
     }
 
@@ -410,11 +423,11 @@ public class AgentController {
             } catch (Exception ignored) { /* keep generic message */ }
             HttpStatus status = ex.getStatusCode().value() == 503 ? HttpStatus.SERVICE_UNAVAILABLE : HttpStatus.BAD_GATEWAY;
             log.warn("Agent call {} failed: {} {}", path, ex.getStatusCode(), detail);
-            throw new ApiException(status, detail);
+            throw new ApiException(status, userMessage(ex.getStatusCode().value(), detail));
         } catch (ResourceAccessException ex) {
             log.warn("Agent service unreachable: {}", ex.getMessage());
             throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE,
-                    "The AI service is not running. Start ai-service-python and try again.");
+                    UNAVAILABLE);
         }
     }
 }

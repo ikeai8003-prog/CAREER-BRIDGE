@@ -1816,19 +1816,23 @@ public class HealthcareController {
             p.setDietPlanJson(jsonUtils.toJson(MaternalDefaults.emptyDietPlan()));
             p.setMedicationScheduleJson(jsonUtils.toJson(List.of()));
             p.setAdherenceScore(0);
-            // Pages load several health endpoints at once; two may try to create the same record.
-            // Create it in its own transaction and, if another request won the race, use that record.
+            // Pages call several health endpoints at once; two may try to create the same record.
+            // Create it in its own transaction (if another request won the race, use that record), then load it
+            // into this request's transaction so later updates in the same request work normally.
             org.springframework.transaction.support.TransactionTemplate tx =
                     new org.springframework.transaction.support.TransactionTemplate(transactionManager);
             tx.setPropagationBehavior(org.springframework.transaction.TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+            MaternalPatient created;
             try {
-                return tx.execute(status -> patientRepository.saveAndFlush(p));
+                created = tx.execute(status -> patientRepository.saveAndFlush(p));
             } catch (org.springframework.dao.DataIntegrityViolationException race) {
-                MaternalPatient existing = tx.execute(status -> patientRepository.findByUserId(current.getId())
+                created = tx.execute(status -> patientRepository.findByUserId(current.getId())
                         .or(() -> patientRepository.findByUserEmail(email)).orElse(null));
-                if (existing == null) throw race;
-                return existing;
+                if (created == null) throw race;
             }
+            String id = created.getId();
+            MaternalPatient fallback = created;
+            return patientRepository.findById(id).orElse(fallback);
         });
     }
 

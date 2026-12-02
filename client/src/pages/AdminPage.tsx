@@ -4289,7 +4289,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                 <div className="space-y-3 text-xs">
                   <div className="flex items-center justify-between py-2 border-b border-[#E9E4E5]/60">
                     <span className="text-[#525666] font-medium">Authentication Protocol:</span>
-                    <span className="font-bold text-[#243B5A]">Bcrypt Hash + Secure JWT Bearer Token</span>
+                    <span className="font-bold text-[#243B5A]">Encrypted passwords and secure sign-in</span>
                   </div>
                   <div className="flex items-center justify-between py-2 border-b border-[#E9E4E5]/60">
                     <span className="text-[#525666] font-medium">Role-Based Access Control (RBAC):</span>

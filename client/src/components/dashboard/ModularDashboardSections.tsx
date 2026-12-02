@@ -352,7 +352,7 @@ export const ModularDashboardSections: React.FC<ModularDashboardSectionsProps> =
     });
   }
 
-  if (recentActivities.length < 5 && hasNeed('JOBS_RETURNSHIPS')) {
+  if (recentActivities.length < 5) {   // her own applications always count as activity
     applications.slice(0, 2).forEach((app: any) => {
       recentActivities.push({
         id: `app-${app.id}`,

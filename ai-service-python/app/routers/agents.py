@@ -66,7 +66,7 @@ def stream(name: str, body: ChatIn):
             for ev in agent.stream(body.userId, body.message.strip(), body.context):
                 yield f"data: {json.dumps(ev, default=str)}\n\n"
         except Exception as exc:  # report errors inside the stream; headers are already sent
-            err = {"type": "error", "detail": f"AI provider error: {type(exc).__name__}"}
+            err = {"type": "error", "detail": "The assistant could not finish this request. Please try again."}
             yield f"data: {json.dumps(err)}\n\n"
 
     return StreamingResponse(events(), media_type="text/event-stream",

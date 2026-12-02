@@ -303,7 +303,7 @@ export const AssistantPage: React.FC<{ agent?: string; embedded?: boolean }> = (
         <span className="p-2 rounded-xl bg-[#F8E8ED] text-[#A84F70]"><Bot className="w-5 h-5" /></span>
         <div className="flex-1 min-w-0">
           <h1 className="font-bold text-[#243B5A]">{cfg.title}</h1>
-          <p className="text-xs text-[#4F6B8A]">Powered by NVIDIA · guidance only</p>
+          <p className="text-xs text-[#4F6B8A]">Guidance only, not medical advice</p>
         </div>
         {messages.length > 0 && (
           <button type="button" onClick={reset} className="p-2 rounded-lg text-[#4F6B8A] hover:bg-[#F8E8ED]" aria-label="Clear conversation" title="Clear conversation">

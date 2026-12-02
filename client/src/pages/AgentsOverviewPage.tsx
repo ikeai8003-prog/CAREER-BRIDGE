@@ -30,6 +30,6 @@ export const AgentsOverviewPage: React.FC<{ onNavigate: (tab: string) => void }>
         </button>
       ))}
     </div>
-    <p className="text-xs text-gray-500">Powered by NVIDIA models. Guidance only: not medical, legal or financial advice.</p>
+    <p className="text-xs text-gray-500">Guidance only: not medical, legal or financial advice.</p>
   </div>
 );

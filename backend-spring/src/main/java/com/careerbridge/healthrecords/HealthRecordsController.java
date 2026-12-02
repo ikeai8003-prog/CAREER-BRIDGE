@@ -88,7 +88,8 @@ public class HealthRecordsController {
     @Transactional
     public Map<String, Object> createReminder(@RequestBody Map<String, Object> body) {
         AuthenticatedUser user = SecurityUtils.requireCurrentUser();
-        if (reminders.findByUserIdOrderByNextDueAtAsc(user.getId()).size() >= MAX_REMINDERS) {
+        List<Reminder> existing = reminders.findByUserIdOrderByNextDueAtAsc(user.getId());
+        if (existing.size() >= MAX_REMINDERS) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "You have reached the limit of " + MAX_REMINDERS + " reminders.");
         }
         String title = text(body.get("title"), 191, null);
@@ -100,6 +101,14 @@ public class HealthRecordsController {
         Instant due = instant(body.get("nextDueAt"));
         if (due.isBefore(Instant.now().minusSeconds(60))) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Reminder time must be in the future.");
+        }
+        // Pressing "Add" twice (or approving the same suggestion again) must not create a duplicate.
+        for (Reminder e : existing) {
+            if (title.equalsIgnoreCase(e.getTitle()) && e.getNextDueAt() != null
+                    && Math.abs(java.time.Duration.between(due, e.getNextDueAt()).getSeconds()) < 60
+                    && !Boolean.FALSE.equals(e.getActive())) {
+                return Map.of("message", "This reminder already exists", "reminder", e, "duplicate", true);
+            }
         }
         Reminder r = new Reminder();
         r.setUserId(user.getId());

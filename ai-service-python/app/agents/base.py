@@ -7,6 +7,8 @@ Safety model
 """
 from __future__ import annotations
 
+import re
+
 import json
 from dataclasses import dataclass, field
 from typing import Annotated, Any, Callable, Dict, List, TypedDict
@@ -52,7 +54,10 @@ class AgentSpec:
 
 
 def _window(messages: List[BaseMessage]) -> List[BaseMessage]:
-    """Last N messages, starting at a HumanMessage so tool-call pairs are never split."""
+    """Last N messages, starting at a HumanMessage so tool-call pairs are never split.
+    Empty assistant turns (a failed answer) are left out: they confuse the next answer."""
+    messages = [m for m in messages
+                if not (isinstance(m, AIMessage) and not clean_reply(m.content) and not m.tool_calls)]
     recent = messages[-HISTORY_WINDOW:]
     for i, m in enumerate(recent):
         if isinstance(m, HumanMessage):
@@ -84,7 +89,10 @@ def build_graph(spec: AgentSpec):
     def agent_node(state: AgentState):
         llm = get_llm().bind_tools([t.schema() for t in spec.tools]) if spec.tools else get_llm()
         msgs = [SystemMessage(content=spec.system_prompt(state.get("context") or {}))] + _window(state["messages"])
-        return {"messages": [invoke_with_retry(llm, msgs)], "rounds": state.get("rounds", 0) + 1}
+        out = invoke_with_retry(llm, msgs)
+        if not clean_reply(getattr(out, "content", "")) and not getattr(out, "tool_calls", None):
+            out = invoke_with_retry(llm, msgs)   # models occasionally return an empty message; one retry
+        return {"messages": [out], "rounds": state.get("rounds", 0) + 1}
 
     def tool_node(state: AgentState):
         last: AIMessage = state["messages"][-1]
@@ -147,9 +155,15 @@ class AgentRunner:
     def _final(state: Dict[str, Any]) -> Dict[str, Any]:
         last = state["messages"][-1]
         reply = clean_reply(getattr(last, "content", ""))
+        proposals = state.get("proposals") or []
+        if not reply and proposals:   # the suggestion was made; write the reply in code instead of failing
+            names = ", ".join(str(p.get("title") or "your plan") for p in proposals[:3])
+            reply = f"I have prepared this for you to review: {names}."
         if not reply:
             reply = "I gathered your information but couldn't finish the answer. Please ask again in a shorter way."
-        return {"reply": reply, "proposals": state.get("proposals") or [],
+        if proposals and not re.search(r"\b(press|tap|approve|review)\b", reply, re.IGNORECASE):
+            reply += "\n\nNothing is saved until you press the button below."
+        return {"reply": reply, "proposals": proposals,
                 "toolsUsed": sorted(set(state.get("tools_used") or []))}
 
     def chat(self, user_id: str, message: str, context: Dict[str, Any]) -> Dict[str, Any]:
