@@ -331,6 +331,8 @@ public class AgentController {
     @org.springframework.beans.factory.annotation.Autowired
     private com.careerbridge.wellness.WellnessContextService wellnessContext;
     @org.springframework.beans.factory.annotation.Autowired
+    private com.careerbridge.learning.RecommendationService recommendationService;
+    @org.springframework.beans.factory.annotation.Autowired
     private com.careerbridge.healthcare.MaternalPatientRepository maternalPatientRepository;
     @org.springframework.beans.factory.annotation.Autowired
     private com.careerbridge.healthcare.HospitalAppointmentService hospitalAppointmentService;
@@ -396,6 +398,9 @@ public class AgentController {
         ctx.put("assessments", skillAssessmentRepository.findTop20ByUserIdOrderByCreatedAtDesc(userId).stream().map(this::toMap).toList());
         profileRepository.findByUserId(userId).ifPresent(p -> ctx.put("profile", toMap(p)));
         ctx.put("passport", passportRepository.findByUserIdOrderBySortOrderAscCreatedAtDesc(userId).stream().map(this::toMap).toList());
+        ctx.put("recommendations", Map.of(
+                "courses", recommendationService.recommendCourses(userId, 5),
+                "resources", recommendationService.recommendResources(userId, 6)));
 
         List<Job> active = jobRepository.findByStatusOrderByCreatedAtDesc("ACTIVE");
         Map<String, Job> jobById = new HashMap<>();

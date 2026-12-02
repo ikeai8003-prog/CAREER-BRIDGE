@@ -610,6 +610,10 @@ class ApiClient {
     });
   }
 
+  async getRecommendedResources() {
+    return this.request<{ resources: any[] }>('/learning/resources/recommended');
+  }
+
   async getRecommendedCourses() {
     return this.request<{ courses: any[] }>('/learning/recommendations');
   }

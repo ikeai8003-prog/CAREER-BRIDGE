@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { PickedForYou } from '../components/learning/PickedForYou';
 import api from '../services/api';
 import { LearningResource, LearningProgress } from '../types';
 import {
@@ -289,6 +290,9 @@ export const LearningPage: React.FC<LearningPageProps> = ({ initialView = 'catal
 
   return (
     <div className="space-y-6 animate-fade-in pb-16">
+      {/* Personal picks with reasons (weak quiz topics, target role, saved plan, skills) */}
+      <PickedForYou />
+
       {/* 1. Header Banner */}
       <div className="p-6 sm:p-8 rounded-3xl bg-white border border-[#E9E4E5] shadow-card flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>

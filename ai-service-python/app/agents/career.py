@@ -68,6 +68,15 @@ def find_courses(ctx, args):
             "note": None if scored else "No matching course in the platform catalog."}
 
 
+def get_my_recommendations(ctx, _args):
+    """Personal picks ranked by the platform from her own data, each with its reason."""
+    r = ctx.get("recommendations") or {}
+    return {"courses": [{"courseId": c.get("id"), "title": c.get("title"), "provider": c.get("provider"),
+                         "reasons": c.get("reasons")} for c in (r.get("courses") or [])],
+            "resources": [{"title": x.get("title"), "type": x.get("resourceType"), "url": x.get("url"),
+                           "reasons": x.get("reasons")} for x in (r.get("resources") or [])]}
+
+
 def my_applications(ctx, _args):
     return {"applications": [{"jobTitle": a.get("jobTitle"), "company": a.get("companyName"), "status": a.get("status"),
                               "appliedAt": a.get("appliedAt")} for a in (ctx.get("applications") or [])][:20]}
@@ -210,6 +219,9 @@ TOOLS = [
          skill_gap),
     Tool("find_matching_jobs", "Rank ACTIVE job listings on this platform against the user's profile.",
          {"type": "object", "properties": {"target_role": {"type": "string"}, "top_k": {"type": "integer"}}}, find_jobs),
+    Tool("get_my_recommendations", "Courses and resources picked for her (weak quiz topics, target role, saved plan, skills), "
+         "each with the reason. Use this first when she asks what to learn next.",
+         {"type": "object", "properties": {}}, get_my_recommendations),
     Tool("find_courses", "Search the platform course catalog for courses that teach given skills.",
          {"type": "object", "properties": {"skills": {"type": "array", "items": {"type": "string"}}}, "required": ["skills"]},
          find_courses),
@@ -261,6 +273,7 @@ How to work:
 - Use tools to look up real data before giving specific advice. Never invent jobs, courses, companies or numbers;
   only mention jobs/courses returned by tools. If a tool returns nothing, say so honestly.
 - Frame the career break positively (transferable skills, resilience) without being preachy.
+- When she asks what to learn or which course to take, call get_my_recommendations and explain each pick with its reason.
 - For a plan, call propose_career_plan with 3 phases (Days 1-30, 31-60, 61-90) of concrete actions. Never say a plan is saved;
   tell the user to press "Save to Passport" if they like it.
 - As a mentor, remember earlier conversation and follow up on previous goals and quiz results.
