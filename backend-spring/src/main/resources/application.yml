@@ -42,6 +42,8 @@ management:
       show-details: when-authorized
 
 careerbridge:
+  badge:          # signs Career Gap Passport badges (HMAC-SHA256); falls back to a key derived from JWT_SECRET
+    secret: ${BADGE_SIGNING_SECRET:}
   dev-accounts:   # development only: one test login per dashboard (see devtools/DevAccountsInitializer)
     enabled: ${CAREERBRIDGE_DEV_ACCOUNTS_ENABLED:false}
     password: ${CAREERBRIDGE_DEV_ACCOUNTS_PASSWORD:}

@@ -103,6 +103,7 @@ public class SecurityConfig {
                         ).permitAll()
                         .requestMatchers("/api/jobs/my/**").authenticated()
                         .requestMatchers(HttpMethod.GET, "/api/jobs", "/api/jobs/*").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/public/badges/*").permitAll()   // anyone can verify a badge
                         .requestMatchers(HttpMethod.GET, "/api/learning/resources", "/api/learning/courses").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/resources", "/api/resources/categories").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/schemes", "/api/schemes/**").permitAll()

@@ -610,6 +610,11 @@ class ApiClient {
     });
   }
 
+  // ---- Career Gap Passport journey and signed badge ----
+  async getPassportJourney() { return this.request<any>('/passport/journey'); }
+  async issuePassportBadge() { return this.request<{ badge: any }>('/passport/badge', { method: 'POST' }); }
+  async verifyBadge(id: string) { return this.request<{ valid: boolean; revoked: boolean; payload: any; signature: string; algorithm: string }>(`/public/badges/${encodeURIComponent(id)}`); }
+
   // ---- Training from scratch: learning paths, lessons, quizzes, final exam (graded on the server) ----
   async getTrainingPaths() { return this.request<{ paths: any[]; passPercent: number }>('/training/paths'); }
   async createTrainingPath(p: { title: string; targetRole: string; modules: { title: string; objectives: string[] }[] }) {

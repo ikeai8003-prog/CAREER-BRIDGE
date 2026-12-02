@@ -24,6 +24,7 @@ const DashboardPage = lazy(() => import('./pages/DashboardPage').then((m) => ({ 
 const CareerGapPassportPage = lazy(() => import('./pages/CareerGapPassportPage').then((m) => ({ default: m.CareerGapPassportPage })));
 const JobsPage = lazy(() => import('./pages/JobsPage').then((m) => ({ default: m.JobsPage })));
 const LearningPage = lazy(() => import('./pages/LearningPage').then((m) => ({ default: m.LearningPage })));
+const VerifyBadgePage = lazy(() => import('./pages/VerifyBadgePage').then((m) => ({ default: m.VerifyBadgePage })));
 const TrainingPage = lazy(() => import('./pages/TrainingPage').then((m) => ({ default: m.TrainingPage })));
 const ResourcesPage = lazy(() => import('./pages/ResourcesPage').then((m) => ({ default: m.ResourcesPage })));
 const FinancePage = lazy(() => import('./pages/FinancePage').then((m) => ({ default: m.FinancePage })));
@@ -204,6 +205,10 @@ const MainApp: React.FC = () => {
   }, [user, dashboardConfig, authModalState.isOpen]);
 
   const renderViewContent = () => {
+    // Public badge check works with or without signing in
+    if (activeTab === 'verify-badge') {
+      return <VerifyBadgePage badgeId={window.location.pathname.split('/').pop() || ''} />;
+    }
     // Public unauthenticated guard: render LandingPage, AdminLoginPage or HospitalLoginPage
     if (!user) {
       if (activeTab === 'admin' || activeTab === 'admin-login' || activeTab.startsWith('admin')) {

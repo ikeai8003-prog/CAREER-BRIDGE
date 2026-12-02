@@ -207,6 +207,9 @@ export const getTabFromLocation = (): string => {
   const hash = window.location.hash;
   const path = hash && hash.length > 1 ? normalizePath(hash) : normalizePath(window.location.pathname);
 
+  // Public badge verification: /verify/:badgeId
+  if (/^\/verify\/[A-Za-z0-9_-]+$/.test(path)) return 'verify-badge';
+
   // Check schemes details dynamic subpath: /financial-planning/schemes/:schemeId or /schemes/:schemeId
   if (path.match(/^\/(?:financial-planning\/)?schemes\/([a-zA-Z0-9_-]+)/)) {
     return 'scheme-details';
@@ -254,6 +257,7 @@ export const getTabFromLocation = (): string => {
  * Converts a tab ID to a clean URL path
  */
 export const getPathForTab = (tab: string): string => {
+  if (tab === 'verify-badge' && typeof window !== 'undefined') return normalizePath(window.location.pathname);
   if (TAB_TO_PATH[tab]) {
     return TAB_TO_PATH[tab];
   }
@@ -319,7 +323,7 @@ export const navigateToSchemeDetails = (schemeId: string, replace = false): void
  */
 export const canRoleAccessTab = (role: UserRole | undefined, tab: string): boolean => {
   // Public tabs
-  if (tab === 'landing' || tab === 'admin-login') return true;
+  if (tab === 'landing' || tab === 'admin-login' || tab === 'verify-badge') return true;
 
   // Unauthenticated user cannot access internal tabs
   if (!role) return false;
