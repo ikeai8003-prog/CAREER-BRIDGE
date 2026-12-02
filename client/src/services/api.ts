@@ -572,6 +572,15 @@ class ApiClient {
   async createReminder(r: any) { return this.request<{ reminder: any }>('/reminders', { method: 'POST', body: JSON.stringify(r) }); }
   async updateReminder(id: string, r: any) { return this.request<{ reminder: any }>(`/reminders/${id}`, { method: 'PATCH', body: JSON.stringify(r) }); }
   async deleteReminder(id: string) { return this.request<{ message: string }>(`/reminders/${id}`, { method: 'DELETE' }); }
+  // ---- Medicines (as prescribed), dose log and water ----
+  async listMedications(date: string) { return this.request<{ schedules: any[]; today: any[]; date: string; disclaimer: string }>(`/wellness/medications?date=${encodeURIComponent(date)}`); }
+  async addMedication(m: any) { return this.request<{ schedule: any; disclaimer: string }>('/wellness/medications', { method: 'POST', body: JSON.stringify(m) }); }
+  async updateMedication(id: string, m: any) { return this.request<{ schedule: any }>(`/wellness/medications/${id}`, { method: 'PATCH', body: JSON.stringify(m) }); }
+  async deleteMedication(id: string) { return this.request<{ message: string }>(`/wellness/medications/${id}`, { method: 'DELETE' }); }
+  async logDose(id: string, d: { date: string; time: string; status: 'TAKEN' | 'SKIPPED' | 'DELAYED' }) { return this.request<{ dose: any }>(`/wellness/medications/${id}/doses`, { method: 'POST', body: JSON.stringify(d) }); }
+  async getHydration(date: string) { return this.request<{ totalMl: number; entries: any[]; targetMl: number | null; targetSource: string | null }>(`/wellness/hydration?date=${encodeURIComponent(date)}`); }
+  async addWater(amountMl: number, date: string) { return this.request<{ entry: any }>('/wellness/hydration', { method: 'POST', body: JSON.stringify({ amountMl, date }) }); }
+  async setHydrationTarget(targetMl: number | null, source: 'USER' | 'CLINICIAN') { return this.request<{ goal: any }>('/wellness/hydration/target', { method: 'PUT', body: JSON.stringify({ targetMl, source }) }); }
   async listHealthReports() { return this.request<{ reports: any[] }>('/health-reports'); }
   async saveHealthReport(r: any) { return this.request<{ report: any }>('/health-reports', { method: 'POST', body: JSON.stringify(r) }); }
   async deleteHealthReport(id: string) { return this.request<{ message: string }>(`/health-reports/${id}`, { method: 'DELETE' }); }

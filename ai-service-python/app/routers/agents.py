@@ -56,10 +56,12 @@ def stream(name: str, body: ChatIn):
     """Server-Sent Events: live agent steps, then the final answer (same payload as /chat)."""
     agent = _agent(name)
     from app.agents.llm import get_llm
-    try:
-        get_llm()                      # fail fast with 503 before streaming starts
-    except AgentNotConfigured as exc:
-        raise HTTPException(status_code=503, detail=str(exc))
+    safety_hit = bool(agent.spec.precheck and agent.spec.precheck(body.message.strip()))
+    if not safety_hit:                 # emergency answers never need a model
+        try:
+            get_llm()                  # fail fast with 503 before streaming starts
+        except AgentNotConfigured as exc:
+            raise HTTPException(status_code=503, detail=str(exc))
 
     def events():
         try:

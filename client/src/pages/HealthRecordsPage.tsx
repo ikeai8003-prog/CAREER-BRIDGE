@@ -3,6 +3,7 @@ import { Bell, BellOff, FileText, Trash2, Loader2, AlertCircle, Upload, ChevronD
 import api from '../services/api';
 import { refreshReminderNotifications } from '../native/reminderNotifications';
 import { Formatted } from '../components/common/Formatted';
+import { MedicinesWaterSection } from '../components/health/MedicinesWaterSection';
 
 interface Reminder { id: string; title: string; notes?: string; type: string; repeatRule: string; nextDueAt: string; active: boolean; lastFiredAt?: string | null }
 interface ReminderDraft { id?: string; title: string; type: string; repeatRule: string; date: string; time: string; notes: string }
@@ -82,7 +83,8 @@ export const HealthRecordsPage: React.FC<{ onNavigate: (tab: string) => void }> 
         </div>
         {visits === null ? <div className="cb-skeleton h-12" /> : (() => {
           const today = new Date().toLocaleDateString('en-CA');
-          const upcoming = visits.filter((v) => v.appointmentDate >= today && !['CANCELLED', 'REJECTED', 'COMPLETED', 'NO_SHOW'].includes(v.status));
+          const upcoming = visits.filter((v) => v.appointmentDate >= today && !['CANCELLED', 'REJECTED', 'COMPLETED', 'NO_SHOW'].includes(v.status))
+            .sort((a, b) => `${a.appointmentDate}`.localeCompare(`${b.appointmentDate}`));   // next visit first
           return upcoming.length === 0 ? (
             <p className="text-sm text-[#4F6B8A]">No upcoming visits. Book with a partner hospital to get the CareerBridge partner price.</p>
           ) : (
@@ -100,6 +102,8 @@ export const HealthRecordsPage: React.FC<{ onNavigate: (tab: string) => void }> 
           );
         })()}
       </section>
+
+      <MedicinesWaterSection />
 
       <section className="bg-white rounded-2xl border border-[#E8DDE2] p-4 sm:p-5">
         <div className="flex items-center justify-between mb-3">

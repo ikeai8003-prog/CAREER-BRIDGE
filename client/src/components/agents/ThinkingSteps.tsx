@@ -26,6 +26,9 @@ export const STEP_LABELS: Record<string, string> = {
   propose_reminder: 'Drafting reminders',
   get_my_care_hospital: 'Checking your hospital and free times',
   propose_appointment: 'Preparing your booking',
+  check_symptoms: 'Checking your symptoms safely',
+  get_my_medicines: 'Checking your medicines',
+  propose_medicine_schedule: 'Preparing your medicine schedule',
 };
 
 /**

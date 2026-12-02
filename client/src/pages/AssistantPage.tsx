@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Formatted } from '../components/common/Formatted';
+import { firstOccurrence } from '../utils/localTime';
 import { Bot, Send, RotateCcw, CheckCircle2, Loader2, AlertCircle, Wrench, Paperclip, Camera, ShieldAlert } from 'lucide-react';
 import api from '../services/api';
 import { ThinkingSteps, applyStepEvent, LiveStep } from '../components/agents/ThinkingSteps';
@@ -22,6 +23,7 @@ interface Proposal {
   targetAmount?: number; targetDate?: string | null; reason?: string;              // savings goal
   changes?: Record<string, number>; previous?: Record<string, number> | null;      // budget update
   reminderType?: string; firstDueLocal?: string; repeat?: string; notes?: string;   // reminder
+  name?: string; doseText?: string; times?: string[]; startDate?: string; endDate?: string | null; source?: string; instructions?: string;   // medicine
   hospitalId?: string; hospitalName?: string; doctorName?: string; appointmentDate?: string; appointmentTime?: string; purpose?: string; visitType?: string;   // appointment
   quizId?: string; skill?: string; questions?: { question: string; options: string[] }[];  // skill quiz
   courses?: { courseId: string; title: string; reason?: string }[];                // learning plan
@@ -86,6 +88,10 @@ const TOOL_LABELS: Record<string, string> = {
   propose_reminder: 'Drafted a reminder',
   get_my_care_hospital: 'Checked your hospital and free times',
   propose_appointment: 'Drafted a booking',
+  check_symptoms: 'Checked your symptoms',
+  get_my_medicines: 'Checked your medicines',
+  propose_medicine_schedule: 'Drafted a medicine schedule',
+  safety_check: 'Safety check',
   get_my_assessments: 'Checked past quizzes',
   find_learning_resources: 'Searched resources',
   propose_skill_quiz: 'Created a quiz',
@@ -274,6 +280,13 @@ export const AssistantPage: React.FC<{ agent?: string; embedded?: boolean }> = (
         // phone notification (Android): ask permission on this user action, then mirror reminders to the device
         await requestReminderPermission();
         refreshReminderNotifications();
+      } else if (p.type === 'propose_medicine_schedule') {
+        const times = p.times || [];
+        await api.addMedication({
+          name: p.name, doseText: p.doseText, times, startDate: p.startDate, endDate: p.endDate || undefined,
+          source: p.source, instructions: p.instructions, remindAt: times.map((t) => firstOccurrence(p.startDate as string, t)),
+        });
+        refreshReminderNotifications();
       } else if (p.type === 'propose_appointment') {
         // Same booking call as the Appointments page; the hospital still confirms it.
         await api.bookPatientAppointment({
@@ -402,7 +415,7 @@ export const AssistantPage: React.FC<{ agent?: string; embedded?: boolean }> = (
                     <p className="text-[10px] uppercase tracking-wide font-semibold text-[#A84F70]">
                       {p.type === 'propose_savings_goal' ? 'Proposed savings goal' : p.type === 'propose_budget_update' ? 'Proposed budget changes'
                         : p.type === 'propose_reminder' ? 'Proposed reminder' : p.type === 'propose_weekly_checkin' ? 'Proposed weekly check-in'
-                        : p.type === 'propose_learning_plan' ? 'Proposed learning plan' : p.type === 'propose_appointment' ? 'Proposed appointment' : 'Proposed plan'}{st === 'saved' ? '' : ' · not saved yet'}
+                        : p.type === 'propose_learning_plan' ? 'Proposed learning plan' : p.type === 'propose_appointment' ? 'Proposed appointment' : p.type === 'propose_medicine_schedule' ? 'Medicine to track' : 'Proposed plan'}{st === 'saved' ? '' : ' · not saved yet'}
                     </p>
                     {p.type === 'propose_budget_update' ? (
                       <table className="w-full text-xs mt-2">
@@ -430,6 +443,13 @@ export const AssistantPage: React.FC<{ agent?: string; embedded?: boolean }> = (
                       <p className="text-xs text-[#292D35] mt-1">{fmtLocal(p.firstDueLocal)} · {REPEAT_LABEL[p.repeat || 'NONE']} · {(p.reminderType || 'OTHER').toLowerCase()}</p>
                     )}
                     {p.type === 'propose_reminder' && p.notes && <p className="text-xs text-[#4F6B8A] mt-1">{p.notes}</p>}
+                    {p.type === 'propose_medicine_schedule' && (
+                      <p className="text-xs text-[#292D35] mt-1">
+                        {p.doseText ? <><strong>{p.doseText}</strong> · </> : null}at <strong>{(p.times || []).join(', ')}</strong>
+                        {p.endDate ? ` · until ${p.endDate}` : ''} · from {String(p.source || '').toLowerCase().replace(/_/g, ' ')}
+                        <br /><span className="text-[11px] text-gray-500">Use medication only as directed by your prescriber.</span>
+                      </p>
+                    )}
                     {p.type === 'propose_appointment' && (
                       <p className="text-xs text-[#292D35] mt-1">
                         <strong>{p.appointmentDate}</strong> at <strong>{p.appointmentTime}</strong> · {p.visitType === 'VIDEO' ? 'Video call' : 'In person'}
@@ -451,7 +471,7 @@ export const AssistantPage: React.FC<{ agent?: string; embedded?: boolean }> = (
                       {st === 'saved' ? <><CheckCircle2 className="w-3.5 h-3.5 cb-pop" />{p.type === 'propose_appointment' ? 'Requested' : 'Saved'}</>
                         : st === 'saving' ? <><Loader2 className="w-3.5 h-3.5 animate-spin" />Saving…</>
                         : p.type === 'propose_career_plan' ? 'Save to Passport' : p.type === 'propose_budget_update' ? 'Apply to budget' : p.type === 'propose_reminder' || p.type === 'propose_weekly_checkin' ? 'Add reminder'
-                        : p.type === 'propose_learning_plan' ? 'Enroll in all' : p.type === 'propose_appointment' ? 'Book appointment' : 'Save goal'}
+                        : p.type === 'propose_learning_plan' ? 'Enroll in all' : p.type === 'propose_appointment' ? 'Book appointment' : p.type === 'propose_medicine_schedule' ? 'Save medicine' : 'Save goal'}
                     </button>
                     {st === 'error' && <p className="text-xs text-rose-600 mt-1">Could not save. Please try again.</p>}
                   </div>

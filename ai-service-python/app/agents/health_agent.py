@@ -17,6 +17,7 @@ from typing import Any, Dict, List, TypedDict
 
 from langgraph.graph import END, START, StateGraph
 
+from app.agents import health_safety as hs
 from app.agents import report_extract as rx
 from app.agents.base import remember
 from app.agents.report import URGENT_SENTENCE, propose_reminder
@@ -140,7 +141,7 @@ def compose(state: State) -> State:
         lines += ["\n**Questions for your doctor**"] + [f"- {q}" for q in s["questions"]]
     if s["reminders"]:
         lines.append("\nI suggested reminders below. Press **Add reminder** for the ones you want.")
-    lines.append("\nThis is not a diagnosis. Please discuss these results with your doctor.")
+    lines.append("\nThis is not a diagnosis. " + hs.DISCLAIMERS["lab"])
     return {"reply": "\n".join(lines)}
 
 

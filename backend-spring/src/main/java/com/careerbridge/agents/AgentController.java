@@ -323,9 +323,13 @@ public class AgentController {
         }
         ctx.put("today", t);
         ctx.put("careHospital", careHospitalContext(userId, t));
+        ctx.put("medications", wellnessContext.medications(userId, t));
+        ctx.put("hydration", wellnessContext.hydration(userId, t));
         return ctx;
     }
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.careerbridge.wellness.WellnessContextService wellnessContext;
     @org.springframework.beans.factory.annotation.Autowired
     private com.careerbridge.healthcare.MaternalPatientRepository maternalPatientRepository;
     @org.springframework.beans.factory.annotation.Autowired

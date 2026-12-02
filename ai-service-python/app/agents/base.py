@@ -11,7 +11,7 @@ import re
 
 import json
 from dataclasses import dataclass, field
-from typing import Annotated, Any, Callable, Dict, List, TypedDict
+from typing import Annotated, Any, Callable, Dict, List, Optional, TypedDict
 
 from langchain_core.messages import AIMessage, BaseMessage, HumanMessage, SystemMessage, ToolMessage
 from langgraph.graph import END, START, StateGraph
@@ -49,6 +49,10 @@ class AgentSpec:
     name: str
     system_prompt: Callable[[Dict[str, Any]], str]
     tools: List[Tool] = field(default_factory=list)
+    # optional deterministic check run BEFORE any model call: (message) -> {"reply": ...} to stop, or None
+    precheck: Optional[Callable[[str], Optional[Dict[str, Any]]]] = None
+    # optional fixed text added in code after the model's reply: (reply, tools_used, proposals) -> reply
+    postprocess: Optional[Callable[[str, List[str], List[Dict[str, Any]]], str]] = None
     # optional: how a stored user message is shown in history (e.g. hide extracted report JSON)
     display_user: Callable[[str], str] | None = None
 
@@ -72,7 +76,8 @@ _TRANSIENT = _re.compile(r"\b(429|500|502|503|504)\b|timed? ?out|temporarily|con
 RETRY_DELAYS = (1.0, 2.5)
 # Text of the approval button the app shows for each kind of suggestion.
 BUTTON_LABELS = {"propose_appointment": "Book appointment", "propose_reminder": "Add reminder",
-                 "propose_weekly_checkin": "Add reminder", "propose_career_plan": "Save to Passport"}   # seconds; 3 attempts in total
+                 "propose_weekly_checkin": "Add reminder", "propose_career_plan": "Save to Passport",
+                 "propose_medicine_schedule": "Save medicine"}   # seconds; 3 attempts in total
 
 
 def invoke_with_retry(llm, msgs, delays=RETRY_DELAYS):
@@ -154,8 +159,7 @@ class AgentRunner:
                "proposals": [], "tools_used": [], "rounds": 0}
         return inp, cfg
 
-    @staticmethod
-    def _final(state: Dict[str, Any]) -> Dict[str, Any]:
+    def _final(self, state: Dict[str, Any]) -> Dict[str, Any]:
         last = state["messages"][-1]
         reply = clean_reply(getattr(last, "content", ""))
         proposals = state.get("proposals") or []
@@ -171,16 +175,38 @@ class AgentRunner:
         if len(labels) == 1:
             label = labels.pop()
             reply = re.sub(r"\b(press|tap|click)\s+(\*{0,2})[\"“]?Save[\"”]?(\*{0,2})", rf"\1 \2{label}\3", reply, flags=re.IGNORECASE)
-        return {"reply": reply, "proposals": proposals,
-                "toolsUsed": sorted(set(state.get("tools_used") or []))}
+        tools_used = sorted(set(state.get("tools_used") or []))
+        if self.spec.postprocess:
+            reply = self.spec.postprocess(reply, tools_used, proposals)
+        return {"reply": reply, "proposals": proposals, "toolsUsed": tools_used}
+
+    def _precheck(self, user_id: str, message: str) -> Optional[Dict[str, Any]]:
+        """Safety rules first: on a match the model is never called and the fixed answer is returned."""
+        if not self.spec.precheck:
+            return None
+        hit = self.spec.precheck(message)
+        if not hit:
+            return None
+        try:
+            remember(self, user_id, message, hit["reply"])
+        except Exception:  # memory is a convenience; the safety answer must still be returned
+            pass
+        return {"reply": hit["reply"], "proposals": [], "toolsUsed": ["safety_check"], "urgency": hit.get("urgency")}
 
     def chat(self, user_id: str, message: str, context: Dict[str, Any]) -> Dict[str, Any]:
+        stop = self._precheck(user_id, message)
+        if stop:
+            return stop
         inp, cfg = self._input(user_id, message, context)
         return self._final(self.graph.invoke(inp, cfg))
 
     def stream(self, user_id: str, message: str, context: Dict[str, Any]):
         """Same run as chat(), but yields live progress events for the UI:
         {"type":"step","id","tool","status":"start"|"done"|"error"}  then  {"type":"final", ...chat payload}."""
+        stop = self._precheck(user_id, message)
+        if stop:
+            yield {"type": "final", **stop}
+            return
         inp, cfg = self._input(user_id, message, context)
         pending: Dict[str, str] = {}
         yield {"type": "step", "id": "think", "tool": "_thinking", "status": "start"}
