@@ -4,9 +4,12 @@ import com.careerbridge.companies.Company;
 import com.careerbridge.companies.CompanyRepository;
 import com.careerbridge.config.ApiException;
 import com.careerbridge.config.AppProperties;
+import com.careerbridge.jobs.Job;
 import com.careerbridge.profiles.ProfileRevision;
 import com.careerbridge.profiles.ProfileRevisionRepository;
 import com.careerbridge.security.AuthenticatedUser;
+import com.careerbridge.users.User;
+import com.careerbridge.users.UserRepository;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -23,6 +26,7 @@ import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.LinkedHashMap;
@@ -57,18 +61,78 @@ public class CompanyJobConfigurationService {
     private final CompanyRepository companyRepository;
     private final CompanyJobConfigRepository configRepository;
     private final ProfileRevisionRepository revisionRepository;
+    private final UserRepository userRepository;
     private final AppProperties appProperties;
 
     public CompanyJobConfigurationService(
             CompanyRepository companyRepository,
             CompanyJobConfigRepository configRepository,
             ProfileRevisionRepository revisionRepository,
+            UserRepository userRepository,
             AppProperties appProperties
     ) {
         this.companyRepository = companyRepository;
         this.configRepository = configRepository;
         this.revisionRepository = revisionRepository;
+        this.userRepository = userRepository;
         this.appProperties = appProperties;
+    }
+
+    public boolean isJobEligibleForCandidates(Job job, Company company, User employer, Instant now) {
+        if (job == null) return false;
+        String status = job.getStatus() != null ? job.getStatus().trim().toUpperCase(Locale.ROOT) : "";
+        if (!"ACTIVE".equals(status)) {
+            return false;
+        }
+        if (job.getApplicationDeadline() != null && job.getApplicationDeadline().isBefore(now)) {
+            return false;
+        }
+        if (company != null && !isCompanyProfileApproved(company)) {
+            return false;
+        }
+        if (employer != null && !"ACTIVE".equalsIgnoreCase(employer.getStatus())) {
+            return false;
+        }
+        return true;
+    }
+
+    public List<Job> filterEligibleJobsForCandidates(List<Job> jobs, Instant now) {
+        if (jobs == null || jobs.isEmpty()) return List.of();
+
+        Map<String, Company> companyById = new LinkedHashMap<>();
+        Map<String, Company> companyByOwnerId = new LinkedHashMap<>();
+        for (Company c : companyRepository.findAll()) {
+            if (c.getId() != null) companyById.put(c.getId(), c);
+            if (c.getOwnerUserId() != null) companyByOwnerId.put(c.getOwnerUserId(), c);
+        }
+
+        List<String> employerIds = jobs.stream()
+                .map(Job::getEmployerId)
+                .filter(id -> id != null && !id.isBlank())
+                .distinct()
+                .toList();
+        Map<String, User> employerById = new LinkedHashMap<>();
+        if (!employerIds.isEmpty()) {
+            for (User u : userRepository.findAllById(employerIds)) {
+                employerById.put(u.getId(), u);
+            }
+        }
+
+        List<Job> eligible = new ArrayList<>();
+        for (Job job : jobs) {
+            Company company = null;
+            if (job.getCompanyId() != null && !job.getCompanyId().isBlank()) {
+                company = companyById.get(job.getCompanyId());
+            }
+            if (company == null && job.getEmployerId() != null) {
+                company = companyByOwnerId.get(job.getEmployerId());
+            }
+            User employer = job.getEmployerId() != null ? employerById.get(job.getEmployerId()) : null;
+            if (isJobEligibleForCandidates(job, company, employer, now)) {
+                eligible.add(job);
+            }
+        }
+        return eligible;
     }
 
     public Company findRecruiterCompany(String userId) {

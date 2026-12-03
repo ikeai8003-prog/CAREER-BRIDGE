@@ -291,5 +291,10 @@ class JobFormattingAndDocumentTests {
                         .content(objectMapper.writeValueAsString(Map.of("removeDocument", true))))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.job.document").value(nullValue()));
+
+        // Cleanup test job so other test classes remain deterministic
+        mockMvc.perform(delete("/api/employer/jobs/" + jobId)
+                        .header("Authorization", "Bearer " + recruiter1Token))
+                .andExpect(status().isOk());
     }
 }

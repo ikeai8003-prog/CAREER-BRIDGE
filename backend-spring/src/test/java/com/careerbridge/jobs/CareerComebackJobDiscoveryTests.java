@@ -1,5 +1,6 @@
 package com.careerbridge.jobs;
 
+import com.careerbridge.applications.JobApplicationRepository;
 import com.careerbridge.companies.Company;
 import com.careerbridge.companies.CompanyRepository;
 import com.careerbridge.profiles.Profile;
@@ -15,6 +16,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.transaction.support.TransactionTemplate;
 import tools.jackson.databind.ObjectMapper;
 
 import java.time.Instant;
@@ -53,6 +55,15 @@ class CareerComebackJobDiscoveryTests {
 
     @Autowired
     private JobRepository jobRepository;
+
+    @Autowired
+    private JobApplicationRepository jobApplicationRepository;
+
+    @Autowired
+    private SavedJobRepository savedJobRepository;
+
+    @Autowired
+    private TransactionTemplate transactionTemplate;
 
     @Autowired
     private PasswordEncoder passwordEncoder;
@@ -112,6 +123,7 @@ class CareerComebackJobDiscoveryTests {
 
         User candidate = seedUser("cand-" + suffix + "@test.local", "RETURNER", "Ananya Returner");
 
+        try {
         String tokenA = login(recruiterA.getEmail());
         String tokenB = login(recruiterB.getEmail());
         String tokenCand = login(candidate.getEmail());
@@ -328,5 +340,16 @@ class CareerComebackJobDiscoveryTests {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.applicants", hasSize(1)))
                 .andExpect(jsonPath("$.applicants[0].user.email").value(candidate.getEmail()));
+        } finally {
+            transactionTemplate.executeWithoutResult(status -> {
+                for (User emp : List.of(recruiterA, recruiterB, recruiterC)) {
+                    for (Job j : jobRepository.findByEmployerIdOrderByCreatedAtDesc(emp.getId())) {
+                        jobApplicationRepository.deleteByJobId(j.getId());
+                        savedJobRepository.deleteByJobId(j.getId());
+                    }
+                    jobRepository.deleteByEmployerId(emp.getId());
+                }
+            });
+        }
     }
 }

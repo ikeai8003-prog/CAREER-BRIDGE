@@ -311,8 +311,11 @@ class JobConfigurationAndCompanyAssociationTests {
                 .andExpect(jsonPath("$.job.jobRole").value("Software Engineering"))
                 .andExpect(jsonPath("$.job.title").value("Senior Backend Returner"));
 
-        // Cleanup extra inactive config
+        // Cleanup extra inactive config & test job
         mockMvc.perform(delete("/api/employer/job-configs/" + inactiveTitleId)
+                        .header("Authorization", "Bearer " + approvedToken))
+                .andExpect(status().isOk());
+        mockMvc.perform(delete("/api/employer/jobs/" + createdJobId)
                         .header("Authorization", "Bearer " + approvedToken))
                 .andExpect(status().isOk());
     }

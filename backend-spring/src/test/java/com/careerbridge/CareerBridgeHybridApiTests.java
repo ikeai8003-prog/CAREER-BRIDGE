@@ -1,7 +1,12 @@
 package com.careerbridge;
 
+import com.careerbridge.ai.JobMatchScoreRepository;
+import com.careerbridge.applications.JobApplicationRepository;
 import com.careerbridge.companies.Company;
 import com.careerbridge.companies.CompanyRepository;
+import com.careerbridge.jobs.Job;
+import com.careerbridge.jobs.JobRepository;
+import com.careerbridge.profiles.Profile;
 import com.careerbridge.profiles.ProfileRepository;
 import com.careerbridge.recruiters.CompanyJobConfig;
 import com.careerbridge.recruiters.CompanyJobConfigRepository;
@@ -17,14 +22,19 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.transaction.support.TransactionTemplate;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
 import java.nio.charset.StandardCharsets;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
+import java.util.List;
 import java.util.Map;
 
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.greaterThanOrEqualTo;
+import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.not;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
@@ -57,6 +67,18 @@ class CareerBridgeHybridApiTests {
 
     @Autowired
     private CompanyJobConfigRepository companyJobConfigRepository;
+
+    @Autowired
+    private JobRepository jobRepository;
+
+    @Autowired
+    private JobMatchScoreRepository jobMatchScoreRepository;
+
+    @Autowired
+    private JobApplicationRepository jobApplicationRepository;
+
+    @Autowired
+    private TransactionTemplate transactionTemplate;
 
     @Autowired
     private PasswordEncoder passwordEncoder;
@@ -286,6 +308,13 @@ class CareerBridgeHybridApiTests {
                         .header("Authorization", "Bearer " + adminToken))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.metrics.totalUsers").value(greaterThanOrEqualTo(3)));
+
+        // Isolate test job data cleanly after assertions
+        transactionTemplate.executeWithoutResult(status -> {
+            jobMatchScoreRepository.deleteByJobId(jobId);
+            jobApplicationRepository.deleteByJobId(jobId);
+            jobRepository.deleteByEmployerId(employerId);
+        });
     }
 
     @Test
@@ -397,6 +426,157 @@ class CareerBridgeHybridApiTests {
                         .content("{\"message\":\"How do I explain my career gap?\",\"history\":[]}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.response").isNotEmpty());
+    }
+
+    @Test
+    void recommendedJobsExcludesExpiredInactiveAndIneligibleJobsPreservingRanking() throws Exception {
+        String sfx = String.valueOf(System.nanoTime());
+
+        User candidate = new User();
+        candidate.setEmail("rec-cand-" + sfx + "@test.local");
+        candidate.setPassword(passwordEncoder.encode("Pass@1234"));
+        candidate.setRole("RETURNER");
+        candidate.setStatus("ACTIVE");
+        candidate = userRepository.save(candidate);
+
+        Profile candProfile = new Profile();
+        candProfile.setUserId(candidate.getId());
+        candProfile.setFullName("Riya Recommender");
+        candProfile.setLifeSituation("CAREER_BREAK_RETURN");
+        candProfile.setTargetRole("Backend Engineer");
+        candProfile.setSkills("Java, Spring Boot, MySQL, Docker");
+        profileRepository.save(candProfile);
+
+        User verifiedEmployer = new User();
+        verifiedEmployer.setEmail("rec-emp-ver-" + sfx + "@test.local");
+        verifiedEmployer.setPassword(passwordEncoder.encode("Pass@1234"));
+        verifiedEmployer.setRole("EMPLOYER");
+        verifiedEmployer.setStatus("ACTIVE");
+        verifiedEmployer = userRepository.save(verifiedEmployer);
+
+        Company verifiedCompany = new Company();
+        verifiedCompany.setOwnerUserId(verifiedEmployer.getId());
+        verifiedCompany.setName("Verified Tech Corp " + sfx);
+        verifiedCompany.setIndustry("Technology");
+        verifiedCompany.setVerificationStatus("VERIFIED");
+        verifiedCompany.setProfileApprovalStatus("APPROVED");
+        verifiedCompany = companyRepository.save(verifiedCompany);
+
+        User unapprovedEmployer = new User();
+        unapprovedEmployer.setEmail("rec-emp-pend-" + sfx + "@test.local");
+        unapprovedEmployer.setPassword(passwordEncoder.encode("Pass@1234"));
+        unapprovedEmployer.setRole("EMPLOYER");
+        unapprovedEmployer.setStatus("ACTIVE");
+        unapprovedEmployer = userRepository.save(unapprovedEmployer);
+
+        Company unapprovedCompany = new Company();
+        unapprovedCompany.setOwnerUserId(unapprovedEmployer.getId());
+        unapprovedCompany.setName("Pending Review Corp " + sfx);
+        unapprovedCompany.setIndustry("Technology");
+        unapprovedCompany.setVerificationStatus("PENDING");
+        unapprovedCompany.setProfileApprovalStatus("PENDING_APPROVAL");
+        unapprovedCompany = companyRepository.save(unapprovedCompany);
+
+        try {
+            // Ineligible 1: Expired job with 100% single-skill match
+            Job expiredJob = new Job();
+            expiredJob.setEmployerId(verifiedEmployer.getId());
+            expiredJob.setCompanyId(verifiedCompany.getId());
+            expiredJob.setCompanyName(verifiedCompany.getName());
+            expiredJob.setTitle("Expired Legacy Java Role " + sfx);
+            expiredJob.setDescription("Expired role");
+            expiredJob.setRequiredSkills("Java");
+            expiredJob.setLocation("Bengaluru");
+            expiredJob.setStatus("ACTIVE");
+            expiredJob.setApplicationDeadline(Instant.now().minus(2, ChronoUnit.DAYS));
+            expiredJob = jobRepository.save(expiredJob);
+
+            // Ineligible 2..5: Non-active statuses (INACTIVE, DRAFT, PAUSED, ARCHIVED, DELETED)
+            for (String badStatus : List.of("INACTIVE", "DRAFT", "PAUSED", "ARCHIVED", "DELETED")) {
+                Job badJob = new Job();
+                badJob.setEmployerId(verifiedEmployer.getId());
+                badJob.setCompanyId(verifiedCompany.getId());
+                badJob.setCompanyName(verifiedCompany.getName());
+                badJob.setTitle(badStatus + " Legacy Role " + sfx);
+                badJob.setDescription("Should never be recommended");
+                badJob.setRequiredSkills("Java");
+                badJob.setLocation("Remote");
+                badJob.setStatus(badStatus);
+                jobRepository.save(badJob);
+            }
+
+            // Ineligible 6: Unapproved company active job
+            Job unapprovedCoJob = new Job();
+            unapprovedCoJob.setEmployerId(unapprovedEmployer.getId());
+            unapprovedCoJob.setCompanyId(unapprovedCompany.getId());
+            unapprovedCoJob.setCompanyName(unapprovedCompany.getName());
+            unapprovedCoJob.setTitle("Unapproved Company Java Role " + sfx);
+            unapprovedCoJob.setDescription("Pending company");
+            unapprovedCoJob.setRequiredSkills("Java");
+            unapprovedCoJob.setLocation("Mumbai");
+            unapprovedCoJob.setStatus("ACTIVE");
+            jobRepository.save(unapprovedCoJob);
+
+            // Eligible lower-match job (2/4 skills -> 50%)
+            Job lowerMatchJob = new Job();
+            lowerMatchJob.setEmployerId(verifiedEmployer.getId());
+            lowerMatchJob.setCompanyId(verifiedCompany.getId());
+            lowerMatchJob.setCompanyName(verifiedCompany.getName());
+            lowerMatchJob.setTitle("Polyglot Backend Returnship " + sfx);
+            lowerMatchJob.setDescription("Multi-stack engineering");
+            lowerMatchJob.setRequiredSkills("Java, Spring Boot, Rust, Scala");
+            lowerMatchJob.setLocation("Hyderabad");
+            lowerMatchJob.setStatus("ACTIVE");
+            lowerMatchJob.setApplicationDeadline(Instant.now().plus(20, ChronoUnit.DAYS));
+            lowerMatchJob = jobRepository.save(lowerMatchJob);
+
+            // Eligible top-match job (2/2 skills -> 98%)
+            Job topMatchJob = new Job();
+            topMatchJob.setEmployerId(verifiedEmployer.getId());
+            topMatchJob.setCompanyId(verifiedCompany.getId());
+            topMatchJob.setCompanyName(verifiedCompany.getName());
+            topMatchJob.setTitle("Spring Boot Backend Lead " + sfx);
+            topMatchJob.setDescription("Core Spring Boot returnship");
+            topMatchJob.setRequiredSkills("Java, Spring Boot");
+            topMatchJob.setLocation("Bengaluru");
+            topMatchJob.setStatus("ACTIVE");
+            topMatchJob.setApplicationDeadline(Instant.now().plus(20, ChronoUnit.DAYS));
+            topMatchJob = jobRepository.save(topMatchJob);
+
+            MvcResult loginRes = mockMvc.perform(post("/api/auth/login")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(objectMapper.writeValueAsString(Map.of(
+                                    "email", candidate.getEmail(),
+                                    "password", "Pass@1234"
+                            ))))
+                    .andExpect(status().isOk())
+                    .andReturn();
+            String token = objectMapper.readTree(loginRes.getResponse().getContentAsString()).get("token").asText();
+
+            mockMvc.perform(get("/api/ai/recommended-jobs")
+                            .header("Authorization", "Bearer " + token))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.recommendations[0].jobId").value(topMatchJob.getId()))
+                    .andExpect(jsonPath("$.recommendations[1].jobId").value(lowerMatchJob.getId()))
+                    .andExpect(jsonPath("$.recommendations[*].jobId", hasItem(topMatchJob.getId())))
+                    .andExpect(jsonPath("$.recommendations[*].jobId", hasItem(lowerMatchJob.getId())))
+                    .andExpect(jsonPath("$.recommendations[*].jobId", not(hasItem(expiredJob.getId()))))
+                    .andExpect(jsonPath("$.recommendations[*].jobId", not(hasItem(unapprovedCoJob.getId()))))
+                    .andExpect(jsonPath("$.recommendations[*].title", not(hasItem("INACTIVE Legacy Role " + sfx))))
+                    .andExpect(jsonPath("$.recommendations[*].title", not(hasItem("DRAFT Legacy Role " + sfx))))
+                    .andExpect(jsonPath("$.recommendations[*].title", not(hasItem("PAUSED Legacy Role " + sfx))))
+                    .andExpect(jsonPath("$.recommendations[*].title", not(hasItem("ARCHIVED Legacy Role " + sfx))))
+                    .andExpect(jsonPath("$.recommendations[*].title", not(hasItem("DELETED Legacy Role " + sfx))));
+        } finally {
+            String candId = candidate.getId();
+            String empVerId = verifiedEmployer.getId();
+            String empPendId = unapprovedEmployer.getId();
+            transactionTemplate.executeWithoutResult(status -> {
+                jobMatchScoreRepository.deleteByUserId(candId);
+                jobRepository.deleteByEmployerId(empVerId);
+                jobRepository.deleteByEmployerId(empPendId);
+            });
+        }
     }
 }
 

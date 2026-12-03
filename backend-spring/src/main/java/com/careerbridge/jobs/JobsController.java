@@ -98,9 +98,12 @@ public class JobsController {
         AuthenticatedUser current = SecurityUtils.getOptionalCurrentUser();
         boolean isAdminUser = current != null && "ADMIN".equalsIgnoreCase(current.getRole());
 
+        Instant now = Instant.now();
         List<Job> all = "ALL".equalsIgnoreCase(status)
                 ? jobRepository.findAllByOrderByCreatedAtDesc()
-                : jobRepository.findByStatusOrderByCreatedAtDesc(status);
+                : ("ACTIVE".equalsIgnoreCase(status)
+                        ? companyJobConfigurationService.filterEligibleJobsForCandidates(jobRepository.findEligibleActiveJobs(now), now)
+                        : jobRepository.findByStatusOrderByCreatedAtDesc(status));
 
         List<Company> allCompanies = companyRepository.findAll();
         Map<String, Company> companyById = new LinkedHashMap<>();
@@ -116,22 +119,14 @@ public class JobsController {
         String deptFilter = department != null ? department.trim().toLowerCase(Locale.ROOT) : "";
         String salaryFilter = salaryRange != null ? salaryRange.trim().toLowerCase(Locale.ROOT) : "";
         String expFilter = experienceLevel != null ? experienceLevel.trim().toUpperCase(Locale.ROOT) : "";
-        Instant now = Instant.now();
 
         List<Job> filtered = all.stream().filter(job -> {
             Company company = resolveCompany(job, companyById, companyByOwnerId);
 
             // Candidate discovery enforces ACTIVE status, non-expired deadline, and approved company
-            if (!isAdminUser || "ACTIVE".equalsIgnoreCase(status)) {
-                if (!"ACTIVE".equalsIgnoreCase(job.getStatus()) && "ACTIVE".equalsIgnoreCase(status)) {
-                    return false;
-                }
-                if (job.getApplicationDeadline() != null && job.getApplicationDeadline().isBefore(now)) {
-                    return false;
-                }
-                if (company != null && !companyJobConfigurationService.isCompanyProfileApproved(company)) {
-                    return false;
-                }
+            if ((!isAdminUser || "ACTIVE".equalsIgnoreCase(status))
+                    && !companyJobConfigurationService.isJobEligibleForCandidates(job, company, null, now)) {
+                return false;
             }
 
             if (!searchQuery.isEmpty()) {
