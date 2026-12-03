@@ -22,12 +22,14 @@ import com.careerbridge.healthcare.HospitalStaffRepository;
 import com.careerbridge.healthcare.MaternalPatientRepository;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import com.careerbridge.jobs.Job;
+import com.careerbridge.jobs.JobContentAndDocumentService;
 import com.careerbridge.jobs.JobRepository;
 import com.careerbridge.jobs.SavedJobRepository;
 import com.careerbridge.learning.LearningProgressRepository;
 import com.careerbridge.learning.LearningResource;
 import com.careerbridge.learning.LearningResourceRepository;
 import com.careerbridge.notifications.NotificationService;
+import com.careerbridge.profiles.OrganizationProfileRevisionService;
 import com.careerbridge.profiles.PassportRepository;
 import com.careerbridge.profiles.Profile;
 import com.careerbridge.profiles.ProfileRepository;
@@ -101,6 +103,8 @@ public class AdminController {
     private final JobMatchScoreRepository jobMatchScoreRepository;
     private final HospitalStaffRepository staffRepository;
     private final PasswordEncoder passwordEncoder;
+    private final OrganizationProfileRevisionService profileRevisionService;
+    private final JobContentAndDocumentService jobContentAndDocumentService;
 
     public AdminController(
             UserRepository userRepository,
@@ -131,7 +135,9 @@ public class AdminController {
             CandidateSkillAnalysisRepository skillAnalysisRepository,
             JobMatchScoreRepository jobMatchScoreRepository,
             HospitalStaffRepository staffRepository,
-            PasswordEncoder passwordEncoder
+            PasswordEncoder passwordEncoder,
+            OrganizationProfileRevisionService profileRevisionService,
+            JobContentAndDocumentService jobContentAndDocumentService
     ) {
         this.userRepository = userRepository;
         this.profileRepository = profileRepository;
@@ -162,6 +168,8 @@ public class AdminController {
         this.jobMatchScoreRepository = jobMatchScoreRepository;
         this.staffRepository = staffRepository;
         this.passwordEncoder = passwordEncoder;
+        this.profileRevisionService = profileRevisionService;
+        this.jobContentAndDocumentService = jobContentAndDocumentService;
     }
 
     @GetMapping("/metrics")
@@ -500,11 +508,12 @@ public class AdminController {
                 : "Your recruiter verification status is " + resolvedStatus + (reason != null ? ". Remarks: " + reason : ".");
         notificationService.createNotification(
                 recruiterUserId,
+                null,
+                "Company Updates",
                 notifTitle,
                 notifBody,
                 "VERIFICATION",
-                "Employer Verification",
-                "RECRUITER",
+                recruiterUserId,
                 admin.getId(),
                 "CareerBridge Admin",
                 "EMPLOYER"
@@ -564,6 +573,8 @@ public class AdminController {
             Map<String, Object> m = new LinkedHashMap<>();
             m.put("id", job.getId());
             m.put("employerId", job.getEmployerId());
+            m.put("companyId", job.getCompanyId());
+            m.put("jobRole", job.getJobRole());
             m.put("title", job.getTitle());
             m.put("companyName", job.getCompanyName());
             m.put("location", job.getLocation());
@@ -609,6 +620,7 @@ public class AdminController {
         jobMatchScoreRepository.deleteByJobId(id);
         savedJobRepository.deleteByJobId(id);
         jobApplicationRepository.deleteByJobId(id);
+        jobContentAndDocumentService.deleteDocumentsForJob(id);
         jobRepository.delete(job);
         auditService.log(admin.getId(), "ADMIN_JOB_DELETED", "Deleted job '" + job.getTitle() + "' (" + id + ").");
         return Map.of("message", "Job listing deleted successfully");
@@ -1479,6 +1491,44 @@ public class AdminController {
             m.put("credentialStatus", "UNLINKED");
         }
         return m;
+    }
+
+    @GetMapping("/profile-revisions")
+    public Map<String, Object> listProfileRevisions(
+            @RequestParam(required = false, defaultValue = "ALL") String type,
+            @RequestParam(required = false, defaultValue = "ALL") String status,
+            @RequestParam(required = false) String search
+    ) {
+        SecurityUtils.requireCurrentUser();
+        return profileRevisionService.listRevisionsForAdmin(type, status, search);
+    }
+
+    @GetMapping("/profile-revisions/{id}")
+    public Map<String, Object> getProfileRevision(@PathVariable String id) {
+        SecurityUtils.requireCurrentUser();
+        return profileRevisionService.getRevisionDetails(id);
+    }
+
+    @RequestMapping(value = "/profile-revisions/{id}/approve", method = {RequestMethod.POST, RequestMethod.PUT})
+    public Map<String, Object> approveProfileRevision(
+            @PathVariable String id,
+            @RequestBody(required = false) Map<String, Object> body
+    ) {
+        AuthenticatedUser admin = SecurityUtils.requireCurrentUser();
+        String notes = body != null ? str(body.get("adminNotes")) : null;
+        return profileRevisionService.approveRevision(id, admin, notes);
+    }
+
+    @RequestMapping(value = "/profile-revisions/{id}/reject", method = {RequestMethod.POST, RequestMethod.PUT})
+    public Map<String, Object> rejectProfileRevision(
+            @PathVariable String id,
+            @RequestBody(required = false) Map<String, Object> body
+    ) {
+        AuthenticatedUser admin = SecurityUtils.requireCurrentUser();
+        String reason = body != null
+                ? (str(body.get("rejectionReason")) != null ? str(body.get("rejectionReason")) : str(body.get("reason")))
+                : null;
+        return profileRevisionService.rejectRevision(id, admin, reason);
     }
 
     @GetMapping("/audit-logs")

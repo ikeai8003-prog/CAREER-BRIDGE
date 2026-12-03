@@ -722,7 +722,17 @@ export const Navbar: React.FC<NavbarProps> = ({
 
                       {/* Dropdown navigation items */}
                       <button
-                        onClick={() => handleNavigate(user.role === 'RETURNER' ? 'profile' : user.role === 'EMPLOYER' ? 'employer' : 'admin-profile')}
+                        onClick={() =>
+                          handleNavigate(
+                            user.role === 'RETURNER'
+                              ? 'profile'
+                              : user.role === 'EMPLOYER'
+                              ? 'employer-settings'
+                              : isHospitalRole(user.role)
+                              ? 'hospital-settings'
+                              : 'admin-profile'
+                          )
+                        }
                         className="w-full flex items-center gap-2.5 p-2 rounded-xl text-xs font-semibold text-[#243B5A] hover:bg-[#F8E8ED]/50 transition-colors"
                       >
                         <User className="w-4 h-4 text-[#A84F70]" />

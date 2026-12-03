@@ -47,6 +47,8 @@ careerbridge:
   storage:
     mode: ${STORAGE_MODE:local}
     upload-dir: ${UPLOAD_DIR:./uploads}
+    private-dir: ${PRIVATE_UPLOAD_DIR:./private-uploads}
+    max-job-document-bytes: ${MAX_JOB_DOCUMENT_BYTES:10485760}
     s3-endpoint: ${S3_ENDPOINT:}
     s3-bucket: ${S3_BUCKET:career-bridge-files}
     s3-access-key: ${S3_ACCESS_KEY:}

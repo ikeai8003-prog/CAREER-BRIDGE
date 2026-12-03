@@ -29,17 +29,20 @@ public class CommunityController {
     private final PostCommentRepository postCommentRepository;
     private final PostReportRepository postReportRepository;
     private final ProfileRepository profileRepository;
+    private final CommunityAccessAndMediaService accessAndMediaService;
 
     public CommunityController(
             CommunityPostRepository communityPostRepository,
             PostCommentRepository postCommentRepository,
             PostReportRepository postReportRepository,
-            ProfileRepository profileRepository
+            ProfileRepository profileRepository,
+            CommunityAccessAndMediaService accessAndMediaService
     ) {
         this.communityPostRepository = communityPostRepository;
         this.postCommentRepository = postCommentRepository;
         this.postReportRepository = postReportRepository;
         this.profileRepository = profileRepository;
+        this.accessAndMediaService = accessAndMediaService;
     }
 
     @GetMapping("/posts")
@@ -47,12 +50,19 @@ public class CommunityController {
             @RequestParam(required = false) String category,
             @RequestParam(required = false) String search
     ) {
+        AuthenticatedUser current = SecurityUtils.getOptionalCurrentUser();
         List<CommunityPost> posts = communityPostRepository.findAllByOrderByCreatedAtDesc();
         String q = search != null ? search.trim().toLowerCase() : "";
 
         List<Map<String, Object>> result = new ArrayList<>();
         for (CommunityPost post : posts) {
             if (Boolean.TRUE.equals(post.getIsModerated())) continue;
+            // Do not leak private community-scoped posts to users who are not active members of that community
+            if (post.getCommunityId() != null && !post.getCommunityId().isBlank()) {
+                boolean isAdmin = current != null && "ADMIN".equalsIgnoreCase(current.getRole());
+                boolean isMember = current != null && accessAndMediaService.isActiveMember(post.getCommunityId(), current.getId());
+                if (!isAdmin && !isMember) continue;
+            }
             if (category != null && !category.isBlank() && !"ALL".equalsIgnoreCase(category)
                     && !category.equalsIgnoreCase(post.getCategory())) {
                 continue;
@@ -65,16 +75,19 @@ public class CommunityController {
             List<PostComment> comments = postCommentRepository.findByPostIdOrderByCreatedAtAsc(post.getId());
             List<Map<String, Object>> commentDtos = new ArrayList<>();
             for (PostComment c : comments) {
+                if (Boolean.TRUE.equals(c.getIsModerated())) continue;
                 Profile cp = profileRepository.findByUserId(c.getUserId()).orElse(null);
                 Map<String, Object> cm = new LinkedHashMap<>();
                 cm.put("id", c.getId());
                 cm.put("postId", c.getPostId());
                 cm.put("userId", c.getUserId());
+                cm.put("parentCommentId", c.getParentCommentId());
                 cm.put("content", c.getContent());
                 cm.put("createdAt", c.getCreatedAt());
                 cm.put("user", Map.of("id", c.getUserId(), "profile", Map.of(
                         "fullName", cp != null ? cp.getFullName() : "Member",
-                        "headline", cp != null && cp.getHeadline() != null ? cp.getHeadline() : ""
+                        "headline", cp != null && cp.getHeadline() != null ? cp.getHeadline() : "",
+                        "isVerifiedMentor", accessAndMediaService.isVerifiedMentor(c.getUserId())
                 )));
                 commentDtos.add(cm);
             }
@@ -82,6 +95,7 @@ public class CommunityController {
             Map<String, Object> dto = new LinkedHashMap<>();
             dto.put("id", post.getId());
             dto.put("userId", post.getUserId());
+            dto.put("communityId", post.getCommunityId());
             dto.put("category", post.getCategory());
             dto.put("title", post.getTitle());
             dto.put("content", post.getContent());
@@ -93,7 +107,8 @@ public class CommunityController {
             dto.put("user", Map.of("id", post.getUserId(), "profile", Map.of(
                     "fullName", authorProfile != null ? authorProfile.getFullName() : "Community Member",
                     "headline", authorProfile != null && authorProfile.getHeadline() != null ? authorProfile.getHeadline() : "",
-                    "lifeSituation", authorProfile != null && authorProfile.getLifeSituation() != null ? authorProfile.getLifeSituation() : ""
+                    "lifeSituation", authorProfile != null && authorProfile.getLifeSituation() != null ? authorProfile.getLifeSituation() : "",
+                    "isVerifiedMentor", accessAndMediaService.isVerifiedMentor(post.getUserId())
             )));
             dto.put("comments", commentDtos);
             dto.put("_count", Map.of("comments", commentDtos.size()));
@@ -108,15 +123,22 @@ public class CommunityController {
     @Transactional
     public Map<String, Object> createPost(@RequestBody Map<String, Object> body) {
         AuthenticatedUser current = SecurityUtils.requireCurrentUser();
+        accessAndMediaService.requireModuleOptIn(current);
         String category = str(body.get("category"));
         String title = str(body.get("title"));
         String content = str(body.get("content"));
+        String communityId = str(body.get("communityId"));
         if (category == null || title == null || content == null) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Category, title, and content are required.");
+        }
+        if (communityId != null) {
+            accessAndMediaService.requireCommunity(communityId, false, current);
+            accessAndMediaService.requireActiveMember(communityId, current, true);
         }
 
         CommunityPost post = new CommunityPost();
         post.setUserId(current.getId());
+        post.setCommunityId(communityId);
         post.setCategory(category);
         post.setTitle(title);
         post.setContent(content);
@@ -140,16 +162,20 @@ public class CommunityController {
     @Transactional
     public Map<String, Object> commentPost(@PathVariable String id, @RequestBody Map<String, Object> body) {
         AuthenticatedUser current = SecurityUtils.requireCurrentUser();
+        accessAndMediaService.requireModuleOptIn(current);
         String content = str(body.get("content"));
         if (content == null) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Comment content is required.");
         }
-        if (!communityPostRepository.existsById(id)) {
-            throw new ApiException(HttpStatus.NOT_FOUND, "Post not found.");
+        CommunityPost post = communityPostRepository.findById(id)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Post not found."));
+        if (post.getCommunityId() != null && !post.getCommunityId().isBlank()) {
+            accessAndMediaService.requireActiveMember(post.getCommunityId(), current, true);
         }
         PostComment comment = new PostComment();
         comment.setPostId(id);
         comment.setUserId(current.getId());
+        comment.setParentCommentId(str(body.get("parentCommentId")));
         comment.setContent(content);
         postCommentRepository.save(comment);
         return Map.of("message", "Comment added", "comment", comment);

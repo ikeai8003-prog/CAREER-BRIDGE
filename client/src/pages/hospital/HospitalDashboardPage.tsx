@@ -186,37 +186,35 @@ export const HospitalDashboardPage: React.FC<HospitalDashboardPageProps> = ({
 
   return (
     <div className="space-y-6 animate-fade-in pb-12">
-      {/* Hero Header */}
+      {/* Operational Header */}
       <div className="relative overflow-hidden p-6 sm:p-8 rounded-3xl bg-gradient-to-r from-[#243B5A] via-[#1B2E46] to-[#A84F70] text-white shadow-xl">
         <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 text-xs font-semibold backdrop-blur-md mb-3">
               <Building2 className="w-3.5 h-3.5 text-[#F8E8ED]" />
-              <span>Hospital Portal • {staff?.staffRole || 'HOSPITAL_ADMIN'}</span>
+              <span>Hospital Care Operations • {staff?.staffRole || 'HOSPITAL_ADMIN'}</span>
             </div>
             <h1 className="font-serif text-2xl sm:text-3xl font-bold tracking-tight text-white">
-              {hospital?.name}
+              Hospital Operations Dashboard
             </h1>
             <p className="mt-1.5 text-sm text-[#E8F0F8]">
-              {hospital?.location}, {hospital?.city} • Registration:{' '}
-              <strong>{hospital?.registrationNumber || 'Pending Update'}</strong>
+              Monitor patient transfers, appointments, care plans, and active maternal coordination alerts.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2.5">
-            <span
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold border ${isVerified
-                  ? 'bg-emerald-500/20 border-emerald-300/40 text-emerald-100'
-                  : 'bg-amber-500/20 border-amber-300/40 text-amber-100'
-                }`}
-            >
-              {isVerified ? 'Verified Facility' : 'Pending Platform Verification'}
-            </span>
             <button
               type="button"
-              onClick={() => onNavigate('hospital-profile')}
+              onClick={() => onNavigate('hospital-appointments')}
               className="px-4 py-2 rounded-xl bg-white text-[#243B5A] font-bold text-xs hover:bg-[#F8E8ED] transition-all"
             >
-              Manage Hospital Profile
+              View Appointments
+            </button>
+            <button
+              type="button"
+              onClick={() => onNavigate('hospital-notifications')}
+              className="px-4 py-2 rounded-xl bg-white/15 border border-white/25 text-white font-bold text-xs hover:bg-white/25 transition-all"
+            >
+              Notifications
             </button>
           </div>
         </div>

@@ -21,6 +21,12 @@ public class Job {
     @Column(name = "employerId", length = 191, nullable = false)
     private String employerId;
 
+    @Column(name = "companyId", length = 191)
+    private String companyId;
+
+    @Column(name = "jobRole", length = 191)
+    private String jobRole;
+
     @Column(name = "title", length = 191, nullable = false)
     private String title;
 
@@ -33,14 +39,32 @@ public class Job {
     @Column(name = "description", columnDefinition = "TEXT", nullable = false)
     private String description;
 
+    @Column(name = "descriptionFormat", length = 32)
+    private String descriptionFormat = "HTML";
+
+    @Column(name = "department", length = 191)
+    private String department;
+
     @Column(name = "responsibilities", columnDefinition = "TEXT")
     private String responsibilities;
+
+    @Column(name = "responsibilitiesListJson", columnDefinition = "TEXT")
+    private String responsibilitiesListJson;
 
     @Column(name = "requirements", columnDefinition = "TEXT")
     private String requirements;
 
     @Column(name = "requiredSkills", columnDefinition = "TEXT", nullable = false)
     private String requiredSkills;
+
+    @Column(name = "requiredSkillsListJson", columnDefinition = "TEXT")
+    private String requiredSkillsListJson;
+
+    @Column(name = "qualificationsListJson", columnDefinition = "TEXT")
+    private String qualificationsListJson;
+
+    @Column(name = "benefitsListJson", columnDefinition = "TEXT")
+    private String benefitsListJson;
 
     @Column(name = "location", length = 191, nullable = false)
     private String location;
@@ -56,6 +80,30 @@ public class Job {
 
     @Column(name = "minExperienceYears", nullable = false)
     private Integer minExperienceYears = 2;
+
+    @Column(name = "requiredExperience", length = 191)
+    private String requiredExperience;
+
+    @Column(name = "workingHours", length = 191)
+    private String workingHours;
+
+    @Column(name = "flexibleWorkingHours")
+    private Boolean flexibleWorkingHours = false;
+
+    @Column(name = "partTimeAvailable")
+    private Boolean partTimeAvailable = false;
+
+    @Column(name = "careerBreakFriendly")
+    private Boolean careerBreakFriendly = true;
+
+    @Column(name = "maternityReturnerFriendly")
+    private Boolean maternityReturnerFriendly = false;
+
+    @Column(name = "trainingAndRejoiningSupport", columnDefinition = "TEXT")
+    private String trainingAndRejoiningSupport;
+
+    @Column(name = "numberOfOpenings")
+    private Integer numberOfOpenings = 1;
 
     @Column(name = "salaryRange", length = 191)
     private String salaryRange;
@@ -97,6 +145,10 @@ public class Job {
     public void setId(String id) { this.id = id; }
     public String getEmployerId() { return employerId; }
     public void setEmployerId(String employerId) { this.employerId = employerId; }
+    public String getCompanyId() { return companyId; }
+    public void setCompanyId(String companyId) { this.companyId = companyId; }
+    public String getJobRole() { return jobRole; }
+    public void setJobRole(String jobRole) { this.jobRole = jobRole; }
     public String getTitle() { return title; }
     public void setTitle(String title) { this.title = title; }
     public String getCompanyName() { return companyName; }
@@ -105,12 +157,24 @@ public class Job {
     public void setCompanyLogo(String companyLogo) { this.companyLogo = companyLogo; }
     public String getDescription() { return description; }
     public void setDescription(String description) { this.description = description; }
+    public String getDescriptionFormat() { return descriptionFormat; }
+    public void setDescriptionFormat(String descriptionFormat) { this.descriptionFormat = descriptionFormat; }
+    public String getDepartment() { return department; }
+    public void setDepartment(String department) { this.department = department; }
     public String getResponsibilities() { return responsibilities; }
     public void setResponsibilities(String responsibilities) { this.responsibilities = responsibilities; }
+    public String getResponsibilitiesListJson() { return responsibilitiesListJson; }
+    public void setResponsibilitiesListJson(String responsibilitiesListJson) { this.responsibilitiesListJson = responsibilitiesListJson; }
     public String getRequirements() { return requirements; }
     public void setRequirements(String requirements) { this.requirements = requirements; }
     public String getRequiredSkills() { return requiredSkills; }
     public void setRequiredSkills(String requiredSkills) { this.requiredSkills = requiredSkills; }
+    public String getRequiredSkillsListJson() { return requiredSkillsListJson; }
+    public void setRequiredSkillsListJson(String requiredSkillsListJson) { this.requiredSkillsListJson = requiredSkillsListJson; }
+    public String getQualificationsListJson() { return qualificationsListJson; }
+    public void setQualificationsListJson(String qualificationsListJson) { this.qualificationsListJson = qualificationsListJson; }
+    public String getBenefitsListJson() { return benefitsListJson; }
+    public void setBenefitsListJson(String benefitsListJson) { this.benefitsListJson = benefitsListJson; }
     public String getLocation() { return location; }
     public void setLocation(String location) { this.location = location; }
     public String getWorkMode() { return workMode; }
@@ -121,6 +185,22 @@ public class Job {
     public void setIsReturnship(Boolean isReturnship) { this.isReturnship = isReturnship; }
     public Integer getMinExperienceYears() { return minExperienceYears; }
     public void setMinExperienceYears(Integer minExperienceYears) { this.minExperienceYears = minExperienceYears; }
+    public String getRequiredExperience() { return requiredExperience; }
+    public void setRequiredExperience(String requiredExperience) { this.requiredExperience = requiredExperience; }
+    public String getWorkingHours() { return workingHours; }
+    public void setWorkingHours(String workingHours) { this.workingHours = workingHours; }
+    public Boolean getFlexibleWorkingHours() { return flexibleWorkingHours; }
+    public void setFlexibleWorkingHours(Boolean flexibleWorkingHours) { this.flexibleWorkingHours = flexibleWorkingHours; }
+    public Boolean getPartTimeAvailable() { return partTimeAvailable; }
+    public void setPartTimeAvailable(Boolean partTimeAvailable) { this.partTimeAvailable = partTimeAvailable; }
+    public Boolean getCareerBreakFriendly() { return careerBreakFriendly; }
+    public void setCareerBreakFriendly(Boolean careerBreakFriendly) { this.careerBreakFriendly = careerBreakFriendly; }
+    public Boolean getMaternityReturnerFriendly() { return maternityReturnerFriendly; }
+    public void setMaternityReturnerFriendly(Boolean maternityReturnerFriendly) { this.maternityReturnerFriendly = maternityReturnerFriendly; }
+    public String getTrainingAndRejoiningSupport() { return trainingAndRejoiningSupport; }
+    public void setTrainingAndRejoiningSupport(String trainingAndRejoiningSupport) { this.trainingAndRejoiningSupport = trainingAndRejoiningSupport; }
+    public Integer getNumberOfOpenings() { return numberOfOpenings; }
+    public void setNumberOfOpenings(Integer numberOfOpenings) { this.numberOfOpenings = numberOfOpenings; }
     public String getSalaryRange() { return salaryRange; }
     public void setSalaryRange(String salaryRange) { this.salaryRange = salaryRange; }
     public Instant getApplicationDeadline() { return applicationDeadline; }

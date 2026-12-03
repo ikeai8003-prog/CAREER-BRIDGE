@@ -7,9 +7,12 @@ import com.careerbridge.companies.Company;
 import com.careerbridge.companies.CompanyRepository;
 import com.careerbridge.config.ApiException;
 import com.careerbridge.jobs.Job;
+import com.careerbridge.jobs.JobContentAndDocumentService;
+import com.careerbridge.jobs.JobDocument;
 import com.careerbridge.jobs.JobRepository;
 import com.careerbridge.notifications.NotificationService;
 import com.careerbridge.profiles.CareerGapPassportEntry;
+import com.careerbridge.profiles.OrganizationProfileRevisionService;
 import com.careerbridge.profiles.PassportRepository;
 import com.careerbridge.profiles.Profile;
 import com.careerbridge.profiles.ProfileRepository;
@@ -18,6 +21,7 @@ import com.careerbridge.security.SecurityUtils;
 import com.careerbridge.users.User;
 import com.careerbridge.users.UserRepository;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -31,6 +35,7 @@ import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -55,6 +60,9 @@ public class EmployerController {
     private final CompanyRepository companyRepository;
     private final NotificationService notificationService;
     private final com.careerbridge.infrastructure.DomainEventPublisher domainEventPublisher;
+    private final OrganizationProfileRevisionService profileRevisionService;
+    private final JobContentAndDocumentService jobContentAndDocumentService;
+    private final CompanyJobConfigurationService companyJobConfigService;
 
     public EmployerController(
             JobRepository jobRepository,
@@ -64,7 +72,10 @@ public class EmployerController {
             PassportRepository passportRepository,
             CompanyRepository companyRepository,
             NotificationService notificationService,
-            com.careerbridge.infrastructure.DomainEventPublisher domainEventPublisher
+            com.careerbridge.infrastructure.DomainEventPublisher domainEventPublisher,
+            OrganizationProfileRevisionService profileRevisionService,
+            JobContentAndDocumentService jobContentAndDocumentService,
+            CompanyJobConfigurationService companyJobConfigService
     ) {
         this.jobRepository = jobRepository;
         this.jobApplicationRepository = jobApplicationRepository;
@@ -74,6 +85,9 @@ public class EmployerController {
         this.companyRepository = companyRepository;
         this.notificationService = notificationService;
         this.domainEventPublisher = domainEventPublisher;
+        this.profileRevisionService = profileRevisionService;
+        this.jobContentAndDocumentService = jobContentAndDocumentService;
+        this.companyJobConfigService = companyJobConfigService;
     }
 
     @GetMapping("/verification-status")
@@ -133,27 +147,12 @@ public class EmployerController {
     public Map<String, Object> listEmployerJobs() {
         AuthenticatedUser current = SecurityUtils.requireCurrentUser();
         List<Job> jobs = jobRepository.findByEmployerIdOrderByCreatedAtDesc(current.getId());
+        Map<String, JobDocument> docsByJob = jobContentAndDocumentService.getDocumentsByJobIds(
+                jobs.stream().map(Job::getId).toList()
+        );
         List<Map<String, Object>> result = new ArrayList<>();
         for (Job job : jobs) {
-            Map<String, Object> map = new LinkedHashMap<>();
-            map.put("id", job.getId());
-            map.put("employerId", job.getEmployerId());
-            map.put("title", job.getTitle());
-            map.put("companyName", job.getCompanyName());
-            map.put("companyLogo", job.getCompanyLogo());
-            map.put("description", job.getDescription());
-            map.put("responsibilities", job.getResponsibilities());
-            map.put("requirements", job.getRequirements());
-            map.put("requiredSkills", job.getRequiredSkills());
-            map.put("location", job.getLocation());
-            map.put("workMode", job.getWorkMode());
-            map.put("employmentType", job.getEmploymentType());
-            map.put("isReturnship", job.getIsReturnship());
-            map.put("minExperienceYears", job.getMinExperienceYears());
-            map.put("salaryRange", job.getSalaryRange());
-            map.put("status", job.getStatus());
-            map.put("createdAt", job.getCreatedAt());
-            map.put("updatedAt", job.getUpdatedAt());
+            Map<String, Object> map = jobContentAndDocumentService.enrichJobMap(job, docsByJob.get(job.getId()));
             map.put("_count", Map.of("applications", jobApplicationRepository.countByJobId(job.getId())));
             result.add(map);
         }
@@ -165,41 +164,59 @@ public class EmployerController {
     @Transactional
     public Map<String, Object> createJob(@RequestBody Map<String, Object> body) {
         AuthenticatedUser current = SecurityUtils.requireCurrentUser();
-        String title = str(body.get("title"));
-        String companyName = str(body.get("companyName"));
-        String description = str(body.get("description"));
-        String requiredSkills = str(body.get("requiredSkills"));
-        String location = str(body.get("location"));
+        ensureRecruiterOrAdmin(current);
 
-        if (title == null || companyName == null || description == null || requiredSkills == null || location == null) {
+        // Enforce approved company profile derived strictly from authenticated recruiter (ignore client-supplied companyName/companyId)
+        Company approvedCompany = companyJobConfigService.requireApprovedCompanyForJobPosting(current);
+
+        String rawJobRole = str(body.get("jobRole"));
+        String rawTitle = str(body.get("title"));
+        String description = body.get("description") != null ? body.get("description").toString() : null;
+        String location = str(body.get("location"));
+        boolean hasSkills = (body.get("requiredSkills") != null && !body.get("requiredSkills").toString().trim().isEmpty())
+                || (body.get("requiredSkillsList") instanceof java.util.Collection<?> c && !c.isEmpty());
+
+        if (description == null || description.trim().isEmpty() || !hasSkills || location == null) {
             throw new ApiException(HttpStatus.BAD_REQUEST,
-                    "Title, company name, description, required skills, and location are required.");
+                    "Description, required skills, and location are required.");
         }
+
+        CompanyJobConfigurationService.ValidatedRoleAndTitle validated =
+                companyJobConfigService.validateActiveSelections(approvedCompany.getId(), rawJobRole, rawTitle);
 
         Job job = new Job();
         job.setEmployerId(current.getId());
-        job.setTitle(title);
-        job.setCompanyName(companyName);
-        job.setDescription(description);
-        job.setResponsibilities(str(body.get("responsibilities")));
-        job.setRequirements(str(body.get("requirements")));
-        job.setRequiredSkills(requiredSkills);
+        job.setCompanyId(approvedCompany.getId());
+        job.setCompanyName(approvedCompany.getName());
+        job.setJobRole(validated.jobRole());
+        job.setTitle(validated.jobTitle());
         job.setLocation(location);
         job.setWorkMode(str(body.get("workMode")) != null ? str(body.get("workMode")) : "HYBRID");
         job.setEmploymentType(str(body.get("employmentType")) != null ? str(body.get("employmentType")) : "RETURNERSHIP");
-        job.setIsReturnship(body.get("isReturnship") == null || Boolean.TRUE.equals(body.get("isReturnship")));
-        job.setMinExperienceYears(body.get("minExperienceYears") instanceof Number n ? n.intValue() : 2);
         job.setSalaryRange(str(body.get("salaryRange")));
-        job.setStatus("ACTIVE");
-        jobRepository.save(job);
-        domainEventPublisher.publish(
-                "careerbridge.job.posted",
-                current.getId(),
-                "JOB_POSTED",
-                Map.of("jobId", job.getId(), "title", title, "companyName", companyName)
-        );
+        String requestedStatus = str(body.get("status"));
+        String targetStatus = requestedStatus != null ? requestedStatus.toUpperCase() : "ACTIVE";
+        if (!Set.of("ACTIVE", "DRAFT").contains(targetStatus)) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "New job status must be ACTIVE or DRAFT.");
+        }
+        job.setStatus(targetStatus);
 
-        return Map.of("message", "Job posting published", "job", job);
+        jobContentAndDocumentService.applyJobPayload(job, body, false);
+        job = jobRepository.save(job);
+        jobContentAndDocumentService.linkDocumentToJob(job, current, body.get("documentId"), body.get("removeDocument"));
+
+        JobDocument linkedDoc = jobContentAndDocumentService.getDocumentsByJobIds(List.of(job.getId())).get(job.getId());
+        if ("ACTIVE".equals(targetStatus)) {
+            domainEventPublisher.publish(
+                    "careerbridge.job.posted",
+                    current.getId(),
+                    "JOB_POSTED",
+                    Map.of("jobId", job.getId(), "title", job.getTitle(), "jobRole", job.getJobRole(), "companyName", approvedCompany.getName())
+            );
+        }
+
+        String msg = "DRAFT".equals(targetStatus) ? "Job saved as draft" : "Job posting published";
+        return Map.of("message", msg, "job", jobContentAndDocumentService.enrichJobMap(job, linkedDoc));
     }
 
     @PutMapping("/jobs/{id}")
@@ -210,24 +227,126 @@ public class EmployerController {
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Job not found."));
         ensureOwnsJobOrAdmin(current, job);
 
-        if (body.containsKey("title") && str(body.get("title")) != null) job.setTitle(str(body.get("title")));
-        if (body.containsKey("companyName") && str(body.get("companyName")) != null) job.setCompanyName(str(body.get("companyName")));
-        if (body.containsKey("description") && str(body.get("description")) != null) job.setDescription(str(body.get("description")));
-        if (body.containsKey("responsibilities")) job.setResponsibilities(str(body.get("responsibilities")));
-        if (body.containsKey("requirements")) job.setRequirements(str(body.get("requirements")));
-        if (body.containsKey("requiredSkills") && str(body.get("requiredSkills")) != null) job.setRequiredSkills(str(body.get("requiredSkills")));
+        Company company = companyJobConfigService.findRecruiterCompany(job.getEmployerId());
+        if (!"ADMIN".equalsIgnoreCase(current.getRole())) {
+            company = companyJobConfigService.requireApprovedCompanyForJobPosting(current);
+        }
+        if (company != null) {
+            job.setCompanyId(company.getId());
+            job.setCompanyName(company.getName());
+        }
+
+        if (body.containsKey("jobRole") || body.containsKey("title")) {
+            String targetRole = body.containsKey("jobRole") ? str(body.get("jobRole")) : job.getJobRole();
+            String targetTitle = body.containsKey("title") ? str(body.get("title")) : job.getTitle();
+            if (company != null) {
+                var validated = companyJobConfigService.validateActiveSelections(company.getId(), targetRole, targetTitle);
+                job.setJobRole(validated.jobRole());
+                job.setTitle(validated.jobTitle());
+            } else {
+                if (targetRole != null) job.setJobRole(targetRole);
+                if (targetTitle != null) job.setTitle(targetTitle);
+            }
+        }
         if (body.containsKey("location") && str(body.get("location")) != null) job.setLocation(str(body.get("location")));
         if (body.containsKey("workMode") && str(body.get("workMode")) != null) job.setWorkMode(str(body.get("workMode")));
         if (body.containsKey("employmentType") && str(body.get("employmentType")) != null) job.setEmploymentType(str(body.get("employmentType")));
-        if (body.containsKey("isReturnship")) job.setIsReturnship(Boolean.TRUE.equals(body.get("isReturnship")));
-        if (body.containsKey("minExperienceYears") && body.get("minExperienceYears") instanceof Number n) {
-            job.setMinExperienceYears(n.intValue());
-        }
         if (body.containsKey("salaryRange")) job.setSalaryRange(str(body.get("salaryRange")));
-        if (body.containsKey("status") && str(body.get("status")) != null) job.setStatus(str(body.get("status")));
-        jobRepository.save(job);
+        if (body.containsKey("status") && str(body.get("status")) != null) {
+            String nextStatus = str(body.get("status")).toUpperCase();
+            if (!Set.of("ACTIVE", "DRAFT", "PAUSED", "CLOSED").contains(nextStatus)) {
+                throw new ApiException(HttpStatus.BAD_REQUEST, "Invalid job status. Must be ACTIVE, DRAFT, PAUSED, or CLOSED.");
+            }
+            if ("ACTIVE".equals(nextStatus) && !"ADMIN".equalsIgnoreCase(current.getRole())) {
+                companyJobConfigService.requireApprovedCompanyForJobPosting(current);
+            }
+            job.setStatus(nextStatus);
+        }
 
-        return Map.of("message", "Job updated", "job", job);
+        jobContentAndDocumentService.applyJobPayload(job, body, true);
+        job = jobRepository.save(job);
+        jobContentAndDocumentService.linkDocumentToJob(job, current, body.get("documentId"), body.get("removeDocument"));
+
+        JobDocument linkedDoc = jobContentAndDocumentService.getDocumentsByJobIds(List.of(job.getId())).get(job.getId());
+        return Map.of("message", "Job updated", "job", jobContentAndDocumentService.enrichJobMap(job, linkedDoc));
+    }
+
+    // =========================================================================
+    // COMPANY-SPECIFIC JOB ROLE & JOB TITLE CONFIGURATION
+    // =========================================================================
+
+    @GetMapping("/job-configs")
+    public Map<String, Object> getJobConfigurations(
+            @RequestParam(value = "type", required = false) String type,
+            @RequestParam(value = "activeOnly", defaultValue = "false") boolean activeOnly
+    ) {
+        AuthenticatedUser current = SecurityUtils.requireCurrentUser();
+        ensureRecruiterOrAdmin(current);
+        return companyJobConfigService.getConfigurationOverview(current, type, activeOnly);
+    }
+
+    @PostMapping("/job-configs")
+    @ResponseStatus(HttpStatus.CREATED)
+    public Map<String, Object> createJobConfig(@RequestBody Map<String, Object> body) {
+        AuthenticatedUser current = SecurityUtils.requireCurrentUser();
+        ensureRecruiterOrAdmin(current);
+        CompanyJobConfig saved = companyJobConfigService.createManualOption(
+                current,
+                str(body.get("configType")),
+                str(body.get("name"))
+        );
+        return Map.of("message", "Configuration option added.", "item", saved);
+    }
+
+    @PostMapping("/job-configs/bulk")
+    @ResponseStatus(HttpStatus.CREATED)
+    @SuppressWarnings("unchecked")
+    public Map<String, Object> confirmJobConfigImport(@RequestBody Map<String, Object> body) {
+        AuthenticatedUser current = SecurityUtils.requireCurrentUser();
+        ensureRecruiterOrAdmin(current);
+        List<String> items = body.get("items") instanceof List<?> rawList
+                ? rawList.stream().filter(java.util.Objects::nonNull).map(Object::toString).toList()
+                : List.of();
+        return companyJobConfigService.bulkConfirmSave(
+                current,
+                str(body.get("configType")),
+                items,
+                str(body.get("sourceDocumentName"))
+        );
+    }
+
+    @PostMapping("/job-configs/extract")
+    public Map<String, Object> extractJobConfigFromDocument(
+            @RequestParam("file") MultipartFile file,
+            @RequestParam("configType") String configType
+    ) {
+        AuthenticatedUser current = SecurityUtils.requireCurrentUser();
+        ensureRecruiterOrAdmin(current);
+        return companyJobConfigService.extractFromDocument(current, configType, file);
+    }
+
+    @PutMapping("/job-configs/{id}")
+    public Map<String, Object> updateJobConfig(@PathVariable String id, @RequestBody Map<String, Object> body) {
+        AuthenticatedUser current = SecurityUtils.requireCurrentUser();
+        ensureRecruiterOrAdmin(current);
+        Boolean active = body.containsKey("isActive")
+                ? (Boolean.TRUE.equals(body.get("isActive")) || "true".equalsIgnoreCase(String.valueOf(body.get("isActive"))))
+                : null;
+        CompanyJobConfig updated = companyJobConfigService.updateConfig(
+                current,
+                id,
+                body.containsKey("name") ? str(body.get("name")) : null,
+                active
+        );
+        return Map.of("message", "Configuration option updated.", "item", updated);
+    }
+
+    @DeleteMapping("/job-configs/{id}")
+    public Map<String, Object> deleteJobConfig(@PathVariable String id) {
+        AuthenticatedUser current = SecurityUtils.requireCurrentUser();
+        ensureRecruiterOrAdmin(current);
+        companyJobConfigService.deleteConfig(current, id);
+        return Map.of("message", "Configuration option deleted.");
     }
 
     @RequestMapping(value = "/jobs/{id}/status", method = {RequestMethod.PUT, RequestMethod.PATCH})
@@ -241,9 +360,19 @@ public class EmployerController {
         if (status == null) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "status is required.");
         }
-        job.setStatus(status.toUpperCase());
-        jobRepository.save(job);
-        return Map.of("message", "Job status updated", "job", job);
+        String normalized = status.toUpperCase();
+        if (!Set.of("ACTIVE", "DRAFT", "PAUSED", "CLOSED").contains(normalized)) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Invalid status. Allowed: ACTIVE, DRAFT, PAUSED, CLOSED.");
+        }
+        if ("ACTIVE".equals(normalized) && !"ADMIN".equalsIgnoreCase(current.getRole())) {
+            Company company = companyJobConfigService.requireApprovedCompanyForJobPosting(current);
+            job.setCompanyId(company.getId());
+            job.setCompanyName(company.getName());
+        }
+        job.setStatus(normalized);
+        job = jobRepository.save(job);
+        JobDocument linkedDoc = jobContentAndDocumentService.getDocumentsByJobIds(List.of(job.getId())).get(job.getId());
+        return Map.of("message", "Job status updated", "job", jobContentAndDocumentService.enrichJobMap(job, linkedDoc));
     }
 
     @DeleteMapping("/jobs/{id}")
@@ -253,8 +382,79 @@ public class EmployerController {
         Job job = jobRepository.findById(id)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Job not found."));
         ensureOwnsJobOrAdmin(current, job);
+        jobContentAndDocumentService.deleteDocumentsForJob(id);
         jobRepository.delete(job);
         return Map.of("message", "Job deleted");
+    }
+
+    @PostMapping("/jobs/documents")
+    @ResponseStatus(HttpStatus.CREATED)
+    public Map<String, Object> uploadJobDocumentDraft(
+            @RequestParam("file") MultipartFile file,
+            @RequestParam(value = "jobId", required = false) String jobId
+    ) {
+        AuthenticatedUser current = SecurityUtils.requireCurrentUser();
+        ensureRecruiterOrAdmin(current);
+        Job existingJob = null;
+        if (jobId != null && !jobId.isBlank()) {
+            existingJob = jobRepository.findById(jobId)
+                    .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Job not found."));
+            ensureOwnsJobOrAdmin(current, existingJob);
+        }
+        JobDocument doc = jobContentAndDocumentService.uploadJobDocument(file, current, existingJob != null ? existingJob.getId() : null, existingJob);
+        return Map.of(
+                "message", "Job description document uploaded successfully.",
+                "document", jobContentAndDocumentService.toDocumentMetadata(doc)
+        );
+    }
+
+    @PostMapping("/jobs/{id}/document")
+    @ResponseStatus(HttpStatus.CREATED)
+    public Map<String, Object> uploadDocumentForExistingJob(
+            @PathVariable String id,
+            @RequestParam("file") MultipartFile file
+    ) {
+        AuthenticatedUser current = SecurityUtils.requireCurrentUser();
+        ensureRecruiterOrAdmin(current);
+        Job job = jobRepository.findById(id)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Job not found."));
+        ensureOwnsJobOrAdmin(current, job);
+        JobDocument doc = jobContentAndDocumentService.uploadJobDocument(file, current, job.getId(), job);
+        return Map.of(
+                "message", "Job description document uploaded and linked to job.",
+                "document", jobContentAndDocumentService.toDocumentMetadata(doc)
+        );
+    }
+
+    @GetMapping("/jobs/documents/{docId}")
+    public ResponseEntity<byte[]> streamRecruiterDocument(
+            @PathVariable String docId,
+            @RequestParam(value = "disposition", defaultValue = "inline") String disposition
+    ) {
+        AuthenticatedUser current = SecurityUtils.requireCurrentUser();
+        ensureRecruiterOrAdmin(current);
+        boolean inline = !"attachment".equalsIgnoreCase(disposition);
+        return jobContentAndDocumentService.streamDocumentForOwner(docId, current, inline);
+    }
+
+    @DeleteMapping("/jobs/documents/{docId}")
+    @Transactional
+    public Map<String, Object> deleteRecruiterDocument(@PathVariable String docId) {
+        AuthenticatedUser current = SecurityUtils.requireCurrentUser();
+        ensureRecruiterOrAdmin(current);
+        jobContentAndDocumentService.deleteDocumentById(docId, current);
+        return Map.of("message", "Uploaded job description document deleted.");
+    }
+
+    @DeleteMapping("/jobs/{id}/document")
+    @Transactional
+    public Map<String, Object> deleteJobDocument(@PathVariable String id) {
+        AuthenticatedUser current = SecurityUtils.requireCurrentUser();
+        Job job = jobRepository.findById(id)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Job not found."));
+        ensureOwnsJobOrAdmin(current, job);
+        jobContentAndDocumentService.deleteDocumentsForJob(id);
+        return Map.of("message", "Job description document removed.");
     }
 
     @GetMapping("/jobs/{id}/applicants")
@@ -325,11 +525,12 @@ public class EmployerController {
 
         notificationService.createNotification(
                 app.getUserId(),
+                null,
+                "Job Opportunities",
                 "Application Update: " + job.getTitle(),
                 "Your application status at " + job.getCompanyName() + " changed to " + normalized + ".",
                 "APPLICATION",
-                "Job Opportunities",
-                "CAREER_BREAK",
+                app.getId(),
                 current.getId(),
                 job.getCompanyName(),
                 "RETURNER"
@@ -403,11 +604,12 @@ public class EmployerController {
 
         notificationService.createNotification(
                 app.getUserId(),
+                null,
+                "Interviews",
                 "Interview Scheduled: " + job.getTitle(),
                 interviewType + " interview scheduled on " + interviewDate + " at " + interviewTime + ".",
                 "INTERVIEW",
-                "Interviews",
-                "CAREER_BREAK",
+                app.getId(),
                 current.getId(),
                 job.getCompanyName(),
                 "RETURNER"
@@ -482,7 +684,7 @@ public class EmployerController {
         return Map.of("candidates", candidates);
     }
 
-    @GetMapping("/company")
+    @GetMapping({"/company", "/profile", "/settings/profile"})
     public Map<String, Object> getCompany() {
         AuthenticatedUser current = SecurityUtils.requireCurrentUser();
         Profile profile = profileRepository.findByUserId(current.getId()).orElse(null);
@@ -495,37 +697,28 @@ public class EmployerController {
             fallback.setDescription(profile != null ? profile.getBio() : null);
             return companyRepository.save(fallback);
         });
-        return Map.of("company", company, "profile", ResponseMapper.profileMap(profile));
+        return profileRevisionService.getCompanyProfileState(company, profile);
     }
 
-    @PutMapping("/company")
+    @RequestMapping(value = {"/company", "/company/revisions", "/profile", "/settings/profile"}, method = {RequestMethod.PUT, RequestMethod.POST})
     @Transactional
     public Map<String, Object> updateCompany(@RequestBody Map<String, Object> body) {
         AuthenticatedUser current = SecurityUtils.requireCurrentUser();
+        requireVerifiedCompany(current.getId());
+        Profile profile = profileRepository.findByUserId(current.getId()).orElse(null);
         Company company = companyRepository.findByOwnerUserId(current.getId()).orElseGet(() -> {
             Company c = new Company();
             c.setOwnerUserId(current.getId());
             c.setName("Partner Organization");
-            return c;
+            return companyRepository.save(c);
         });
-
-        if (str(body.get("name")) != null) company.setName(str(body.get("name")));
-        if (str(body.get("companyName")) != null) company.setName(str(body.get("companyName")));
-        if (body.containsKey("industry")) company.setIndustry(str(body.get("industry")));
-        if (body.containsKey("location")) company.setLocation(str(body.get("location")));
-        if (body.containsKey("website")) company.setWebsite(str(body.get("website")));
-        if (body.containsKey("description")) company.setDescription(str(body.get("description")));
-        companyRepository.save(company);
-
-        profileRepository.findByUserId(current.getId()).ifPresent(p -> {
-            p.setHeadline("Hiring Partner @ " + company.getName());
-            if (company.getDescription() != null) p.setBio(company.getDescription());
-            if (company.getIndustry() != null) p.setPreviousIndustry(company.getIndustry());
-            if (company.getLocation() != null) p.setPreferredLocation(company.getLocation());
-            profileRepository.save(p);
-        });
-
-        return Map.of("message", "Company profile updated", "company", company);
+        if (!current.getId().equals(company.getOwnerUserId())) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "Not authorized to modify another organization's company profile.");
+        }
+        String submitterName = profile != null && profile.getFullName() != null
+                ? profile.getFullName()
+                : current.getEmail();
+        return profileRevisionService.submitCompanyRevision(company, current, submitterName, body);
     }
 
     private Company requireVerifiedCompany(String userId) {
@@ -557,6 +750,13 @@ public class EmployerController {
     private void ensureOwnsJobOrAdmin(AuthenticatedUser current, Job job) {
         if (!current.getId().equals(job.getEmployerId()) && !"ADMIN".equalsIgnoreCase(current.getRole())) {
             throw new ApiException(HttpStatus.FORBIDDEN, "Not authorized.");
+        }
+    }
+
+    private void ensureRecruiterOrAdmin(AuthenticatedUser current) {
+        String role = current.getRole() != null ? current.getRole().toUpperCase() : "";
+        if (!"EMPLOYER".equals(role) && !"ADMIN".equals(role)) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "Only authorized recruiters can manage job postings or documents.");
         }
     }
 

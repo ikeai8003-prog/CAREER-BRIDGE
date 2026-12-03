@@ -119,6 +119,10 @@ public class AppProperties {
     public static class Storage {
         private String mode = "local";
         private String uploadDir = "./uploads";
+        private String privateDir = "./private-uploads";
+        private long maxJobDocumentBytes = 10L * 1024L * 1024L;
+        private long maxCommunityImageBytes = 5L * 1024L * 1024L;
+        private long maxCommunityResourceBytes = 10L * 1024L * 1024L;
         private String s3Endpoint = "";
         private String s3Bucket = "career-bridge-files";
         private String s3AccessKey = "";
@@ -138,6 +142,38 @@ public class AppProperties {
 
         public void setUploadDir(String uploadDir) {
             this.uploadDir = uploadDir;
+        }
+
+        public String getPrivateDir() {
+            return privateDir;
+        }
+
+        public void setPrivateDir(String privateDir) {
+            this.privateDir = privateDir;
+        }
+
+        public long getMaxJobDocumentBytes() {
+            return maxJobDocumentBytes;
+        }
+
+        public void setMaxJobDocumentBytes(long maxJobDocumentBytes) {
+            this.maxJobDocumentBytes = maxJobDocumentBytes;
+        }
+
+        public long getMaxCommunityImageBytes() {
+            return maxCommunityImageBytes;
+        }
+
+        public void setMaxCommunityImageBytes(long maxCommunityImageBytes) {
+            this.maxCommunityImageBytes = maxCommunityImageBytes;
+        }
+
+        public long getMaxCommunityResourceBytes() {
+            return maxCommunityResourceBytes;
+        }
+
+        public void setMaxCommunityResourceBytes(long maxCommunityResourceBytes) {
+            this.maxCommunityResourceBytes = maxCommunityResourceBytes;
         }
 
         public String getS3Endpoint() {

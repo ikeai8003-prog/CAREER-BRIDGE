@@ -1,6 +1,10 @@
 package com.careerbridge;
 
+import com.careerbridge.companies.Company;
+import com.careerbridge.companies.CompanyRepository;
 import com.careerbridge.profiles.ProfileRepository;
+import com.careerbridge.recruiters.CompanyJobConfig;
+import com.careerbridge.recruiters.CompanyJobConfigRepository;
 import com.careerbridge.users.User;
 import com.careerbridge.users.UserRepository;
 import org.junit.jupiter.api.Test;
@@ -47,6 +51,12 @@ class CareerBridgeHybridApiTests {
 
     @Autowired
     private ProfileRepository profileRepository;
+
+    @Autowired
+    private CompanyRepository companyRepository;
+
+    @Autowired
+    private CompanyJobConfigRepository companyJobConfigRepository;
 
     @Autowired
     private PasswordEncoder passwordEncoder;
@@ -149,9 +159,27 @@ class CareerBridgeHybridApiTests {
         String employerToken = empJson.get("token").asText();
         String employerId = empJson.get("user").get("id").asText();
 
+        Company empCompany = companyRepository.findByOwnerUserId(employerId).orElseThrow();
+        empCompany.setVerificationStatus("VERIFIED");
+        empCompany = companyRepository.save(empCompany);
+
+        CompanyJobConfig roleCfg = new CompanyJobConfig();
+        roleCfg.setCompanyId(empCompany.getId());
+        roleCfg.setConfigType("JOB_ROLE");
+        roleCfg.setName("Backend Engineering");
+        roleCfg.setIsActive(true);
+        companyJobConfigRepository.save(roleCfg);
+
+        CompanyJobConfig titleCfg = new CompanyJobConfig();
+        titleCfg.setCompanyId(empCompany.getId());
+        titleCfg.setConfigType("JOB_TITLE");
+        titleCfg.setName("Spring Boot Returnship Engineer");
+        titleCfg.setIsActive(true);
+        companyJobConfigRepository.save(titleCfg);
+
         Map<String, Object> newJob = Map.of(
+                "jobRole", "Backend Engineering",
                 "title", "Spring Boot Returnship Engineer",
-                "companyName", "Acme Returnships Ltd",
                 "description", "Build scalable Java Spring Boot and Python FastAPI hybrid microservices.",
                 "requiredSkills", "Java, Spring Boot, MySQL, Python",
                 "location", "Bengaluru (Hybrid)",

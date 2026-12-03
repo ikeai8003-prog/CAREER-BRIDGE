@@ -446,6 +446,15 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
                       <Compass className="w-3.5 h-3.5 text-[#F8E8ED]" />
                       <span>Career Gap Passport™</span>
                     </button>
+                    {hasNeed('MENTORSHIP_COMMUNITY') && (
+                      <button
+                        onClick={() => onNavigate('community')}
+                        className="px-4 py-2 rounded-xl bg-[#A84F70] hover:bg-[#8E3E5C] text-white font-bold text-xs transition-colors flex items-center gap-1.5 shadow-xs"
+                      >
+                        <Users className="w-3.5 h-3.5" />
+                        <span>Mentorship &amp; Community</span>
+                      </button>
+                    )}
                   </div>
                 </div>
                 <div className="absolute -right-12 -bottom-12 w-64 h-64 rounded-full bg-white/10 blur-2xl pointer-events-none" />

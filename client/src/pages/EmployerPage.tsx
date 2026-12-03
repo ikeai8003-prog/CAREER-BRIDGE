@@ -1,7 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
 import api from '../services/api';
-import { Job, JobApplication } from '../types';
+import { Job, JobApplication, JobDocumentMeta, CompanyJobConfigItem } from '../types';
+import { CompanyProfileSettingsSection } from '../components/settings/CompanyProfileSettingsSection';
+import { JobConfigurationSettingsSection } from '../components/settings/JobConfigurationSettingsSection';
+import { RichJobDescriptionEditor, BulletListBuilder } from '../components/jobs/RichJobDescriptionEditor';
+import { SearchableSelectDropdown } from '../components/jobs/SearchableSelectDropdown';
+import { JobDocumentUploadBox } from '../components/jobs/JobDocumentUploadBox';
+import { stripHtmlToText } from '../components/jobs/SafeJobDescription';
 import {
   Building2,
   Plus,
@@ -48,6 +54,7 @@ export const EmployerPage: React.FC<EmployerPageProps> = ({
   const normalizeSection = (sec: string) => {
     if (sec === 'employer' || sec === 'overview' || sec === 'dashboard') return 'overview';
     const clean = sec.startsWith('employer-') ? sec.replace('employer-', '') : sec;
+    if (clean === 'company') return 'settings';
     if (clean === 'shortlisted' || clean === 'shortlisted-candidates') return 'shortlist';
     if (clean === 'manage-jobs') return 'jobs';
     if (clean === 'browse-candidates') return 'candidates';
@@ -55,9 +62,13 @@ export const EmployerPage: React.FC<EmployerPageProps> = ({
   };
 
   const [activeSection, setActiveSection] = useState<string>(normalizeSection(initialSection));
+  const [settingsSubTab, setSettingsSubTab] = useState<'profile' | 'job-config' | 'preferences'>('profile');
 
   useEffect(() => {
     setActiveSection(normalizeSection(initialSection));
+    if (initialSection === 'employer-company' || initialSection === 'company') {
+      setSettingsSubTab('profile');
+    }
   }, [initialSection]);
 
   const [jobs, setJobs] = useState<Job[]>([]);
@@ -106,26 +117,46 @@ export const EmployerPage: React.FC<EmployerPageProps> = ({
     isVerified: true,
   });
 
-  // Post Job form state
-  const [postFormData, setPostFormData] = useState({
+  // Post / Edit Job form state
+  const [editingJobId, setEditingJobId] = useState<string | null>(null);
+  const [uploadedJobDoc, setUploadedJobDoc] = useState<JobDocumentMeta | null>(null);
+  const [removeExistingDoc, setRemoveExistingDoc] = useState(false);
+
+  // Company & Job Role / Job Title configurations
+  const [registeredCompanyName, setRegisteredCompanyName] = useState<string>('');
+  const [hasApprovedCompany, setHasApprovedCompany] = useState<boolean>(true);
+  const [companyApprovalMessage, setCompanyApprovalMessage] = useState<string>('');
+  const [activeJobRoles, setActiveJobRoles] = useState<CompanyJobConfigItem[]>([]);
+  const [activeJobTitles, setActiveJobTitles] = useState<CompanyJobConfigItem[]>([]);
+
+  const createDefaultJobForm = () => ({
+    jobRole: '',
     title: '',
-    companyName: '',
     department: '',
     description: '',
-    responsibilities: '',
-    requirements: '',
+    responsibilitiesList: [] as string[],
+    requiredSkillsList: [] as string[],
     requiredSkills: '',
-    preferredSkills: '',
-    minExperienceYears: 0,
+    qualificationsList: [] as string[],
+    benefitsList: [] as string[],
+    minExperienceYears: 2,
+    requiredExperience: '2–5 years',
     salaryRange: '',
     location: '',
     workMode: 'HYBRID',
     employmentType: 'RETURNERSHIP',
+    workingHours: 'Flexible Core Hours',
+    flexibleWorkingHours: true,
+    partTimeAvailable: false,
+    isReturnship: true,
+    careerBreakFriendly: true,
+    maternityReturnerFriendly: false,
+    trainingAndRejoiningSupport: '',
     applicationDeadline: '',
     numberOfOpenings: 1,
-    careerGapFriendly: true,
-    flexibleHours: true,
   });
+
+  const [postFormData, setPostFormData] = useState(createDefaultJobForm());
 
   const showNotification = (msg: string) => {
     setActionNotice(msg);
@@ -191,7 +222,7 @@ export const EmployerPage: React.FC<EmployerPageProps> = ({
         // Handled by api.ts if rejected
       });
 
-      const [jobsRes, metricsRes, candRes, compRes] = await Promise.all([
+      const [jobsRes, metricsRes, candRes, compRes, cfgRes] = await Promise.all([
         api.getEmployerJobs().catch(() => ({ jobs: [] })),
         api.getEmployerMetrics().catch(() => ({
           metrics: {
@@ -203,6 +234,7 @@ export const EmployerPage: React.FC<EmployerPageProps> = ({
         })),
         api.getAuthorizedCandidates().catch(() => ({ candidates: [] })),
         api.getCompanyProfile().catch(() => ({ company: null })),
+        api.getEmployerJobConfigs({ activeOnly: true }).catch(() => null),
       ]);
 
       const loadedJobs = jobsRes.jobs || [];
@@ -211,6 +243,14 @@ export const EmployerPage: React.FC<EmployerPageProps> = ({
       setCandidates(candRes.candidates || []);
       if (compRes?.company) {
         setCompanyProfile((prev) => ({ ...prev, ...compRes.company }));
+        if (compRes.company.name) setRegisteredCompanyName(compRes.company.name);
+      }
+      if (cfgRes) {
+        setRegisteredCompanyName(cfgRes.companyName || cfgRes.company?.name || compRes?.company?.name || '');
+        setHasApprovedCompany(Boolean(cfgRes.hasApprovedCompany));
+        setCompanyApprovalMessage(cfgRes.approvalRequiredMessage || '');
+        setActiveJobRoles(cfgRes.roles || []);
+        setActiveJobTitles(cfgRes.titles || []);
       }
 
       // Collect all actual applicants from employer jobs
@@ -250,72 +290,197 @@ export const EmployerPage: React.FC<EmployerPageProps> = ({
     }
   };
 
-  const handlePostJob = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const refreshJobConfigurations = async () => {
+    try {
+      const cfgRes = await api.getEmployerJobConfigs({ activeOnly: true });
+      setRegisteredCompanyName(cfgRes.companyName || cfgRes.company?.name || '');
+      setHasApprovedCompany(Boolean(cfgRes.hasApprovedCompany));
+      setCompanyApprovalMessage(cfgRes.approvalRequiredMessage || '');
+      setActiveJobRoles(cfgRes.roles || []);
+      setActiveJobTitles(cfgRes.titles || []);
+    } catch {
+      // ignore
+    }
+  };
+
+  const startNewJobForm = () => {
+    setEditingJobId(null);
+    setUploadedJobDoc(null);
+    setRemoveExistingDoc(false);
+    setPostJobError(null);
+    setPostFormData(createDefaultJobForm());
+    refreshJobConfigurations();
+    setActiveSection('post-job');
+  };
+
+  const startEditingJob = (job: Job) => {
+    setEditingJobId(job.id);
+    setUploadedJobDoc(job.document || null);
+    setRemoveExistingDoc(false);
+    setPostJobError(null);
+    refreshJobConfigurations();
+
+    const parsedSkills =
+      job.requiredSkillsList && job.requiredSkillsList.length > 0
+        ? job.requiredSkillsList
+        : (job.requiredSkills || '')
+            .split(',')
+            .map((s) => s.trim())
+            .filter(Boolean);
+    const parsedResp =
+      job.responsibilitiesList && job.responsibilitiesList.length > 0
+        ? job.responsibilitiesList
+        : (job.responsibilities || '')
+            .split(/\r?\n/)
+            .map((s) => s.trim())
+            .filter(Boolean);
+    const parsedQuals =
+      job.qualificationsList && job.qualificationsList.length > 0
+        ? job.qualificationsList
+        : (job.requirements || '')
+            .split(/\r?\n/)
+            .map((s) => s.trim())
+            .filter(Boolean);
+
+    setPostFormData({
+      jobRole: job.jobRole || '',
+      title: job.title || '',
+      department: job.department || '',
+      description: job.description || '',
+      responsibilitiesList: parsedResp,
+      requiredSkillsList: parsedSkills,
+      requiredSkills: parsedSkills.join(', '),
+      qualificationsList: parsedQuals,
+      benefitsList: job.benefitsList || [],
+      minExperienceYears: job.minExperienceYears ?? 2,
+      requiredExperience: job.requiredExperience || `${job.minExperienceYears ?? 2}+ years`,
+      salaryRange: job.salaryRange || '',
+      location: job.location || '',
+      workMode: job.workMode || 'HYBRID',
+      employmentType: job.employmentType || 'RETURNERSHIP',
+      workingHours: job.workingHours || '',
+      flexibleWorkingHours: Boolean(job.flexibleWorkingHours),
+      partTimeAvailable: Boolean(job.partTimeAvailable),
+      isReturnship: job.isReturnship !== false,
+      careerBreakFriendly: job.careerBreakFriendly !== false,
+      maternityReturnerFriendly: Boolean(job.maternityReturnerFriendly),
+      trainingAndRejoiningSupport: job.trainingAndRejoiningSupport || '',
+      applicationDeadline: job.applicationDeadline ? String(job.applicationDeadline).slice(0, 10) : '',
+      numberOfOpenings: job.numberOfOpenings || 1,
+    });
+    setActiveSection('post-job');
+  };
+
+  const submitJobPosting = async (targetStatus: 'ACTIVE' | 'DRAFT' = 'ACTIVE') => {
     setPostJobError(null);
 
-    // 1. Mandatory field validation
-    if (!postFormData.title || postFormData.title.trim().length < 3) {
-      setPostJobError('Please enter a valid job title (at least 3 characters).');
+    const combinedSkills =
+      postFormData.requiredSkillsList.length > 0
+        ? postFormData.requiredSkillsList
+        : postFormData.requiredSkills
+            .split(',')
+            .map((s) => s.trim())
+            .filter(Boolean);
+
+    // 1. Mandatory validation
+    if (!hasApprovedCompany) {
+      setPostJobError(
+        companyApprovalMessage ||
+          'Please complete your Company Profile in Settings and submit it for Admin approval before posting a job.'
+      );
       return;
     }
-    if (!postFormData.companyName || postFormData.companyName.trim().length < 2) {
-      setPostJobError('Please enter a valid company name (at least 2 characters).');
+    if (activeJobRoles.length === 0 || activeJobTitles.length === 0) {
+      setPostJobError('Please configure Job Roles and Job Titles in Settings before posting a job.');
       return;
     }
-    if (!postFormData.requiredSkills || postFormData.requiredSkills.trim().length < 2) {
-      setPostJobError('Please list the required skills for this position.');
+    if (!postFormData.jobRole || !postFormData.jobRole.trim()) {
+      setPostJobError('Please select a Job Role from your configured options.');
+      return;
+    }
+    if (!postFormData.title || !postFormData.title.trim()) {
+      setPostJobError('Please select a Job Title from your configured options.');
+      return;
+    }
+    if (combinedSkills.length === 0) {
+      setPostJobError('Please add at least one required skill.');
       return;
     }
     if (!postFormData.location || postFormData.location.trim().length < 2) {
       setPostJobError('Please enter the job location or specify Remote.');
       return;
     }
-    if (!postFormData.description || postFormData.description.trim().length < 10) {
-      setPostJobError('Job description must be at least 10 characters.');
+    if (stripHtmlToText(postFormData.description).length < 10) {
+      setPostJobError('Job description must contain at least 10 characters of text.');
       return;
     }
 
+    const payload = {
+      jobRole: postFormData.jobRole.trim(),
+      title: postFormData.title.trim(),
+      department: postFormData.department.trim(),
+      description: postFormData.description,
+      responsibilitiesList: postFormData.responsibilitiesList,
+      responsibilities: postFormData.responsibilitiesList.join('\n'),
+      requiredSkillsList: combinedSkills,
+      requiredSkills: combinedSkills.join(', '),
+      qualificationsList: postFormData.qualificationsList,
+      requirements: postFormData.qualificationsList.join('\n'),
+      benefitsList: postFormData.benefitsList,
+      minExperienceYears: Number(postFormData.minExperienceYears) || 0,
+      requiredExperience: postFormData.requiredExperience.trim(),
+      salaryRange: postFormData.salaryRange.trim(),
+      location: postFormData.location.trim(),
+      workMode: postFormData.workMode,
+      employmentType: postFormData.employmentType,
+      workingHours: postFormData.workingHours.trim(),
+      flexibleWorkingHours: postFormData.flexibleWorkingHours,
+      partTimeAvailable: postFormData.partTimeAvailable,
+      isReturnship: postFormData.isReturnship,
+      careerBreakFriendly: postFormData.careerBreakFriendly,
+      maternityReturnerFriendly: postFormData.maternityReturnerFriendly,
+      trainingAndRejoiningSupport: postFormData.trainingAndRejoiningSupport.trim(),
+      applicationDeadline: postFormData.applicationDeadline || null,
+      numberOfOpenings: Number(postFormData.numberOfOpenings) || 1,
+      documentId: uploadedJobDoc?.id || null,
+      removeDocument: removeExistingDoc && !uploadedJobDoc,
+      employerId: user?.id,
+      status: targetStatus,
+    };
+
     try {
       setSubmittingJob(true);
-      const res = await api.createEmployerJob({
-        ...postFormData,
-        employerId: user?.id,
-      });
+      const res = editingJobId
+        ? await api.updateEmployerJob(editingJobId, payload)
+        : await api.createEmployerJob(payload);
 
       if (!res?.job?.id) {
         throw new Error('Database did not return a confirmed job record.');
       }
 
-      // 2. Prepend to local job list immediately
-      setJobs((prev) => [res.job, ...prev.filter((j) => j.id !== res.job.id)]);
-      showNotification('Returnship opportunity submitted to database successfully! Awaiting Administrator review.');
+      if (editingJobId) {
+        setJobs((prev) => prev.map((j) => (j.id === res.job.id ? res.job : j)));
+        showNotification(
+          targetStatus === 'DRAFT'
+            ? 'Job saved as draft.'
+            : 'Job posting updated and published successfully!'
+        );
+      } else {
+        setJobs((prev) => [res.job, ...prev.filter((j) => j.id !== res.job.id)]);
+        showNotification(
+          targetStatus === 'DRAFT'
+            ? 'Job saved as draft! Publish it from Manage Jobs whenever ready.'
+            : 'Job opportunity published successfully and is now visible in Career Comeback!'
+        );
+      }
 
-      // 3. Reset form with company defaults
-      setPostFormData({
-        title: '',
-        companyName: companyProfile.companyName || 'InnovateTech Solutions',
-        department: 'Engineering & Product',
-        description: '',
-        responsibilities: '',
-        requirements: '',
-        requiredSkills: '',
-        preferredSkills: '',
-        minExperienceYears: 2,
-        salaryRange: '₹18,00,000 - ₹25,00,000 / year',
-        location: 'Bengaluru, India / Hybrid',
-        workMode: 'HYBRID',
-        employmentType: 'RETURNERSHIP',
-        applicationDeadline: '2026-12-31',
-        numberOfOpenings: 2,
-        careerGapFriendly: true,
-        flexibleHours: true,
-      });
-
-      // 4. Navigate to My Jobs view
+      setEditingJobId(null);
+      setUploadedJobDoc(null);
+      setRemoveExistingDoc(false);
+      setPostFormData(createDefaultJobForm());
       setActiveSection('jobs');
     } catch (err: any) {
-      const errorMsg = err.message || 'Failed to submit job posting to database. Please check your inputs and try again.';
+      const errorMsg = err.message || 'Failed to save job posting. Please check your inputs and try again.';
       setPostJobError(errorMsg);
       console.error('Job submission failed:', err);
     } finally {
@@ -323,14 +488,23 @@ export const EmployerPage: React.FC<EmployerPageProps> = ({
     }
   };
 
+  const handlePostJob = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await submitJobPosting('ACTIVE');
+  };
+
   const handleToggleJobStatus = async (jobId: string, currentStatus: string) => {
-    const newStatus = currentStatus === 'PAUSED' ? 'ACTIVE' : 'PAUSED';
+    const newStatus = currentStatus === 'ACTIVE' ? 'PAUSED' : 'ACTIVE';
     try {
-      await api.updateEmployerJobStatus(jobId, newStatus as any);
+      const res = await api.updateEmployerJobStatus(jobId, newStatus as any);
       setJobs((prev) =>
-        prev.map((j) => (j.id === jobId ? { ...j, status: newStatus } : j))
+        prev.map((j) => (j.id === jobId ? (res?.job ? { ...j, ...res.job, status: newStatus } : { ...j, status: newStatus }) : j))
       );
-      showNotification(`Job listing ${newStatus === 'PAUSED' ? 'paused' : 'resumed'} successfully.`);
+      showNotification(
+        newStatus === 'ACTIVE'
+          ? 'Job listing published and visible in Career Comeback.'
+          : 'Job listing paused.'
+      );
     } catch (err: any) {
       alert(err.message || 'Failed to update job status.');
     }
@@ -408,24 +582,19 @@ export const EmployerPage: React.FC<EmployerPageProps> = ({
         </div>
       )}
 
-      {/* Header Banner */}
+      {/* Operational Header Banner */}
       <div className="p-6 sm:p-8 rounded-3xl bg-white border border-[#E9E4E5] shadow-card flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
         <div>
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#E8F0F8] text-[#243B5A] border border-[#7696B8]/30 text-xs font-bold mb-2">
-            <Building2 className="w-3.5 h-3.5 text-[#46617E]" />
-            <span>Inclusive Recruiter & Employer Suite</span>
-            <span className="w-1.5 h-1.5 rounded-full bg-[#7696B8]" />
-            <span className="text-[11px] text-emerald-700 font-semibold flex items-center gap-1">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-              Verified Employer
-            </span>
+            <Briefcase className="w-3.5 h-3.5 text-[#46617E]" />
+            <span>Recruiter Operations Workspace</span>
           </div>
 
           <h2 className="font-serif text-2xl sm:text-3xl font-bold text-[#243B5A] tracking-tight">
-            {companyProfile.companyName} Recruitment Hub
+            Recruitment Operations Hub
           </h2>
           <p className="mt-1 text-xs text-[#525666] max-w-2xl leading-relaxed">
-            Source pre-vetted female talent, review candidate Career Gap Passports, manage returnship cohorts, and schedule interviews.
+            Manage active job postings, track applicant pipelines, schedule interviews, and review returnship cohorts.
           </p>
         </div>
 
@@ -557,100 +726,81 @@ export const EmployerPage: React.FC<EmployerPageProps> = ({
       )}
 
       {/* ========================================================================= */}
-      {/* 2. COMPANY PROFILE */}
+      {/* 2. LEGACY PROFILE SECTION MOVED TO SETTINGS */}
       {/* ========================================================================= */}
-      {activeSection === 'company' && (
-        <div className="p-6 sm:p-8 rounded-3xl bg-white border border-[#E9E4E5] shadow-card space-y-4">
-          <div className="flex justify-between items-start pb-3 border-b border-[#E9E4E5]">
-            <div>
-              <h3 className="font-serif text-lg font-bold text-[#243B5A] flex items-center gap-2">
-                <Building2 className="w-5 h-5 text-[#243B5A]" />
-                <span>Enterprise Recruiter & Company Profile</span>
-              </h3>
-              <p className="text-xs text-[#525666]">Showcase your company's culture, returnship benefits, and verified recruiter status.</p>
-            </div>
-            <span className="text-xs font-bold px-3 py-1 rounded-full bg-emerald-100 text-emerald-800">
-              Verified Enterprise Partner
-            </span>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
-            <div>
-              <label className="block font-bold text-[#243B5A] mb-1">Company Name</label>
-              <input
-                type="text"
-                value={companyProfile.companyName}
-                onChange={(e) => setCompanyProfile({ ...companyProfile, companyName: e.target.value })}
-                className="w-full p-2.5 rounded-xl border border-[#E9E4E5]"
-              />
-            </div>
-
-            <div>
-              <label className="block font-bold text-[#243B5A] mb-1">Industry Sector</label>
-              <input
-                type="text"
-                value={companyProfile.industry}
-                onChange={(e) => setCompanyProfile({ ...companyProfile, industry: e.target.value })}
-                className="w-full p-2.5 rounded-xl border border-[#E9E4E5]"
-              />
-            </div>
-
-            <div>
-              <label className="block font-bold text-[#243B5A] mb-1">Company Website</label>
-              <input
-                type="url"
-                value={companyProfile.website}
-                onChange={(e) => setCompanyProfile({ ...companyProfile, website: e.target.value })}
-                className="w-full p-2.5 rounded-xl border border-[#E9E4E5]"
-              />
-            </div>
-
-            <div>
-              <label className="block font-bold text-[#243B5A] mb-1">Company Size</label>
-              <input
-                type="text"
-                value={companyProfile.size}
-                onChange={(e) => setCompanyProfile({ ...companyProfile, size: e.target.value })}
-                className="w-full p-2.5 rounded-xl border border-[#E9E4E5]"
-              />
-            </div>
-
-            <div className="md:col-span-2">
-              <label className="block font-bold text-[#243B5A] mb-1">Company Description & Returnee Support Policy</label>
-              <textarea
-                rows={3}
-                value={companyProfile.description}
-                onChange={(e) => setCompanyProfile({ ...companyProfile, description: e.target.value })}
-                className="w-full p-2.5 rounded-xl border border-[#E9E4E5]"
-              />
-            </div>
-          </div>
-
-          <div className="flex justify-end pt-2">
-            <button
-              onClick={() => showNotification('Company profile updated successfully!')}
-              className="px-5 py-2.5 rounded-xl bg-[#243B5A] hover:bg-[#1B2E46] text-white text-xs font-bold"
-            >
-              Save Company Profile
-            </button>
-          </div>
-        </div>
-      )}
 
       {/* ========================================================================= */}
-      {/* 3. POST A JOB */}
+      {/* 3. POST / EDIT A JOB */}
       {/* ========================================================================= */}
       {activeSection === 'post-job' && (
-        <div className="p-6 sm:p-8 rounded-3xl bg-white border border-[#E9E4E5] shadow-card space-y-4">
-          <div className="pb-3 border-b border-[#E9E4E5]">
-            <h3 className="font-serif text-lg font-bold text-[#243B5A] flex items-center gap-2">
-              <Plus className="w-5 h-5 text-[#243B5A]" />
-              <span>Post a Returnship or Inclusive Opportunity</span>
-            </h3>
-            <p className="text-xs text-[#525666]">
-              Create an inclusive, career-gap-friendly job posting with structured mentorship and flexible working arrangements. Submissions are stored in MySQL and reviewed by Platform Administrators before marketplace publication.
-            </p>
+        <div className="p-6 sm:p-8 rounded-3xl bg-white border border-[#E9E4E5] shadow-card space-y-5">
+          <div className="pb-3 border-b border-[#E9E4E5] flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <h3 className="font-serif text-lg font-bold text-[#243B5A] flex items-center gap-2">
+                <Plus className="w-5 h-5 text-[#243B5A]" />
+                <span>
+                  {editingJobId
+                    ? 'Edit Job Posting & Uploaded Document'
+                    : 'Post a Returnship or Inclusive Opportunity'}
+                </span>
+              </h3>
+              <p className="text-xs text-[#525666] mt-0.5">
+                Format structured job descriptions, highlight career-break support pointers, and optionally attach a PDF or Word job description.
+              </p>
+            </div>
+            {editingJobId && (
+              <button
+                type="button"
+                onClick={startNewJobForm}
+                className="text-xs font-bold text-[#A84F70] hover:underline shrink-0"
+              >
+                + Switch to New Job
+              </button>
+            )}
           </div>
+
+          {!hasApprovedCompany && (
+            <div className="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-900 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+              <div>
+                <p className="font-bold">Approved Company Profile Required</p>
+                <p className="mt-0.5">
+                  {companyApprovalMessage ||
+                    'You need an Admin-approved company profile before posting jobs. Please complete your Company Profile in Settings and submit it for approval.'}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setSettingsSubTab('profile');
+                  setActiveSection('settings');
+                }}
+                className="px-4 py-2 rounded-xl bg-rose-700 text-white font-bold hover:bg-rose-800 shrink-0"
+              >
+                Complete Profile in Settings
+              </button>
+            </div>
+          )}
+
+          {hasApprovedCompany && (activeJobRoles.length === 0 || activeJobTitles.length === 0) && (
+            <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-amber-950 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+              <div>
+                <p className="font-bold">Please configure Job Roles and Job Titles in Settings before posting a job.</p>
+                <p className="mt-0.5 text-amber-900">
+                  Both Job Role and Job Title dropdowns are populated strictly from your company configuration.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setSettingsSubTab('job-config');
+                  setActiveSection('settings');
+                }}
+                className="px-4 py-2 rounded-xl bg-[#A84F70] text-white font-bold hover:bg-[#8E3E5C] shrink-0"
+              >
+                Open Settings → Job Configuration
+              </button>
+            </div>
+          )}
 
           {postJobError && (
             <div className="p-3.5 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-center gap-2.5 animate-shake">
@@ -659,35 +809,58 @@ export const EmployerPage: React.FC<EmployerPageProps> = ({
             </div>
           )}
 
-          <form onSubmit={handlePostJob} className="space-y-4 text-xs">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <label className="block font-bold text-[#243B5A] mb-1">
-                  Job Title <span className="text-rose-500">*</span>
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={postFormData.title}
-                  onChange={(e) => setPostFormData({ ...postFormData, title: e.target.value })}
-                  placeholder="e.g. Senior Frontend Engineer (Returnship Track)"
-                  className="w-full p-2.5 rounded-xl border border-[#E9E4E5] focus:outline-none focus:border-[#243B5A]"
-                />
+          {/* Read-Only Registered Company Name Banner */}
+          <div className="p-4 rounded-2xl bg-[#FAF7F8] border border-[#E9E4E5] flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+            <div className="flex items-center gap-2.5">
+              <div className="w-8 h-8 rounded-xl bg-[#243B5A]/10 text-[#243B5A] flex items-center justify-center">
+                <Building2 className="w-4 h-4" />
               </div>
+              <div>
+                <div className="text-[11px] font-bold uppercase tracking-wider text-[#525666]">
+                  Registered Company (Automatic)
+                </div>
+                <div className="text-sm font-bold text-[#243B5A]">
+                  {registeredCompanyName || companyProfile.companyName || 'Pending Approved Company Profile'}
+                </div>
+              </div>
+            </div>
+            <span className="px-2.5 py-1 rounded-full bg-white border border-[#DDD5D7] text-[11px] font-semibold text-[#525666]">
+              Auto-linked to your approved company account
+            </span>
+          </div>
 
-              <div>
-                <label className="block font-bold text-[#243B5A] mb-1">
-                  Company Name <span className="text-rose-500">*</span>
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={postFormData.companyName}
-                  onChange={(e) => setPostFormData({ ...postFormData, companyName: e.target.value })}
-                  placeholder="e.g. InnovateTech Solutions"
-                  className="w-full p-2.5 rounded-xl border border-[#E9E4E5] focus:outline-none focus:border-[#243B5A]"
-                />
-              </div>
+          <form onSubmit={handlePostJob} className="space-y-6 text-xs">
+            {/* Core Role Identity */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <SearchableSelectDropdown
+                label="Job Role"
+                required
+                disabled={!hasApprovedCompany || activeJobRoles.length === 0}
+                options={activeJobRoles}
+                value={postFormData.jobRole}
+                onChange={(val) => setPostFormData({ ...postFormData, jobRole: val })}
+                placeholder={
+                  activeJobRoles.length > 0
+                    ? 'Search and select an active job role...'
+                    : 'No active job roles configured'
+                }
+                emptyMessage="No active job roles match your search."
+              />
+
+              <SearchableSelectDropdown
+                label="Job Title"
+                required
+                disabled={!hasApprovedCompany || activeJobTitles.length === 0}
+                options={activeJobTitles}
+                value={postFormData.title}
+                onChange={(val) => setPostFormData({ ...postFormData, title: val })}
+                placeholder={
+                  activeJobTitles.length > 0
+                    ? 'Search and select an active job title...'
+                    : 'No active job titles configured'
+                }
+                emptyMessage="No active job titles match your search."
+              />
 
               <div>
                 <label className="block font-bold text-[#243B5A] mb-1">
@@ -699,7 +872,7 @@ export const EmployerPage: React.FC<EmployerPageProps> = ({
                   value={postFormData.location}
                   onChange={(e) => setPostFormData({ ...postFormData, location: e.target.value })}
                   placeholder="e.g. Bengaluru, India / Hybrid"
-                  className="w-full p-2.5 rounded-xl border border-[#E9E4E5] focus:outline-none focus:border-[#243B5A]"
+                  className="w-full p-2.5 rounded-xl border border-[#DDD5D7] focus:outline-none focus:border-[#243B5A]"
                 />
               </div>
 
@@ -710,21 +883,59 @@ export const EmployerPage: React.FC<EmployerPageProps> = ({
                   value={postFormData.department}
                   onChange={(e) => setPostFormData({ ...postFormData, department: e.target.value })}
                   placeholder="e.g. Engineering & Product Architecture"
-                  className="w-full p-2.5 rounded-xl border border-[#E9E4E5] focus:outline-none focus:border-[#243B5A]"
+                  className="w-full p-2.5 rounded-xl border border-[#DDD5D7] focus:outline-none focus:border-[#243B5A]"
                 />
               </div>
 
               <div>
-                <label className="block font-bold text-[#243B5A] mb-1">
-                  Required Skills (Comma-separated) <span className="text-rose-500">*</span>
-                </label>
+                <label className="block font-bold text-[#243B5A] mb-1">Work Mode</label>
+                <select
+                  value={postFormData.workMode}
+                  onChange={(e) => setPostFormData({ ...postFormData, workMode: e.target.value })}
+                  className="w-full p-2.5 rounded-xl border border-[#DDD5D7] bg-white font-semibold"
+                >
+                  <option value="HYBRID">Hybrid</option>
+                  <option value="REMOTE">Remote</option>
+                  <option value="ONSITE">On-site</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block font-bold text-[#243B5A] mb-1">Employment Type</label>
+                <select
+                  value={postFormData.employmentType}
+                  onChange={(e) => setPostFormData({ ...postFormData, employmentType: e.target.value })}
+                  className="w-full p-2.5 rounded-xl border border-[#DDD5D7] bg-white font-semibold"
+                >
+                  <option value="RETURNERSHIP">Returnship (With Structured Mentorship)</option>
+                  <option value="FULL_TIME">Full-Time</option>
+                  <option value="PART_TIME">Part-Time</option>
+                  <option value="CONTRACT">Contract</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block font-bold text-[#243B5A] mb-1">Required Experience</label>
                 <input
                   type="text"
-                  required
-                  value={postFormData.requiredSkills}
-                  onChange={(e) => setPostFormData({ ...postFormData, requiredSkills: e.target.value })}
-                  placeholder="e.g. React, TypeScript, Node.js, REST APIs"
-                  className="w-full p-2.5 rounded-xl border border-[#E9E4E5] focus:outline-none focus:border-[#243B5A]"
+                  value={postFormData.requiredExperience}
+                  onChange={(e) => setPostFormData({ ...postFormData, requiredExperience: e.target.value })}
+                  placeholder="e.g. 2–5 years (prior experience valued across gaps)"
+                  className="w-full p-2.5 rounded-xl border border-[#DDD5D7] focus:outline-none focus:border-[#243B5A]"
+                />
+              </div>
+
+              <div>
+                <label className="block font-bold text-[#243B5A] mb-1">Minimum Years of Experience</label>
+                <input
+                  type="number"
+                  min={0}
+                  max={40}
+                  value={postFormData.minExperienceYears}
+                  onChange={(e) =>
+                    setPostFormData({ ...postFormData, minExperienceYears: parseInt(e.target.value, 10) || 0 })
+                  }
+                  className="w-full p-2.5 rounded-xl border border-[#DDD5D7] focus:outline-none focus:border-[#243B5A]"
                 />
               </div>
 
@@ -735,35 +946,19 @@ export const EmployerPage: React.FC<EmployerPageProps> = ({
                   value={postFormData.salaryRange}
                   onChange={(e) => setPostFormData({ ...postFormData, salaryRange: e.target.value })}
                   placeholder="e.g. ₹18,00,000 - ₹25,00,000 / year"
-                  className="w-full p-2.5 rounded-xl border border-[#E9E4E5] focus:outline-none focus:border-[#243B5A]"
+                  className="w-full p-2.5 rounded-xl border border-[#DDD5D7] focus:outline-none focus:border-[#243B5A]"
                 />
               </div>
 
               <div>
-                <label className="block font-bold text-[#243B5A] mb-1">Work Mode</label>
-                <select
-                  value={postFormData.workMode}
-                  onChange={(e) => setPostFormData({ ...postFormData, workMode: e.target.value })}
-                  className="w-full p-2.5 rounded-xl border border-[#E9E4E5] bg-white font-semibold"
-                >
-                  <option value="HYBRID">Hybrid (Flexible Core Hours)</option>
-                  <option value="REMOTE">100% Remote</option>
-                  <option value="ONSITE">On-Site</option>
-                </select>
-              </div>
-
-              <div>
-                <label className="block font-bold text-[#243B5A] mb-1">Employment Type</label>
-                <select
-                  value={postFormData.employmentType}
-                  onChange={(e) => setPostFormData({ ...postFormData, employmentType: e.target.value })}
-                  className="w-full p-2.5 rounded-xl border border-[#E9E4E5] bg-white font-semibold"
-                >
-                  <option value="RETURNERSHIP">Returnship (With Structured Mentorship)</option>
-                  <option value="FULL_TIME">Full-Time</option>
-                  <option value="PART_TIME">Part-Time</option>
-                  <option value="CONTRACT">Contract</option>
-                </select>
+                <label className="block font-bold text-[#243B5A] mb-1">Working Hours</label>
+                <input
+                  type="text"
+                  value={postFormData.workingHours}
+                  onChange={(e) => setPostFormData({ ...postFormData, workingHours: e.target.value })}
+                  placeholder="e.g. Flexible 10:00 AM - 4:30 PM Core Window"
+                  className="w-full p-2.5 rounded-xl border border-[#DDD5D7] focus:outline-none focus:border-[#243B5A]"
+                />
               </div>
 
               <div>
@@ -772,7 +967,7 @@ export const EmployerPage: React.FC<EmployerPageProps> = ({
                   type="date"
                   value={postFormData.applicationDeadline}
                   onChange={(e) => setPostFormData({ ...postFormData, applicationDeadline: e.target.value })}
-                  className="w-full p-2.5 rounded-xl border border-[#E9E4E5] focus:outline-none focus:border-[#243B5A]"
+                  className="w-full p-2.5 rounded-xl border border-[#DDD5D7] focus:outline-none focus:border-[#243B5A]"
                 />
               </div>
 
@@ -782,69 +977,168 @@ export const EmployerPage: React.FC<EmployerPageProps> = ({
                   type="number"
                   min={1}
                   value={postFormData.numberOfOpenings}
-                  onChange={(e) => setPostFormData({ ...postFormData, numberOfOpenings: parseInt(e.target.value, 10) || 1 })}
-                  className="w-full p-2.5 rounded-xl border border-[#E9E4E5] focus:outline-none focus:border-[#243B5A]"
+                  onChange={(e) =>
+                    setPostFormData({ ...postFormData, numberOfOpenings: parseInt(e.target.value, 10) || 1 })
+                  }
+                  className="w-full p-2.5 rounded-xl border border-[#DDD5D7] focus:outline-none focus:border-[#243B5A]"
                 />
               </div>
             </div>
 
-            <div>
-              <label className="block font-bold text-[#243B5A] mb-1">
-                Job Description & Mentorship Details <span className="text-rose-500">*</span>
+            {/* 1. Rich Job Description Editor */}
+            <div className="space-y-1.5">
+              <label className="block font-bold text-[#243B5A]">
+                Rich Job Description <span className="text-rose-500">*</span>
               </label>
-              <textarea
-                rows={4}
-                required
+              <p className="text-[11px] text-[#525666]">
+                Use headings, bold highlights, italic text, bullet points, and numbered lists so candidates can scan key points clearly.
+              </p>
+              <RichJobDescriptionEditor
                 value={postFormData.description}
-                onChange={(e) => setPostFormData({ ...postFormData, description: e.target.value })}
-                placeholder="Describe the role, the dedicated 1-on-1 mentor support, ramp-up timeline, and team objectives..."
-                className="w-full p-2.5 rounded-xl border border-[#E9E4E5] focus:outline-none focus:border-[#243B5A]"
+                onChange={(html) => setPostFormData((prev) => ({ ...prev, description: html }))}
               />
             </div>
 
-            <div className="flex flex-wrap items-center gap-4 pt-1">
-              <label className="flex items-center gap-2 cursor-pointer font-bold text-[#243B5A]">
-                <input
-                  type="checkbox"
-                  checked={postFormData.careerGapFriendly}
-                  onChange={(e) => setPostFormData({ ...postFormData, careerGapFriendly: e.target.checked })}
-                  className="rounded text-[#243B5A] focus:ring-[#D58AA0]"
-                />
-                <span>Career Gap Friendly (Zero penalty for pause duration)</span>
-              </label>
+            {/* 2. Prominent Multi-Bullet Pointers */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5 p-5 rounded-2xl bg-[#FFFCFA] border border-[#E9E4E5]">
+              <BulletListBuilder
+                label="Job Responsibilities"
+                items={postFormData.responsibilitiesList}
+                onChange={(items) => setPostFormData((prev) => ({ ...prev, responsibilitiesList: items }))}
+                placeholder="e.g. Build accessible UI components with React"
+                helperText="Add each key responsibility as an individual bullet point."
+              />
 
-              <label className="flex items-center gap-2 cursor-pointer font-bold text-[#243B5A]">
-                <input
-                  type="checkbox"
-                  checked={postFormData.flexibleHours}
-                  onChange={(e) => setPostFormData({ ...postFormData, flexibleHours: e.target.checked })}
-                  className="rounded text-[#243B5A] focus:ring-[#D58AA0]"
-                />
-                <span>Flexible Core Hours</span>
-              </label>
+              <BulletListBuilder
+                label="Required Skills"
+                required
+                items={postFormData.requiredSkillsList}
+                onChange={(items) =>
+                  setPostFormData((prev) => ({
+                    ...prev,
+                    requiredSkillsList: items,
+                    requiredSkills: items.join(', '),
+                  }))
+                }
+                placeholder="e.g. TypeScript, REST APIs, Spring Boot"
+                helperText="Add individual skills or technologies as prominent bullet points."
+              />
+
+              <BulletListBuilder
+                label="Educational Qualifications"
+                items={postFormData.qualificationsList}
+                onChange={(items) => setPostFormData((prev) => ({ ...prev, qualificationsList: items }))}
+                placeholder="e.g. B.Tech / B.E. / MCA or equivalent practical experience"
+              />
+
+              <BulletListBuilder
+                label="Benefits"
+                items={postFormData.benefitsList}
+                onChange={(items) => setPostFormData((prev) => ({ ...prev, benefitsList: items }))}
+                placeholder="e.g. Creche childcare allowance & maternal wellness cover"
+              />
             </div>
 
-            <div className="flex justify-end gap-3 pt-3 border-t border-[#E9E4E5]">
+            {/* Return-to-Work & Flexibility Pointers (Yes / No) */}
+            <div className="p-5 rounded-2xl bg-[#F8E8ED]/35 border border-[#D58AA0]/30 space-y-4">
+              <div>
+                <h4 className="font-serif text-sm font-bold text-[#243B5A]">
+                  Return-to-Work &amp; Flexibility Highlights
+                </h4>
+                <p className="text-[11px] text-[#525666]">
+                  These pointers are highlighted prominently for women returning after career or maternity breaks.
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                {[
+                  { key: 'flexibleWorkingHours', label: 'Flexible Working Hours' },
+                  { key: 'partTimeAvailable', label: 'Part-time Availability' },
+                  { key: 'isReturnship', label: 'Returnship Opportunity' },
+                  { key: 'careerBreakFriendly', label: 'Career Break Friendly' },
+                  { key: 'maternityReturnerFriendly', label: 'Maternity Returner Friendly' },
+                ].map((toggle) => (
+                  <div
+                    key={toggle.key}
+                    className="p-3 rounded-xl bg-white border border-[#E9E4E5] flex items-center justify-between gap-2"
+                  >
+                    <span className="font-bold text-[#243B5A]">{toggle.label}</span>
+                    <select
+                      aria-label={toggle.label}
+                      value={(postFormData as any)[toggle.key] ? 'YES' : 'NO'}
+                      onChange={(e) =>
+                        setPostFormData({
+                          ...postFormData,
+                          [toggle.key]: e.target.value === 'YES',
+                        })
+                      }
+                      className="px-2.5 py-1 rounded-lg border border-[#DDD5D7] bg-[#FAF7F8] font-bold text-[#243B5A]"
+                    >
+                      <option value="YES">Yes</option>
+                      <option value="NO">No</option>
+                    </select>
+                  </div>
+                ))}
+              </div>
+
+              <div>
+                <label className="block font-bold text-[#243B5A] mb-1">
+                  Training and Rejoining Support
+                </label>
+                <textarea
+                  rows={2}
+                  value={postFormData.trainingAndRejoiningSupport}
+                  onChange={(e) =>
+                    setPostFormData({ ...postFormData, trainingAndRejoiningSupport: e.target.value })
+                  }
+                  placeholder="Describe 1:1 technical mentorship, 8-week ramp-up training, buddy program, or gradual return-to-work pacing..."
+                  className="w-full p-2.5 rounded-xl border border-[#DDD5D7] bg-white focus:outline-none focus:border-[#243B5A]"
+                />
+              </div>
+            </div>
+
+            {/* 3. Upload Job Description (Optional) */}
+            <JobDocumentUploadBox
+              jobId={editingJobId || undefined}
+              document={uploadedJobDoc}
+              onDocumentChange={(doc, removedExisting) => {
+                setUploadedJobDoc(doc);
+                setRemoveExistingDoc(Boolean(removedExisting));
+              }}
+            />
+
+            <div className="flex flex-wrap justify-end gap-3 pt-3 border-t border-[#E9E4E5]">
               <button
                 type="button"
                 disabled={submittingJob}
-                onClick={() => setActiveSection('jobs')}
+                onClick={() => {
+                  setEditingJobId(null);
+                  setActiveSection('jobs');
+                }}
                 className="px-4 py-2 text-[#525666] font-bold hover:text-[#243B5A] transition-colors"
               >
                 Cancel
               </button>
               <button
+                type="button"
+                disabled={submittingJob || !hasApprovedCompany || activeJobRoles.length === 0 || activeJobTitles.length === 0}
+                onClick={() => submitJobPosting('DRAFT')}
+                className="px-5 py-2.5 bg-white hover:bg-[#F8E8ED] border border-[#DDD5D7] disabled:opacity-50 text-[#243B5A] font-bold rounded-xl shadow-xs transition-all"
+              >
+                Save as Draft
+              </button>
+              <button
                 type="submit"
-                disabled={submittingJob}
+                disabled={submittingJob || !hasApprovedCompany || activeJobRoles.length === 0 || activeJobTitles.length === 0}
                 className="px-6 py-2.5 bg-[#243B5A] hover:bg-[#1B2E46] disabled:opacity-50 text-white font-bold rounded-xl shadow-xs flex items-center gap-2 transition-all"
               >
                 {submittingJob ? (
                   <>
                     <span className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                    <span>Saving to Database...</span>
+                    <span>Saving...</span>
                   </>
                 ) : (
-                  <span>Submit Returnship for Approval</span>
+                  <span>{editingJobId ? 'Save Job Updates' : 'Publish Job Posting'}</span>
                 )}
               </button>
             </div>
@@ -866,7 +1160,7 @@ export const EmployerPage: React.FC<EmployerPageProps> = ({
               <p className="text-xs text-[#525666]">Review your active postings, pause applications, or view applicants.</p>
             </div>
             <button
-              onClick={() => setActiveSection('post-job')}
+              onClick={startNewJobForm}
               className="px-3.5 py-1.5 rounded-xl bg-[#243B5A] text-white text-xs font-bold hover:bg-[#1B2E46] transition-colors shadow-xs"
             >
               + Post New
@@ -912,12 +1206,19 @@ export const EmployerPage: React.FC<EmployerPageProps> = ({
                       </span>
                     </div>
                     <p className="text-xs text-[#525666]">
-                      {job.companyName} • {job.location} • {job.workMode} • {job.salaryRange || 'Competitive Stipend'}
+                      {job.companyName}
+                      {job.jobRole ? ` • Role: ${job.jobRole}` : ''} • {job.location} • {job.workMode} • {job.salaryRange || 'Competitive Stipend'}
                     </p>
-                    <p className="text-xs text-[#525666] line-clamp-1">{job.description}</p>
+                    <p className="text-xs text-[#525666] line-clamp-1">{stripHtmlToText(job.description)}</p>
                     {job.requiredSkills && (
                       <p className="text-[11px] text-[#A84F70] font-semibold">
                         Skills: {job.requiredSkills}
+                      </p>
+                    )}
+                    {job.document && (
+                      <p className="text-[11px] text-[#243B5A] font-semibold flex items-center gap-1">
+                        <FileText className="w-3 h-3 text-[#A84F70]" />
+                        <span>Attached Document: {job.document.originalFilename}</span>
                       </p>
                     )}
                     {job.status === 'REJECTED' && job.adminRemarks && (
@@ -928,6 +1229,12 @@ export const EmployerPage: React.FC<EmployerPageProps> = ({
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2 shrink-0">
+                    <button
+                      onClick={() => startEditingJob(job)}
+                      className="px-3 py-1.5 rounded-xl bg-[#E8F0F8] text-[#243B5A] border border-[#7696B8]/30 text-xs font-bold hover:bg-[#DCE7F2] transition-colors"
+                    >
+                      Edit Job
+                    </button>
                     <button
                       onClick={() => handleRankCandidatesForJob(job.id)}
                       className="px-3 py-1.5 rounded-xl bg-[#F8E8ED] text-[#A84F70] border border-[#D58AA0]/40 text-xs font-bold hover:bg-[#F1DAE2] transition-colors"
@@ -942,12 +1249,12 @@ export const EmployerPage: React.FC<EmployerPageProps> = ({
                     </button>
                     <button
                       onClick={() => handleToggleJobStatus(job.id, job.status)}
-                      className={`px-3 py-1.5 rounded-xl border text-xs font-bold transition-colors ${job.status === 'PAUSED'
+                      className={`px-3 py-1.5 rounded-xl border text-xs font-bold transition-colors ${job.status === 'PAUSED' || job.status === 'DRAFT' || job.status === 'CLOSED'
                           ? 'border-emerald-300 text-emerald-800 bg-emerald-50 hover:bg-emerald-100'
                           : 'border-[#E9E4E5] text-[#525666] hover:bg-slate-100'
                         }`}
                     >
-                      {job.status === 'PAUSED' ? 'Resume' : 'Pause'}
+                      {job.status === 'DRAFT' ? 'Publish Job' : job.status === 'PAUSED' || job.status === 'CLOSED' ? 'Resume / Publish' : 'Pause'}
                     </button>
                   </div>
                   </div>
@@ -1420,35 +1727,103 @@ export const EmployerPage: React.FC<EmployerPageProps> = ({
       )}
 
       {/* ========================================================================= */}
-      {/* 12. SETTINGS */}
+      {/* 12. SETTINGS (WITH COMPANY PROFILE MANAGEMENT & NOTIFICATION PREFERENCES) */}
       {/* ========================================================================= */}
       {activeSection === 'settings' && (
-        <div className="p-6 sm:p-8 rounded-3xl bg-white border border-[#E9E4E5] shadow-card space-y-4">
-          <div className="pb-3 border-b border-[#E9E4E5]">
-            <h3 className="font-serif text-lg font-bold text-[#243B5A] flex items-center gap-2">
-              <Settings className="w-5 h-5 text-[#243B5A]" />
-              <span>Recruiter Team & Notification Preferences</span>
-            </h3>
-            <p className="text-xs text-[#525666]">Configure recruitment alerts, candidate email notifications, and team permissions.</p>
+        <div className="space-y-6">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <h3 className="font-serif text-xl font-bold text-[#243B5A]">Recruiter &amp; Company Settings</h3>
+              <p className="text-xs text-[#525666] mt-0.5">
+                Manage your approved company profile (with Admin approval for changes) and recruitment notifications.
+              </p>
+            </div>
+            <div className="inline-flex flex-wrap rounded-2xl bg-[#F6F1F2] p-1 border border-[#E9E4E5]">
+              <button
+                type="button"
+                onClick={() => setSettingsSubTab('profile')}
+                className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold transition-all ${
+                  settingsSubTab === 'profile'
+                    ? 'bg-white text-[#243B5A] shadow-xs'
+                    : 'text-[#525666] hover:text-[#243B5A]'
+                }`}
+              >
+                <Building2 className="w-3.5 h-3.5 text-[#A84F70]" />
+                <span>Company Profile</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setSettingsSubTab('job-config')}
+                className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold transition-all ${
+                  settingsSubTab === 'job-config'
+                    ? 'bg-white text-[#243B5A] shadow-xs'
+                    : 'text-[#525666] hover:text-[#243B5A]'
+                }`}
+              >
+                <Briefcase className="w-3.5 h-3.5 text-[#243B5A]" />
+                <span>Job Configuration</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setSettingsSubTab('preferences')}
+                className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold transition-all ${
+                  settingsSubTab === 'preferences'
+                    ? 'bg-white text-[#243B5A] shadow-xs'
+                    : 'text-[#525666] hover:text-[#243B5A]'
+                }`}
+              >
+                <Settings className="w-3.5 h-3.5 text-[#46617E]" />
+                <span>Notification Preferences</span>
+              </button>
+            </div>
           </div>
 
-          <div className="space-y-3">
-            <div className="p-4 rounded-2xl bg-[#FFFCFA] border border-[#E9E4E5] flex items-center justify-between">
-              <div>
-                <h4 className="text-xs font-bold text-[#243B5A]">Instant Candidate Application Alerts</h4>
-                <p className="text-[11px] text-[#525666]">Receive immediate email notifications when a candidate submits an application.</p>
+          {settingsSubTab === 'profile' ? (
+            <CompanyProfileSettingsSection
+              onProfileSubmitted={() =>
+                showNotification('Company profile revision submitted for Admin approval!')
+              }
+            />
+          ) : settingsSubTab === 'job-config' ? (
+            <JobConfigurationSettingsSection
+              onConfigUpdated={refreshJobConfigurations}
+              onNotice={showNotification}
+            />
+          ) : (
+            <div className="p-6 sm:p-8 rounded-3xl bg-white border border-[#E9E4E5] shadow-card space-y-4">
+              <div className="pb-3 border-b border-[#E9E4E5]">
+                <h3 className="font-serif text-lg font-bold text-[#243B5A] flex items-center gap-2">
+                  <Settings className="w-5 h-5 text-[#243B5A]" />
+                  <span>Recruiter Team & Notification Preferences</span>
+                </h3>
+                <p className="text-xs text-[#525666]">
+                  Configure recruitment alerts, candidate email notifications, and team permissions.
+                </p>
               </div>
-              <input type="checkbox" defaultChecked className="w-4 h-4 text-[#243B5A] rounded" />
-            </div>
 
-            <div className="p-4 rounded-2xl bg-[#FFFCFA] border border-[#E9E4E5] flex items-center justify-between">
-              <div>
-                <h4 className="text-xs font-bold text-[#243B5A]">Automated Calendar Invite Generation</h4>
-                <p className="text-[11px] text-[#525666]">Automatically sync scheduled interviews to Google Calendar / Outlook.</p>
+              <div className="space-y-3">
+                <div className="p-4 rounded-2xl bg-[#FFFCFA] border border-[#E9E4E5] flex items-center justify-between">
+                  <div>
+                    <h4 className="text-xs font-bold text-[#243B5A]">Instant Candidate Application Alerts</h4>
+                    <p className="text-[11px] text-[#525666]">
+                      Receive immediate email notifications when a candidate submits an application.
+                    </p>
+                  </div>
+                  <input type="checkbox" defaultChecked className="w-4 h-4 text-[#243B5A] rounded" />
+                </div>
+
+                <div className="p-4 rounded-2xl bg-[#FFFCFA] border border-[#E9E4E5] flex items-center justify-between">
+                  <div>
+                    <h4 className="text-xs font-bold text-[#243B5A]">Automated Calendar Invite Generation</h4>
+                    <p className="text-[11px] text-[#525666]">
+                      Automatically sync scheduled interviews to Google Calendar / Outlook.
+                    </p>
+                  </div>
+                  <input type="checkbox" defaultChecked className="w-4 h-4 text-[#243B5A] rounded" />
+                </div>
               </div>
-              <input type="checkbox" defaultChecked className="w-4 h-4 text-[#243B5A] rounded" />
             </div>
-          </div>
+          )}
         </div>
       )}
 

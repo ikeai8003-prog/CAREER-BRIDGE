@@ -432,25 +432,62 @@ export interface LearningProgress {
   notes?: string | null;
 }
 
+export interface JobDocumentMeta {
+  id: string;
+  jobId?: string | null;
+  originalFilename: string;
+  mimeType: string;
+  fileSize: number;
+  createdAt?: string;
+}
+
+export interface CompanyJobConfigItem {
+  id: string;
+  companyId: string;
+  configType: 'JOB_ROLE' | 'JOB_TITLE';
+  name: string;
+  isActive: boolean;
+  source?: 'MANUAL' | 'DOCUMENT_UPLOAD' | string;
+  sourceDocumentName?: string | null;
+  createdAt?: string;
+}
+
 export interface Job {
   id: string;
   employerId: string;
+  companyId?: string | null;
+  jobRole?: string | null;
   title: string;
   companyName: string;
   companyLogo?: string | null;
+  department?: string | null;
   description: string;
+  descriptionFormat?: 'HTML' | 'PLAIN' | string;
   responsibilities?: string | null;
+  responsibilitiesList?: string[];
   requirements?: string | null;
   requiredSkills: string;
+  requiredSkillsList?: string[];
+  qualificationsList?: string[];
+  benefitsList?: string[];
   location: string;
   workMode: 'REMOTE' | 'HYBRID' | 'ONSITE';
   employmentType: 'RETURNERSHIP' | 'FULL_TIME' | 'PART_TIME' | 'CONTRACT';
   isReturnship: boolean;
   minExperienceYears: number;
+  requiredExperience?: string | null;
+  workingHours?: string | null;
+  flexibleWorkingHours?: boolean;
+  partTimeAvailable?: boolean;
+  careerBreakFriendly?: boolean;
+  maternityReturnerFriendly?: boolean;
+  trainingAndRejoiningSupport?: string | null;
+  numberOfOpenings?: number;
   salaryRange?: string | null;
   applicationDeadline?: string | null;
   status: 'ACTIVE' | 'PENDING_APPROVAL' | 'PAUSED' | 'CLOSED' | 'DRAFT' | 'REJECTED';
   adminRemarks?: string | null;
+  document?: JobDocumentMeta | null;
   employer?: {
     id: string;
     email: string;

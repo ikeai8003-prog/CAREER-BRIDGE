@@ -3,7 +3,7 @@ import { useAuth } from '../../context/AuthContext';
 import api from '../../services/api';
 import { LifeSituation, isHospitalRole } from '../../types';
 import { navigateTo } from '../../services/router';
-import { buildDynamicSidebarFromNeeds } from '../../config/supportMapping';
+import { buildDynamicSidebarFromNeeds, normalizeNeedCode } from '../../config/supportMapping';
 import { DynamicSidebar } from '../dashboard/DynamicSidebar';
 import {
   LayoutDashboard,
@@ -46,6 +46,7 @@ import {
   RefreshCw,
   FileQuestion,
   Send,
+  FileCheck2,
 } from 'lucide-react';
 
 interface SidebarProps {
@@ -88,16 +89,16 @@ export const Sidebar: React.FC<SidebarProps> = ({
     (dashboardConfig?.selectedNeeds && dashboardConfig.selectedNeeds.length > 0
       ? dashboardConfig.selectedNeeds
       : dashboardConfig?.supportRequirements && dashboardConfig.supportRequirements.length > 0
-      ? dashboardConfig.supportRequirements
-      : parseNeedsFromProfile(user?.profile?.additionalSupportRequirements)) || [];
+        ? dashboardConfig.supportRequirements
+        : parseNeedsFromProfile(user?.profile?.additionalSupportRequirements)) || [];
 
   const dynamicSidebarItems =
     user?.role === 'RETURNER' && !user?.profile?.isPlaced
       ? dashboardConfig?.sidebarItems && dashboardConfig.sidebarItems.length > 0
         ? dashboardConfig.sidebarItems
         : resolvedNeeds.length > 0
-        ? buildDynamicSidebarFromNeeds(resolvedNeeds)
-        : null
+          ? buildDynamicSidebarFromNeeds(resolvedNeeds)
+          : null
       : null;
 
   const handleSelect = (id: string) => {
@@ -143,6 +144,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         { id: 'admin-referrals', label: 'Referral Verification', icon: CheckCircle2, tag: 'Verify' },
         { id: 'admin-recruiters', label: 'Recruiter Verification', icon: Building2, tag: 'Verify' },
         { id: 'admin-facilities', label: 'Hospital Management', icon: Building2, tag: 'Portals' },
+        { id: 'admin-profile-approvals', label: 'Profile Approval Requests', icon: FileCheck2, tag: 'Review' },
         { id: 'admin-jobs', label: 'Job Management', icon: Briefcase },
         { id: 'admin-learning', label: 'Skills & Learning', icon: BookOpen },
         { id: 'admin-schemes', label: 'Government Schemes', icon: Landmark },
@@ -162,7 +164,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
       title: 'Recruitment Hub',
       items: [
         { id: 'employer', label: 'Dashboard Overview', icon: LayoutDashboard },
-        { id: 'employer-company', label: 'Company Profile', icon: Building2, tag: 'Profile' },
         { id: 'employer-post-job', label: 'Post a Job', icon: Plus, tag: 'New' },
         { id: 'employer-jobs', label: 'Manage Jobs', icon: Briefcase },
         { id: 'employer-candidates', label: 'Browse Candidates', icon: Search },
@@ -178,13 +179,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
     },
   ];
 
-  // 2B. HOSPITAL PORTAL SIDEBAR (13 dedicated pages)
+  // 2B. HOSPITAL PORTAL SIDEBAR (12 dedicated operational pages + Settings Profile)
   const hospitalSections = [
     {
       title: 'Hospital Care Operations',
       items: [
         { id: 'hospital', label: 'Dashboard', icon: LayoutDashboard },
-        { id: 'hospital-profile', label: 'Hospital Profile', icon: Building2 },
         { id: 'hospital-patients', label: 'Patient Management', icon: Users },
         { id: 'hospital-appointments', label: 'Appointment Management', icon: Calendar },
         { id: 'hospital-staff', label: 'Doctors & Staff', icon: ShieldCheck },
@@ -201,7 +201,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
     },
   ];
 
-  // 3. PLACED EMPLOYEE SIDEBAR: Alumni Impact & Candidate Referrals
+  const hasMentorshipAccess = resolvedNeeds.some(
+    (n) => normalizeNeedCode(n) === 'MENTORSHIP_COMMUNITY'
+  );
+
+  // 3. PLACED EMPLOYEE SIDEBAR: Alumni Impact & Candidate Referrals (Community gated by user preference)
   const placedSections = [
     {
       title: 'Placed Alumni Hub',
@@ -210,7 +214,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
         { id: 'placed-refer-candidate', label: 'Refer a Candidate', icon: Send, tag: 'Impact' },
         { id: 'placed-my-referrals', label: 'My Submitted Referrals', icon: CheckCircle2, tag: 'Track' },
         { id: 'passport', label: 'Career Gap Passport™', icon: Compass, tag: 'Verified' },
-        { id: 'community', label: 'Community & Mentors', icon: Users },
+        ...(hasMentorshipAccess
+          ? [{ id: 'community', label: 'Mentorship & Community', icon: Users, tag: 'Network' }]
+          : []),
         { id: 'profile', label: 'My Profile', icon: UserIcon },
         { id: 'settings', label: 'Settings', icon: Settings },
         { id: 'logout', label: 'Logout', icon: LogOut, isDanger: true },
@@ -385,10 +391,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
     user?.role === 'ADMIN'
       ? adminSections
       : user?.role === 'EMPLOYER'
-      ? recruiterSections
-      : isHospitalRole(user?.role)
-      ? hospitalSections
-      : getReturnerSections();
+        ? recruiterSections
+        : isHospitalRole(user?.role)
+          ? hospitalSections
+          : getReturnerSections();
 
   const currentSitInfo = situationLabels[activeSituation] || situationLabels.CAREER_BREAK_RETURN;
   const CurrentSitIcon = currentSitInfo.icon;
@@ -405,11 +411,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
       {/* Sidebar container */}
       <aside
-        className={`fixed lg:sticky top-16 z-40 h-[calc(100vh-4rem)] bg-white/95 backdrop-blur-md border-r border-[#E9E4E5] p-3 flex flex-col justify-between transition-all duration-300 ease-in-out lg:translate-x-0 ${
-          isCollapsed ? 'lg:w-20' : 'lg:w-72'
-        } w-72 ${
-          isOpenMobile ? 'translate-x-0' : '-translate-x-full'
-        }`}
+        className={`fixed lg:sticky top-16 z-40 h-[calc(100vh-4rem)] bg-white/95 backdrop-blur-md border-r border-[#E9E4E5] p-3 flex flex-col justify-between transition-all duration-300 ease-in-out lg:translate-x-0 ${isCollapsed ? 'lg:w-20' : 'lg:w-72'
+          } w-72 ${isOpenMobile ? 'translate-x-0' : '-translate-x-full'
+          }`}
       >
         <div className="space-y-3 overflow-y-auto pr-1">
           {/* Sidebar Header & Expand/Collapse Toggle */}
@@ -419,10 +423,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 {user?.role === 'ADMIN'
                   ? 'Admin Portal'
                   : user?.role === 'EMPLOYER'
-                  ? 'Recruiter Hub'
-                  : isHospitalRole(user?.role)
-                  ? 'Hospital Portal'
-                  : 'Comeback Portal'}
+                    ? 'Recruiter Hub'
+                    : isHospitalRole(user?.role)
+                      ? 'Hospital Portal'
+                      : 'Comeback Portal'}
               </span>
             )}
 
@@ -430,9 +434,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
             <button
               type="button"
               onClick={() => setIsCollapsed(!isCollapsed)}
-              className={`hidden lg:flex items-center justify-center p-1.5 rounded-xl text-[#525666] hover:text-[#243B5A] hover:bg-[#F8E8ED]/60 transition-colors ${
-                isCollapsed ? 'mx-auto' : ''
-              }`}
+              className={`hidden lg:flex items-center justify-center p-1.5 rounded-xl text-[#525666] hover:text-[#243B5A] hover:bg-[#F8E8ED]/60 transition-colors ${isCollapsed ? 'mx-auto' : ''
+                }`}
               title={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
               aria-label={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
             >
@@ -518,70 +521,66 @@ export const Sidebar: React.FC<SidebarProps> = ({
             />
           ) : (
             activeSections.map((section, idx) => (
-            <div key={idx} className="space-y-1">
-              {!isCollapsed && (
-                <div className="px-3 pt-1 pb-1 text-[10px] font-black uppercase tracking-wider text-[#525666] flex items-center justify-between">
-                  <span>{section.title}</span>
-                  {user && (
-                    <span className="text-[9px] font-bold px-1.5 py-0.2 rounded bg-[#F8E8ED] text-[#A84F70] uppercase">
-                      {user.role === 'RETURNER' ? 'MEMBER' : user.role}
-                    </span>
-                  )}
-                </div>
-              )}
-
-              {section.items.map((item: any) => {
-                const Icon = item.icon;
-                const isActive = isItemActive(item.id);
-
-                return (
-                  <button
-                    key={item.id}
-                    onClick={() => handleSelect(item.id)}
-                    title={item.label}
-                    className={`w-full flex items-center ${
-                      isCollapsed ? 'justify-center p-2.5' : 'justify-between px-3 py-2'
-                    } rounded-xl text-xs font-semibold transition-all relative ${
-                      item.isDanger
-                        ? 'text-rose-800 hover:bg-rose-50 hover:text-rose-700'
-                        : isActive
-                        ? 'bg-[#F8E8ED] text-[#243B5A] shadow-xs font-bold border-l-4 border-[#A84F70]'
-                        : 'text-[#243B5A] hover:text-[#1B2E46] hover:bg-[#F8E8ED]/50'
-                    }`}
-                  >
-                    <div className="flex items-center gap-2.5 truncate">
-                      <Icon
-                        className={`w-4 h-4 shrink-0 ${
-                          item.isDanger
-                            ? 'text-rose-700'
-                            : isActive
-                            ? 'text-[#A84F70]'
-                            : 'text-[#46617E]'
-                        }`}
-                      />
-                      {!isCollapsed && <span className="truncate">{item.label}</span>}
-                    </div>
-
-                    {!isCollapsed && item.tag && (
-                      <span
-                        className={`text-[9px] font-extrabold px-1.5 py-0.2 rounded-full uppercase tracking-wider shrink-0 ${
-                          isActive
-                            ? 'bg-[#A84F70] text-white'
-                            : item.id === 'schemes' || item.id === 'admin-learning'
-                            ? 'bg-emerald-50 text-emerald-800 border border-emerald-200/60'
-                            : item.id === 'resources' || item.id === 'admin-recruiters'
-                            ? 'bg-[#F8E8ED] text-[#8E3E5C] border border-[#D58AA0]/40'
-                            : 'bg-[#E8F0F8] text-[#243B5A] border border-[#7696B8]/40'
-                        }`}
-                      >
-                        {item.tag}
+              <div key={idx} className="space-y-1">
+                {!isCollapsed && (
+                  <div className="px-3 pt-1 pb-1 text-[10px] font-black uppercase tracking-wider text-[#525666] flex items-center justify-between">
+                    <span>{section.title}</span>
+                    {user && (
+                      <span className="text-[9px] font-bold px-1.5 py-0.2 rounded bg-[#F8E8ED] text-[#A84F70] uppercase">
+                        {user.role === 'RETURNER' ? 'MEMBER' : user.role}
                       </span>
                     )}
-                  </button>
-                );
-              })}
-            </div>
-          ))
+                  </div>
+                )}
+
+                {section.items.map((item: any) => {
+                  const Icon = item.icon;
+                  const isActive = isItemActive(item.id);
+
+                  return (
+                    <button
+                      key={item.id}
+                      onClick={() => handleSelect(item.id)}
+                      title={item.label}
+                      className={`w-full flex items-center ${isCollapsed ? 'justify-center p-2.5' : 'justify-between px-3 py-2'
+                        } rounded-xl text-xs font-semibold transition-all relative ${item.isDanger
+                          ? 'text-rose-800 hover:bg-rose-50 hover:text-rose-700'
+                          : isActive
+                            ? 'bg-[#F8E8ED] text-[#243B5A] shadow-xs font-bold border-l-4 border-[#A84F70]'
+                            : 'text-[#243B5A] hover:text-[#1B2E46] hover:bg-[#F8E8ED]/50'
+                        }`}
+                    >
+                      <div className="flex items-center gap-2.5 truncate">
+                        <Icon
+                          className={`w-4 h-4 shrink-0 ${item.isDanger
+                              ? 'text-rose-700'
+                              : isActive
+                                ? 'text-[#A84F70]'
+                                : 'text-[#46617E]'
+                            }`}
+                        />
+                        {!isCollapsed && <span className="truncate">{item.label}</span>}
+                      </div>
+
+                      {!isCollapsed && item.tag && (
+                        <span
+                          className={`text-[9px] font-extrabold px-1.5 py-0.2 rounded-full uppercase tracking-wider shrink-0 ${isActive
+                              ? 'bg-[#A84F70] text-white'
+                              : item.id === 'schemes' || item.id === 'admin-learning'
+                                ? 'bg-emerald-50 text-emerald-800 border border-emerald-200/60'
+                                : item.id === 'resources' || item.id === 'admin-recruiters'
+                                  ? 'bg-[#F8E8ED] text-[#8E3E5C] border border-[#D58AA0]/40'
+                                  : 'bg-[#E8F0F8] text-[#243B5A] border border-[#7696B8]/40'
+                            }`}
+                        >
+                          {item.tag}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            ))
           )}
         </div>
 
@@ -617,10 +616,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
                         {dynamicSidebarItems
                           ? 'Active Focus Areas'
                           : activeSituation === 'PREGNANT'
-                          ? 'Maternal Wellness'
-                          : activeSituation === 'MATERNITY_LEAVE'
-                          ? 'Leave & Recovery'
-                          : 'Comeback Readiness'}
+                            ? 'Maternal Wellness'
+                            : activeSituation === 'MATERNITY_LEAVE'
+                              ? 'Leave & Recovery'
+                              : 'Comeback Readiness'}
                       </span>
                     </div>
                     <span className="text-xs font-black text-[#243B5A]">

@@ -1,0 +1,31 @@
+-- Job description formatting, return-to-work pointers, and private document metadata
+
+ALTER TABLE `job` ADD COLUMN IF NOT EXISTS `descriptionFormat` VARCHAR(32) NULL DEFAULT 'HTML';
+ALTER TABLE `job` ADD COLUMN IF NOT EXISTS `department` VARCHAR(191) NULL;
+ALTER TABLE `job` ADD COLUMN IF NOT EXISTS `responsibilitiesListJson` TEXT NULL;
+ALTER TABLE `job` ADD COLUMN IF NOT EXISTS `requiredSkillsListJson` TEXT NULL;
+ALTER TABLE `job` ADD COLUMN IF NOT EXISTS `qualificationsListJson` TEXT NULL;
+ALTER TABLE `job` ADD COLUMN IF NOT EXISTS `benefitsListJson` TEXT NULL;
+ALTER TABLE `job` ADD COLUMN IF NOT EXISTS `requiredExperience` VARCHAR(191) NULL;
+ALTER TABLE `job` ADD COLUMN IF NOT EXISTS `workingHours` VARCHAR(191) NULL;
+ALTER TABLE `job` ADD COLUMN IF NOT EXISTS `flexibleWorkingHours` TINYINT(1) NOT NULL DEFAULT 0;
+ALTER TABLE `job` ADD COLUMN IF NOT EXISTS `partTimeAvailable` TINYINT(1) NOT NULL DEFAULT 0;
+ALTER TABLE `job` ADD COLUMN IF NOT EXISTS `careerBreakFriendly` TINYINT(1) NOT NULL DEFAULT 1;
+ALTER TABLE `job` ADD COLUMN IF NOT EXISTS `maternityReturnerFriendly` TINYINT(1) NOT NULL DEFAULT 0;
+ALTER TABLE `job` ADD COLUMN IF NOT EXISTS `trainingAndRejoiningSupport` TEXT NULL;
+ALTER TABLE `job` ADD COLUMN IF NOT EXISTS `numberOfOpenings` INT NOT NULL DEFAULT 1;
+
+CREATE TABLE IF NOT EXISTS `job_documents` (
+  `id` VARCHAR(191) NOT NULL PRIMARY KEY,
+  `jobId` VARCHAR(191) NULL,
+  `recruiterId` VARCHAR(191) NOT NULL,
+  `originalFilename` VARCHAR(255) NOT NULL,
+  `mimeType` VARCHAR(128) NOT NULL,
+  `fileSize` BIGINT NOT NULL,
+  `storageKey` VARCHAR(255) NOT NULL,
+  `createdAt` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  `updatedAt` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+  INDEX `idx_job_docs_job` (`jobId`),
+  INDEX `idx_job_docs_recruiter` (`recruiterId`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+

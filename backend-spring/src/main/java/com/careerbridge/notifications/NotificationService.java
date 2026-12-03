@@ -54,7 +54,11 @@ public class NotificationService {
                     "Medications",
                     "Diet Plans",
                     "Medical Reports",
-                    "Pregnancy Updates"
+                    "Pregnancy Updates",
+                    "Community",
+                    "Group Chat",
+                    "Community Events",
+                    "Mentorship"
             ),
             "MATERNITY_LEAVE", List.of(
                     "Leave Applications",
@@ -63,7 +67,11 @@ public class NotificationService {
                     "Salary & Benefits",
                     "Leave Balance",
                     "Return-to-Work",
-                    "Company Updates"
+                    "Company Updates",
+                    "Community",
+                    "Group Chat",
+                    "Community Events",
+                    "Mentorship"
             ),
             "CAREER_BREAK", List.of(
                     "Job Opportunities",
@@ -73,7 +81,11 @@ public class NotificationService {
                     "Career Assessment",
                     "Interviews",
                     "Recruiter Messages",
-                    "Returnships"
+                    "Returnships",
+                    "Community",
+                    "Group Chat",
+                    "Community Events",
+                    "Mentorship"
             ),
             "PLACED_EMPLOYEE", List.of(
                     "Job Applications",
@@ -83,7 +95,12 @@ public class NotificationService {
                     "Offer Letters",
                     "Onboarding",
                     "Training",
-                    "Workplace Updates"
+                    "Workplace Updates",
+                    "Community",
+                    "Group Chat",
+                    "Community Events",
+                    "Mentorship",
+                    "Mentor Verification"
             ),
             "HOSPITAL", List.of(
                     "Patient Registrations",
@@ -92,15 +109,18 @@ public class NotificationService {
                     "Prescriptions",
                     "Diet Plans",
                     "Medical Reports",
-                    "Follow-ups"
+                    "Follow-ups",
+                    "Profile Updates"
             ),
             "ADMIN", List.of(
                     "User Registrations",
                     "Hospital Verification",
                     "Employer Verification",
+                    "Profile Approvals",
                     "Account Updates",
                     "Support Tickets",
                     "Reported Issues",
+                    "Mentor Verification",
                     "System Alerts"
             ),
             "RECRUITER", List.of(
@@ -137,6 +157,7 @@ public class NotificationService {
             if ("Patient Registrations".equalsIgnoreCase(cat)) return "hospital-patients";
             if ("Patient Messages".equalsIgnoreCase(cat)) return "hospital-communication";
             if ("Follow-ups".equalsIgnoreCase(cat)) return "hospital-appointments";
+            if ("Profile Updates".equalsIgnoreCase(cat)) return "hospital-settings";
         }
         if ("PREGNANT".equals(plat)) {
             if ("Appointments".equalsIgnoreCase(cat)) return "healthcare-visits";
@@ -172,15 +193,24 @@ public class NotificationService {
             if ("Interview Invitations".equalsIgnoreCase(cat) || "Interview Confirmations".equalsIgnoreCase(cat) || "Interview Updates".equalsIgnoreCase(cat)) return "employer-interviews";
             if ("Employer Messages".equalsIgnoreCase(cat) || "Recruitment Messages".equalsIgnoreCase(cat)) return "employer-messages";
             if ("Recruiter Requests".equalsIgnoreCase(cat)) return "employer-candidates";
-            if ("Company Updates".equalsIgnoreCase(cat)) return "employer-company";
+            if ("Company Updates".equalsIgnoreCase(cat)) return "employer-settings";
         }
         if ("ADMIN".equals(plat)) {
             if ("User Registrations".equalsIgnoreCase(cat) || "Account Updates".equalsIgnoreCase(cat)) return "admin-users";
             if ("Hospital Verification".equalsIgnoreCase(cat)) return "admin-facilities";
             if ("Employer Verification".equalsIgnoreCase(cat)) return "admin-recruiters";
+            if ("Profile Approvals".equalsIgnoreCase(cat)) return "admin-profile-approvals";
             if ("Support Tickets".equalsIgnoreCase(cat)) return "admin-tickets";
-            if ("Reported Issues".equalsIgnoreCase(cat)) return "admin-community";
+            if ("Reported Issues".equalsIgnoreCase(cat) || "Mentor Verification".equalsIgnoreCase(cat) || "Community".equalsIgnoreCase(cat)) return "admin-community";
             if ("System Alerts".equalsIgnoreCase(cat)) return "admin-analytics";
+        }
+
+        if ("Community".equalsIgnoreCase(cat)
+                || "Group Chat".equalsIgnoreCase(cat)
+                || "Community Events".equalsIgnoreCase(cat)
+                || "Mentorship".equalsIgnoreCase(cat)
+                || "Mentor Verification".equalsIgnoreCase(cat)) {
+            return "community";
         }
 
         switch (cat) {
@@ -412,14 +442,14 @@ public class NotificationService {
 
         Notification notification = new Notification();
         notification.setUserId(userId);
-        notification.setPlatform(activePlatform);
-        notification.setCategory(category != null ? category : "System Alerts");
-        notification.setTitle(title);
-        notification.setMessage(message);
-        notification.setType(type == null || type.isBlank() ? "SYSTEM" : type);
-        notification.setReferenceId(referenceId);
-        notification.setSenderId(senderId);
-        notification.setSenderName(senderName);
+        notification.setPlatform(clip(activePlatform, 64));
+        notification.setCategory(clip(category != null ? category : "System Alerts", 128));
+        notification.setTitle(clip(title != null ? title : "Notification", 191));
+        notification.setMessage(message != null ? message : "");
+        notification.setType(clip(type == null || type.isBlank() ? "SYSTEM" : type, 191));
+        notification.setReferenceId(clip(referenceId, 191));
+        notification.setSenderId(clip(senderId, 191));
+        notification.setSenderName(clip(senderName, 191));
         notification.setIsRead(false);
         notification.setIsDeleted(false);
 
@@ -1069,10 +1099,15 @@ public class NotificationService {
     ) {
         Notification n = createNotification(userId, platform, category, title, message, type, referenceId, senderId, senderName);
         if (n != null && targetRole != null) {
-            n.setTargetRole(targetRole);
+            n.setTargetRole(clip(targetRole, 64));
             return notificationRepository.save(n);
         }
         return n;
+    }
+
+    private String clip(String value, int maxLen) {
+        if (value == null) return null;
+        return value.length() <= maxLen ? value : value.substring(0, maxLen);
     }
 
     /**
