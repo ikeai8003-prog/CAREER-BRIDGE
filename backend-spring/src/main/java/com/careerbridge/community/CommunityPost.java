@@ -21,6 +21,9 @@ public class CommunityPost {
     @Column(name = "userId", length = 191, nullable = false)
     private String userId;
 
+    @Column(name = "communityId", length = 191)
+    private String communityId;
+
     @Column(name = "category", length = 191, nullable = false)
     private String category;
 
@@ -29,6 +32,12 @@ public class CommunityPost {
 
     @Column(name = "content", columnDefinition = "TEXT", nullable = false)
     private String content;
+
+    @Column(name = "imageAttachmentIdsJson", columnDefinition = "TEXT")
+    private String imageAttachmentIdsJson;
+
+    @Column(name = "reactionsJson", columnDefinition = "TEXT")
+    private String reactionsJson;
 
     @Column(name = "likesCount", nullable = false)
     private Integer likesCount = 0;
@@ -70,6 +79,9 @@ public class CommunityPost {
     public String getUserId() { return userId; }
     public void setUserId(String userId) { this.userId = userId; }
 
+    public String getCommunityId() { return communityId; }
+    public void setCommunityId(String communityId) { this.communityId = communityId; }
+
     public String getCategory() { return category; }
     public void setCategory(String category) { this.category = category; }
 
@@ -78,6 +90,12 @@ public class CommunityPost {
 
     public String getContent() { return content; }
     public void setContent(String content) { this.content = content; }
+
+    public String getImageAttachmentIdsJson() { return imageAttachmentIdsJson; }
+    public void setImageAttachmentIdsJson(String imageAttachmentIdsJson) { this.imageAttachmentIdsJson = imageAttachmentIdsJson; }
+
+    public String getReactionsJson() { return reactionsJson; }
+    public void setReactionsJson(String reactionsJson) { this.reactionsJson = reactionsJson; }
 
     public Integer getLikesCount() { return likesCount; }
     public void setLikesCount(Integer likesCount) { this.likesCount = likesCount; }

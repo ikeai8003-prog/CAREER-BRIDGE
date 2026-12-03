@@ -81,6 +81,7 @@ export const TAB_TO_PATH: Record<string, string> = {
   'admin-learning': '/admin/learning',
   'admin-schemes': '/admin/schemes',
   'admin-facilities': '/admin/healthcare',
+  'admin-profile-approvals': '/admin/profile-approvals',
   'admin-tickets': '/admin/tickets',
   'admin-referrals': '/admin/referrals',
   'admin-journeys': '/admin/journeys',

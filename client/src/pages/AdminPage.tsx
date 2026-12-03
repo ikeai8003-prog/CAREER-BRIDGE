@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
+import { AdminProfileApprovalsPanel } from '../components/admin/AdminProfileApprovalsPanel';
+import { AdminCommunityGovernancePanel } from '../components/admin/AdminCommunityGovernancePanel';
 import { LearningResource, SupportTicket, JourneyAuditRecord, HealthcareFacility, LifeSituation, JobReferral } from '../types';
 import {
   ShieldCheck,
@@ -3975,59 +3977,22 @@ export const AdminPage: React.FC<AdminPageProps> = ({
       )}
 
           {/* ========================================================================= */}
+          {/* 7B. PROFILE APPROVAL REQUESTS */}
+          {/* ========================================================================= */}
+          {activeSection === 'profile-approvals' && (
+            <AdminProfileApprovalsPanel onStatusChange={showNotification} />
+          )}
+
+          {/* ========================================================================= */}
           {/* 8. COMMUNITY MANAGEMENT */}
           {/* ========================================================================= */}
           {activeSection === 'community' && (
-            <div className="p-6 sm:p-8 rounded-3xl bg-white border border-[#E9E4E5] shadow-card space-y-4">
-              <div className="flex justify-between items-center pb-3 border-b border-[#E9E4E5]">
-                <h3 className="font-serif text-lg font-bold text-[#243B5A] flex items-center gap-2">
-                  <AlertTriangle className="w-5 h-5 text-rose-600" />
-                  <span>Flagged Community Moderation Queue ({reports.length})</span>
-                </h3>
-                <span className="text-xs text-[#525666]">Safe, supportive space enforcement</span>
-              </div>
-
-              {reports.length > 0 ? (
-                <div className="space-y-3">
-                  {reports.map((rep) => (
-                    <div
-                      key={rep.id}
-                      className="p-5 rounded-2xl border border-rose-200 bg-rose-50/40 flex flex-col md:flex-row items-start md:items-center justify-between gap-4"
-                    >
-                      <div>
-                        <h4 className="text-sm font-bold text-rose-900">"{rep.post?.title || 'Reported Discussion'}"</h4>
-                        <p className="text-xs text-slate-700 mt-1">{rep.post?.content || 'No content'}</p>
-                        <p className="text-[11px] font-bold text-rose-700 mt-2">
-                          Report Reason: {rep.reason} (Reported by: {rep.reporter?.email || 'Anonymous'})
-                        </p>
-                      </div>
-
-                      <div className="flex items-center gap-2 shrink-0">
-                        <button
-                          onClick={() => handleResolveReport(rep.id, 'DELETE_POST')}
-                          className="px-3.5 py-1.5 rounded-xl bg-rose-600 text-white text-xs font-bold hover:bg-rose-700 shadow-xs flex items-center gap-1"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                          <span>Delete Post</span>
-                        </button>
-                        <button
-                          onClick={() => handleResolveReport(rep.id, 'DISMISS')}
-                          className="px-3.5 py-1.5 rounded-xl border border-slate-300 text-slate-700 text-xs font-bold hover:bg-slate-50"
-                        >
-                          Dismiss Report
-                        </button>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <div className="p-10 text-center text-xs text-[#525666] space-y-1">
-                  <CheckCircle2 className="w-7 h-7 text-emerald-500 mx-auto" />
-                  <p className="font-bold text-[#243B5A]">All community reports resolved</p>
-                  <p>Peer groups and discussion boards are clean and supportive.</p>
-                </div>
-              )}
-            </div>
+            <AdminCommunityGovernancePanel
+              legacyReports={reports}
+              onResolveLegacyReport={(reportId, action) =>
+                handleResolveReport(reportId, action as 'DELETE_POST' | 'DISMISS')
+              }
+            />
           )}
 
           {/* ========================================================================= */}

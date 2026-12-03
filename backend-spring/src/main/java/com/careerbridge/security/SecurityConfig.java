@@ -108,6 +108,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/schemes", "/api/schemes/**").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/schemes/check-eligibility").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/community/posts").permitAll()
+                        .requestMatchers("/ws", "/ws/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/healthcare/hospitals", "/api/healthcare/hospitals/*", "/api/healthcare/facilities").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/finance/calculate-return").permitAll()
                         .requestMatchers(HttpMethod.GET, "/uploads/**").permitAll()

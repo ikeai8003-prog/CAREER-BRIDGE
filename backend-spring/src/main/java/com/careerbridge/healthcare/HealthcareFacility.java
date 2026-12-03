@@ -90,6 +90,15 @@ public class HealthcareFacility {
     @Column(name = "workingHoursJson", columnDefinition = "TEXT")
     private String workingHoursJson;
 
+    @Column(name = "description", columnDefinition = "TEXT")
+    private String description;
+
+    @Column(name = "facilitiesJson", columnDefinition = "TEXT")
+    private String facilitiesJson;
+
+    @Column(name = "profileApprovalStatus", length = 64)
+    private String profileApprovalStatus = "APPROVED";
+
     @Column(name = "createdAt", nullable = false, updatable = false)
     private Instant createdAt;
 
@@ -191,6 +200,15 @@ public class HealthcareFacility {
 
     public String getWorkingHoursJson() { return workingHoursJson; }
     public void setWorkingHoursJson(String workingHoursJson) { this.workingHoursJson = workingHoursJson; }
+
+    public String getDescription() { return description; }
+    public void setDescription(String description) { this.description = description; }
+
+    public String getFacilitiesJson() { return facilitiesJson; }
+    public void setFacilitiesJson(String facilitiesJson) { this.facilitiesJson = facilitiesJson; }
+
+    public String getProfileApprovalStatus() { return profileApprovalStatus; }
+    public void setProfileApprovalStatus(String profileApprovalStatus) { this.profileApprovalStatus = profileApprovalStatus; }
 
     public Instant getCreatedAt() { return createdAt; }
     public void setCreatedAt(Instant createdAt) { this.createdAt = createdAt; }

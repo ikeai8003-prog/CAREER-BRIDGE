@@ -405,12 +405,40 @@ class ApiClient {
   // 3. RETURNSHIP JOBS & APPLICATIONS
   // ============================================================================
 
-  async getJobs(params?: { q?: string; workMode?: string; isReturnship?: boolean; employmentType?: string }) {
+  async getJobs(params?: {
+    q?: string;
+    search?: string;
+    workMode?: string;
+    isReturnship?: boolean;
+    careerBreakFriendly?: boolean;
+    partTimeAvailable?: boolean;
+    flexibleWorkingHours?: boolean;
+    employmentType?: string;
+    experienceLevel?: string;
+    department?: string;
+    location?: string;
+    salaryRange?: string;
+    page?: number;
+    limit?: number;
+  }) {
     const query = new URLSearchParams();
-    if (params?.q) query.set('q', params.q);
-    if (params?.workMode) query.set('workMode', params.workMode);
-    if (params?.isReturnship !== undefined) query.set('isReturnship', String(params.isReturnship));
-    if (params?.employmentType) query.set('employmentType', params.employmentType);
+    const searchVal = params?.search ?? params?.q;
+    if (searchVal) {
+      query.set('search', searchVal);
+      query.set('q', searchVal);
+    }
+    if (params?.workMode && params.workMode !== 'ALL') query.set('workMode', params.workMode);
+    if (params?.isReturnship === true) query.set('isReturnship', 'true');
+    if (params?.careerBreakFriendly === true) query.set('careerBreakFriendly', 'true');
+    if (params?.partTimeAvailable === true) query.set('partTimeAvailable', 'true');
+    if (params?.flexibleWorkingHours === true) query.set('flexibleWorkingHours', 'true');
+    if (params?.employmentType && params.employmentType !== 'ALL') query.set('employmentType', params.employmentType);
+    if (params?.experienceLevel && params.experienceLevel !== 'ALL') query.set('experienceLevel', params.experienceLevel);
+    if (params?.department && params.department !== 'ALL') query.set('department', params.department);
+    if (params?.location) query.set('location', params.location);
+    if (params?.salaryRange) query.set('salaryRange', params.salaryRange);
+    if (params?.page) query.set('page', String(params.page));
+    query.set('limit', String(params?.limit ?? 100));
     const qs = query.toString() ? `?${query.toString()}` : '';
     return this.request<{ jobs: any[] }>(`/jobs${qs}`);
   }
@@ -649,6 +677,103 @@ class ApiClient {
     return this.request<{ jobs: any[] }>('/employer/jobs');
   }
 
+  async getEmployerJobConfigs(params?: { type?: 'JOB_ROLE' | 'JOB_TITLE'; activeOnly?: boolean }) {
+    const query = new URLSearchParams();
+    if (params?.type) query.set('type', params.type);
+    if (params?.activeOnly) query.set('activeOnly', 'true');
+    const qs = query.toString() ? `?${query.toString()}` : '';
+    return this.request<{
+      company?: { id: string; name: string; verificationStatus?: string; profileApprovalStatus?: string } | null;
+      companyId?: string | null;
+      companyName?: string | null;
+      hasApprovedCompany: boolean;
+      approvalRequiredMessage?: string | null;
+      roles: any[];
+      titles: any[];
+      activeRolesCount: number;
+      activeTitlesCount: number;
+    }>(`/employer/job-configs${qs}`);
+  }
+
+  async addEmployerJobConfig(configType: 'JOB_ROLE' | 'JOB_TITLE', name: string) {
+    return this.request<{ message: string; item: any }>('/employer/job-configs', {
+      method: 'POST',
+      body: JSON.stringify({ configType, name }),
+    });
+  }
+
+  async extractEmployerJobConfigsFromDocument(file: File, configType: 'JOB_ROLE' | 'JOB_TITLE') {
+    const formData = new FormData();
+    formData.append('file', file);
+    formData.append('configType', configType);
+
+    const token = this.getToken();
+    const userEmail = localStorage.getItem('careerbridge_user_email');
+    const userName = localStorage.getItem('careerbridge_user_name');
+    const headers: Record<string, string> = {};
+    if (token) headers['Authorization'] = `Bearer ${token}`;
+    if (userEmail) headers['x-user-email'] = userEmail;
+    if (userName) headers['x-user-name'] = userName;
+
+    const url =
+      typeof window !== 'undefined' && window.location?.origin && !API_BASE.startsWith('http')
+        ? `${window.location.origin}${API_BASE}/employer/job-configs/extract`
+        : `${API_BASE}/employer/job-configs/extract`;
+
+    const response = await fetch(url, {
+      method: 'POST',
+      headers,
+      body: formData,
+    });
+    const text = await response.text();
+    let data: any = null;
+    if (text && text.trim().length > 0) {
+      try {
+        data = JSON.parse(text);
+      } catch {
+        data = null;
+      }
+    }
+    if (!response.ok) {
+      throw new Error(data?.error || data?.message || `Document extraction failed (${response.status})`);
+    }
+    return data as {
+      configType: 'JOB_ROLE' | 'JOB_TITLE';
+      sourceDocumentName: string;
+      extractedCount: number;
+      extractedItems: Array<{ name: string; alreadyExists: boolean }>;
+    };
+  }
+
+  async confirmEmployerJobConfigsBulk(
+    configType: 'JOB_ROLE' | 'JOB_TITLE',
+    items: string[],
+    sourceDocumentName?: string
+  ) {
+    return this.request<{
+      message: string;
+      savedCount: number;
+      skippedDuplicates: number;
+      items: any[];
+    }>('/employer/job-configs/bulk', {
+      method: 'POST',
+      body: JSON.stringify({ configType, items, sourceDocumentName }),
+    });
+  }
+
+  async updateEmployerJobConfig(id: string, payload: { name?: string; isActive?: boolean }) {
+    return this.request<{ message: string; item: any }>(`/employer/job-configs/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  async deleteEmployerJobConfig(id: string) {
+    return this.request<{ message: string }>(`/employer/job-configs/${id}`, {
+      method: 'DELETE',
+    });
+  }
+
   async createEmployerJob(rawJobData: any) {
     return this.request<{ message: string; job: any }>('/employer/jobs', {
       method: 'POST',
@@ -656,7 +781,93 @@ class ApiClient {
     });
   }
 
-  async updateEmployerJobStatus(jobId: string, status: 'ACTIVE' | 'PAUSED' | 'CLOSED') {
+  async updateEmployerJob(jobId: string, rawJobData: any) {
+    return this.request<{ message: string; job: any }>(`/employer/jobs/${jobId}`, {
+      method: 'PUT',
+      body: JSON.stringify(rawJobData),
+    });
+  }
+
+  async uploadJobDocument(file: File, jobId?: string) {
+    const formData = new FormData();
+    formData.append('file', file);
+    if (jobId) formData.append('jobId', jobId);
+
+    const token = this.getToken();
+    const userEmail = localStorage.getItem('careerbridge_user_email');
+    const userName = localStorage.getItem('careerbridge_user_name');
+    const headers: Record<string, string> = {};
+    if (token) headers['Authorization'] = `Bearer ${token}`;
+    if (userEmail) headers['x-user-email'] = userEmail;
+    if (userName) headers['x-user-name'] = userName;
+
+    const url =
+      typeof window !== 'undefined' && window.location?.origin && !API_BASE.startsWith('http')
+        ? `${window.location.origin}${API_BASE}/employer/jobs/documents`
+        : `${API_BASE}/employer/jobs/documents`;
+
+    const response = await fetch(url, {
+      method: 'POST',
+      headers,
+      body: formData,
+    });
+    const text = await response.text();
+    let data: any = null;
+    if (text && text.trim().length > 0) {
+      try {
+        data = JSON.parse(text);
+      } catch {
+        data = null;
+      }
+    }
+    if (!response.ok) {
+      throw new Error(data?.error || data?.message || `Document upload failed (${response.status})`);
+    }
+    return data as { message: string; document: any };
+  }
+
+  async deleteEmployerJobDocument(docId: string) {
+    return this.request<{ message: string }>(`/employer/jobs/documents/${docId}`, {
+      method: 'DELETE',
+    });
+  }
+
+  async fetchJobDocumentBlob(
+    target: { docId?: string; jobId?: string },
+    disposition: 'inline' | 'attachment' = 'attachment'
+  ): Promise<{ blob: Blob; filename: string; mimeType: string }> {
+    const token = this.getToken();
+    const headers: Record<string, string> = {};
+    if (token) headers['Authorization'] = `Bearer ${token}`;
+    const endpoint = target.docId
+      ? `/employer/jobs/documents/${target.docId}?disposition=${disposition}`
+      : `/jobs/${target.jobId}/document?disposition=${disposition}`;
+    const url =
+      typeof window !== 'undefined' && window.location?.origin && !API_BASE.startsWith('http')
+        ? `${window.location.origin}${API_BASE}${endpoint}`
+        : `${API_BASE}${endpoint}`;
+
+    const response = await fetch(url, { headers });
+    if (!response.ok) {
+      const txt = await response.text().catch(() => '');
+      let errMsg = `Failed to load document (${response.status})`;
+      try {
+        const parsed = JSON.parse(txt);
+        if (parsed?.error || parsed?.message) errMsg = parsed.error || parsed.message;
+      } catch {
+        // ignore
+      }
+      throw new Error(errMsg);
+    }
+    const blob = await response.blob();
+    const disp = response.headers.get('Content-Disposition') || '';
+    const match = disp.match(/filename\*?=(?:UTF-8'')?"?([^";\n]+)"?/i);
+    const filename = match ? decodeURIComponent(match[1]) : 'job-description';
+    const mimeType = response.headers.get('Content-Type') || blob.type || 'application/octet-stream';
+    return { blob, filename, mimeType };
+  }
+
+  async updateEmployerJobStatus(jobId: string, status: 'ACTIVE' | 'PAUSED' | 'DRAFT' | 'CLOSED') {
     return this.request<{ message: string; job: any }>(`/employer/jobs/${jobId}/status`, {
       method: 'PUT',
       body: JSON.stringify({ status }),
@@ -717,13 +928,105 @@ class ApiClient {
     });
   }
 
+  async uploadFile(file: File, bucket = 'documents') {
+    const formData = new FormData();
+    formData.append('file', file);
+    const token = this.getToken();
+    const userEmail = localStorage.getItem('careerbridge_user_email');
+    const userName = localStorage.getItem('careerbridge_user_name');
+    const headers: Record<string, string> = {};
+    if (token) headers['Authorization'] = `Bearer ${token}`;
+    if (userEmail) headers['x-user-email'] = userEmail;
+    if (userName) headers['x-user-name'] = userName;
+
+    const url =
+      typeof window !== 'undefined' && window.location?.origin && !API_BASE.startsWith('http')
+        ? `${window.location.origin}${API_BASE}/uploads/${encodeURIComponent(bucket)}`
+        : `${API_BASE}/uploads/${encodeURIComponent(bucket)}`;
+
+    const response = await fetch(url, {
+      method: 'POST',
+      headers,
+      body: formData,
+    });
+    const text = await response.text();
+    let data: any = null;
+    if (text && text.trim().length > 0) {
+      try {
+        data = JSON.parse(text);
+      } catch {
+        data = null;
+      }
+    }
+    if (!response.ok) {
+      throw new Error(data?.error || data?.message || `Upload failed (${response.status})`);
+    }
+    return data as { url: string; publicUrl: string; path: string; fileName: string; message?: string };
+  }
+
   async getCompanyProfile() {
-    return this.request<{ company?: any; profile?: any }>('/employer/company');
+    return this.request<{
+      company?: any;
+      profile?: any;
+      approvedProfile?: any;
+      profileStatus?: string;
+      profileApprovalStatus?: string;
+      pendingRevision?: any;
+      latestRevision?: any;
+      history?: any[];
+    }>('/employer/company');
+  }
+
+  async submitCompanyProfileRevision(payload: any) {
+    return this.request<{
+      message: string;
+      profileStatus?: string;
+      profileApprovalStatus?: string;
+      company?: any;
+      approvedProfile?: any;
+      revision?: any;
+    }>('/employer/company', {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    });
   }
 
   // ============================================================================
   // 10. ADMIN DASHBOARD
   // ============================================================================
+
+  async getAdminProfileRevisions(params?: { organizationType?: string; status?: string; search?: string }) {
+    const query = new URLSearchParams();
+    if (params?.organizationType && params.organizationType !== 'ALL') {
+      query.set('organizationType', params.organizationType);
+    }
+    if (params?.status && params.status !== 'ALL') {
+      query.set('status', params.status);
+    }
+    if (params?.search) {
+      query.set('search', params.search);
+    }
+    const suffix = query.toString() ? `?${query.toString()}` : '';
+    return this.request<{ revisions: any[]; counts?: any }>(`/admin/profile-revisions${suffix}`);
+  }
+
+  async getAdminProfileRevision(revisionId: string) {
+    return this.request<{ revision: any; comparison: any[] }>(`/admin/profile-revisions/${revisionId}`);
+  }
+
+  async approveAdminProfileRevision(revisionId: string, adminNotes?: string) {
+    return this.request<{ message: string; revision: any }>(`/admin/profile-revisions/${revisionId}/approve`, {
+      method: 'POST',
+      body: JSON.stringify(adminNotes ? { adminNotes } : {}),
+    });
+  }
+
+  async rejectAdminProfileRevision(revisionId: string, reason: string, adminNotes?: string) {
+    return this.request<{ message: string; revision: any }>(`/admin/profile-revisions/${revisionId}/reject`, {
+      method: 'POST',
+      body: JSON.stringify({ reason, adminNotes }),
+    });
+  }
 
   async getAdminMetrics() {
     return this.request<{ metrics: any }>('/admin/metrics');
@@ -1613,11 +1916,28 @@ class ApiClient {
   }
 
   async getHospitalProfile() {
-    return this.request<{ hospital: any; staff: any }>('/hospital/profile');
+    return this.request<{
+      hospital: any;
+      staff: any;
+      doctors?: any[];
+      approvedProfile?: any;
+      profileStatus?: string;
+      profileApprovalStatus?: string;
+      pendingRevision?: any;
+      latestRevision?: any;
+      history?: any[];
+    }>('/hospital/profile');
   }
 
   async updateHospitalProfile(payload: any) {
-    return this.request<{ message: string; hospital: any }>('/hospital/profile', {
+    return this.request<{
+      message: string;
+      profileStatus?: string;
+      profileApprovalStatus?: string;
+      hospital: any;
+      approvedProfile?: any;
+      revision?: any;
+    }>('/hospital/profile', {
       method: 'PUT',
       body: JSON.stringify(payload),
     });
@@ -2393,6 +2713,513 @@ class ApiClient {
   async getPatientDoctorSchedule(hospitalId: string, doctorStaffId: string) {
     const qs = new URLSearchParams({ hospitalId, doctorStaffId }).toString();
     return this.request<any>(`/appointments/doctor-schedule?${qs}`);
+  }
+
+  // ============================================================================
+  // MENTORSHIP & MULTI-COMMUNITY HUB APIS
+  // ============================================================================
+
+  async getCommunities(params?: { search?: string; category?: string }) {
+    const query = new URLSearchParams();
+    if (params?.search) query.set('search', params.search);
+    if (params?.category && params.category !== 'ALL') query.set('category', params.category);
+    const qs = query.toString() ? `?${query.toString()}` : '';
+    return this.request<{ communities: any[] }>(`/communities${qs}`);
+  }
+
+  async getCommunity(communityId: string) {
+    return this.request<{ community: any }>(`/communities/${communityId}`);
+  }
+
+  async joinCommunity(communityId: string) {
+    return this.request<{ message: string; membership: any; community: any }>(`/communities/${communityId}/join`, {
+      method: 'POST',
+    });
+  }
+
+  async leaveCommunity(communityId: string) {
+    return this.request<{ message: string; community: any }>(`/communities/${communityId}/leave`, {
+      method: 'DELETE',
+    });
+  }
+
+  async getCommunityMembers(communityId: string, params?: { search?: string; mentorOnly?: boolean }) {
+    const query = new URLSearchParams();
+    if (params?.search) query.set('search', params.search);
+    if (params?.mentorOnly) query.set('mentorOnly', 'true');
+    const qs = query.toString() ? `?${query.toString()}` : '';
+    return this.request<{ members: any[] }>(`/communities/${communityId}/members${qs}`);
+  }
+
+  async getCommunityPostsByCommunity(communityId: string, params?: { category?: string; search?: string }) {
+    const query = new URLSearchParams();
+    if (params?.category && params.category !== 'ALL') query.set('category', params.category);
+    if (params?.search) query.set('search', params.search);
+    const qs = query.toString() ? `?${query.toString()}` : '';
+    return this.request<{ posts: any[] }>(`/communities/${communityId}/posts${qs}`);
+  }
+
+  async createCommunityPost(communityId: string, payload: { title: string; content: string; category?: string; attachmentIds?: string[] }) {
+    return this.request<{ message: string; post: any }>(`/communities/${communityId}/posts`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  async addCommunityComment(communityId: string, postId: string, content: string, parentCommentId?: string) {
+    return this.request<{ message: string; comment: any }>(`/communities/${communityId}/posts/${postId}/comments`, {
+      method: 'POST',
+      body: JSON.stringify({ content, ...(parentCommentId ? { parentCommentId } : {}) }),
+    });
+  }
+
+  async toggleCommunityPostReaction(communityId: string, postId: string, emoji = 'HEART') {
+    return this.request<{ likesCount: number; reactions: any[] }>(`/communities/${communityId}/posts/${postId}/reactions`, {
+      method: 'POST',
+      body: JSON.stringify({ emoji }),
+    });
+  }
+
+  async reportCommunityContent(communityId: string, payload: { targetType: 'POST' | 'COMMENT' | 'MESSAGE' | 'ATTACHMENT'; targetId: string; reason: string }) {
+    return this.request<{ message: string; report: any }>(`/communities/${communityId}/reports`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  async getCommunityMessages(communityId: string, params?: { search?: string; page?: number; limit?: number }) {
+    const query = new URLSearchParams();
+    if (params?.search) query.set('search', params.search);
+    if (params?.page) query.set('page', String(params.page));
+    if (params?.limit) query.set('limit', String(params.limit));
+    const qs = query.toString() ? `?${query.toString()}` : '';
+    return this.request<{
+      messages: any[];
+      lastReadMessageId: string;
+      readReceiptUsersCount: number;
+      pagination: { total: number; page: number; limit: number; hasMore: boolean };
+    }>(`/communities/${communityId}/messages${qs}`);
+  }
+
+  async sendCommunityMessage(communityId: string, payload: { content?: string; replyToMessageId?: string; attachmentIds?: string[] }) {
+    return this.request<{ message: any }>(`/communities/${communityId}/messages`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  async editCommunityMessage(communityId: string, messageId: string, content: string) {
+    return this.request<{ message: any }>(`/communities/${communityId}/messages/${messageId}`, {
+      method: 'PUT',
+      body: JSON.stringify({ content }),
+    });
+  }
+
+  async deleteCommunityMessage(communityId: string, messageId: string) {
+    return this.request<{ message: string; deletedMessage: any }>(`/communities/${communityId}/messages/${messageId}`, {
+      method: 'DELETE',
+    });
+  }
+
+  async toggleCommunityMessageReaction(communityId: string, messageId: string, emoji: string) {
+    return this.request<{ message: any }>(`/communities/${communityId}/messages/${messageId}/reactions`, {
+      method: 'POST',
+      body: JSON.stringify({ emoji }),
+    });
+  }
+
+  async markCommunityMessagesRead(communityId: string, lastReadMessageId?: string) {
+    return this.request<{ status: string; lastReadMessageId: string }>(`/communities/${communityId}/messages/read`, {
+      method: 'POST',
+      body: JSON.stringify(lastReadMessageId ? { lastReadMessageId } : {}),
+    });
+  }
+
+  async uploadCommunityImages(communityId: string, files: File[], onProgress?: (pct: number) => void, target: 'CHAT' | 'POST' = 'CHAT') {
+    const formData = new FormData();
+    formData.append('target', target);
+    for (const file of files) {
+      formData.append('files', file);
+    }
+    const token = this.getToken();
+    const url =
+      typeof window !== 'undefined' && window.location?.origin && !API_BASE.startsWith('http')
+        ? `${window.location.origin}${API_BASE}/communities/${communityId}/attachments`
+        : `${API_BASE}/communities/${communityId}/attachments`;
+
+    if (typeof XMLHttpRequest !== 'undefined') {
+      return new Promise<{ attachments: any[] }>((resolve, reject) => {
+        const xhr = new XMLHttpRequest();
+        xhr.open('POST', url);
+        if (token) xhr.setRequestHeader('Authorization', `Bearer ${token}`);
+        xhr.upload.onprogress = (evt) => {
+          if (evt.lengthComputable && onProgress) {
+            onProgress(Math.round((evt.loaded / evt.total) * 100));
+          }
+        };
+        xhr.onload = () => {
+          try {
+            const parsed = xhr.responseText ? JSON.parse(xhr.responseText) : {};
+            if (xhr.status >= 200 && xhr.status < 300) {
+              onProgress?.(100);
+              resolve(parsed);
+            } else {
+              reject(new Error(parsed.error || parsed.message || 'Image upload failed.'));
+            }
+          } catch {
+            reject(new Error('Image upload failed.'));
+          }
+        };
+        xhr.onerror = () => reject(new Error('Network error while uploading image.'));
+        xhr.send(formData);
+      });
+    }
+
+    const headers: Record<string, string> = {};
+    if (token) headers['Authorization'] = `Bearer ${token}`;
+    const res = await fetch(url, { method: 'POST', headers, body: formData });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || data.message || 'Image upload failed.');
+    return data as { attachments: any[] };
+  }
+
+  async fetchCommunityAttachmentBlob(communityId: string, attachmentId: string, download = false): Promise<Blob> {
+    const token = this.getToken();
+    const headers: Record<string, string> = {};
+    if (token) headers['Authorization'] = `Bearer ${token}`;
+    const qs = download ? '?download=true' : '';
+    const res = await fetch(`${API_BASE}/communities/${communityId}/attachments/${attachmentId}${qs}`, { headers });
+    if (!res.ok) {
+      throw new Error('Unable to load private community image.');
+    }
+    return await res.blob();
+  }
+
+  async getCommunityEvents(communityId: string) {
+    return this.request<{ events: any[] }>(`/communities/${communityId}/events`);
+  }
+
+  async createCommunityEvent(communityId: string, payload: { title: string; description?: string; eventDate: string; locationOrLink?: string }) {
+    return this.request<{ message: string; event: any }>(`/communities/${communityId}/events`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  async cancelCommunityEvent(communityId: string, eventId: string) {
+    return this.request<{ message: string; event: any }>(`/communities/${communityId}/events/${eventId}/cancel`, {
+      method: 'PATCH',
+    });
+  }
+
+  async registerForCommunityEvent(communityId: string, eventId: string) {
+    return this.request<{ message: string; event: any }>(`/communities/${communityId}/events/${eventId}/register`, {
+      method: 'POST',
+    });
+  }
+
+  async cancelCommunityEventRegistration(communityId: string, eventId: string) {
+    return this.request<{ message: string; event: any }>(`/communities/${communityId}/events/${eventId}/register`, {
+      method: 'DELETE',
+    });
+  }
+
+  async getCommunityResources(communityId: string) {
+    return this.request<{ resources: any[] }>(`/communities/${communityId}/resources`);
+  }
+
+  async createCommunityLinkResource(communityId: string, payload: { title: string; description?: string; resourceType?: string; url?: string }) {
+    return this.request<{ message: string; resource: any }>(`/communities/${communityId}/resources`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  async uploadCommunityResourceFile(communityId: string, file: File, title: string, description?: string) {
+    const formData = new FormData();
+    formData.append('file', file);
+    formData.append('title', title);
+    if (description) formData.append('description', description);
+    const token = this.getToken();
+    const headers: Record<string, string> = {};
+    if (token) headers['Authorization'] = `Bearer ${token}`;
+    const res = await fetch(`${API_BASE}/communities/${communityId}/resources/upload`, {
+      method: 'POST',
+      headers,
+      body: formData,
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || data.message || 'Resource upload failed.');
+    return data as { message: string; resource: any };
+  }
+
+  async downloadCommunityResourceBlob(communityId: string, resourceId: string): Promise<Blob> {
+    const token = this.getToken();
+    const headers: Record<string, string> = {};
+    if (token) headers['Authorization'] = `Bearer ${token}`;
+    const res = await fetch(`${API_BASE}/communities/${communityId}/resources/${resourceId}/download`, { headers });
+    if (!res.ok) throw new Error('Unable to download community resource.');
+    return await res.blob();
+  }
+
+  // Mentorship APIs
+  async getVerifiedMentors(params?: { search?: string; skill?: string; industry?: string; minExperience?: number }) {
+    const query = new URLSearchParams();
+    if (params?.search) query.set('search', params.search);
+    if (params?.skill) query.set('skill', params.skill);
+    if (params?.industry && params.industry !== 'ALL') query.set('industry', params.industry);
+    if (params?.minExperience !== undefined) query.set('minExperience', String(params.minExperience));
+    const qs = query.toString() ? `?${query.toString()}` : '';
+    return this.request<{ mentors: any[] }>(`/mentors${qs}`);
+  }
+
+  async getMyMentorStatus() {
+    return this.request<{ mentorProfile: any; hasApplication: boolean; isVerified: boolean; history: any[] }>('/mentors/me');
+  }
+
+  async uploadMentorResume(file: File) {
+    const formData = new FormData();
+    formData.append('file', file);
+    const token = this.getToken();
+    const headers: Record<string, string> = {};
+    if (token) headers['Authorization'] = `Bearer ${token}`;
+    const res = await fetch(`${API_BASE}/mentors/applications/resume`, {
+      method: 'POST',
+      headers,
+      body: formData,
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || data.message || 'Resume upload failed.');
+    return data as { resumeDocumentKey: string; resumeFilename: string };
+  }
+
+  async applyToBecomeMentor(payload: {
+    companyName?: string;
+    currentJobRole: string;
+    industry: string;
+    yearsExperience: number;
+    skills: string;
+    mentorshipAreas: string;
+    languages?: string;
+    bio: string;
+    linkedinUrl?: string;
+    supportingInfo?: string;
+    resumeDocumentKey?: string;
+    resumeFilename?: string;
+  }) {
+    return this.request<{ message: string; mentorProfile: any }>('/mentors/applications', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  async updateMentorAvailability(payload: { availabilityStatus: 'AVAILABLE' | 'BUSY' | 'UNAVAILABLE'; availabilityNotes?: string }) {
+    return this.request<{ message: string; mentorProfile: any }>('/mentors/me/availability', {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  async getMentorshipRequests() {
+    return this.request<{ outgoingRequests: any[]; incomingRequests: any[]; isVerifiedMentor: boolean }>('/mentorship/requests');
+  }
+
+  async createMentorshipRequest(payload: { mentorUserId: string; reason: string; preferredTopics?: string }) {
+    return this.request<{ message: string; request: any }>('/mentorship/requests', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  async respondToMentorshipRequest(requestId: string, status: 'ACCEPTED' | 'DECLINED' | 'COMPLETED', responseNote?: string) {
+    return this.request<{ message: string; request: any }>(`/mentorship/requests/${requestId}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ status, responseNote }),
+    });
+  }
+
+  async scheduleMentorshipSession(requestId: string, payload: { title: string; scheduledAt: string; durationMinutes?: number; meetingLink?: string; notes?: string }) {
+    return this.request<{ message: string; session: any }>(`/mentorship/requests/${requestId}/sessions`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  async initiateMentorshipConversation(payload: { menteeId: string; topic?: string; preferredTopics?: string; content?: string }) {
+    return this.request<{ request: any; message: any }>('/mentorship/conversations', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  async getMentorshipMessages(requestId: string) {
+    return this.request<{ messages: any[]; canSend?: boolean }>(`/mentorship/requests/${requestId}/messages`);
+  }
+
+  async uploadMentorshipAttachment(requestId: string, file: File) {
+    const formData = new FormData();
+    formData.append('file', file);
+    const token = this.getToken();
+    const headers: Record<string, string> = {};
+    if (token) headers['Authorization'] = `Bearer ${token}`;
+    const res = await fetch(`${API_BASE}/mentorship/requests/${requestId}/attachments`, {
+      method: 'POST',
+      headers,
+      body: formData,
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || data.message || 'Attachment upload failed.');
+    return data as { attachmentKey: string; attachmentFilename: string; attachmentMimeType: string; attachmentSize: number };
+  }
+
+  async fetchMentorshipAttachmentBlob(requestId: string, messageId: string): Promise<Blob> {
+    const token = this.getToken();
+    const headers: Record<string, string> = {};
+    if (token) headers['Authorization'] = `Bearer ${token}`;
+    const res = await fetch(`${API_BASE}/mentorship/requests/${requestId}/attachments/${messageId}`, { headers });
+    if (!res.ok) throw new Error('Unable to load private mentorship attachment.');
+    return await res.blob();
+  }
+
+  async sendMentorshipMessage(
+    requestId: string,
+    content: string,
+    attachment?: { attachmentKey: string; attachmentFilename: string; attachmentMimeType: string; attachmentSize: number }
+  ) {
+    return this.request<{ message: any }>(`/mentorship/requests/${requestId}/messages`, {
+      method: 'POST',
+      body: JSON.stringify({ content, ...(attachment || {}) }),
+    });
+  }
+
+  // Admin Community & Mentor Governance APIs
+  async getAdminCommunities(search?: string) {
+    const qs = search ? `?search=${encodeURIComponent(search)}` : '';
+    return this.request<{ communities: any[] }>(`/admin/communities${qs}`);
+  }
+
+  async createAdminCommunity(payload: { name: string; description: string; category: string; coverImageUrl?: string; guidelines?: string; status?: 'ACTIVE' | 'INACTIVE' }) {
+    return this.request<{ message: string; community: any }>('/admin/communities', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  async updateAdminCommunity(communityId: string, payload: any) {
+    return this.request<{ message: string; community: any }>(`/admin/communities/${communityId}`, {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  async uploadAdminCommunityCover(communityId: string, file: File) {
+    const formData = new FormData();
+    formData.append('file', file);
+    const token = this.getToken();
+    const headers: Record<string, string> = {};
+    if (token) headers['Authorization'] = `Bearer ${token}`;
+    const res = await fetch(`${API_BASE}/admin/communities/${communityId}/cover`, {
+      method: 'POST',
+      headers,
+      body: formData,
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || data.message || 'Cover upload failed.');
+    return data as { message: string; coverImageUrl: string; community: any };
+  }
+
+  async updateAdminCommunityStatus(communityId: string, status: 'ACTIVE' | 'INACTIVE') {
+    return this.request<{ message: string; community: any }>(`/admin/communities/${communityId}/status`, {
+      method: 'PATCH',
+      body: JSON.stringify({ status }),
+    });
+  }
+
+  async getAdminCommunityMembers(communityId: string, search?: string) {
+    const qs = search ? `?search=${encodeURIComponent(search)}` : '';
+    return this.request<{ members: any[]; community: any }>(`/admin/communities/${communityId}/members${qs}`);
+  }
+
+  async removeAdminCommunityMember(communityId: string, userId: string, reason?: string) {
+    const qs = reason ? `?reason=${encodeURIComponent(reason)}` : '';
+    return this.request<{ message: string; membership: any }>(`/admin/communities/${communityId}/members/${userId}${qs}`, {
+      method: 'DELETE',
+    });
+  }
+
+  async updateAdminCommunityMemberStatus(communityId: string, userId: string, action: 'SUSPEND' | 'RESTORE', reason?: string) {
+    return this.request<{ message: string; membership: any }>(`/admin/communities/${communityId}/members/${userId}/status`, {
+      method: 'PATCH',
+      body: JSON.stringify({ action, reason }),
+    });
+  }
+
+  async getAdminCommunityReports(status?: string) {
+    const qs = status && status !== 'ALL' ? `?status=${encodeURIComponent(status)}` : '';
+    return this.request<{ reports: any[] }>(`/admin/communities/reports${qs}`);
+  }
+
+  async resolveAdminCommunityReport(reportId: string, action: 'REMOVE_CONTENT' | 'DISMISS', notes?: string) {
+    return this.request<{ message: string; report: any }>(`/admin/communities/reports/${reportId}/resolve`, {
+      method: 'PATCH',
+      body: JSON.stringify({ action, notes }),
+    });
+  }
+
+  async getAdminCommunityModerationLogs(communityId?: string) {
+    const qs = communityId ? `?communityId=${encodeURIComponent(communityId)}` : '';
+    return this.request<{ logs: any[] }>(`/admin/communities/moderation-logs${qs}`);
+  }
+
+  async getAdminMentorApplications(status?: string) {
+    const qs = status && status !== 'ALL' ? `?status=${encodeURIComponent(status)}` : '';
+    return this.request<{ applications: any[] }>(`/admin/mentors/applications${qs}`);
+  }
+
+  async getAdminMentors(status?: string) {
+    const qs = status && status !== 'ALL' ? `?status=${encodeURIComponent(status)}` : '';
+    return this.request<{ mentors: any[] }>(`/admin/mentors${qs}`);
+  }
+
+  async addAdminMentorDirectly(payload: {
+    userId?: string;
+    email?: string;
+    companyName?: string;
+    currentJobRole: string;
+    industry: string;
+    yearsExperience: number;
+    skills: string;
+    mentorshipAreas: string;
+    languages?: string;
+    bio: string;
+    availabilityStatus?: 'AVAILABLE' | 'BUSY' | 'UNAVAILABLE';
+    linkedinUrl?: string;
+  }) {
+    return this.request<{ message: string; mentor: any }>('/admin/mentors', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  async updateAdminMentor(mentorProfileId: string, payload: any) {
+    return this.request<{ message: string; mentor: any }>(`/admin/mentors/${mentorProfileId}`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  async updateAdminMentorStatus(mentorProfileId: string, status: string, reason?: string) {
+    return this.request<{ message: string; mentor: any }>(`/admin/mentors/${mentorProfileId}/status`, {
+      method: 'PATCH',
+      body: JSON.stringify({ status, reason }),
+    });
+  }
+
+  async decideAdminMentorApplication(mentorProfileId: string, decision: 'VERIFY' | 'REJECT' | 'SUSPEND' | 'REVOKE' | 'RESTORE', reason?: string) {
+    return this.request<{ message: string; mentorProfile: any }>(`/admin/mentors/${mentorProfileId}/decision`, {
+      method: 'PATCH',
+      body: JSON.stringify({ decision, reason }),
+    });
   }
 }
 

@@ -67,6 +67,77 @@ public class ObjectStorageService {
         }
     }
 
+    public StoredObject storePrivateBytes(byte[] bytes, String originalName, String ext) {
+        return storePrivateBytesInFolder("job-docs", "jobdoc", bytes, originalName, ext);
+    }
+
+    public StoredObject storePrivateBytesInFolder(String folderName, String prefix, byte[] bytes, String originalName, String ext) {
+        String safeBase = originalName.replace(ext, "")
+                .replaceAll("[^a-zA-Z0-9._-]", "_")
+                .replaceAll("_{2,}", "_");
+        if (safeBase.length() > 40) safeBase = safeBase.substring(0, 40);
+        String storageKey = prefix + "_" + UUID.randomUUID().toString().replace("-", "") + "_" + safeBase + ext;
+
+        Path privateRoot = resolvePrivateFolderRoot(folderName);
+        try {
+            Files.createDirectories(privateRoot);
+            Path target = privateRoot.resolve(storageKey).normalize();
+            if (!target.startsWith(privateRoot)) {
+                throw new ApiException(HttpStatus.BAD_REQUEST, "Invalid private storage key path.");
+            }
+            Files.write(target, bytes);
+        } catch (IOException e) {
+            throw new ApiException(HttpStatus.INTERNAL_SERVER_ERROR, "Failed to store private file securely.");
+        }
+
+        return new StoredObject(storageKey, "", "PRIVATE_LOCAL");
+    }
+
+    public byte[] readPrivateBytes(String storageKey) {
+        return readPrivateBytesInFolder("job-docs", storageKey);
+    }
+
+    public byte[] readPrivateBytesInFolder(String folderName, String storageKey) {
+        if (storageKey == null || storageKey.isBlank()) {
+            throw new ApiException(HttpStatus.NOT_FOUND, "Stored file not found.");
+        }
+        Path privateRoot = resolvePrivateFolderRoot(folderName);
+        Path filePath = privateRoot.resolve(storageKey).normalize();
+        if (!filePath.startsWith(privateRoot) || !Files.exists(filePath)) {
+            throw new ApiException(HttpStatus.NOT_FOUND, "Stored file could not be located.");
+        }
+        try {
+            return Files.readAllBytes(filePath);
+        } catch (IOException e) {
+            throw new ApiException(HttpStatus.INTERNAL_SERVER_ERROR, "Unable to read stored file.");
+        }
+    }
+
+    public void deletePrivateIfExists(String storageKey) {
+        deletePrivateInFolderIfExists("job-docs", storageKey);
+    }
+
+    public void deletePrivateInFolderIfExists(String folderName, String storageKey) {
+        if (storageKey == null || storageKey.isBlank()) return;
+        Path privateRoot = resolvePrivateFolderRoot(folderName);
+        Path filePath = privateRoot.resolve(storageKey).normalize();
+        if (filePath.startsWith(privateRoot)) {
+            try {
+                Files.deleteIfExists(filePath);
+            } catch (IOException ignored) {
+            }
+        }
+    }
+
+    private Path resolvePrivateFolderRoot(String folderName) {
+        String configured = appProperties.getStorage().getPrivateDir();
+        if (configured == null || configured.isBlank()) {
+            configured = "./private-uploads";
+        }
+        String safeFolder = (folderName == null || folderName.isBlank()) ? "job-docs" : folderName.replaceAll("[^a-zA-Z0-9_-]", "");
+        return Paths.get(configured).toAbsolutePath().normalize().resolve(safeFolder).normalize();
+    }
+
     public Map<String, Object> configSummary() {
         return Map.of(
                 "mode", appProperties.getStorage().getMode(),

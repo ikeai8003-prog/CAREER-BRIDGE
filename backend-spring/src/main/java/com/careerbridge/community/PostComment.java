@@ -27,6 +27,12 @@ public class PostComment {
     @Column(name = "content", columnDefinition = "TEXT", nullable = false)
     private String content;
 
+    @Column(name = "parentCommentId", length = 191)
+    private String parentCommentId;
+
+    @Column(name = "isModerated", nullable = false)
+    private Boolean isModerated = false;
+
     @Column(name = "createdAt", nullable = false, updatable = false)
     private Instant createdAt;
 
@@ -36,6 +42,7 @@ public class PostComment {
     @PrePersist
     public void onCreate() {
         if (this.id == null || this.id.isBlank()) this.id = UUID.randomUUID().toString();
+        if (this.isModerated == null) this.isModerated = false;
         Instant now = Instant.now();
         if (this.createdAt == null) this.createdAt = now;
         this.updatedAt = now;
@@ -57,6 +64,12 @@ public class PostComment {
 
     public String getContent() { return content; }
     public void setContent(String content) { this.content = content; }
+
+    public String getParentCommentId() { return parentCommentId; }
+    public void setParentCommentId(String parentCommentId) { this.parentCommentId = parentCommentId; }
+
+    public Boolean getIsModerated() { return isModerated; }
+    public void setIsModerated(Boolean isModerated) { this.isModerated = isModerated; }
 
     public Instant getCreatedAt() { return createdAt; }
     public void setCreatedAt(Instant createdAt) { this.createdAt = createdAt; }

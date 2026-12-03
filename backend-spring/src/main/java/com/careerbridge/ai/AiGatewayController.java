@@ -9,6 +9,7 @@ import com.careerbridge.jobs.Job;
 import com.careerbridge.jobs.JobRepository;
 import com.careerbridge.profiles.Profile;
 import com.careerbridge.profiles.ProfileRepository;
+import com.careerbridge.recruiters.CompanyJobConfigurationService;
 import com.careerbridge.resumes.ResumeDocument;
 import com.careerbridge.resumes.ResumeDocumentRepository;
 import com.careerbridge.security.AuthenticatedUser;
@@ -43,6 +44,7 @@ public class AiGatewayController {
     private final ResumeDocumentRepository resumeDocumentRepository;
     private final CandidateSkillAnalysisRepository skillAnalysisRepository;
     private final JobMatchScoreRepository jobMatchScoreRepository;
+    private final CompanyJobConfigurationService companyJobConfigurationService;
     private final AppProperties appProperties;
     private final JsonUtils jsonUtils;
 
@@ -54,6 +56,7 @@ public class AiGatewayController {
             ResumeDocumentRepository resumeDocumentRepository,
             CandidateSkillAnalysisRepository skillAnalysisRepository,
             JobMatchScoreRepository jobMatchScoreRepository,
+            CompanyJobConfigurationService companyJobConfigurationService,
             AppProperties appProperties,
             JsonUtils jsonUtils
     ) {
@@ -64,6 +67,7 @@ public class AiGatewayController {
         this.resumeDocumentRepository = resumeDocumentRepository;
         this.skillAnalysisRepository = skillAnalysisRepository;
         this.jobMatchScoreRepository = jobMatchScoreRepository;
+        this.companyJobConfigurationService = companyJobConfigurationService;
         this.appProperties = appProperties;
         this.jsonUtils = jsonUtils;
     }
@@ -154,7 +158,11 @@ public class AiGatewayController {
     public Map<String, Object> getRecommendedJobs() {
         AuthenticatedUser current = SecurityUtils.requireCurrentUser();
         Profile profile = profileRepository.findByUserId(current.getId()).orElse(null);
-        List<Job> activeJobs = jobRepository.findByStatusOrderByCreatedAtDesc("ACTIVE");
+        Instant now = Instant.now();
+        List<Job> activeJobs = companyJobConfigurationService.filterEligibleJobsForCandidates(
+                jobRepository.findEligibleActiveJobs(now),
+                now
+        );
 
         List<Map<String, Object>> jobPayloads = new ArrayList<>();
         for (Job j : activeJobs) {
