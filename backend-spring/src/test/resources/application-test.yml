@@ -20,7 +20,20 @@ careerbridge:
   storage:
     mode: local
     upload-dir: ./target/test-uploads
+    private-dir: ./target/test-private-uploads
+    max-video-bytes: 524288000
+  video:
+    auto-transcode-on-upload: false
+  youtube:
+    api-key: ""
   ai:
     enabled: false
     service-url: http://127.0.0.1:59999
     timeout-ms: 300
+
+youtube:
+  api:
+    key: ""
+    base-url: https://www.googleapis.com/youtube/v3
+    quota-daily-limit: 10000
+    timeout-ms: 5000

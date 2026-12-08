@@ -1,5 +1,6 @@
 package com.careerbridge.community;
 
+import com.careerbridge.admin.AuditService;
 import com.careerbridge.config.ApiException;
 import com.careerbridge.profiles.Profile;
 import com.careerbridge.profiles.ProfileRepository;
@@ -30,19 +31,22 @@ public class CommunityController {
     private final PostReportRepository postReportRepository;
     private final ProfileRepository profileRepository;
     private final CommunityAccessAndMediaService accessAndMediaService;
+    private final AuditService auditService;
 
     public CommunityController(
             CommunityPostRepository communityPostRepository,
             PostCommentRepository postCommentRepository,
             PostReportRepository postReportRepository,
             ProfileRepository profileRepository,
-            CommunityAccessAndMediaService accessAndMediaService
+            CommunityAccessAndMediaService accessAndMediaService,
+            AuditService auditService
     ) {
         this.communityPostRepository = communityPostRepository;
         this.postCommentRepository = postCommentRepository;
         this.postReportRepository = postReportRepository;
         this.profileRepository = profileRepository;
         this.accessAndMediaService = accessAndMediaService;
+        this.auditService = auditService;
     }
 
     @GetMapping("/posts")
@@ -124,6 +128,7 @@ public class CommunityController {
     public Map<String, Object> createPost(@RequestBody Map<String, Object> body) {
         AuthenticatedUser current = SecurityUtils.requireCurrentUser();
         accessAndMediaService.requireModuleOptIn(current);
+        accessAndMediaService.requireActiveVerifiedMentor(current, "CREATE_HIGHLIGHT_POST");
         String category = str(body.get("category"));
         String title = str(body.get("title"));
         String content = str(body.get("content"));
@@ -143,17 +148,23 @@ public class CommunityController {
         post.setTitle(title);
         post.setContent(content);
         communityPostRepository.save(post);
+        auditService.log(current.getId(), "COMMUNITY_POST_CREATED",
+                "Verified mentor published highlight post " + post.getId() + " (" + title + ")");
         return Map.of("message", "Post published", "post", post);
     }
 
     @PostMapping("/posts/{id}/like")
     @Transactional
     public Map<String, Object> likePost(@PathVariable String id) {
-        SecurityUtils.requireCurrentUser();
+        AuthenticatedUser current = SecurityUtils.requireCurrentUser();
+        accessAndMediaService.requireModuleOptIn(current);
+        accessAndMediaService.requireActiveVerifiedMentor(current, "REACT_HIGHLIGHT_POST");
         CommunityPost post = communityPostRepository.findById(id)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Post not found."));
         post.setLikesCount((post.getLikesCount() != null ? post.getLikesCount() : 0) + 1);
         communityPostRepository.save(post);
+        auditService.log(current.getId(), "COMMUNITY_POST_REACTION",
+                "Verified mentor reacted to highlight post " + post.getId());
         return Map.of("post", post);
     }
 
@@ -163,6 +174,7 @@ public class CommunityController {
     public Map<String, Object> commentPost(@PathVariable String id, @RequestBody Map<String, Object> body) {
         AuthenticatedUser current = SecurityUtils.requireCurrentUser();
         accessAndMediaService.requireModuleOptIn(current);
+        accessAndMediaService.requireActiveVerifiedMentor(current, "CREATE_HIGHLIGHT_COMMENT");
         String content = str(body.get("content"));
         if (content == null) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Comment content is required.");
@@ -178,6 +190,8 @@ public class CommunityController {
         comment.setParentCommentId(str(body.get("parentCommentId")));
         comment.setContent(content);
         postCommentRepository.save(comment);
+        auditService.log(current.getId(), "COMMUNITY_COMMENT_CREATED",
+                "Verified mentor commented on post " + id);
         return Map.of("message", "Comment added", "comment", comment);
     }
 

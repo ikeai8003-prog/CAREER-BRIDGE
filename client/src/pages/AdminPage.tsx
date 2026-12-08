@@ -3,7 +3,9 @@ import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { AdminProfileApprovalsPanel } from '../components/admin/AdminProfileApprovalsPanel';
 import { AdminCommunityGovernancePanel } from '../components/admin/AdminCommunityGovernancePanel';
+import { AdminLearningVideoPanel, AdminLearningAnalyticsView } from '../components/learning/AdminLearningVideoPanel';
 import { LearningResource, SupportTicket, JourneyAuditRecord, HealthcareFacility, LifeSituation, JobReferral } from '../types';
+import { getSafeExternalUrl, normalizeLearningResource, formatLessonResourceTypeLabel } from '../utils/urlSafety';
 import {
   ShieldCheck,
   Users,
@@ -357,7 +359,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
       setRecruiters(rRes.recruiters || []);
       setJobs(jRes.jobs || []);
       setReports(repRes.reports || []);
-      setLearningResources(lrRes.resources || []);
+      setLearningResources((lrRes.resources || []).map((r: any) => normalizeLearningResource(r)));
       setTickets(tRes.tickets || []);
       setJourneyAuditList(jaRes.history || []);
       setAdminFacilities(facRes.facilities || []);
@@ -663,17 +665,27 @@ export const AdminPage: React.FC<AdminPageProps> = ({
   // Handler: Save learning resource
   const handleSaveLearningResource = async (e: React.FormEvent) => {
     e.preventDefault();
+    const safeUrl = getSafeExternalUrl(resourceFormData.resource_url);
+    if (!safeUrl) {
+      alert('Please enter a valid HTTP or HTTPS tutorial URL (e.g. https://sqlbolt.com or https://www.youtube.com/watch?v=...). Unsafe or invalid URLs are not allowed.');
+      return;
+    }
+    const payload = {
+      ...resourceFormData,
+      resource_url: safeUrl,
+    };
     try {
       if (editingResource) {
-        await api.updateLearningResource(editingResource.id, resourceFormData);
+        const res = await api.updateLearningResource(editingResource.id, payload);
+        const updated = res?.resource ? normalizeLearningResource(res.resource) : normalizeLearningResource({ ...editingResource, ...payload });
         setLearningResources(
-          learningResources.map((r) => (r.id === editingResource.id ? { ...r, ...resourceFormData } : r))
+          learningResources.map((r) => (r.id === editingResource.id ? updated : r))
         );
         showNotification('Learning resource updated successfully');
       } else {
-        const res = await api.createLearningResource(resourceFormData);
+        const res = await api.createLearningResource(payload);
         if (res.resource) {
-          setLearningResources([...learningResources, res.resource]);
+          setLearningResources([...learningResources, normalizeLearningResource(res.resource)]);
         }
         showNotification('New learning resource added successfully');
       }
@@ -3173,7 +3185,9 @@ export const AdminPage: React.FC<AdminPageProps> = ({
       {/* 5. SKILLS & LEARNING MANAGEMENT */}
       {/* ========================================================================= */}
       {activeSection === 'learning' && (
-        <div className="p-6 sm:p-8 rounded-3xl bg-white border border-[#E9E4E5] shadow-card space-y-5">
+        <div className="space-y-6">
+          <AdminLearningVideoPanel />
+          <div className="p-6 sm:p-8 rounded-3xl bg-white border border-[#E9E4E5] shadow-card space-y-5">
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 pb-3 border-b border-[#E9E4E5]">
             <div>
               <div className="flex items-center gap-2">
@@ -3226,18 +3240,36 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#E9E4E5]">
-                {learningResources.map((res) => (
+                {learningResources.map((rawRes) => {
+                  const res = normalizeLearningResource(rawRes);
+                  const safeUrl = getSafeExternalUrl(res.resourceUrl);
+                  return (
                   <tr key={res.id} className="hover:bg-[#F8E8ED]/20 transition-colors">
                     <td className="py-3">
                       <div className="font-bold text-[#243B5A]">{res.title}</div>
-                      <div className="text-[11px] text-[#A84F70] font-semibold flex items-center gap-1 mt-0.5">
+                      <div className="text-[11px] text-[#A84F70] font-semibold flex items-center gap-1 mt-0.5 flex-wrap">
                         <Tag className="w-3 h-3" />
                         <span>{res.skill}</span>
                         <span className="text-[#525666]">•</span>
                         <span className="text-[#525666]">{res.category}</span>
+                        {safeUrl && (
+                          <>
+                            <span className="text-[#525666]">•</span>
+                            <a
+                              href={safeUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              onClick={(e) => e.stopPropagation()}
+                              className="inline-flex items-center gap-1 text-[#243B5A] underline hover:text-[#A84F70] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A84F70] rounded relative z-10 pointer-events-auto"
+                            >
+                              <span>Open Link</span>
+                              <ExternalLink className="w-3 h-3" />
+                            </a>
+                          </>
+                        )}
                       </div>
                     </td>
-                    <td className="py-3 capitalize text-[#243B5A] font-semibold">{res.resource_type}</td>
+                    <td className="py-3 text-[#243B5A] font-semibold">{formatLessonResourceTypeLabel(res.resourceType)}</td>
                     <td className="py-3 text-[#525666]">{res.platform}</td>
                     <td className="py-3">
                       <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-[#E8F0F8] text-[#243B5A]">
@@ -3245,9 +3277,9 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                       </span>
                     </td>
                     <td className="py-3">
-                      <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${res.is_free ? 'bg-emerald-100 text-emerald-800' : 'bg-[#F8E8ED] text-[#A84F70]'
+                      <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${res.isFree ? 'bg-emerald-100 text-emerald-800' : 'bg-[#F8E8ED] text-[#A84F70]'
                         }`}>
-                        {res.is_free ? 'Free' : 'Paid'}
+                        {res.isFree ? 'Free' : 'Paid'}
                       </span>
                     </td>
                     <td className="py-3 text-right space-x-1">
@@ -3260,10 +3292,10 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                             category: res.category,
                             platform: res.platform,
                             description: res.description,
-                            resource_type: res.resource_type,
+                            resource_type: res.resourceType,
                             difficulty: res.difficulty,
-                            resource_url: res.resource_url,
-                            is_free: res.is_free,
+                            resource_url: res.resourceUrl,
+                            is_free: res.isFree,
                           });
                           setShowAddResourceModal(true);
                         }}
@@ -3281,7 +3313,8 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                       </button>
                     </td>
                   </tr>
-                ))}
+                  );
+                })}
               </tbody>
             </table>
           </div>
@@ -3357,6 +3390,9 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                         className="w-full p-2.5 rounded-xl border border-[#E9E4E5] bg-white font-semibold"
                       >
                         <option value="video">Video</option>
+                        <option value="documentation">Documentation</option>
+                        <option value="interactive_exercise">Interactive Exercise</option>
+                        <option value="external_tutorial">External Tutorial</option>
                         <option value="course">Course</option>
                         <option value="tutorial">Tutorial</option>
                       </select>
@@ -3431,6 +3467,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
               </div>
             </div>
           )}
+        </div>
         </div>
       )}
 
@@ -4023,9 +4060,13 @@ export const AdminPage: React.FC<AdminPageProps> = ({
 
                 <div className="p-4 rounded-2xl bg-[#FFFCFA] border border-[#E9E4E5]">
                   <span className="text-[11px] font-bold text-[#525666] uppercase">Learning Engagement</span>
-                  <h4 className="text-xl font-bold text-[#A84F70] mt-1">84%</h4>
-                  <p className="text-[10px] text-[#525666] mt-0.5">Completed at least 1 course</p>
+                  <h4 className="text-xl font-bold text-[#A84F70] mt-1">Verified Live Metrics</h4>
+                  <p className="text-[10px] text-[#525666] mt-0.5">See live video &amp; completion breakdown below</p>
                 </div>
+              </div>
+
+              <div className="pt-4 border-t border-[#E9E4E5]">
+                <AdminLearningAnalyticsView />
               </div>
             </div>
           )}

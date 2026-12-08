@@ -50,7 +50,8 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 || "/api/auth/forgot-password".equals(path)
                 || "/api/auth/reset-password".equals(path)
                 || "/api/hospital/login".equals(path)
-                || "/api/hospital/register".equals(path);
+                || "/api/hospital/register".equals(path)
+                || path.startsWith("/api/learning/media/");
     }
 
     @Override

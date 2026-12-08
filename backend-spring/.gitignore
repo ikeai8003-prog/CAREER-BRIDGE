@@ -29,5 +29,8 @@ build/
 !**/src/main/**/build/
 !**/src/test/**/build/
 
-### VS Code ###
-.vscode/
+# CareerBridge private uploads
+/private-uploads/
+
+# Local startup logs
+/startup-log.txt

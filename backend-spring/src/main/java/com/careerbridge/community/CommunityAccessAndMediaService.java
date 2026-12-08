@@ -1,5 +1,6 @@
 package com.careerbridge.community;
 
+import com.careerbridge.admin.AuditService;
 import com.careerbridge.config.ApiException;
 import com.careerbridge.config.AppProperties;
 import com.careerbridge.dashboard.DashboardConfigurationService;
@@ -38,6 +39,7 @@ public class CommunityAccessAndMediaService {
     private final MentorProfileRepository mentorProfileRepository;
     private final DashboardConfigurationService dashboardConfigurationService;
     private final ObjectStorageService objectStorageService;
+    private final AuditService auditService;
     private final AppProperties appProperties;
 
     public CommunityAccessAndMediaService(
@@ -48,6 +50,7 @@ public class CommunityAccessAndMediaService {
             MentorProfileRepository mentorProfileRepository,
             DashboardConfigurationService dashboardConfigurationService,
             ObjectStorageService objectStorageService,
+            AuditService auditService,
             AppProperties appProperties
     ) {
         this.communityRepository = communityRepository;
@@ -57,6 +60,7 @@ public class CommunityAccessAndMediaService {
         this.mentorProfileRepository = mentorProfileRepository;
         this.dashboardConfigurationService = dashboardConfigurationService;
         this.objectStorageService = objectStorageService;
+        this.auditService = auditService;
         this.appProperties = appProperties;
     }
 
@@ -117,21 +121,40 @@ public class CommunityAccessAndMediaService {
     }
 
     public boolean isVerifiedMentor(String userId) {
+        if (userId == null || userId.isBlank()) return false;
+        User user = userRepository.findById(userId).orElse(null);
+        if (user == null || !"ACTIVE".equalsIgnoreCase(user.getStatus())) {
+            return false;
+        }
         return mentorProfileRepository.findByUserId(userId)
                 .map(mp -> "VERIFIED".equalsIgnoreCase(mp.getVerificationStatus()) && !Boolean.FALSE.equals(mp.getIsActive()))
                 .orElse(false);
     }
 
     public MentorProfile requireActiveVerifiedMentor(AuthenticatedUser current) {
-        MentorProfile mp = mentorProfileRepository.findByUserId(current.getId())
-                .orElseThrow(() -> new ApiException(
-                        HttpStatus.FORBIDDEN,
-                        "Only verified mentors can send messages, share images, or react in this channel."
-                ));
-        if (!"VERIFIED".equalsIgnoreCase(mp.getVerificationStatus()) || Boolean.FALSE.equals(mp.getIsActive())) {
+        return requireActiveVerifiedMentor(current, "COMMUNITY_MENTOR_ACTION");
+    }
+
+    public MentorProfile requireActiveVerifiedMentor(AuthenticatedUser current, String actionContext) {
+        if (current == null || current.getId() == null) {
+            throw new ApiException(HttpStatus.UNAUTHORIZED, "Authentication required.");
+        }
+        User dbUser = userRepository.findById(current.getId()).orElse(null);
+        if (dbUser == null || !"ACTIVE".equalsIgnoreCase(dbUser.getStatus())) {
+            auditService.logNewTx(current.getId(), "COMMUNITY_WRITE_FORBIDDEN",
+                    "Blocked inactive/missing user on " + actionContext);
+            throw new ApiException(HttpStatus.FORBIDDEN, "Your user account is not active.");
+        }
+        MentorProfile mp = mentorProfileRepository.findByUserId(dbUser.getId()).orElse(null);
+        if (mp == null || !"VERIFIED".equalsIgnoreCase(mp.getVerificationStatus()) || Boolean.FALSE.equals(mp.getIsActive())) {
+            String statusDetail = mp == null ? "NOT_A_MENTOR"
+                    : mp.getVerificationStatus() + " (isActive=" + mp.getIsActive() + ")";
+            auditService.logNewTx(dbUser.getId(), "COMMUNITY_WRITE_FORBIDDEN",
+                    "Blocked non-verified/inactive mentor attempt (" + statusDetail + ") on " + actionContext
+                            + " [dbRole=" + dbUser.getRole() + "]");
             throw new ApiException(
                     HttpStatus.FORBIDDEN,
-                    "Your mentor verification is not currently active. Only active verified mentors can send messages or share attachments."
+                    "Only active verified mentors can create posts, send messages, reply, or upload attachments."
             );
         }
         return mp;

@@ -1,5 +1,6 @@
 package com.careerbridge.mentorship;
 
+import com.careerbridge.admin.AuditService;
 import com.careerbridge.community.CommunityAccessAndMediaService;
 import com.careerbridge.config.ApiException;
 import com.careerbridge.notifications.NotificationService;
@@ -50,6 +51,7 @@ public class MentorshipController {
     private final CommunityAccessAndMediaService accessAndMediaService;
     private final NotificationService notificationService;
     private final SimpMessagingTemplate messagingTemplate;
+    private final AuditService auditService;
 
     public MentorshipController(
             MentorProfileRepository mentorProfileRepository,
@@ -61,7 +63,8 @@ public class MentorshipController {
             UserRepository userRepository,
             CommunityAccessAndMediaService accessAndMediaService,
             NotificationService notificationService,
-            SimpMessagingTemplate messagingTemplate
+            SimpMessagingTemplate messagingTemplate,
+            AuditService auditService
     ) {
         this.mentorProfileRepository = mentorProfileRepository;
         this.historyRepository = historyRepository;
@@ -73,6 +76,7 @@ public class MentorshipController {
         this.accessAndMediaService = accessAndMediaService;
         this.notificationService = notificationService;
         this.messagingTemplate = messagingTemplate;
+        this.auditService = auditService;
     }
 
     // =========================================================================
@@ -520,7 +524,7 @@ public class MentorshipController {
     public Map<String, Object> initiatePrivateConversation(@RequestBody Map<String, Object> body) {
         AuthenticatedUser current = SecurityUtils.requireCurrentUser();
         accessAndMediaService.requireModuleOptIn(current);
-        accessAndMediaService.requireActiveVerifiedMentor(current);
+        accessAndMediaService.requireActiveVerifiedMentor(current, "INITIATE_PRIVATE_MENTORSHIP_CONVERSATION");
 
         String menteeId = str(body.get("menteeId"));
         if (menteeId == null) {
@@ -617,11 +621,13 @@ public class MentorshipController {
         AuthenticatedUser current = SecurityUtils.requireCurrentUser();
         accessAndMediaService.requireModuleOptIn(current);
         MentorshipRequest req = requireConversationParticipant(requestId, current);
-        accessAndMediaService.requireActiveVerifiedMentor(current);
+        accessAndMediaService.requireActiveVerifiedMentor(current, "UPLOAD_PRIVATE_MENTORSHIP_ATTACHMENT:" + requestId);
         if (!current.getId().equals(req.getMentorUserId())) {
             throw new ApiException(HttpStatus.FORBIDDEN, "Only verified mentors can upload attachments in private mentorship conversations.");
         }
         var stored = accessAndMediaService.validateAndStorePrivateFile(file, "mentorship-media", "mmsg");
+        auditService.log(current.getId(), "MENTORSHIP_ATTACHMENT_UPLOADED",
+                "Verified mentor uploaded private mentorship attachment " + stored.originalFilename() + " in " + requestId);
         return Map.of(
                 "attachmentKey", stored.storageKey(),
                 "attachmentFilename", stored.originalFilename(),
@@ -667,7 +673,7 @@ public class MentorshipController {
         accessAndMediaService.requireModuleOptIn(current);
 
         MentorshipRequest req = requireConversationParticipant(requestId, current);
-        accessAndMediaService.requireActiveVerifiedMentor(current);
+        accessAndMediaService.requireActiveVerifiedMentor(current, "SEND_PRIVATE_MENTORSHIP_MESSAGE:" + requestId);
         if (!current.getId().equals(req.getMentorUserId())) {
             throw new ApiException(HttpStatus.FORBIDDEN, "Only the verified mentor can send messages in private mentorship conversations.");
         }
@@ -722,6 +728,8 @@ public class MentorshipController {
                 senderName
         );
 
+        auditService.log(current.getId(), "MENTORSHIP_MESSAGE_SENT",
+                "Verified mentor sent private mentorship message " + msg.getId() + " in request " + requestId);
         return Map.of("message", dto);
     }
 

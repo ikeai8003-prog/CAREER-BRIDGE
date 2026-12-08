@@ -104,6 +104,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/jobs/my/**").authenticated()
                         .requestMatchers(HttpMethod.GET, "/api/jobs", "/api/jobs/*").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/learning/resources", "/api/learning/courses").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/learning/media/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/resources", "/api/resources/categories").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/schemes", "/api/schemes/**").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/schemes/check-eligibility").permitAll()

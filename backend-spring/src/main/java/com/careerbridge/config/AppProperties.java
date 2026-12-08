@@ -9,6 +9,8 @@ public class AppProperties {
     private Cors cors = new Cors();
     private Ai ai = new Ai();
     private Storage storage = new Storage();
+    private Video video = new Video();
+    private YouTube youtube = new YouTube();
     private Sms sms = new Sms();
     private Otp otp = new Otp();
 
@@ -123,6 +125,9 @@ public class AppProperties {
         private long maxJobDocumentBytes = 10L * 1024L * 1024L;
         private long maxCommunityImageBytes = 5L * 1024L * 1024L;
         private long maxCommunityResourceBytes = 10L * 1024L * 1024L;
+        private long maxVideoBytes = 500L * 1024L * 1024L;
+        private long maxAudioTrackBytes = 100L * 1024L * 1024L;
+        private long maxSubtitleBytes = 5L * 1024L * 1024L;
         private String s3Endpoint = "";
         private String s3Bucket = "career-bridge-files";
         private String s3AccessKey = "";
@@ -176,6 +181,30 @@ public class AppProperties {
             this.maxCommunityResourceBytes = maxCommunityResourceBytes;
         }
 
+        public long getMaxVideoBytes() {
+            return maxVideoBytes;
+        }
+
+        public void setMaxVideoBytes(long maxVideoBytes) {
+            this.maxVideoBytes = maxVideoBytes;
+        }
+
+        public long getMaxAudioTrackBytes() {
+            return maxAudioTrackBytes;
+        }
+
+        public void setMaxAudioTrackBytes(long maxAudioTrackBytes) {
+            this.maxAudioTrackBytes = maxAudioTrackBytes;
+        }
+
+        public long getMaxSubtitleBytes() {
+            return maxSubtitleBytes;
+        }
+
+        public void setMaxSubtitleBytes(long maxSubtitleBytes) {
+            this.maxSubtitleBytes = maxSubtitleBytes;
+        }
+
         public String getS3Endpoint() {
             return s3Endpoint;
         }
@@ -207,6 +236,51 @@ public class AppProperties {
         public void setS3SecretKey(String s3SecretKey) {
             this.s3SecretKey = s3SecretKey;
         }
+    }
+
+    public Video getVideo() {
+        return video;
+    }
+
+    public void setVideo(Video video) {
+        this.video = video;
+    }
+
+    public YouTube getYoutube() {
+        return youtube;
+    }
+
+    public void setYoutube(YouTube youtube) {
+        this.youtube = youtube;
+    }
+
+    public static class Video {
+        private String ffmpegPath = "ffmpeg";
+        private String ffprobePath = "ffprobe";
+        private boolean autoTranscodeOnUpload = true;
+        private long signedUrlTtlSeconds = 7200L;
+
+        public String getFfmpegPath() { return ffmpegPath; }
+        public void setFfmpegPath(String ffmpegPath) { this.ffmpegPath = ffmpegPath; }
+        public String getFfprobePath() { return ffprobePath; }
+        public void setFfprobePath(String ffprobePath) { this.ffprobePath = ffprobePath; }
+        public boolean isAutoTranscodeOnUpload() { return autoTranscodeOnUpload; }
+        public void setAutoTranscodeOnUpload(boolean autoTranscodeOnUpload) { this.autoTranscodeOnUpload = autoTranscodeOnUpload; }
+        public long getSignedUrlTtlSeconds() { return signedUrlTtlSeconds; }
+        public void setSignedUrlTtlSeconds(long signedUrlTtlSeconds) { this.signedUrlTtlSeconds = signedUrlTtlSeconds; }
+    }
+
+    public static class YouTube {
+        private String apiKey = "";
+        private int quotaDailyLimit = 10000;
+        private String baseUrl = "https://www.googleapis.com/youtube/v3";
+
+        public String getApiKey() { return apiKey; }
+        public void setApiKey(String apiKey) { this.apiKey = apiKey; }
+        public int getQuotaDailyLimit() { return quotaDailyLimit; }
+        public void setQuotaDailyLimit(int quotaDailyLimit) { this.quotaDailyLimit = quotaDailyLimit; }
+        public String getBaseUrl() { return baseUrl; }
+        public void setBaseUrl(String baseUrl) { this.baseUrl = baseUrl; }
     }
 
     public Sms getSms() {

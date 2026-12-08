@@ -3221,6 +3221,328 @@ class ApiClient {
       body: JSON.stringify({ decision, reason }),
     });
   }
+
+  // =========================================================================
+  // SKILL DEVELOPMENT VIDEO MANAGEMENT, HLS STREAMING, YOUTUBE & ANALYTICS
+  // =========================================================================
+
+  private async requestMultipart<T>(endpoint: string, formData: FormData, method: 'POST' | 'PUT' = 'POST'): Promise<T> {
+    const url =
+      typeof window !== 'undefined' && window.location?.origin && !API_BASE.startsWith('http')
+        ? `${window.location.origin}${API_BASE}${endpoint}`
+        : `${API_BASE}${endpoint}`;
+    const token = this.getToken();
+    const headers: Record<string, string> = {};
+    if (token) headers['Authorization'] = `Bearer ${token}`;
+    const res = await fetch(url, { method, headers, body: formData });
+    const text = await res.text();
+    let data: any = null;
+    if (text) {
+      try { data = JSON.parse(text); } catch { data = null; }
+    }
+    if (!res.ok) {
+      throw new Error(data?.error || data?.message || `HTTP ${res.status}: Upload failed`);
+    }
+    return (data || {}) as T;
+  }
+
+  async getAdminLearningHierarchy() {
+    return this.request<{ skills: any[]; courses: any[]; youtubeQuota: any; storageLimits: any }>('/admin/learning/hierarchy');
+  }
+
+  async listAdminLearningSkills() {
+    return this.request<{ skills: any[] }>('/admin/learning/skills');
+  }
+
+  async createAdminLearningSkill(payload: { name: string; description?: string; category?: string; isActive?: boolean }) {
+    return this.request<{ skill: any }>('/admin/learning/skills', { method: 'POST', body: JSON.stringify(payload) });
+  }
+
+  async deleteAdminLearningSkill(skillId: string) {
+    return this.request<{ message: string }>(`/admin/learning/skills/${skillId}`, { method: 'DELETE' });
+  }
+
+  async createAdminLearningCourse(payload: any) {
+    return this.request<{ course: any }>('/admin/learning/courses', { method: 'POST', body: JSON.stringify(payload) });
+  }
+
+  async updateAdminLearningCourse(courseId: string, payload: any) {
+    return this.request<{ course: any }>(`/admin/learning/courses/${courseId}`, { method: 'PUT', body: JSON.stringify(payload) });
+  }
+
+  async deleteAdminLearningCourse(courseId: string) {
+    return this.request<{ message: string; courseId?: string; title?: string }>(`/admin/learning/courses/${courseId}`, { method: 'DELETE' });
+  }
+
+  async createAdminLearningModule(courseId: string, payload: { title: string; description?: string; sortOrder?: number; isRequired?: boolean; passingQuizScore?: number }) {
+    return this.request<{ module: any }>(`/admin/learning/courses/${courseId}/modules`, { method: 'POST', body: JSON.stringify(payload) });
+  }
+
+  async updateAdminLearningModule(moduleId: string, payload: any) {
+    return this.request<{ module: any }>(`/admin/learning/modules/${moduleId}`, { method: 'PUT', body: JSON.stringify(payload) });
+  }
+
+  async deleteAdminLearningModule(moduleId: string) {
+    return this.request<{ message: string }>(`/admin/learning/modules/${moduleId}`, { method: 'DELETE' });
+  }
+
+  async createAdminLearningLesson(moduleId: string, payload: { title: string; description?: string; sortOrder?: number; isRequired?: boolean; lessonType?: string; resourceUrl?: string; supplementaryNotes?: string; durationSeconds?: number }) {
+    return this.request<{ lesson: any }>(`/admin/learning/modules/${moduleId}/lessons`, { method: 'POST', body: JSON.stringify(payload) });
+  }
+
+  async updateAdminLearningLesson(lessonId: string, payload: any) {
+    return this.request<{ lesson: any }>(`/admin/learning/lessons/${lessonId}`, { method: 'PUT', body: JSON.stringify(payload) });
+  }
+
+  async deleteAdminLearningLesson(lessonId: string) {
+    return this.request<{ message: string; lessonId?: string; title?: string; courseId?: string }>(`/admin/learning/lessons/${lessonId}`, { method: 'DELETE' });
+  }
+
+  async listAdminLessonResourceLinks(lessonId: string) {
+    return this.request<{ resourceLinks: any[] }>(`/admin/learning/lessons/${lessonId}/resource-links`);
+  }
+
+  async addAdminLessonResourceLink(lessonId: string, payload: { title: string; url: string; resourceType: string; sortOrder?: number }) {
+    return this.request<{ resourceLink: any }>(`/admin/learning/lessons/${lessonId}/resource-links`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  async updateAdminLessonResourceLink(linkId: string, payload: { title?: string; url?: string; resourceType?: string; sortOrder?: number }) {
+    return this.request<{ resourceLink: any }>(`/admin/learning/resource-links/${linkId}`, {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  async deleteAdminLessonResourceLink(linkId: string) {
+    return this.request<{ message: string; linkId?: string }>(`/admin/learning/resource-links/${linkId}`, {
+      method: 'DELETE',
+    });
+  }
+
+  uploadAdminLessonVideoWithProgress(
+    lessonId: string,
+    file: File,
+    meta: { title?: string; description?: string; defaultAudioLanguage?: string; durationSeconds?: number },
+    onProgress?: (percent: number) => void
+  ): Promise<{ video: any; job: any }> {
+    const formData = new FormData();
+    formData.append('file', file);
+    if (meta.title) formData.append('title', meta.title);
+    if (meta.description) formData.append('description', meta.description);
+    if (meta.defaultAudioLanguage) formData.append('defaultAudioLanguage', meta.defaultAudioLanguage);
+    if (meta.durationSeconds && meta.durationSeconds > 0) formData.append('durationSeconds', String(meta.durationSeconds));
+
+    const url =
+      typeof window !== 'undefined' && window.location?.origin && !API_BASE.startsWith('http')
+        ? `${window.location.origin}${API_BASE}/admin/learning/lessons/${lessonId}/videos/upload`
+        : `${API_BASE}/admin/learning/lessons/${lessonId}/videos/upload`;
+
+    if (typeof XMLHttpRequest === 'undefined') {
+      return this.requestMultipart(`/admin/learning/lessons/${lessonId}/videos/upload`, formData);
+    }
+
+    return new Promise((resolve, reject) => {
+      const xhr = new XMLHttpRequest();
+      xhr.open('POST', url, true);
+      const token = this.getToken();
+      if (token) xhr.setRequestHeader('Authorization', `Bearer ${token}`);
+      xhr.upload.onprogress = (evt) => {
+        if (evt.lengthComputable && onProgress) {
+          onProgress(Math.round((evt.loaded / evt.total) * 100));
+        }
+      };
+      xhr.onload = () => {
+        try {
+          const parsed = xhr.responseText ? JSON.parse(xhr.responseText) : {};
+          if (xhr.status >= 200 && xhr.status < 300) {
+            resolve(parsed);
+          } else {
+            reject(new Error(parsed?.error || parsed?.message || `Upload failed (${xhr.status})`));
+          }
+        } catch {
+          reject(new Error(`Upload failed (${xhr.status})`));
+        }
+      };
+      xhr.onerror = () => reject(new Error('Network error while uploading video file.'));
+      xhr.send(formData);
+    });
+  }
+
+  async validateAdminYouTubeUrl(url: string) {
+    return this.request<{ validation: any; video?: any }>('/admin/youtube/preview', { method: 'POST', body: JSON.stringify({ url }) });
+  }
+
+  async attachAdminYouTubeVideo(lessonId: string, payload: { url: string; title?: string; description?: string; durationSeconds?: number; iframeVerified?: boolean; isRequiredForCompletion?: boolean }) {
+    return this.request<{ video: any; validation: any }>(`/admin/youtube/lessons/${lessonId}`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  async retryAdminVideoProcessing(videoId: string, sync = false) {
+    return this.request<{ video: any; job: any }>(`/admin/learning/videos/${videoId}/retry?sync=${sync}`, { method: 'POST' });
+  }
+
+  async getAdminVideoStatus(videoId: string) {
+    return this.request<{ video: any }>(`/admin/learning/videos/${videoId}/status`);
+  }
+
+  async uploadAdminVideoAudioTrack(videoId: string, file: File, languageCode: string, languageLabel: string, isDefault = false) {
+    const fd = new FormData();
+    fd.append('file', file);
+    fd.append('languageCode', languageCode);
+    fd.append('languageLabel', languageLabel);
+    fd.append('isDefault', String(isDefault));
+    return this.requestMultipart<{ audioTrack: any }>(`/admin/learning/videos/${videoId}/audio-tracks`, fd);
+  }
+
+  async deleteAdminVideoAudioTrack(trackId: string) {
+    return this.request<{ message: string }>(`/admin/learning/audio-tracks/${trackId}`, { method: 'DELETE' });
+  }
+
+  async uploadAdminVideoSubtitleTrack(videoId: string, payload: { file?: File; rawContent?: string; languageCode: string; languageLabel: string; isDefault?: boolean }) {
+    const fd = new FormData();
+    if (payload.file) fd.append('file', payload.file);
+    if (payload.rawContent) fd.append('rawContent', payload.rawContent);
+    fd.append('languageCode', payload.languageCode);
+    fd.append('languageLabel', payload.languageLabel);
+    fd.append('isDefault', String(Boolean(payload.isDefault)));
+    return this.requestMultipart<{ subtitleTrack: any }>(`/admin/learning/videos/${videoId}/subtitle-tracks`, fd);
+  }
+
+  async deleteAdminVideoSubtitleTrack(trackId: string) {
+    return this.request<{ message: string }>(`/admin/learning/subtitle-tracks/${trackId}`, { method: 'DELETE' });
+  }
+
+  async publishAdminLearningVideo(videoId: string) {
+    return this.request<{ video: any }>(`/admin/learning/videos/${videoId}/publish`, { method: 'POST' });
+  }
+
+  async unpublishAdminLearningVideo(videoId: string) {
+    return this.request<{ video: any }>(`/admin/learning/videos/${videoId}/unpublish`, { method: 'POST' });
+  }
+
+  async archiveAdminLearningVideo(videoId: string) {
+    return this.request<{ video: any }>(`/admin/learning/videos/${videoId}/archive`, { method: 'POST' });
+  }
+
+  async listAdminModulePracticeQuestions(moduleId: string) {
+    return this.request<{ questions: any[] }>(`/admin/learning/modules/${moduleId}/practice-questions`);
+  }
+
+  async createAdminModulePracticeQuestion(moduleId: string, payload: { questionText: string; options: string[]; correctOptionIndex: number; explanation?: string }) {
+    return this.request<{ question: any }>(`/admin/learning/modules/${moduleId}/practice-questions`, { method: 'POST', body: JSON.stringify(payload) });
+  }
+
+  async deleteAdminModulePracticeQuestion(questionId: string) {
+    return this.request<{ message: string }>(`/admin/learning/practice-questions/${questionId}`, { method: 'DELETE' });
+  }
+
+  async getAdminLearningAnalytics() {
+    return this.request<{ summary: any; strictHlsVideoMetrics: any[]; providerObservedYoutubeMetrics: any[]; courseCompletionMetrics: any[]; moduleCompletionMetrics: any[]; youtubeQuota: any }>('/admin/learning/analytics');
+  }
+
+  // Learner Video Curriculum, Playback, Progress & Engagement
+  async getLearningCurriculum(skillId?: string, search?: string) {
+    const params = new URLSearchParams();
+    if (skillId) params.set('skillId', skillId);
+    if (search) params.set('search', search);
+    const qs = params.toString() ? `?${params.toString()}` : '';
+    return this.request<{ skills: any[]; courses: any[]; dashboard: any }>(`/learning/curriculum${qs}`);
+  }
+
+  async getLearningCourseTree(courseId: string) {
+    return this.request<{ courseTree: any; languagePreferences: any }>(`/learning/curriculum/courses/${courseId}`);
+  }
+
+  async getLessonPlayback(lessonId: string) {
+    return this.request<{ playback: any }>(`/learning/lessons/${lessonId}/playback`);
+  }
+
+  async sendVideoPlaybackHeartbeat(videoId: string, deviceId: string, deviceLabel?: string) {
+    return this.request<{ session: any; activeDeviceCount: number; multiDeviceActive: boolean }>(`/learning/videos/${videoId}/session`, {
+      method: 'POST',
+      body: JSON.stringify({ deviceId, deviceLabel }),
+    });
+  }
+
+  async saveVideoProgress(videoId: string, payload: {
+    currentPositionSeconds: number;
+    watchedDeltas: Array<{ startSecond: number; endSecond: number }>;
+    playbackSpeed?: number;
+    syncVersion?: number;
+    deviceId?: string;
+    durationSeconds?: number;
+    forcePositionUpdate?: boolean;
+  }) {
+    return this.request<{ videoProgress: any; courseProgress: any; conflictResolved: boolean; trackingCapability: string }>(`/learning/videos/${videoId}/progress`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  async getVideoTranscript(videoId: string, languageCode?: string, q?: string) {
+    const params = new URLSearchParams();
+    if (languageCode) params.set('languageCode', languageCode);
+    if (q) params.set('q', q);
+    const qs = params.toString() ? `?${params.toString()}` : '';
+    return this.request<{ languageCode: string; languageLabel: string; cues: any[] }>(`/learning/videos/${videoId}/transcript${qs}`);
+  }
+
+  async getLearnerLanguagePreferences() {
+    return this.request<{ preferences: any }>('/learning/preferences');
+  }
+
+  async updateLearnerLanguagePreferences(payload: { preferredAudioLanguage?: string; preferredSubtitleLanguage?: string | null; preferredPlaybackSpeed?: number; preferredQuality?: string; weeklyGoalMinutes?: number }) {
+    return this.request<{ preferences: any }>('/learning/preferences', { method: 'PUT', body: JSON.stringify(payload) });
+  }
+
+  async listVideoBookmarks(videoId?: string) {
+    const qs = videoId ? `?videoId=${encodeURIComponent(videoId)}` : '';
+    return this.request<{ bookmarks: any[] }>(`/learning/bookmarks${qs}`);
+  }
+
+  async createVideoBookmark(payload: { videoId: string; timestampSeconds: number; title: string }) {
+    return this.request<{ bookmark: any }>('/learning/bookmarks', { method: 'POST', body: JSON.stringify(payload) });
+  }
+
+  async deleteVideoBookmark(id: string) {
+    return this.request<{ message: string }>(`/learning/bookmarks/${id}`, { method: 'DELETE' });
+  }
+
+  async listVideoNotes(videoId?: string, q?: string) {
+    const params = new URLSearchParams();
+    if (videoId) params.set('videoId', videoId);
+    if (q) params.set('q', q);
+    const qs = params.toString() ? `?${params.toString()}` : '';
+    return this.request<{ notes: any[] }>(`/learning/notes${qs}`);
+  }
+
+  async createVideoNote(payload: { videoId: string; timestampSeconds: number; topic: string; content: string }) {
+    return this.request<{ note: any }>('/learning/notes', { method: 'POST', body: JSON.stringify(payload) });
+  }
+
+  async deleteVideoNote(id: string) {
+    return this.request<{ message: string }>(`/learning/notes/${id}`, { method: 'DELETE' });
+  }
+
+  async getLearningDashboardSummary() {
+    return this.request<{ dashboard: any }>('/learning/dashboard');
+  }
+
+  async getModulePractice(moduleId: string) {
+    return this.request<any>(`/learning/modules/${moduleId}/practice`);
+  }
+
+  async submitModulePractice(moduleId: string, selectedOptionIndices: number[]) {
+    return this.request<{ attempt: any; feedback: any[] }>(`/learning/modules/${moduleId}/practice`, {
+      method: 'POST',
+      body: JSON.stringify({ selectedOptionIndices }),
+    });
+  }
 }
 
 export const api = new ApiClient();

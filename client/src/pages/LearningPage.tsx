@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import api from '../services/api';
 import { LearningResource, LearningProgress } from '../types';
+import { LearningVideoWorkspace } from '../components/learning/LearningVideoWorkspace';
+import { getSafeExternalUrl, normalizeLearningResource, formatLessonResourceTypeLabel } from '../utils/urlSafety';
 import {
   BookOpen,
   CheckCircle2,
@@ -23,14 +25,14 @@ import {
 } from 'lucide-react';
 
 interface LearningPageProps {
-  initialView?: 'catalog' | 'enrolled' | 'saved';
+  initialView?: 'catalog' | 'enrolled' | 'saved' | 'videos';
 }
 
-export const LearningPage: React.FC<LearningPageProps> = ({ initialView = 'catalog' }) => {
+export const LearningPage: React.FC<LearningPageProps> = ({ initialView = 'videos' }) => {
   const [resources, setResources] = useState<LearningResource[]>([]);
   const [myProgress, setMyProgress] = useState<LearningProgress[]>([]);
   const [stats, setStats] = useState({ totalEnrolled: 0, completedCount: 0, inProgressCount: 0 });
-  const [activeTab, setActiveTab] = useState<'catalog' | 'enrolled' | 'saved'>(initialView);
+  const [activeTab, setActiveTab] = useState<'catalog' | 'enrolled' | 'saved' | 'videos'>(initialView);
 
   // Sync tab with initialView if prop updates
   useEffect(() => {
@@ -87,7 +89,7 @@ export const LearningPage: React.FC<LearningPageProps> = ({ initialView = 'catal
 
       const res = await api.getLearningResources();
       if (res && res.resources) {
-        setResources(res.resources);
+        setResources(res.resources.map((r: any) => normalizeLearningResource(r)));
       } else {
         setResources([]);
       }
@@ -253,10 +255,26 @@ export const LearningPage: React.FC<LearningPageProps> = ({ initialView = 'catal
         </span>
       );
     }
+    if (normalized.includes('interactive') || normalized.includes('exercise')) {
+      return (
+        <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-800 border border-indigo-200">
+          <Sparkles className="w-3 h-3 text-indigo-600" />
+          <span>Interactive Exercise</span>
+        </span>
+      );
+    }
+    if (normalized.includes('doc')) {
+      return (
+        <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">
+          <FileText className="w-3 h-3 text-emerald-600" />
+          <span>Documentation</span>
+        </span>
+      );
+    }
     return (
       <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200">
         <FileText className="w-3 h-3 text-slate-500" />
-        <span>{type || 'Tutorial'}</span>
+        <span>{formatLessonResourceTypeLabel(type)}</span>
       </span>
     );
   };
@@ -323,7 +341,17 @@ export const LearningPage: React.FC<LearningPageProps> = ({ initialView = 'catal
             <span className="hidden sm:inline">Refresh</span>
           </button>
 
-          <div className="flex bg-[#F8E8ED]/35 border border-[#E9E4E5] p-1.5 rounded-2xl text-xs font-bold">
+          <div className="flex flex-wrap bg-[#F8E8ED]/35 border border-[#E9E4E5] p-1.5 rounded-2xl text-xs font-bold">
+            <button
+              onClick={() => setActiveTab('videos')}
+              className={`px-3.5 py-2 rounded-xl transition-all ${
+                activeTab === 'videos'
+                  ? 'bg-white text-[#243B5A] shadow-xs font-bold border-b-2 border-[#D58AA0]'
+                  : 'text-[#525666] hover:text-[#243B5A]'
+              }`}
+            >
+              Video Courses
+            </button>
             <button
               onClick={() => setActiveTab('catalog')}
               className={`px-3.5 py-2 rounded-xl transition-all ${
@@ -357,6 +385,8 @@ export const LearningPage: React.FC<LearningPageProps> = ({ initialView = 'catal
           </div>
         </div>
       </div>
+
+      {activeTab === 'videos' && <LearningVideoWorkspace />}
 
       {/* 2. Overview Statistics Banner */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
@@ -716,15 +746,29 @@ export const LearningPage: React.FC<LearningPageProps> = ({ initialView = 'catal
 
                   {/* Card Action Footer: Start Learning Button */}
                   <div className="mt-6 pt-4 border-t border-[#E9E4E5]">
-                    <a
-                      href={resource.resource_url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="w-full py-2.5 px-4 rounded-xl bg-[#243B5A] hover:bg-[#1B2E46] text-white text-xs font-bold shadow-xs transition-all flex items-center justify-center gap-1.5 group/btn"
-                    >
-                      <span>Start Learning</span>
-                      <ExternalLink className="w-3.5 h-3.5 group-hover/btn:translate-x-0.5 group-hover/btn:-translate-y-0.5 transition-transform text-[#D58AA0]" />
-                    </a>
+                    {(() => {
+                      const safeUrl = getSafeExternalUrl(resource.resourceUrl ?? resource.resource_url);
+                      return safeUrl ? (
+                        <a
+                          href={safeUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          onClick={(e) => e.stopPropagation()}
+                          className="relative z-10 pointer-events-auto w-full py-2.5 px-4 rounded-xl bg-[#243B5A] hover:bg-[#1B2E46] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A84F70] text-white text-xs font-bold shadow-xs transition-all flex items-center justify-center gap-1.5 group/btn"
+                        >
+                          <span>Start Learning</span>
+                          <ExternalLink className="w-3.5 h-3.5 group-hover/btn:translate-x-0.5 group-hover/btn:-translate-y-0.5 transition-transform text-[#D58AA0]" />
+                        </a>
+                      ) : (
+                        <span
+                          aria-disabled="true"
+                          className="w-full py-2.5 px-4 rounded-xl bg-slate-100 text-slate-500 text-xs font-semibold flex items-center justify-center gap-1.5 cursor-not-allowed"
+                        >
+                          <AlertCircle className="w-3.5 h-3.5" />
+                          <span>Tutorial link unavailable</span>
+                        </span>
+                      );
+                    })()}
                   </div>
                 </div>
               ))}
@@ -782,17 +826,21 @@ export const LearningPage: React.FC<LearningPageProps> = ({ initialView = 'catal
                     />
                   </div>
 
-                  {item.course?.url && (
-                    <a
-                      href={item.course.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="w-full py-2 rounded-xl bg-[#243B5A] hover:bg-[#1B2E46] text-white text-xs font-bold shadow-xs transition-colors mt-2 flex items-center justify-center gap-1.5"
-                    >
-                      <span>Continue Module</span>
-                      <ExternalLink className="w-3.5 h-3.5 text-[#D58AA0]" />
-                    </a>
-                  )}
+                  {(() => {
+                    const safeCourseUrl = getSafeExternalUrl(item.course?.url);
+                    return safeCourseUrl ? (
+                      <a
+                        href={safeCourseUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={(e) => e.stopPropagation()}
+                        className="relative z-10 pointer-events-auto w-full py-2 rounded-xl bg-[#243B5A] hover:bg-[#1B2E46] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A84F70] text-white text-xs font-bold shadow-xs transition-colors mt-2 flex items-center justify-center gap-1.5"
+                      >
+                        <span>Continue Module</span>
+                        <ExternalLink className="w-3.5 h-3.5 text-[#D58AA0]" />
+                      </a>
+                    ) : null;
+                  })()}
                 </div>
               </div>
             ))
@@ -876,15 +924,29 @@ export const LearningPage: React.FC<LearningPageProps> = ({ initialView = 'catal
                     </div>
 
                     <div className="mt-6 pt-4 border-t border-[#E9E4E5]">
-                      <a
-                        href={resource.resource_url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="w-full py-2.5 px-4 rounded-xl bg-[#243B5A] hover:bg-[#1B2E46] text-white text-xs font-bold shadow-xs transition-all flex items-center justify-center gap-1.5 group/btn"
-                      >
-                        <span>Start Learning</span>
-                        <ExternalLink className="w-3.5 h-3.5 group-hover/btn:translate-x-0.5 group-hover/btn:-translate-y-0.5 transition-transform text-[#D58AA0]" />
-                      </a>
+                      {(() => {
+                        const safeUrl = getSafeExternalUrl(resource.resourceUrl ?? resource.resource_url);
+                        return safeUrl ? (
+                          <a
+                            href={safeUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            onClick={(e) => e.stopPropagation()}
+                            className="relative z-10 pointer-events-auto w-full py-2.5 px-4 rounded-xl bg-[#243B5A] hover:bg-[#1B2E46] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A84F70] text-white text-xs font-bold shadow-xs transition-all flex items-center justify-center gap-1.5 group/btn"
+                          >
+                            <span>Start Learning</span>
+                            <ExternalLink className="w-3.5 h-3.5 group-hover/btn:translate-x-0.5 group-hover/btn:-translate-y-0.5 transition-transform text-[#D58AA0]" />
+                          </a>
+                        ) : (
+                          <span
+                            aria-disabled="true"
+                            className="w-full py-2.5 px-4 rounded-xl bg-slate-100 text-slate-500 text-xs font-semibold flex items-center justify-center gap-1.5 cursor-not-allowed"
+                          >
+                            <AlertCircle className="w-3.5 h-3.5" />
+                            <span>Tutorial link unavailable</span>
+                          </span>
+                        );
+                      })()}
                     </div>
                   </div>
                 ))}

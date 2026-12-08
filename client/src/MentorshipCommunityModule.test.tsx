@@ -366,4 +366,77 @@ describe('CareerBridge – Mentorship & Community Complete Module', () => {
     expect(screen.getByText(/Only verified mentors can send messages or attachments in private mentorship conversations\./i)).toBeInTheDocument();
     expect(screen.queryByPlaceholderText(/Write a private mentor message/i)).not.toBeInTheDocument();
   });
+
+  it('7. Community Discussions & Highlights hide New Post, Reply, and Comment controls for regular/inactive mentors while showing them for Verified Mentors', async () => {
+    localStorage.setItem('careerbridge_token', 'tok-disc');
+    vi.spyOn(api, 'getCommunityMessages').mockResolvedValue({
+      messages: [],
+      lastReadMessageId: '',
+      readReceiptUsersCount: 0,
+      pagination: { total: 0, page: 1, limit: 40, hasMore: false },
+    });
+    vi.spyOn(api, 'getCommunityPostsByCommunity').mockResolvedValue({
+      posts: [
+        {
+          id: 'post-1',
+          category: 'DISCUSSION',
+          title: 'Mentor Launch Announcement',
+          content: 'Weekly Q&A opens Friday.',
+          user: { profile: { fullName: 'Priya Alumni', isVerifiedMentor: true } },
+          reactions: [],
+          attachments: [],
+          comments: [
+            { id: 'cmt-1', content: 'Bring your updated resume.', user: { profile: { fullName: 'Priya Alumni', isVerifiedMentor: true } } },
+          ],
+        },
+      ],
+    });
+    vi.spyOn(api, 'getPersonalizedDashboard').mockResolvedValue({ selectedNeeds: ['MENTORSHIP_COMMUNITY'], sidebarItems: [] } as any);
+
+    // Pending/Regular Member -> read-only Discussions tab (no New Post, no Reply, no comment input)
+    vi.spyOn(api, 'getMe').mockResolvedValue({
+      user: { id: 'u-pending', email: 'pending@example.com', role: 'RETURNER', profile: { fullName: 'Meera Pending' } },
+    } as any);
+    vi.spyOn(api, 'getMyMentorStatus').mockResolvedValue({ mentorProfile: { verificationStatus: 'PENDING' }, hasApplication: true, isVerified: false, history: [] });
+
+    const { unmount } = render(
+      <AuthProvider>
+        <CommunityWorkspaceView
+          community={{ id: 'c-tech', name: 'Women in Technology', category: 'Tech', isMember: true, memberCount: 10 }}
+          onBack={vi.fn()}
+          onMembershipChanged={vi.fn()}
+        />
+      </AuthProvider>
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /^Discussions$/i }));
+    expect(await screen.findByText('Mentor Launch Announcement')).toBeInTheDocument();
+    expect(screen.getByText(/Only verified mentors can create posts, comment, reply, or upload attachments\./i)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /New Post/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Reply$/i })).not.toBeInTheDocument();
+    expect(screen.queryByPlaceholderText(/Write mentor guidance or reply/i)).not.toBeInTheDocument();
+    unmount();
+
+    // Active Verified Mentor -> New Post, Reply & Comment composer displayed
+    vi.spyOn(api, 'getMe').mockResolvedValue({
+      user: { id: 'u-ver', email: 'priya@corp.com', role: 'RETURNER', profile: { fullName: 'Priya Alumni', isVerifiedMentor: true } },
+    } as any);
+    vi.spyOn(api, 'getMyMentorStatus').mockResolvedValue({ mentorProfile: { verificationStatus: 'VERIFIED', isActive: true }, hasApplication: true, isVerified: true, history: [] });
+
+    render(
+      <AuthProvider>
+        <CommunityWorkspaceView
+          community={{ id: 'c-tech', name: 'Women in Technology', category: 'Tech', isMember: true, memberCount: 10, isCurrentUserVerifiedMentor: true }}
+          onBack={vi.fn()}
+          onMembershipChanged={vi.fn()}
+        />
+      </AuthProvider>
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /^Discussions$/i }));
+    expect(await screen.findByText('Mentor Launch Announcement')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /New Post/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Reply$/i })).toBeInTheDocument();
+    expect(screen.getByPlaceholderText(/Write mentor guidance or reply/i)).toBeInTheDocument();
+  });
 });
