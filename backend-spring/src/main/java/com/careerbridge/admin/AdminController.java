@@ -28,6 +28,7 @@ import com.careerbridge.jobs.SavedJobRepository;
 import com.careerbridge.learning.LearningProgressRepository;
 import com.careerbridge.learning.LearningResource;
 import com.careerbridge.learning.LearningResourceRepository;
+import com.careerbridge.learning.LearningUrlValidator;
 import com.careerbridge.notifications.NotificationService;
 import com.careerbridge.profiles.OrganizationProfileRevisionService;
 import com.careerbridge.profiles.PassportRepository;
@@ -648,6 +649,7 @@ public class AdminController {
         if (title == null || skill == null || resourceUrl == null) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Title, skill, and resource_url are required.");
         }
+        String validatedUrl = LearningUrlValidator.validateRequiredHttpUrl(resourceUrl, "Resource URL");
 
         LearningResource lr = new LearningResource();
         lr.setTitle(title);
@@ -657,7 +659,7 @@ public class AdminController {
         lr.setDescription(description);
         lr.setResourceType(resourceType.toLowerCase());
         lr.setDifficulty(difficulty);
-        lr.setResourceUrl(resourceUrl);
+        lr.setResourceUrl(validatedUrl);
         lr.setIsFree(body.get("is_free") != null ? Boolean.TRUE.equals(body.get("is_free"))
                 : (body.get("isFree") == null || Boolean.TRUE.equals(body.get("isFree"))));
         learningResourceRepository.save(lr);
@@ -679,7 +681,7 @@ public class AdminController {
         if (rt != null) lr.setResourceType(rt);
         if (str(body.get("difficulty")) != null) lr.setDifficulty(str(body.get("difficulty")));
         String ru = str(body.get("resource_url")) != null ? str(body.get("resource_url")) : str(body.get("resourceUrl"));
-        if (ru != null) lr.setResourceUrl(ru);
+        if (ru != null) lr.setResourceUrl(LearningUrlValidator.validateRequiredHttpUrl(ru, "Resource URL"));
         if (body.containsKey("is_free")) lr.setIsFree(Boolean.TRUE.equals(body.get("is_free")));
         else if (body.containsKey("isFree")) lr.setIsFree(Boolean.TRUE.equals(body.get("isFree")));
         learningResourceRepository.save(lr);

@@ -1,5 +1,6 @@
 package com.careerbridge.community;
 
+import com.careerbridge.admin.AuditService;
 import com.careerbridge.common.JsonUtils;
 import com.careerbridge.config.ApiException;
 import com.careerbridge.mentorship.MentorProfile;
@@ -73,6 +74,7 @@ public class CommunitiesDirectoryAndContentController {
     private final CommunityAccessAndMediaService accessAndMediaService;
     private final NotificationService notificationService;
     private final SimpMessagingTemplate messagingTemplate;
+    private final AuditService auditService;
     private final JsonUtils jsonUtils;
 
     public CommunitiesDirectoryAndContentController(
@@ -94,6 +96,7 @@ public class CommunitiesDirectoryAndContentController {
             CommunityAccessAndMediaService accessAndMediaService,
             NotificationService notificationService,
             SimpMessagingTemplate messagingTemplate,
+            AuditService auditService,
             JsonUtils jsonUtils
     ) {
         this.communityRepository = communityRepository;
@@ -114,6 +117,7 @@ public class CommunitiesDirectoryAndContentController {
         this.accessAndMediaService = accessAndMediaService;
         this.notificationService = notificationService;
         this.messagingTemplate = messagingTemplate;
+        this.auditService = auditService;
         this.jsonUtils = jsonUtils;
     }
 
@@ -262,7 +266,7 @@ public class CommunitiesDirectoryAndContentController {
         for (CommunityMembership m : active) {
             Profile p = profiles.get(m.getUserId());
             MentorProfile mp = mentors.get(m.getUserId());
-            boolean isVerifiedMentor = mp != null && "VERIFIED".equalsIgnoreCase(mp.getVerificationStatus());
+            boolean isVerifiedMentor = accessAndMediaService.isVerifiedMentor(m.getUserId());
             if (mentorOnly && !isVerifiedMentor) continue;
 
             String fullName = p != null ? p.getFullName() : "Member";
@@ -339,6 +343,7 @@ public class CommunitiesDirectoryAndContentController {
         AuthenticatedUser current = SecurityUtils.requireCurrentUser();
         Community community = accessAndMediaService.requireCommunity(communityId, false, current);
         accessAndMediaService.requireActiveMember(communityId, current, true);
+        accessAndMediaService.requireActiveVerifiedMentor(current, "CREATE_COMMUNITY_POST:" + communityId);
 
         String title = str(body.get("title"));
         String content = str(body.get("content"));
@@ -383,6 +388,8 @@ public class CommunitiesDirectoryAndContentController {
                 senderName
         );
 
+        auditService.log(current.getId(), "COMMUNITY_POST_CREATED",
+                "Verified mentor published post " + savedPost.getId() + " in community " + communityId);
         return Map.of("message", "Post published", "post", toPostDto(savedPost, linkedAtts, current.getId()));
     }
 
@@ -397,6 +404,7 @@ public class CommunitiesDirectoryAndContentController {
         AuthenticatedUser current = SecurityUtils.requireCurrentUser();
         Community community = accessAndMediaService.requireCommunity(communityId, false, current);
         accessAndMediaService.requireActiveMember(communityId, current, true);
+        accessAndMediaService.requireActiveVerifiedMentor(current, "CREATE_COMMUNITY_COMMENT:" + communityId);
 
         CommunityPost post = postRepository.findById(postId)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Post not found."));
@@ -433,6 +441,8 @@ public class CommunitiesDirectoryAndContentController {
         }
 
         Map<String, Object> cm = toCommentDto(comment);
+        auditService.log(current.getId(), "COMMUNITY_COMMENT_CREATED",
+                "Verified mentor added comment " + comment.getId() + " on post " + postId + " in community " + communityId);
         return Map.of("message", "Comment added", "comment", cm);
     }
 
@@ -446,6 +456,7 @@ public class CommunitiesDirectoryAndContentController {
         AuthenticatedUser current = SecurityUtils.requireCurrentUser();
         accessAndMediaService.requireCommunity(communityId, false, current);
         accessAndMediaService.requireActiveMember(communityId, current, true);
+        accessAndMediaService.requireActiveVerifiedMentor(current, "REACT_COMMUNITY_POST:" + communityId);
 
         CommunityPost post = postRepository.findById(postId)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Post not found."));
@@ -583,7 +594,7 @@ public class CommunitiesDirectoryAndContentController {
         AuthenticatedUser current = SecurityUtils.requireCurrentUser();
         Community community = accessAndMediaService.requireCommunity(communityId, false, current);
         accessAndMediaService.requireActiveMember(communityId, current, true);
-        accessAndMediaService.requireActiveVerifiedMentor(current);
+        accessAndMediaService.requireActiveVerifiedMentor(current, "REACT_GROUP_MESSAGE:" + communityId);
 
         String content = body.get("content") != null ? body.get("content").toString().trim() : "";
         List<String> attachmentIds = extractStringList(body.get("attachmentIds"));
@@ -657,6 +668,9 @@ public class CommunitiesDirectoryAndContentController {
                 senderName
         );
 
+        auditService.log(current.getId(), "COMMUNITY_CHAT_MESSAGE_SENT",
+                "Verified mentor sent group chat message " + msg.getId() + " in community " + communityId);
+
         return Map.of("message", dto);
     }
 
@@ -670,7 +684,7 @@ public class CommunitiesDirectoryAndContentController {
         AuthenticatedUser current = SecurityUtils.requireCurrentUser();
         accessAndMediaService.requireCommunity(communityId, false, current);
         accessAndMediaService.requireActiveMember(communityId, current, false);
-        accessAndMediaService.requireActiveVerifiedMentor(current);
+        accessAndMediaService.requireActiveVerifiedMentor(current, "EDIT_GROUP_MESSAGE:" + communityId);
 
         CommunityMessage msg = messageRepository.findById(messageId)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Message not found."));
@@ -714,7 +728,7 @@ public class CommunitiesDirectoryAndContentController {
         }
         boolean isAdmin = "ADMIN".equalsIgnoreCase(current.getRole());
         if (!isAdmin) {
-            accessAndMediaService.requireActiveVerifiedMentor(current);
+            accessAndMediaService.requireActiveVerifiedMentor(current, "DELETE_GROUP_MESSAGE:" + communityId);
         }
         if (!isAdmin && !current.getId().equals(msg.getSenderId())) {
             throw new ApiException(HttpStatus.FORBIDDEN, "You can only delete your own messages.");
@@ -742,7 +756,7 @@ public class CommunitiesDirectoryAndContentController {
         AuthenticatedUser current = SecurityUtils.requireCurrentUser();
         accessAndMediaService.requireCommunity(communityId, false, current);
         accessAndMediaService.requireActiveMember(communityId, current, true);
-        accessAndMediaService.requireActiveVerifiedMentor(current);
+        accessAndMediaService.requireActiveVerifiedMentor(current, "REACT_GROUP_MESSAGE:" + communityId);
 
         CommunityMessage msg = messageRepository.findById(messageId)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Message not found."));
@@ -810,9 +824,7 @@ public class CommunitiesDirectoryAndContentController {
         AuthenticatedUser current = SecurityUtils.requireCurrentUser();
         accessAndMediaService.requireCommunity(communityId, false, current);
         accessAndMediaService.requireActiveMember(communityId, current, true);
-        if (messageId != null || !"POST".equalsIgnoreCase(target)) {
-            accessAndMediaService.requireActiveVerifiedMentor(current);
-        }
+        accessAndMediaService.requireActiveVerifiedMentor(current, "UPLOAD_COMMUNITY_ATTACHMENT:" + communityId);
 
         List<MultipartFile> combined = new ArrayList<>();
         if (files != null) combined.addAll(files);
@@ -848,6 +860,8 @@ public class CommunitiesDirectoryAndContentController {
             uploaded.add(toAttachmentDto(att));
         }
 
+        auditService.log(current.getId(), "COMMUNITY_ATTACHMENT_UPLOADED",
+                "Verified mentor uploaded " + uploaded.size() + " attachment(s) in community " + communityId);
         return Map.of("attachments", uploaded);
     }
 
@@ -1148,14 +1162,8 @@ public class CommunitiesDirectoryAndContentController {
     }
 
     private void requireAuthorizedResourceContributor(String communityId, AuthenticatedUser current) {
-        if ("ADMIN".equalsIgnoreCase(current.getRole())) return;
-        CommunityMembership m = accessAndMediaService.requireActiveMember(communityId, current, false);
-        boolean isPrivileged = "ADMIN".equalsIgnoreCase(m.getRole())
-                || "MODERATOR".equalsIgnoreCase(m.getRole())
-                || accessAndMediaService.isVerifiedMentor(current.getId());
-        if (!isPrivileged) {
-            throw new ApiException(HttpStatus.FORBIDDEN, "Only community administrators or verified mentors can publish community resources.");
-        }
+        accessAndMediaService.requireActiveMember(communityId, current, true);
+        accessAndMediaService.requireActiveVerifiedMentor(current, "PUBLISH_COMMUNITY_RESOURCE:" + communityId);
     }
 
     private void broadcastCommunityEvent(String communityId, String eventType, Object payload) {

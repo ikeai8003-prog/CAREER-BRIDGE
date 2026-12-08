@@ -398,10 +398,14 @@ export interface LearningResource {
   category: string;
   platform: string;
   description: string;
+  resourceType?: string;
   resource_type: string;
   difficulty: string;
+  resourceUrl?: string;
   resource_url: string;
+  isFree?: boolean;
   is_free: boolean;
+  createdAt?: string;
   created_at?: string;
 }
 

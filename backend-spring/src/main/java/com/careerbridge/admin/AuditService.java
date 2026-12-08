@@ -1,6 +1,8 @@
 package com.careerbridge.admin;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class AuditService {
@@ -17,6 +19,11 @@ public class AuditService {
         entry.setAction(action);
         entry.setDetails(details);
         auditLogRepository.save(entry);
+    }
+
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void logNewTx(String userId, String action, String details) {
+        log(userId, action, details);
     }
 }
 

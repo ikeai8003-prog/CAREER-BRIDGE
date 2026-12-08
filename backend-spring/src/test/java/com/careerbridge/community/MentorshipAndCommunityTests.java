@@ -1,5 +1,7 @@
 package com.careerbridge.community;
 
+import com.careerbridge.admin.AuditLog;
+import com.careerbridge.admin.AuditLogRepository;
 import com.careerbridge.profiles.Profile;
 import com.careerbridge.profiles.ProfileRepository;
 import com.careerbridge.users.User;
@@ -25,6 +27,7 @@ import static org.hamcrest.Matchers.greaterThanOrEqualTo;
 import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.not;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
@@ -50,6 +53,9 @@ class MentorshipAndCommunityTests {
 
     @Autowired
     private ProfileRepository profileRepository;
+
+    @Autowired
+    private AuditLogRepository auditLogRepository;
 
     @Autowired
     private PasswordEncoder passwordEncoder;
@@ -195,13 +201,30 @@ class MentorshipAndCommunityTests {
                         .header("Authorization", "Bearer " + pregToken))
                 .andExpect(status().isForbidden());
 
-        // Regular members retain Discussion Post capability (including target=POST image upload)
+        // ALL attachment uploads (both CHAT and POST) rejected with 403 for regular members
         MockMultipartFile postImg = new MockMultipartFile("files", "post_img.png", "image/png", validPngHeader);
         mockMvc.perform(multipart("/api/communities/" + pregCommId + "/attachments")
                         .file(postImg)
                         .param("target", "POST")
                         .header("Authorization", "Bearer " + pregToken))
-                .andExpect(status().isCreated());
+                .andExpect(status().isForbidden());
+
+        // Regular members CANNOT create posts (workspace or highlights) and Admin without mentor verification stays separate
+        mockMvc.perform(post("/api/communities/" + pregCommId + "/posts")
+                        .header("Authorization", "Bearer " + pregToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"title\":\"Member Post\",\"content\":\"Should fail\"}"))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(post("/api/community/posts")
+                        .header("Authorization", "Bearer " + pregToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"category\":\"DISCUSSION\",\"title\":\"Member Highlight\",\"content\":\"Should fail\"}"))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(post("/api/communities/" + pregCommId + "/posts")
+                        .header("Authorization", "Bearer " + adminToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"title\":\"Admin Without Mentor\",\"content\":\"Admin role stays separate\"}"))
+                .andExpect(status().isForbidden());
 
         // 4. Method 1 Mentor Onboarding (with Company, Languages & Resume Upload) & Verification
         MockMultipartFile resumePdf = new MockMultipartFile(
@@ -236,7 +259,12 @@ class MentorshipAndCommunityTests {
         String mentorProfileId = objectMapper.readTree(mentorAppRes.getResponse().getContentAsString())
                 .path("mentorProfile").get("id").asText();
 
-        // Pending (unverified) mentor CANNOT send group chat messages or update availability
+        // Pending (unverified) mentor CANNOT post, comment, upload attachments, send group chat messages, or update availability
+        mockMvc.perform(post("/api/communities/" + pregCommId + "/posts")
+                        .header("Authorization", "Bearer " + mentorToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"title\":\"Pending Mentor Post\",\"content\":\"Should fail\"}"))
+                .andExpect(status().isForbidden());
         mockMvc.perform(post("/api/communities/" + pregCommId + "/messages")
                         .header("Authorization", "Bearer " + mentorToken)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -291,12 +319,45 @@ class MentorshipAndCommunityTests {
                 .andReturn();
         String mentorMsgId = objectMapper.readTree(msgRes.getResponse().getContentAsString()).path("message").get("id").asText();
 
-        // Regular member CANNOT react in group chat, yet CAN read mentor messages & fetch private images
+        // Regular member CANNOT react/comment/reply in discussions or chat, yet CAN read posts, messages & fetch private images
+        MvcResult mentorPostRes = mockMvc.perform(post("/api/communities/" + pregCommId + "/posts")
+                        .header("Authorization", "Bearer " + mentorToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "category", "DISCUSSION",
+                                "title", "Mentor Announcement: Returnship Prep",
+                                "content", "Verified mentors published this weekly roadmap.",
+                                "attachmentIds", List.of(attId)
+                        ))))
+                .andExpect(status().isCreated())
+                .andReturn();
+        String mentorPostId = objectMapper.readTree(mentorPostRes.getResponse().getContentAsString()).path("post").get("id").asText();
+
+        mockMvc.perform(post("/api/communities/" + pregCommId + "/posts/" + mentorPostId + "/comments")
+                        .header("Authorization", "Bearer " + mentorToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"content\":\"Mentor guidance reply on post.\"}"))
+                .andExpect(status().isCreated());
+        mockMvc.perform(post("/api/community/posts")
+                        .header("Authorization", "Bearer " + mentorToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"category\":\"COMEBACK_STORY\",\"title\":\"Mentor Highlight Post\",\"content\":\"Shared by active verified mentor.\"}"))
+                .andExpect(status().isCreated());
+
+        mockMvc.perform(post("/api/communities/" + pregCommId + "/posts/" + mentorPostId + "/comments")
+                        .header("Authorization", "Bearer " + pregToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"content\":\"Member trying to comment\"}"))
+                .andExpect(status().isForbidden());
         mockMvc.perform(post("/api/communities/" + pregCommId + "/messages/" + mentorMsgId + "/reactions")
                         .header("Authorization", "Bearer " + pregToken)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"emoji\":\"HEART\"}"))
                 .andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/communities/" + pregCommId + "/posts")
+                        .header("Authorization", "Bearer " + pregToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.posts[*].id", hasItem(mentorPostId)));
         mockMvc.perform(get("/api/communities/" + pregCommId + "/messages")
                         .header("Authorization", "Bearer " + pregToken))
                 .andExpect(status().isOk())
@@ -305,6 +366,11 @@ class MentorshipAndCommunityTests {
                         .header("Authorization", "Bearer " + pregToken))
                 .andExpect(status().isOk())
                 .andExpect(header().string("X-Content-Type-Options", "nosniff"));
+
+        // Admin moderates/removes post without disturbing user account
+        mockMvc.perform(delete("/api/admin/communities/" + pregCommId + "/posts/" + mentorPostId)
+                        .header("Authorization", "Bearer " + adminToken))
+                .andExpect(status().isOk());
 
         // Non-member CANNOT read messages or images in unjoined communities
         mockMvc.perform(get("/api/communities/" + pregCommId + "/messages")
@@ -457,13 +523,19 @@ class MentorshipAndCommunityTests {
                         .content("{\"content\":\"Directly-added mentor greeting!\"}"))
                 .andExpect(status().isCreated());
 
-        // Admin deactivates directly-added mentor -> loses mentor sending immediately while keeping community membership
+        // Admin deactivates & suspends directly-added mentor -> loses mentor post/message/attachment sending while keeping community membership
         mockMvc.perform(patch("/api/admin/mentors/" + directMentorId + "/status")
                         .header("Authorization", "Bearer " + adminToken)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"status\":\"INACTIVE\",\"reason\":\"On sabbatical\"}"))
+                        .content("{\"status\":\"SUSPEND\",\"reason\":\"Policy review\"}"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.mentor.isActive").value(false));
+                .andExpect(jsonPath("$.mentor.isActive").value(false))
+                .andExpect(jsonPath("$.mentor.verificationStatus").value("SUSPENDED"));
+        mockMvc.perform(post("/api/communities/" + matCommId + "/posts")
+                        .header("Authorization", "Bearer " + matToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"title\":\"Suspended Mentor Post\",\"content\":\"Should fail while suspended\"}"))
+                .andExpect(status().isForbidden());
         mockMvc.perform(post("/api/communities/" + matCommId + "/messages")
                         .header("Authorization", "Bearer " + matToken)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -507,10 +579,16 @@ class MentorshipAndCommunityTests {
                         .content("{\"content\":\"Revoked mentor cannot send private messages\"}"))
                 .andExpect(status().isForbidden());
 
-        // Audit logs recorded moderation action
+        // Audit logs recorded moderation action, forbidden writes & authorized mentor writes
         mockMvc.perform(get("/api/admin/communities/moderation-logs")
                         .header("Authorization", "Bearer " + adminToken))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.logs[*].actionType", hasItem("MEMBER_REMOVED")));
+
+        List<String> auditActions = auditLogRepository.findAll().stream().map(AuditLog::getAction).toList();
+        assertTrue(auditActions.contains("COMMUNITY_WRITE_FORBIDDEN"));
+        assertTrue(auditActions.contains("COMMUNITY_POST_CREATED"));
+        assertTrue(auditActions.contains("COMMUNITY_CHAT_MESSAGE_SENT"));
+        assertTrue(auditActions.contains("MENTORSHIP_MESSAGE_SENT"));
     }
 }

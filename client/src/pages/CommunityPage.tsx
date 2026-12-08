@@ -15,6 +15,7 @@ import {
   Award,
   CheckCircle2,
   Lock,
+  ShieldCheck,
 } from 'lucide-react';
 import { CommunityWorkspaceView } from '../components/community/CommunityWorkspaceView';
 import { MentorshipHubSection } from '../components/mentorship/MentorshipHubSection';
@@ -46,6 +47,9 @@ export const CommunityPage: React.FC = () => {
   const [commentInputs, setCommentInputs] = useState<Record<string, string>>({});
   const [reportingPostId, setReportingPostId] = useState<string | null>(null);
   const [reportReason, setReportReason] = useState('');
+  const [isVerifiedMentor, setIsVerifiedMentor] = useState<boolean>(
+    Boolean((user?.profile as any)?.isVerifiedMentor)
+  );
 
   const selectedNeeds: string[] = dashboardConfig?.selectedNeeds || [];
   const hasModuleAccess =
@@ -92,6 +96,22 @@ export const CommunityPage: React.FC = () => {
   useEffect(() => {
     fetchCommunities();
   }, [dirCategory, hasModuleAccess]);
+
+  useEffect(() => {
+    if (!hasModuleAccess) {
+      setIsVerifiedMentor(false);
+      return;
+    }
+    api.getMyMentorStatus?.()
+      .then((res) => {
+        if (typeof res?.isVerified === 'boolean') {
+          setIsVerifiedMentor(res.isVerified);
+        }
+      })
+      .catch(() => {
+        setIsVerifiedMentor(Boolean((user?.profile as any)?.isVerifiedMentor));
+      });
+  }, [hasModuleAccess, user?.id, (user?.profile as any)?.isVerifiedMentor]);
 
   useEffect(() => {
     if (hubTab === 'highlights') {
@@ -435,14 +455,25 @@ export const CommunityPage: React.FC = () => {
                 </button>
               ))}
             </div>
-            <button
-              onClick={() => setIsPostModalOpen(true)}
-              className="px-4 py-2 rounded-xl bg-[#243B5A] hover:bg-[#1B2E46] text-white font-bold text-xs flex items-center gap-1.5"
-            >
-              <Plus className="w-4 h-4" />
-              <span>Share Story or Question</span>
-            </button>
+            {isVerifiedMentor && (
+              <button
+                onClick={() => setIsPostModalOpen(true)}
+                className="px-4 py-2 rounded-xl bg-[#243B5A] hover:bg-[#1B2E46] text-white font-bold text-xs flex items-center gap-1.5"
+              >
+                <Plus className="w-4 h-4" />
+                <span>Share Story or Question</span>
+              </button>
+            )}
           </div>
+
+          {!isVerifiedMentor && (
+            <div className="p-3.5 rounded-2xl bg-[#FFFCFA] border border-[#E9E4E5] flex items-center gap-2.5 text-xs text-[#243B5A]">
+              <ShieldCheck className="w-4 h-4 text-[#A84F70] shrink-0" />
+              <span>
+                Only verified mentors can create posts or publish replies in community highlights. You can browse all mentor stories and advice below.
+              </span>
+            </div>
+          )}
 
           <div className="space-y-4">
             {loading ? (
@@ -492,13 +523,20 @@ export const CommunityPage: React.FC = () => {
                   </div>
 
                   <div className="pt-3 border-t border-[#E9E4E5] flex items-center justify-between text-xs">
-                    <button
-                      onClick={() => handleLike(post.id)}
-                      className="flex items-center gap-1.5 font-bold text-rose-800 hover:text-rose-700 px-3 py-1.5 rounded-xl bg-rose-50 border border-rose-100"
-                    >
-                      <Heart className="w-4 h-4 fill-rose-500 text-rose-500" />
-                      <span>{post.likesCount} Helpful</span>
-                    </button>
+                    {isVerifiedMentor ? (
+                      <button
+                        onClick={() => handleLike(post.id)}
+                        className="flex items-center gap-1.5 font-bold text-rose-800 hover:text-rose-700 px-3 py-1.5 rounded-xl bg-rose-50 border border-rose-100"
+                      >
+                        <Heart className="w-4 h-4 fill-rose-500 text-rose-500" />
+                        <span>{post.likesCount} Helpful</span>
+                      </button>
+                    ) : (
+                      <span className="flex items-center gap-1.5 font-bold text-rose-800 px-3 py-1.5 rounded-xl bg-rose-50 border border-rose-100">
+                        <Heart className="w-4 h-4 fill-rose-500 text-rose-500" />
+                        <span>{post.likesCount} Helpful</span>
+                      </span>
+                    )}
                     <span className="text-[#525666] font-medium">{post.comments?.length || 0} Comments</span>
                   </div>
 
@@ -513,18 +551,20 @@ export const CommunityPage: React.FC = () => {
                     </div>
                   )}
 
-                  <form onSubmit={(e) => handleAddComment(post.id, e)} className="flex items-center gap-2 pt-1">
-                    <input
-                      type="text"
-                      value={commentInputs[post.id] || ''}
-                      onChange={(e) => setCommentInputs({ ...commentInputs, [post.id]: e.target.value })}
-                      placeholder="Write an encouraging reply..."
-                      className="flex-1 px-3.5 py-2 rounded-xl border border-[#DDD5D7] text-xs"
-                    />
-                    <button type="submit" className="px-3.5 py-2 rounded-xl bg-[#243B5A] text-white text-xs font-bold">
-                      Reply
-                    </button>
-                  </form>
+                  {isVerifiedMentor && (
+                    <form onSubmit={(e) => handleAddComment(post.id, e)} className="flex items-center gap-2 pt-1">
+                      <input
+                        type="text"
+                        value={commentInputs[post.id] || ''}
+                        onChange={(e) => setCommentInputs({ ...commentInputs, [post.id]: e.target.value })}
+                        placeholder="Write mentor guidance or reply..."
+                        className="flex-1 px-3.5 py-2 rounded-xl border border-[#DDD5D7] text-xs"
+                      />
+                      <button type="submit" className="px-3.5 py-2 rounded-xl bg-[#243B5A] text-white text-xs font-bold">
+                        Reply
+                      </button>
+                    </form>
+                  )}
                 </div>
               ))
             )}
@@ -532,8 +572,8 @@ export const CommunityPage: React.FC = () => {
         </div>
       )}
 
-      {/* Create Post Modal (Highlights) */}
-      {isPostModalOpen && (
+      {/* Create Post Modal (Highlights - Strictly Active Verified Mentors Only) */}
+      {isPostModalOpen && isVerifiedMentor && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
           <div className="relative w-full max-w-lg bg-white rounded-3xl shadow-2xl p-6">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100 mb-4">

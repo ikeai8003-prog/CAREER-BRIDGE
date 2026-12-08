@@ -7,11 +7,15 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
+import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.nio.file.StandardCopyOption;
+import java.util.Comparator;
 import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 /**
  * Storage abstraction supporting LOCAL filesystem persistence and S3-compatible
@@ -40,7 +44,9 @@ public class ObjectStorageService {
             if (!target.startsWith(uploadRoot)) {
                 throw new ApiException(HttpStatus.BAD_REQUEST, "Invalid storage key path.");
             }
-            file.transferTo(target.toFile());
+            try (InputStream in = file.getInputStream()) {
+                Files.copy(in, target, StandardCopyOption.REPLACE_EXISTING);
+            }
         } catch (IOException e) {
             throw new ApiException(HttpStatus.INTERNAL_SERVER_ERROR, "Failed to store file on disk.");
         }
@@ -93,6 +99,51 @@ public class ObjectStorageService {
         return new StoredObject(storageKey, "", "PRIVATE_LOCAL");
     }
 
+    public StoredObject storePrivateMultipartInFolder(String folderName, String prefix, MultipartFile file, String originalName, String ext) {
+        String safeBase = originalName.replace(ext, "")
+                .replaceAll("[^a-zA-Z0-9._-]", "_")
+                .replaceAll("_{2,}", "_");
+        if (safeBase.length() > 40) safeBase = safeBase.substring(0, 40);
+        String storageKey = prefix + "_" + UUID.randomUUID().toString().replace("-", "") + "_" + safeBase + ext;
+
+        Path privateRoot = resolvePrivateFolderRoot(folderName);
+        try {
+            Files.createDirectories(privateRoot);
+            Path target = privateRoot.resolve(storageKey).normalize();
+            if (!target.startsWith(privateRoot)) {
+                throw new ApiException(HttpStatus.BAD_REQUEST, "Invalid private storage key path.");
+            }
+            try (InputStream in = file.getInputStream()) {
+                Files.copy(in, target, StandardCopyOption.REPLACE_EXISTING);
+            }
+        } catch (IOException e) {
+            throw new ApiException(HttpStatus.INTERNAL_SERVER_ERROR, "Failed to store large media file securely.");
+        }
+        return new StoredObject(storageKey, "", "PRIVATE_LOCAL");
+    }
+
+    public Path resolvePrivateDirectory(String folderName) {
+        Path root = resolvePrivateFolderRoot(folderName);
+        try {
+            Files.createDirectories(root);
+        } catch (IOException e) {
+            throw new ApiException(HttpStatus.INTERNAL_SERVER_ERROR, "Unable to initialize private storage folder.");
+        }
+        return root;
+    }
+
+    public Path resolvePrivateFilePath(String folderName, String relativeKey) {
+        if (relativeKey == null || relativeKey.isBlank()) {
+            throw new ApiException(HttpStatus.NOT_FOUND, "Stored file not found.");
+        }
+        Path privateRoot = resolvePrivateFolderRoot(folderName);
+        Path target = privateRoot.resolve(relativeKey).normalize();
+        if (!target.startsWith(privateRoot) || !Files.exists(target) || Files.isDirectory(target)) {
+            throw new ApiException(HttpStatus.NOT_FOUND, "Stored media resource could not be located.");
+        }
+        return target;
+    }
+
     public byte[] readPrivateBytes(String storageKey) {
         return readPrivateBytesInFolder("job-docs", storageKey);
     }
@@ -126,6 +177,24 @@ public class ObjectStorageService {
                 Files.deleteIfExists(filePath);
             } catch (IOException ignored) {
             }
+        }
+    }
+
+    public void deletePrivateDirectoryInFolderIfExists(String folderName, String relativeDir) {
+        if (relativeDir == null || relativeDir.isBlank()) return;
+        Path privateRoot = resolvePrivateFolderRoot(folderName);
+        Path dirPath = privateRoot.resolve(relativeDir).normalize();
+        if (!dirPath.startsWith(privateRoot) || dirPath.equals(privateRoot) || !Files.exists(dirPath)) {
+            return;
+        }
+        try (Stream<Path> walk = Files.walk(dirPath)) {
+            walk.sorted(Comparator.reverseOrder()).forEach(path -> {
+                try {
+                    Files.deleteIfExists(path);
+                } catch (IOException ignored) {
+                }
+            });
+        } catch (IOException ignored) {
         }
     }
 

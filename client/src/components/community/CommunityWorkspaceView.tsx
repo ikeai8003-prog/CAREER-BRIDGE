@@ -629,20 +629,33 @@ export const CommunityWorkspaceView: React.FC<CommunityWorkspaceViewProps> = ({
               >
                 Search
               </button>
-              <button
-                type="button"
-                onClick={() => setNewPostOpen(true)}
-                className="px-4 py-2 rounded-xl bg-[#243B5A] text-white text-xs font-bold hover:bg-[#1B2E46] inline-flex items-center gap-1.5"
-              >
-                <Plus className="w-3.5 h-3.5" />
-                <span>New Post</span>
-              </button>
+              {isVerifiedMentor && (
+                <button
+                  type="button"
+                  onClick={() => setNewPostOpen(true)}
+                  className="px-4 py-2 rounded-xl bg-[#243B5A] text-white text-xs font-bold hover:bg-[#1B2E46] inline-flex items-center gap-1.5"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>New Post</span>
+                </button>
+              )}
             </div>
           </div>
 
+          {!isVerifiedMentor && (
+            <div className="p-3.5 rounded-2xl bg-[#FFFCFA] border border-[#E9E4E5] flex items-center gap-2.5 text-xs text-[#243B5A]">
+              <ShieldCheck className="w-4 h-4 text-[#A84F70] shrink-0" />
+              <span>
+                Only verified mentors can create posts, comment, reply, or upload attachments. You have read-only access to all mentor discussions and shared guidance.
+              </span>
+            </div>
+          )}
+
           {posts.length === 0 ? (
             <div className="p-10 text-center rounded-3xl bg-white border border-[#E9E4E5] text-xs text-[#525666]">
-              No discussions yet in {details.name}. Start the first conversation!
+              {isVerifiedMentor
+                ? `No discussions yet in ${details.name}. Publish the first mentor post or announcement!`
+                : `No mentor discussions yet in ${details.name}. Posts and guidance published by verified mentors will appear here.`}
             </div>
           ) : (
             posts.map((post) => {
@@ -699,26 +712,39 @@ export const CommunityWorkspaceView: React.FC<CommunityWorkspaceViewProps> = ({
                   )}
 
                   <div className="flex items-center gap-3 pt-2 border-t border-[#E9E4E5]">
-                    {['HEART', 'CELEBRATE', 'SUPPORT'].map((emoji) => {
-                      const info = (post.reactions || []).find((r: any) => r.emoji === emoji);
-                      return (
-                        <button
-                          key={emoji}
-                          type="button"
-                          onClick={async () => {
-                            await api.toggleCommunityPostReaction(community.id, post.id, emoji);
-                            loadPosts();
-                          }}
-                          className={`px-2.5 py-1 rounded-full text-[11px] font-bold border transition-colors ${
-                            info?.reactedByMe
-                              ? 'bg-[#F8E8ED] border-[#D58AA0] text-[#A84F70]'
-                              : 'bg-[#FFFCFA] border-[#E9E4E5] text-[#525666] hover:bg-slate-50'
-                          }`}
-                        >
-                          {emoji === 'HEART' ? '♥' : emoji === 'CELEBRATE' ? '🎉' : '🤝'} {info?.count || 0}
-                        </button>
-                      );
-                    })}
+                    {isVerifiedMentor
+                      ? ['HEART', 'CELEBRATE', 'SUPPORT'].map((emoji) => {
+                          const info = (post.reactions || []).find((r: any) => r.emoji === emoji);
+                          return (
+                            <button
+                              key={emoji}
+                              type="button"
+                              onClick={async () => {
+                                await api.toggleCommunityPostReaction(community.id, post.id, emoji);
+                                loadPosts();
+                              }}
+                              className={`px-2.5 py-1 rounded-full text-[11px] font-bold border transition-colors ${
+                                info?.reactedByMe
+                                  ? 'bg-[#F8E8ED] border-[#D58AA0] text-[#A84F70]'
+                                  : 'bg-[#FFFCFA] border-[#E9E4E5] text-[#525666] hover:bg-slate-50'
+                              }`}
+                            >
+                              {emoji === 'HEART' ? '♥' : emoji === 'CELEBRATE' ? '🎉' : '🤝'} {info?.count || 0}
+                            </button>
+                          );
+                        })
+                      : ['HEART', 'CELEBRATE', 'SUPPORT'].map((emoji) => {
+                          const info = (post.reactions || []).find((r: any) => r.emoji === emoji);
+                          if (!info || !info.count) return null;
+                          return (
+                            <span
+                              key={emoji}
+                              className="px-2.5 py-1 rounded-full text-[11px] font-bold border bg-[#FFFCFA] border-[#E9E4E5] text-[#525666]"
+                            >
+                              {emoji === 'HEART' ? '♥' : emoji === 'CELEBRATE' ? '🎉' : '🤝'} {info.count}
+                            </span>
+                          );
+                        })}
                   </div>
 
                   {/* Comments & Replies */}
@@ -735,18 +761,20 @@ export const CommunityWorkspaceView: React.FC<CommunityWorkspaceViewProps> = ({
                             )}
                           </div>
                           <div className="flex items-center gap-2">
-                            <button
-                              type="button"
-                              onClick={() =>
-                                setReplyTargets((prev) => ({
-                                  ...prev,
-                                  [post.id]: { commentId: c.id, authorName: c.user?.profile?.fullName || 'Member' },
-                                }))
-                              }
-                              className="text-[#A84F70] font-bold hover:underline"
-                            >
-                              Reply
-                            </button>
+                            {isVerifiedMentor && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setReplyTargets((prev) => ({
+                                    ...prev,
+                                    [post.id]: { commentId: c.id, authorName: c.user?.profile?.fullName || 'Member' },
+                                  }))
+                                }
+                                className="text-[#A84F70] font-bold hover:underline"
+                              >
+                                Reply
+                              </button>
+                            )}
                             <button
                               type="button"
                               onClick={() => setReportTarget({ targetType: 'COMMENT', targetId: c.id })}
@@ -766,35 +794,37 @@ export const CommunityWorkspaceView: React.FC<CommunityWorkspaceViewProps> = ({
                       </div>
                     ))}
 
-                    <form onSubmit={(e) => handleSubmitComment(post.id, e)} className="space-y-1.5">
-                      {replyTargets[post.id] && (
-                        <div className="flex items-center justify-between text-[11px] bg-[#F8E8ED] px-2.5 py-1 rounded-lg text-[#243B5A]">
-                          <span>Replying to {replyTargets[post.id]!.authorName}</span>
+                    {isVerifiedMentor && (
+                      <form onSubmit={(e) => handleSubmitComment(post.id, e)} className="space-y-1.5">
+                        {replyTargets[post.id] && (
+                          <div className="flex items-center justify-between text-[11px] bg-[#F8E8ED] px-2.5 py-1 rounded-lg text-[#243B5A]">
+                            <span>Replying to {replyTargets[post.id]!.authorName}</span>
+                            <button
+                              type="button"
+                              onClick={() => setReplyTargets((prev) => ({ ...prev, [post.id]: null }))}
+                              className="font-bold text-[#A84F70]"
+                            >
+                              Cancel
+                            </button>
+                          </div>
+                        )}
+                        <div className="flex gap-2">
+                          <input
+                            type="text"
+                            value={commentInputs[post.id] || ''}
+                            onChange={(e) => setCommentInputs((prev) => ({ ...prev, [post.id]: e.target.value }))}
+                            placeholder="Write mentor guidance or reply..."
+                            className="flex-1 px-3 py-2 rounded-xl border border-[#E9E4E5] text-xs bg-[#FFFCFA]"
+                          />
                           <button
-                            type="button"
-                            onClick={() => setReplyTargets((prev) => ({ ...prev, [post.id]: null }))}
-                            className="font-bold text-[#A84F70]"
+                            type="submit"
+                            className="px-3.5 py-2 rounded-xl bg-[#243B5A] text-white text-xs font-bold hover:bg-[#1B2E46]"
                           >
-                            Cancel
+                            Send
                           </button>
                         </div>
-                      )}
-                      <div className="flex gap-2">
-                        <input
-                          type="text"
-                          value={commentInputs[post.id] || ''}
-                          onChange={(e) => setCommentInputs((prev) => ({ ...prev, [post.id]: e.target.value }))}
-                          placeholder="Write a supportive comment or reply..."
-                          className="flex-1 px-3 py-2 rounded-xl border border-[#E9E4E5] text-xs bg-[#FFFCFA]"
-                        />
-                        <button
-                          type="submit"
-                          className="px-3.5 py-2 rounded-xl bg-[#243B5A] text-white text-xs font-bold hover:bg-[#1B2E46]"
-                        >
-                          Send
-                        </button>
-                      </div>
-                    </form>
+                      </form>
+                    )}
                   </div>
                 </div>
               );
@@ -1321,7 +1351,7 @@ export const CommunityWorkspaceView: React.FC<CommunityWorkspaceViewProps> = ({
               <h3 className="font-serif text-base font-bold text-[#243B5A]">Private Community Resources</h3>
               <p className="text-[11px] text-[#525666]">Curated guides, documents, and articles restricted to active members.</p>
             </div>
-            {(isAdminOrCreator || members.some((m) => m.userId === user?.id && m.isVerifiedMentor)) && (
+            {isVerifiedMentor && (
               <button
                 type="button"
                 onClick={() => setNewResourceOpen(true)}
@@ -1387,8 +1417,8 @@ export const CommunityWorkspaceView: React.FC<CommunityWorkspaceViewProps> = ({
         </div>
       )}
 
-      {/* New Post Modal */}
-      {newPostOpen && (
+      {/* New Post Modal (Strictly Active Verified Mentors Only) */}
+      {newPostOpen && isVerifiedMentor && (
         <div className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
           <form onSubmit={handleCreateDiscussionPost} className="w-full max-w-lg bg-white rounded-3xl p-6 space-y-4 shadow-2xl">
             <div className="flex justify-between items-center border-b border-[#E9E4E5] pb-2">

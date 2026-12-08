@@ -569,10 +569,20 @@ export const ModularDashboardSections: React.FC<ModularDashboardSectionsProps> =
     });
   }
   if (hasNeed('SKILL_DEVELOPMENT')) {
+    const avgPct =
+      learningProgress.length > 0
+        ? Math.round(
+            learningProgress.reduce((acc: number, lp: any) => acc + Number(lp.progressPercent || 0), 0) /
+              learningProgress.length
+          )
+        : 0;
     quickModules.push({
       id: 'mod-learning',
       title: 'Skill Development',
-      summary: `${learningProgress.length} active • ${recommendedCourses.length} courses`,
+      summary:
+        learningProgress.length > 0
+          ? `${learningProgress.length} active • ${avgPct}% complete`
+          : `${recommendedCourses.length} structured courses`,
       tab: 'learning',
       icon: GraduationCap,
       accent: 'bg-sky-50 text-sky-700',
