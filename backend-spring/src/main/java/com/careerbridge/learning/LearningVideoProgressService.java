@@ -662,7 +662,7 @@ public class LearningVideoProgressService {
                 sumUploadedCompletionRate += completionRate;
                 if ("READY".equalsIgnoreCase(v.getProcessingStatus())) readyUploadedCount++;
                 if ("FAILED".equalsIgnoreCase(v.getProcessingStatus())) failedUploadedCount++;
-            } else {
+            } else if ("YOUTUBE".equalsIgnoreCase(v.getSourceType())) {
                 youtubeOptionalMetrics.add(metric);
                 youtubeTotalViews += views;
             }

@@ -25,7 +25,10 @@ import java.util.List;
 import java.util.Map;
 
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.greaterThanOrEqualTo;
+import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.hasSize;
+import static org.hamcrest.Matchers.not;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -422,9 +425,14 @@ class LearningVideoManagementTests {
         mockMvc.perform(get("/api/admin/learning/analytics")
                         .header("Authorization", "Bearer " + adminToken))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.summary.verifiedStrictCompletions").value(1))
-                .andExpect(jsonPath("$.strictHlsVideoMetrics[0].completionRatePercent").value(100.0))
-                .andExpect(jsonPath("$.providerObservedYoutubeMetrics", hasSize(1)));
+                .andExpect(jsonPath("$.summary.verifiedStrictCompletions", greaterThanOrEqualTo(1)))
+                .andExpect(jsonPath("$.strictHlsVideoMetrics[*].videoId", hasItem(reqVideoId)))
+                .andExpect(jsonPath("$.strictHlsVideoMetrics[?(@.videoId == '" + reqVideoId + "')].completionRatePercent", hasItem(100.0)))
+                .andExpect(jsonPath("$.strictHlsVideoMetrics[*].videoId", not(hasItem(optVideoId))))
+                .andExpect(jsonPath("$.providerObservedYoutubeMetrics[*].videoId", hasItem(optVideoId)))
+                .andExpect(jsonPath("$.providerObservedYoutubeMetrics[?(@.videoId == '" + optVideoId + "')].sourceType", hasItem("YOUTUBE")))
+                .andExpect(jsonPath("$.providerObservedYoutubeMetrics[?(@.videoId == '" + optVideoId + "')].trackingCapability", hasItem("PROVIDER_OBSERVED_OPTIONAL")))
+                .andExpect(jsonPath("$.providerObservedYoutubeMetrics[*].videoId", not(hasItem(reqVideoId))));
     }
 
     @Test
