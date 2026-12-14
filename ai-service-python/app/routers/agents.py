@@ -1,7 +1,7 @@
 """Internal agent endpoints. Called only by Spring (X-Internal-Service-Key enforced in main.py middleware).
 userId comes from Spring's verified JWT, never from the browser."""
 import json
-from typing import Any, Dict
+from typing import Any, Dict, List
 
 from fastapi import APIRouter, File, Form, HTTPException, UploadFile
 from fastapi.responses import StreamingResponse
@@ -32,6 +32,10 @@ class ChatIn(BaseModel):
 
 class UserIn(BaseModel):
     userId: str = Field(min_length=1, max_length=191)
+
+
+class QuizAnswers(UserIn):
+    answers: List[int] = Field(max_length=30)
 
 
 def chat_impl(name: str, body: ChatIn):

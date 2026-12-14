@@ -70,15 +70,19 @@ def validate_questions(raw: Dict[str, Any], n: int) -> List[Dict[str, Any]]:
     return out[:n]
 
 
-def _ai_sample(track: str, topic: str, objectives: List[str], n: int) -> List[Dict[str, Any]]:
-    raw = rx.ask_model(QUESTION_PROMPT.format(n=n + 1, track=track, topic=topic, objectives="; ".join(objectives)))
-    qs = validate_questions(raw, n)
-    for q in qs:   # shuffle options in code so the right answer is not always in the same place
+def shuffle_options(qs: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """Shuffle in code so the right answer is not always in the same place."""
+    for q in qs:
         correct = q["options"][q["answerIndex"]]
         random.shuffle(q["options"])
         q["answerIndex"] = q["options"].index(correct)
     random.shuffle(qs)
     return qs
+
+
+def _ai_sample(track: str, topic: str, objectives: List[str], n: int) -> List[Dict[str, Any]]:
+    raw = rx.ask_model(QUESTION_PROMPT.format(n=n + 1, track=track, topic=topic, objectives="; ".join(objectives)))
+    return shuffle_options(validate_questions(raw, n))
 
 
 # name -> function(track, topic, objectives, n). Add the provided question bank here later.

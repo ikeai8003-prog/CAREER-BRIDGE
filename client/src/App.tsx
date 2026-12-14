@@ -26,6 +26,7 @@ const JobsPage = lazy(() => import('./pages/JobsPage').then((m) => ({ default: m
 const LearningPage = lazy(() => import('./pages/LearningPage').then((m) => ({ default: m.LearningPage })));
 const VerifyBadgePage = lazy(() => import('./pages/VerifyBadgePage').then((m) => ({ default: m.VerifyBadgePage })));
 const TrainingPage = lazy(() => import('./pages/TrainingPage').then((m) => ({ default: m.TrainingPage })));
+const ReadinessPage = lazy(() => import('./pages/ReadinessPage').then((m) => ({ default: m.ReadinessPage })));
 const ResourcesPage = lazy(() => import('./pages/ResourcesPage').then((m) => ({ default: m.ResourcesPage })));
 const FinancePage = lazy(() => import('./pages/FinancePage').then((m) => ({ default: m.FinancePage })));
 const CommunityPage = lazy(() => import('./pages/CommunityPage').then((m) => ({ default: m.CommunityPage })));
@@ -478,7 +479,6 @@ const MainApp: React.FC = () => {
       case 'assistant':
         return <AgentsOverviewPage onNavigate={handleNavigate} />;
       case 'ai':
-      case 'skills-assessment':
       case 'interview-prep':
       case 'assistant-career':
         return <AssistantPage key="career" agent="career" />;
@@ -507,6 +507,8 @@ const MainApp: React.FC = () => {
       case 'applications':
       case 'my-applications':
         return <JobsPage initialTab="applications" onNavigateTab={handleNavigate} />;
+      case 'skills-assessment':
+        return <ReadinessPage onNavigate={handleNavigate} />;
       case 'learning-path':
         return <TrainingPage onNavigate={handleNavigate} />;
       case 'learning':

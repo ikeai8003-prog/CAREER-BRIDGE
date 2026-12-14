@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import api from '../services/api';
+import { AdminReadinessPanel } from '../components/readiness/AdminReadinessPanel';
 import { useAuth } from '../context/AuthContext';
 import { LearningResource, SupportTicket, JourneyAuditRecord, HealthcareFacility, LifeSituation, JobReferral } from '../types';
 import {
@@ -3162,6 +3163,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
       {/* ========================================================================= */}
       {/* 5. SKILLS & LEARNING MANAGEMENT */}
       {/* ========================================================================= */}
+      {activeSection === 'learning' && <AdminReadinessPanel />}
       {activeSection === 'learning' && (
         <div className="p-6 sm:p-8 rounded-3xl bg-white border border-[#E9E4E5] shadow-card space-y-5">
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 pb-3 border-b border-[#E9E4E5]">

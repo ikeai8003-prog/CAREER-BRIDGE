@@ -8,6 +8,28 @@ const localDateString = () => {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 };
 
+export type ReadinessMode = 'PRACTICE' | 'STANDARD' | 'VERIFIED';
+/** Option index, written text, or null when not answered. */
+export type ReadinessAnswer = number | string | null;
+export interface ReadinessPaper {
+  id: string; targetRole: string; level: string; secondsLeft: number; answers: ReadinessAnswer[];
+  mode: ReadinessMode; violations: number; maxViolations: number;
+  questions: {
+    type: 'single' | 'written' | 'code'; skill: string; question: string; marks: number; options?: string[];
+    language?: string; starterCode?: string; examples?: { input: string; output: string }[];
+  }[];
+}
+export interface ReadinessSummary { id: string; targetRole: string; level: string; score: number; band: string; submittedAt: string; mode: ReadinessMode; integrity: number | null }
+export interface ReadinessResult extends ReadinessSummary {
+  marks: number; maxMarks: number; endReason: string; events: { type: string; label: string; count: number }[];
+  skills: { name: string; objectives: string[]; percent: number; gap: boolean }[];
+  review: {
+    type: 'single' | 'written' | 'code'; language?: string; skill: string; question: string; answer: ReadinessAnswer; marks: number; maxMarks: number;
+    options?: string[]; answerIndex?: number; explanation?: string;
+    modelAnswer?: string; feedback?: string; points?: { criterion: string; level: string }[];
+  }[];
+}
+
 class ApiClient {
   public getToken(): string | null {
     return localStorage.getItem('careerbridge_token');
@@ -626,6 +648,21 @@ class ApiClient {
   async submitAttempt(attemptId: string, answers: number[]) {
     return this.request<{ score: number; total: number; passed: boolean; passPercent: number; review: { correct: boolean; answerIndex: number; explanation: string }[]; path: any }>(
       `/training/attempts/${attemptId}/submit`, { method: 'POST', body: JSON.stringify({ answers }) });
+  }
+
+  // ---- AI readiness assessment (timed on the server; answer key stays there until submitted) ----
+  async getReadiness() { return this.request<{ minutes: number; codingMinutes: number; suggestedRole: string; open: ReadinessPaper | null; history: ReadinessSummary[] }>('/readiness'); }
+  async startReadiness(targetRole: string, level: string, mode: ReadinessMode, consent: boolean) { return this.request<ReadinessPaper>('/readiness', { method: 'POST', body: JSON.stringify({ targetRole, level, mode, consent }) }); }
+  async getReadinessResult(id: string) { return this.request<ReadinessResult>(`/readiness/${id}`); }
+  async saveReadinessAnswers(id: string, answers: ReadinessAnswer[]) {
+    return this.request<{ saved: boolean; secondsLeft: number }>(`/readiness/${id}/answers`, { method: 'PUT', body: JSON.stringify({ answers }) });
+  }
+  async reportReadinessEvent(id: string, type: string, durationMs: number, answers: ReadinessAnswer[]) {
+    return this.request<{ counted: boolean; violations: number; maxViolations: number; ended: boolean }>(`/readiness/${id}/events`, { method: 'POST', body: JSON.stringify({ type, durationMs, answers }) });
+  }
+  async getAdminReadiness() { return this.request<{ assessments: any[] }>('/admin/readiness'); }
+  async submitReadiness(id: string, answers: ReadinessAnswer[]) {
+    return this.request<ReadinessResult>(`/readiness/${id}/submit`, { method: 'POST', body: JSON.stringify({ answers }) });
   }
 
   async getRecommendedResources() {

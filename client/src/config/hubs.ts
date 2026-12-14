@@ -54,6 +54,7 @@ export const RETURNER_HUBS: Hub[] = [
     id: 'learn', label: 'Learn', icon: BookOpen,
     tabs: [
       { id: 'learning', label: 'Catalog' },
+      { id: 'skills-assessment', label: 'Assessment' },
       { id: 'learning-enrolled', label: 'Enrolled' },
       { id: 'learning-saved', label: 'Saved' },
     ],
@@ -110,7 +111,6 @@ const TAB_ALIASES: Record<string, string> = {
   'maternity-return-planner': 'jobs',
   ai: 'assistant-career',
   'interview-prep': 'assistant-career',
-  'skills-assessment': 'assistant-career',
 };
 
 export const canonicalTab = (tab: string) => TAB_ALIASES[tab] || tab;

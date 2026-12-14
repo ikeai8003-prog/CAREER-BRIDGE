@@ -4,7 +4,10 @@
   "version": "1.0.0",
   "type": "module",
   "scripts": {
+    "models": "node scripts/prepare-models.mjs",
+    "predev": "npm run models",
     "dev": "vite",
+    "prebuild": "npm run models",
     "build": "tsc && vite build",
     "preview": "vite preview",
     "test": "vitest run",
@@ -19,6 +22,7 @@
     "@capacitor/cli": "^8.5.3",
     "@capacitor/core": "^8.5.3",
     "@capacitor/local-notifications": "8.3.1",
+    "@mediapipe/tasks-vision": "^1.3.0",
     "@supabase/supabase-js": "^2.118.0",
     "canvas-confetti": "^1.9.3",
     "clsx": "^2.1.1",
