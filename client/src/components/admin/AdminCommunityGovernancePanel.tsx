@@ -46,6 +46,8 @@ export const AdminCommunityGovernancePanel: React.FC<AdminCommunityGovernancePan
   // Members management
   const [selectedCommId, setSelectedCommId] = useState('');
   const [members, setMembers] = useState<any[]>([]);
+  const [communityMentors, setCommunityMentors] = useState<any[]>([]);
+  const [assignMentorUserId, setAssignMentorUserId] = useState('');
   const [memberSearch, setMemberSearch] = useState('');
 
   // Moderation & Reports
@@ -93,6 +95,16 @@ export const AdminCommunityGovernancePanel: React.FC<AdminCommunityGovernancePan
       setMembers(res.members || []);
     } catch {
       setMembers([]);
+    }
+  };
+
+  const loadCommunityMentors = async (commId = selectedCommId) => {
+    if (!commId || typeof api.getAdminCommunityMentors !== 'function') return;
+    try {
+      const res = await api.getAdminCommunityMentors(commId);
+      setCommunityMentors(res.assignedMentors || []);
+    } catch {
+      setCommunityMentors([]);
     }
   };
 
@@ -204,8 +216,35 @@ export const AdminCommunityGovernancePanel: React.FC<AdminCommunityGovernancePan
   }, []);
 
   useEffect(() => {
-    if (tab === 'members' && selectedCommId) loadMembers(selectedCommId);
+    if (tab === 'members' && selectedCommId) {
+      loadMembers(selectedCommId);
+      loadCommunityMentors(selectedCommId);
+    }
   }, [tab, selectedCommId]);
+
+  const handleAssignMentorToCommunity = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedCommId || !assignMentorUserId) return;
+    try {
+      await api.assignAdminCommunityMentor(selectedCommId, assignMentorUserId);
+      setAssignMentorUserId('');
+      setNotice('Mentor assigned to this community. Their privileges remain isolated to assigned communities only.');
+      await Promise.all([loadCommunityMentors(selectedCommId), loadMembers(selectedCommId), loadMentors(), loadCommunities()]);
+    } catch (err: any) {
+      setNotice(err.message || 'Unable to assign mentor to community.');
+    }
+  };
+
+  const handleRemoveMentorFromCommunity = async (userId: string, fullName: string) => {
+    if (!selectedCommId) return;
+    try {
+      await api.removeAdminCommunityMentor(selectedCommId, userId);
+      setNotice(`Removed mentor assignment for ${fullName} in this community (other community assignments remain unchanged).`);
+      await Promise.all([loadCommunityMentors(selectedCommId), loadMembers(selectedCommId), loadMentors(), loadCommunities()]);
+    } catch (err: any) {
+      setNotice(err.message || 'Unable to remove mentor assignment.');
+    }
+  };
 
   const openCreateModal = () => {
     setEditingCommunityId(null);
@@ -351,7 +390,7 @@ export const AdminCommunityGovernancePanel: React.FC<AdminCommunityGovernancePan
                   </div>
                   <p className="text-xs text-[#525666]">{c.description}</p>
                   <p className="text-[11px] text-[#243B5A] font-semibold">
-                    {c.memberCount} Members • {c.postCount} Posts • {c.messageCount} Chat Messages
+                    {c.memberCount} Members • {c.assignedMentorCount ?? 0} Assigned Mentors • {c.postCount} Posts • {c.messageCount} Chat Messages
                   </p>
                 </div>
 
@@ -418,6 +457,74 @@ export const AdminCommunityGovernancePanel: React.FC<AdminCommunityGovernancePan
             </button>
           </div>
 
+          {/* Community-Specific Mentor Assignment Box */}
+          <div className="p-4 rounded-2xl border border-[#D58AA0]/40 bg-[#F8E8ED]/25 space-y-3">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div>
+                <h4 className="text-xs font-extrabold uppercase tracking-wider text-[#243B5A]">
+                  Assigned Mentors for Selected Community ({communityMentors.length})
+                </h4>
+                <p className="text-[11px] text-[#525666]">
+                  Mentors can post &amp; message ONLY inside communities explicitly assigned to them here. Joining a community as a member never grants mentor access.
+                </p>
+              </div>
+              <form onSubmit={handleAssignMentorToCommunity} className="flex items-center gap-2 shrink-0">
+                <select
+                  aria-label="Select verified mentor to assign"
+                  value={assignMentorUserId}
+                  onChange={(e) => setAssignMentorUserId(e.target.value)}
+                  className="p-2 rounded-xl border border-[#DDD5D7] text-xs bg-white text-[#243B5A] min-w-[200px]"
+                >
+                  <option value="">Select verified mentor...</option>
+                  {mentorApps
+                    .filter(
+                      (m) =>
+                        m.verificationStatus === 'VERIFIED' &&
+                        m.isActive !== false &&
+                        !communityMentors.some((cm) => cm.userId === m.userId)
+                    )
+                    .map((m) => (
+                      <option key={m.userId} value={m.userId}>
+                        {m.fullName} ({m.currentJobRole})
+                      </option>
+                    ))}
+                </select>
+                <button
+                  type="submit"
+                  disabled={!assignMentorUserId}
+                  className="px-3.5 py-2 rounded-xl bg-[#A84F70] text-white text-xs font-bold hover:bg-[#8E3F5C] disabled:opacity-50"
+                >
+                  Assign Mentor
+                </button>
+              </form>
+            </div>
+
+            {communityMentors.length === 0 ? (
+              <div className="text-[11px] text-[#525666] bg-white/80 rounded-xl p-3 border border-[#E9E4E5]">
+                No mentors assigned to this community yet. Members will have read-only access until a mentor is assigned.
+              </div>
+            ) : (
+              <div className="flex flex-wrap gap-2">
+                {communityMentors.map((cm) => (
+                  <div
+                    key={cm.userId}
+                    className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white border border-[#E9E4E5] text-xs"
+                  >
+                    <span className="font-bold text-[#243B5A]">{cm.fullName}</span>
+                    {cm.currentJobRole && <span className="text-[11px] text-[#525666]">({cm.currentJobRole})</span>}
+                    <button
+                      type="button"
+                      onClick={() => handleRemoveMentorFromCommunity(cm.userId, cm.fullName)}
+                      className="text-rose-700 font-bold hover:underline ml-1"
+                    >
+                      Remove
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
           <div className="space-y-2.5">
             {members.length === 0 ? (
               <div className="p-8 text-center text-xs text-[#525666]">No members found in this community.</div>
@@ -434,14 +541,18 @@ export const AdminCommunityGovernancePanel: React.FC<AdminCommunityGovernancePan
                       }`}>
                         {m.status}
                       </span>
-                      {m.isVerifiedMentor && (
+                      {m.isAssignedMentor ? (
                         <span className="px-2 py-0.5 rounded-full bg-[#E8F0F8] text-[#243B5A] text-[10px] font-bold">
-                          Verified Mentor
+                          Assigned Mentor
+                        </span>
+                      ) : (
+                        <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[10px] font-bold">
+                          Member
                         </span>
                       )}
                     </div>
                     <p className="text-[11px] text-[#525666] mt-0.5">
-                      {m.email} • Role: {m.role} • Joined {new Date(m.joinedAt).toLocaleDateString()}
+                      {m.email} • Community Role: {m.communityRole || (m.isAssignedMentor ? 'MENTOR' : 'MEMBER')} • Joined {new Date(m.joinedAt).toLocaleDateString()}
                     </p>
                   </div>
 
@@ -632,6 +743,16 @@ export const AdminCommunityGovernancePanel: React.FC<AdminCommunityGovernancePan
                         {m.languages ? ` • Languages: ${m.languages}` : ''}
                         {m.resumeFilename ? ` • Resume: ${m.resumeFilename}` : ''}
                       </p>
+                      {Array.isArray(m.assignedCommunities) && m.assignedCommunities.length > 0 && (
+                        <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
+                          <span className="text-[10px] font-bold text-[#525666]">Assigned Communities:</span>
+                          {m.assignedCommunities.map((ac: any) => (
+                            <span key={ac.communityId} className="px-2 py-0.5 rounded-full bg-[#E8F0F8] text-[#243B5A] text-[10px] font-bold">
+                              {ac.communityName}
+                            </span>
+                          ))}
+                        </div>
+                      )}
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2 shrink-0">

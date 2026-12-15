@@ -125,6 +125,23 @@ export const SchemeDetailsPage: React.FC<SchemeDetailsPageProps> = ({
     }
   };
 
+  const [singleEligibilityResult, setSingleEligibilityResult] = useState<any | null>(null);
+  const [singleEligibilityAnswers, setSingleEligibilityAnswers] = useState<Record<string, any>>({});
+  const [checkingSingleEligibility, setCheckingSingleEligibility] = useState(false);
+
+  const handleCheckThisSchemeEligibility = async () => {
+    if (!scheme) return;
+    setCheckingSingleEligibility(true);
+    try {
+      const res = await api.checkSingleSchemeEligibility(scheme.id, singleEligibilityAnswers);
+      setSingleEligibilityResult(res);
+    } catch (err: any) {
+      alert(err?.message || 'Unable to verify scheme eligibility right now.');
+    } finally {
+      setCheckingSingleEligibility(false);
+    }
+  };
+
   if (loading) {
     return (
       <div className="flex flex-col items-center justify-center min-h-[50vh] py-16 space-y-3">
@@ -315,6 +332,88 @@ export const SchemeDetailsPage: React.FC<SchemeDetailsPageProps> = ({
 
         {/* Right Column (1 Col): Apply Actions & Status Tracker */}
         <div className="space-y-6">
+          {/* Dynamic Backend Eligibility Check Card */}
+          <div className="p-6 rounded-3xl bg-white border border-[#E7E5E4] shadow-xs space-y-3 text-xs">
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="font-serif text-base font-bold text-[#243B5A]">
+                Eligibility Check
+              </h3>
+              {singleEligibilityResult && (
+                <span
+                  className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
+                    singleEligibilityResult.eligibilityStatus === 'ELIGIBLE'
+                      ? 'bg-emerald-100 text-emerald-800'
+                      : singleEligibilityResult.eligibilityStatus === 'ADDITIONAL_INFORMATION_REQUIRED'
+                      ? 'bg-amber-100 text-amber-800'
+                      : 'bg-rose-100 text-rose-800'
+                  }`}
+                >
+                  {String(singleEligibilityResult.eligibilityStatus).replace(/_/g, ' ')}
+                </span>
+              )}
+            </div>
+            <p className="text-[11px] text-[#525666]">
+              Uses your saved CareerBridge profile first and requests only missing fields for this scheme.
+            </p>
+
+            {singleEligibilityResult?.missingFields?.length > 0 && (
+              <div className="space-y-2 p-3 rounded-2xl bg-amber-50 border border-amber-200">
+                <div className="font-bold text-amber-900">Additional Information Required</div>
+                {singleEligibilityResult.missingFields.map((mf: any) => (
+                  <div key={mf.key}>
+                    <label className="block font-semibold text-[#243B5A] mb-1">{mf.label}</label>
+                    {mf.type === 'boolean' ? (
+                      <select
+                        value={String(singleEligibilityAnswers[mf.key] ?? '')}
+                        onChange={(e) =>
+                          setSingleEligibilityAnswers((prev) => ({ ...prev, [mf.key]: e.target.value === 'true' }))
+                        }
+                        className="w-full p-2 rounded-lg border border-amber-300 bg-white"
+                      >
+                        <option value="">Select Yes / No</option>
+                        <option value="true">Yes</option>
+                        <option value="false">No</option>
+                      </select>
+                    ) : (
+                      <input
+                        type={mf.type === 'number' ? 'number' : 'text'}
+                        value={singleEligibilityAnswers[mf.key] ?? ''}
+                        onChange={(e) =>
+                          setSingleEligibilityAnswers((prev) => ({
+                            ...prev,
+                            [mf.key]: mf.type === 'number' && e.target.value !== '' ? Number(e.target.value) : e.target.value,
+                          }))
+                        }
+                        className="w-full p-2 rounded-lg border border-amber-300 bg-white"
+                      />
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {singleEligibilityResult && (
+              <div className="space-y-1.5 text-[11px]">
+                <div className="font-semibold text-[#243B5A]">{singleEligibilityResult.reason}</div>
+                {singleEligibilityResult.matchedCriteria?.map((mc: string, idx: number) => (
+                  <div key={idx} className="text-emerald-700">✓ {mc}</div>
+                ))}
+                {singleEligibilityResult.failedCriteria?.map((fc: string, idx: number) => (
+                  <div key={idx} className="text-rose-700">✕ {fc}</div>
+                ))}
+              </div>
+            )}
+
+            <button
+              type="button"
+              disabled={checkingSingleEligibility}
+              onClick={handleCheckThisSchemeEligibility}
+              className="w-full py-2.5 px-4 rounded-xl bg-[#243B5A] hover:bg-[#1B2E46] text-white font-bold text-xs disabled:opacity-50"
+            >
+              {checkingSingleEligibility ? 'Evaluating...' : 'Check My Eligibility for This Scheme'}
+            </button>
+          </div>
+
           {/* Action Box: Apply Now & Official Site */}
           <div className="p-6 rounded-3xl bg-white border border-[#E7E5E4] shadow-xs space-y-4 sticky top-6">
             <div>

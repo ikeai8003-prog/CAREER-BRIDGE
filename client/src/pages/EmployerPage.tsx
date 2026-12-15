@@ -721,6 +721,34 @@ export const EmployerPage: React.FC<EmployerPageProps> = ({
                 )}
               </div>
             </div>
+
+            {/* Candidate-Consented AI Mock Interview Evaluations */}
+            <div className="pt-3 border-t border-[#E9E4E5] space-y-2">
+              <h5 className="font-bold text-xs text-[#243B5A] uppercase tracking-wider">
+                Candidate-Consented Mock Interview Evaluations ({(inspectedCandidate?.sharedInterviewReports || []).length})
+              </h5>
+              {(inspectedCandidate?.sharedInterviewReports || []).length > 0 ? (
+                <div className="space-y-2">
+                  {inspectedCandidate.sharedInterviewReports.map((rep: any) => (
+                    <div key={rep.sessionId} className="p-3.5 rounded-xl bg-white border border-[#E9E4E5] space-y-1.5 text-xs">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-bold text-[#243B5A]">{rep.targetRole} Mock Evaluation</span>
+                        <span className="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 font-bold">
+                          Overall Score: {rep.overallScore ?? rep.evaluation?.overallScore ?? 0}%
+                        </span>
+                      </div>
+                      {rep.evaluation?.recommendationSummary && (
+                        <p className="text-[#525666] leading-relaxed">{rep.evaluation.recommendationSummary}</p>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="p-3 rounded-xl bg-white border border-[#E9E4E5] text-xs text-[#525666]">
+                  No mock interview reports shared by this candidate.
+                </div>
+              )}
+            </div>
           </div>
         </div>
       )}
@@ -1466,6 +1494,34 @@ export const EmployerPage: React.FC<EmployerPageProps> = ({
                   </div>
                 )}
               </div>
+            </div>
+
+            {/* Candidate-Consented AI Mock Interview Evaluations */}
+            <div className="pt-3 border-t border-[#E9E4E5] space-y-2">
+              <h5 className="font-bold text-xs text-[#243B5A] uppercase tracking-wider">
+                Candidate-Consented Mock Interview Evaluations ({(inspectedCandidate?.sharedInterviewReports || []).length})
+              </h5>
+              {(inspectedCandidate?.sharedInterviewReports || []).length > 0 ? (
+                <div className="space-y-2">
+                  {inspectedCandidate.sharedInterviewReports.map((rep: any) => (
+                    <div key={rep.sessionId} className="p-3.5 rounded-xl bg-white border border-[#E9E4E5] space-y-1.5 text-xs">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-bold text-[#243B5A]">{rep.targetRole} Mock Evaluation</span>
+                        <span className="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 font-bold">
+                          Overall Score: {rep.overallScore ?? rep.evaluation?.overallScore ?? 0}%
+                        </span>
+                      </div>
+                      {rep.evaluation?.recommendationSummary && (
+                        <p className="text-[#525666] leading-relaxed">{rep.evaluation.recommendationSummary}</p>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="p-3 rounded-xl bg-white border border-[#E9E4E5] text-xs text-[#525666]">
+                  No mock interview reports shared by this candidate.
+                </div>
+              )}
             </div>
           </div>
         </div>

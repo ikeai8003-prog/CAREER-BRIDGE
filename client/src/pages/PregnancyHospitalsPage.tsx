@@ -549,45 +549,10 @@ export const PregnancyHospitalsPage: React.FC<PregnancyHospitalsPageProps> = ({
                 </div>
               </button>
 
-              {/* Assigned Doctors */}
-              {assignedDoctors.map((doc: any) => {
-                const isSelected = selectedConversation?.recipientUserId === doc.userId;
-                return (
-                  <button
-                    key={doc.userId || doc.id}
-                    type="button"
-                    onClick={() => {
-                      const existing = conversations.find((c) => c.recipientUserId === doc.userId);
-                      setSelectedConversation(
-                        existing || {
-                          id: `doc-${doc.userId}`,
-                          title: `Dr. ${doc.fullName}`,
-                          type: 'DOCTOR',
-                          hospitalId: currentHospital.id,
-                          hospitalName: currentHospital.name,
-                          recipientUserId: doc.userId,
-                          recipientName: doc.fullName,
-                          unreadCount: 0,
-                        }
-                      );
-                    }}
-                    className={`w-full p-3 rounded-2xl text-left transition-colors flex items-start justify-between gap-2 ${isSelected
-                        ? 'bg-[#243B5A] text-white'
-                        : 'bg-white hover:bg-[#F8E8ED]/30 text-[#243B5A] border border-[#E9E4E5]'
-                      }`}
-                  >
-                    <div>
-                      <div className="font-bold text-xs flex items-center gap-1.5">
-                        <User className="w-3.5 h-3.5" />
-                        <span>Dr. {doc.fullName}</span>
-                      </div>
-                      <p className={`text-[11px] mt-0.5 ${isSelected ? 'text-[#E8F0F8]' : 'text-[#525666]'}`}>
-                        {doc.specialization || 'Obstetric Specialist'}
-                      </p>
-                    </div>
-                  </button>
-                );
-              })}
+              {/* Assigned Doctors removed from messaging per Hospital Admin Communication Policy */}
+              <div className="p-3 rounded-2xl bg-[#FFFCFA] border border-[#E9E4E5] text-[11px] text-[#525666] leading-relaxed">
+                All hospital care inquiries and appointment coordination flow directly through your Hospital Administration Desk.
+              </div>
             </div>
           </div>
 
@@ -612,7 +577,7 @@ export const PregnancyHospitalsPage: React.FC<PregnancyHospitalsPageProps> = ({
             <div className="flex-1 overflow-y-auto py-4 space-y-3 max-h-[350px]">
               {messages.length === 0 ? (
                 <div className="text-center text-xs text-[#525666] py-12">
-                  No messages yet. Send a message to your hospital team or assigned obstetrician.
+                  No messages yet. Send a message to your Hospital Care Administration Desk.
                 </div>
               ) : (
                 messages.map((m: any) => {
@@ -629,8 +594,8 @@ export const PregnancyHospitalsPage: React.FC<PregnancyHospitalsPageProps> = ({
                           }`}
                       >
                         <div className="flex items-center justify-between gap-3 text-[10px] font-bold opacity-80">
-                          <span>{m.senderName || (isPatientSender ? 'You' : 'Doctor')}</span>
-                          <span>{m.sentAt ? new Date(m.sentAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : ''}</span>
+                          <span>{m.senderName || (isPatientSender ? 'You' : 'Hospital Care Desk')}</span>
+                          <span>{(m.sentAt || m.createdAt) ? new Date(m.sentAt || m.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : ''}</span>
                         </div>
                         <p className="leading-relaxed whitespace-pre-wrap">{m.messageText}</p>
 

@@ -526,6 +526,32 @@ public class NotificationService {
         notifyRole("ADMIN", "ADMIN", category, title, message, type, referenceId, senderId, senderName);
     }
 
+    @Transactional
+    public void notifyAdminsOnceForReference(
+            String category,
+            String title,
+            String message,
+            String type,
+            String referenceId,
+            String senderId,
+            String senderName
+    ) {
+        List<User> admins = userRepository.findByRoleOrderByCreatedAtDesc("ADMIN");
+        for (User admin : admins) {
+            if (referenceId != null && !referenceId.isBlank()) {
+                boolean alreadyNotified = notificationRepository
+                        .findByUserIdAndIsDeletedFalseOrderByCreatedAtDesc(admin.getId())
+                        .stream()
+                        .anyMatch(n -> referenceId.equals(n.getReferenceId())
+                                && (type == null || type.equalsIgnoreCase(n.getType())));
+                if (alreadyNotified) {
+                    continue;
+                }
+            }
+            createNotification(admin.getId(), "ADMIN", category, title, message, type, referenceId, senderId, senderName);
+        }
+    }
+
     // =========================================================================
     // APPOINTMENT TWO-WAY LIFECYCLE NOTIFICATIONS
     // =========================================================================
@@ -1131,30 +1157,26 @@ public class NotificationService {
 
         Set<String> recipientUserIds = new HashSet<>();
 
-        // 1. If assigned doctor staff ID is provided, notify that doctor
+        // 1. If assigned doctor staff ID is provided and has a linked userId (legacy), include only if non-null
         if (assignedDoctorStaffId != null && !assignedDoctorStaffId.isBlank()) {
             staffRepository.findByIdAndHospitalId(assignedDoctorStaffId, hospitalId)
-                    .filter(HospitalStaff::getIsActive)
+                    .filter(s -> Boolean.TRUE.equals(s.getIsActive()) && s.getUserId() != null && !s.getUserId().isBlank())
                     .ifPresent(s -> recipientUserIds.add(s.getUserId()));
         }
 
-        // 2. If targetRole includes DOCTOR and no specific doctor, or if target is ALL
-        if ("DOCTOR".equalsIgnoreCase(targetRole) && (assignedDoctorStaffId == null || assignedDoctorStaffId.isBlank())) {
-            staffRepository.findByHospitalIdAndStaffRoleAndIsActiveTrueOrderByFullNameAsc(hospitalId, "DOCTOR")
-                    .forEach(s -> recipientUserIds.add(s.getUserId()));
-        }
+        // 2. Always include Hospital Administrators for hospital care team & patient-hospital communications
+        staffRepository.findByHospitalIdAndStaffRoleAndIsActiveTrueOrderByFullNameAsc(hospitalId, "HOSPITAL_ADMIN")
+                .forEach(s -> {
+                    if (s.getUserId() != null && !s.getUserId().isBlank()) {
+                        recipientUserIds.add(s.getUserId());
+                    }
+                });
 
-        // 3. If targetRole is HOSPITAL_ADMIN or ALL, notify all hospital admins
-        if (targetRole == null || "HOSPITAL_ADMIN".equalsIgnoreCase(targetRole) || "ALL".equalsIgnoreCase(targetRole)) {
-            staffRepository.findByHospitalIdAndStaffRoleAndIsActiveTrueOrderByFullNameAsc(hospitalId, "HOSPITAL_ADMIN")
-                    .forEach(s -> recipientUserIds.add(s.getUserId()));
-
-            facilityRepository.findById(hospitalId).ifPresent(facility -> {
-                if (facility.getOwnerUserId() != null && !facility.getOwnerUserId().isBlank()) {
-                    recipientUserIds.add(facility.getOwnerUserId());
-                }
-            });
-        }
+        facilityRepository.findById(hospitalId).ifPresent(facility -> {
+            if (facility.getOwnerUserId() != null && !facility.getOwnerUserId().isBlank()) {
+                recipientUserIds.add(facility.getOwnerUserId());
+            }
+        });
 
         // Create notification for each resolved recipient
         for (String rUserId : recipientUserIds) {

@@ -41,28 +41,39 @@ export const LearningPage: React.FC<LearningPageProps> = ({ initialView = 'video
     }
   }, [initialView]);
 
-  // Saved / Bookmarked resources in localStorage
-  const [savedResourceIds, setSavedResourceIds] = useState<string[]>(() => {
-    try {
-      const saved = localStorage.getItem('careerbridge_saved_resources');
-      return saved ? JSON.parse(saved) : [];
-    } catch {
-      return [];
-    }
-  });
+  // Saved / Bookmarked resources persisted in DB
+  const [savedResourceIds, setSavedResourceIds] = useState<string[]>([]);
 
-  const toggleSaveResource = (id: string | number, e?: React.MouseEvent) => {
+  const fetchSavedLearningItems = async () => {
+    try {
+      const res = await api.getSavedLearningItems();
+      const ids = (res.resourceIds || []).map((rid: any) => String(rid));
+      setSavedResourceIds(ids);
+    } catch {
+      // Fallback gracefully if unauthenticated
+    }
+  };
+
+  const toggleSaveResource = async (id: string | number, e?: React.MouseEvent) => {
     if (e) e.stopPropagation();
     const strId = String(id);
-    setSavedResourceIds((prev) => {
-      const updated = prev.includes(strId) ? prev.filter((item) => item !== strId) : [...prev, strId];
-      try {
-        localStorage.setItem('careerbridge_saved_resources', JSON.stringify(updated));
-      } catch (err) {
-        console.warn(err);
+    const alreadySaved = savedResourceIds.includes(strId);
+    setSavedResourceIds((prev) =>
+      alreadySaved ? prev.filter((item) => item !== strId) : [...prev, strId]
+    );
+    try {
+      if (alreadySaved) {
+        await api.removeSavedLearningItem('RESOURCE', strId);
+      } else {
+        await api.saveLearningItem('RESOURCE', strId);
       }
-      return updated;
-    });
+    } catch (err) {
+      // Revert optimistic state if persistence fails
+      setSavedResourceIds((prev) =>
+        alreadySaved ? [...prev, strId] : prev.filter((item) => item !== strId)
+      );
+      console.warn('Could not persist saved learning item:', err);
+    }
   };
 
   // Filter States
@@ -120,10 +131,20 @@ export const LearningPage: React.FC<LearningPageProps> = ({ initialView = 'video
     }
   };
 
-  // Initial load from Express + MySQL API
+  // Initial load from Spring Boot + MySQL API
   useEffect(() => {
+    try {
+      const focusedSkill = sessionStorage.getItem('careerbridge_learning_skill_focus');
+      if (focusedSkill) {
+        setSearchQuery(focusedSkill);
+        sessionStorage.removeItem('careerbridge_learning_skill_focus');
+      }
+    } catch {
+      // ignore storage issues
+    }
     fetchLearningResources();
     fetchUserProgress();
+    fetchSavedLearningItems();
   }, []);
 
   // Dynamically extract distinct categories and platforms from actual database records
@@ -144,14 +165,17 @@ export const LearningPage: React.FC<LearningPageProps> = ({ initialView = 'video
   }, [resources]);
 
   const availableDifficulties = useMemo(() => {
-    const set = new Set<string>();
+    const standardOrder = ['Beginner', 'Easy', 'Intermediate', 'Advanced', 'Expert'];
+    const set = new Set<string>(standardOrder);
     resources.forEach((r) => {
       if (r.difficulty) {
         const d = r.difficulty.trim();
         set.add(d.charAt(0).toUpperCase() + d.slice(1).toLowerCase());
       }
     });
-    return ['ALL', 'Beginner', 'Intermediate', 'Advanced'];
+    const ordered = standardOrder.filter((lvl) => set.has(lvl));
+    const extras = Array.from(set).filter((lvl) => !standardOrder.includes(lvl)).sort();
+    return ['ALL', ...ordered, ...extras];
   }, [resources]);
 
   const availableResourceTypes = useMemo(() => {
@@ -291,10 +315,24 @@ export const LearningPage: React.FC<LearningPageProps> = ({ initialView = 'video
         </span>
       );
     }
+    if (normalized.includes('easy')) {
+      return (
+        <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-teal-50 text-teal-800 border border-teal-200/80">
+          Easy
+        </span>
+      );
+    }
     if (normalized.includes('intermediate')) {
       return (
         <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-amber-50 text-amber-800 border border-amber-200/80">
           Intermediate
+        </span>
+      );
+    }
+    if (normalized.includes('expert')) {
+      return (
+        <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-800 border border-indigo-200/80">
+          Expert
         </span>
       );
     }

@@ -395,23 +395,30 @@ public class OrganizationProfileRevisionService {
                 .map(this::toRevisionDto)
                 .toList();
 
+        Map<String, Object> counts = Map.of(
+                "total", all.size(),
+                "pending", pendingCount,
+                "approved", approvedCount,
+                "rejected", rejectedCount,
+                "hospitals", hospitalCount,
+                "companies", companyCount
+        );
         return Map.of(
                 "revisions", filtered,
-                "summary", Map.of(
-                        "total", all.size(),
-                        "pending", pendingCount,
-                        "approved", approvedCount,
-                        "rejected", rejectedCount,
-                        "hospitals", hospitalCount,
-                        "companies", companyCount
-                )
+                "summary", counts,
+                "counts", counts
         );
     }
 
     public Map<String, Object> getRevisionDetails(String revisionId) {
         ProfileRevision rev = revisionRepository.findById(revisionId)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Profile revision request not found."));
-        return Map.of("revision", toRevisionDto(rev));
+        Map<String, Object> dto = toRevisionDto(rev);
+        Map<String, Object> comparison = new LinkedHashMap<>();
+        comparison.put("previous", dto.get("previousData"));
+        comparison.put("proposed", dto.get("proposedData"));
+        comparison.put("changedFields", dto.get("changedFields"));
+        return Map.of("revision", dto, "comparison", comparison);
     }
 
     @Transactional
@@ -644,7 +651,7 @@ public class OrganizationProfileRevisionService {
             if (STATUS_REJECTED.equalsIgnoreCase(latest.getStatus())) return STATUS_REJECTED;
             if (STATUS_APPROVED.equalsIgnoreCase(latest.getStatus())) return STATUS_APPROVED;
         }
-        if (Boolean.TRUE.equals(facility.getIsVerified()) || "VERIFIED".equalsIgnoreCase(facility.getVerificationStatus())) {
+        if (facility.isVerificationApproved()) {
             return STATUS_APPROVED;
         }
         return STATUS_NOT_SUBMITTED;

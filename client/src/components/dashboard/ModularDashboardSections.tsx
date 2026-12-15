@@ -636,14 +636,6 @@ export const ModularDashboardSections: React.FC<ModularDashboardSectionsProps> =
               {dashboardConfig?.welcomeMessage || `Focused overview across your ${activeNeedsList.length} selected support areas.`}
             </p>
           </div>
-          <button
-            type="button"
-            onClick={onOpenManageNeeds}
-            className="self-start sm:self-center px-3.5 py-2 rounded-xl bg-white text-[#243B5A] hover:bg-[#F8E8ED] text-xs font-bold transition-colors inline-flex items-center gap-1.5 shrink-0"
-          >
-            <SlidersHorizontal className="w-3.5 h-3.5 text-[#A84F70]" />
-            <span>Manage Support Needs</span>
-          </button>
         </div>
       </div>
 

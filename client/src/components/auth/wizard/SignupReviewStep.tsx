@@ -4,7 +4,6 @@ import {
   LIFE_SITUATION_OPTIONS,
   SUPPORT_REQUIREMENT_OPTIONS,
   EDUCATION_OPTIONS,
-  LANGUAGE_OPTIONS,
   WORK_PREFERENCE_OPTIONS,
 } from '../../../config/onboardingOptions';
 import { LifeSituation } from '../../../types';
@@ -15,7 +14,6 @@ interface SignupReviewStepProps {
   selectedNeeds: string[];
   location: string;
   education: string;
-  preferredLanguage: string;
   workPreference: string;
   mainGoal: string;
   privacyAccepted: boolean;
@@ -31,7 +29,6 @@ export const SignupReviewStep: React.FC<SignupReviewStepProps> = ({
   selectedNeeds,
   location,
   education,
-  preferredLanguage,
   workPreference,
   mainGoal,
   privacyAccepted,
@@ -42,7 +39,6 @@ export const SignupReviewStep: React.FC<SignupReviewStepProps> = ({
 }) => {
   const sitMeta = LIFE_SITUATION_OPTIONS.find((s) => s.id === lifeSituation);
   const eduMeta = EDUCATION_OPTIONS.find((e) => e.id === education);
-  const langMeta = LANGUAGE_OPTIONS.find((l) => l.id === preferredLanguage);
   const workMeta = WORK_PREFERENCE_OPTIONS.find((w) => w.id === workPreference);
 
   return (
@@ -142,10 +138,6 @@ export const SignupReviewStep: React.FC<SignupReviewStepProps> = ({
           <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200/70">
             <span className="text-[10px] font-bold uppercase text-slate-500 block">Highest Education</span>
             <span className="font-semibold text-[#243B5A]">{eduMeta?.title || education}</span>
-          </div>
-          <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200/70">
-            <span className="text-[10px] font-bold uppercase text-slate-500 block">Preferred Language</span>
-            <span className="font-semibold text-[#243B5A]">{langMeta?.name || preferredLanguage}</span>
           </div>
           <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200/70">
             <span className="text-[10px] font-bold uppercase text-slate-500 block">Work Preference</span>

@@ -198,13 +198,35 @@ public class DoctorAvailabilityEngine {
         ));
         if (docActive == false && firstFailureReason == null) firstFailureReason = "Doctor is currently inactive.";
 
-        // Parse date & config
+        // Parse date, time, timezone & config
         DoctorScheduleHelper.DoctorScheduleConfig config = docExists ? parseConfig(doctor) : DoctorScheduleHelper.defaultConfig();
+        java.time.ZoneId hospitalZone = DoctorScheduleHelper.resolveZone(facility != null ? facility.getTimezone() : null);
+        java.time.ZonedDateTime nowInZone = java.time.ZonedDateTime.now(hospitalZone);
         LocalDate reqDate = null;
         try {
             reqDate = LocalDate.parse(dateStr.trim());
         } catch (Exception e) {
             // invalid date
+        }
+        LocalTime reqTime = DoctorScheduleHelper.parseTimeStrict(timeStr).orElse(null);
+
+        boolean isValidFormat = reqDate != null && reqTime != null;
+        boolean isFutureSlot = isValidFormat
+                && !reqDate.isBefore(nowInZone.toLocalDate())
+                && (!reqDate.equals(nowInZone.toLocalDate()) || reqTime.isAfter(nowInZone.toLocalTime()));
+        checks.add(new DoctorScheduleHelper.EvaluationCheck(
+                "CHECK_FUTURE_DATETIME",
+                "Valid Future Date & Time Slot",
+                isFutureSlot,
+                isFutureSlot
+                        ? "Requested slot is in the future (" + hospitalZone.getId() + ")."
+                        : (!isValidFormat ? "Invalid appointment date or time format."
+                        : "Past dates and elapsed time slots cannot be booked (" + hospitalZone.getId() + ").")
+        ));
+        if (!isFutureSlot && firstFailureReason == null) {
+            firstFailureReason = !isValidFormat
+                    ? "Invalid appointment date or time format."
+                    : "Appointments cannot be booked in the past (" + hospitalZone.getId() + ").";
         }
 
         // Check 4: Doctor available on requested date (working day)
@@ -219,21 +241,23 @@ public class DoctorAvailabilityEngine {
                 dateAvailable ? "Doctor is rostered on " + dayOfWeek + "." : "Doctor does not consult on " + dayOfWeek + " (Weekly Off)."
         ));
         if (!dateAvailable && firstFailureReason == null) {
-            firstFailureReason = "Doctor is not scheduled on " + dayOfWeek + " (Weekly Off).";
+            firstFailureReason = reqDate == null
+                    ? "Invalid appointment date."
+                    : "Doctor is not scheduled on " + dayOfWeek + " (Weekly Off).";
         }
 
         // Check 5: Requested time within working hours & sessions
-        LocalTime reqTime = DoctorScheduleHelper.parseTime(timeStr);
-        LocalTime slotEnd = reqTime.plusMinutes(config.consultationDuration());
+        LocalTime effectiveReqTime = reqTime != null ? reqTime : LocalTime.of(9, 0);
+        LocalTime slotEnd = effectiveReqTime.plusMinutes(config.consultationDuration());
 
         // Pre-check break timings
         boolean inBreak = false;
         String breakName = null;
-        if (config.breakTimings() != null) {
+        if (reqTime != null && config.breakTimings() != null) {
             for (DoctorScheduleHelper.TimeBreak b : config.breakTimings()) {
                 LocalTime bStart = DoctorScheduleHelper.parseTime(b.startTime());
                 LocalTime bEnd = DoctorScheduleHelper.parseTime(b.endTime());
-                if (reqTime.isBefore(bEnd) && slotEnd.isAfter(bStart)) {
+                if (effectiveReqTime.isBefore(bEnd) && slotEnd.isAfter(bStart)) {
                     inBreak = true;
                     breakName = b.name() != null ? b.name() : "Rest Break";
                     break;
@@ -246,13 +270,15 @@ public class DoctorAvailabilityEngine {
 
         boolean inWorkingSession = false;
         String matchedSession = null;
-        for (DoctorScheduleHelper.TimeSession session : config.workingSessions()) {
-            LocalTime sStart = DoctorScheduleHelper.parseTime(session.startTime());
-            LocalTime sEnd = DoctorScheduleHelper.parseTime(session.endTime());
-            if (!reqTime.isBefore(sStart) && !slotEnd.isAfter(sEnd)) {
-                inWorkingSession = true;
-                matchedSession = session.name();
-                break;
+        if (reqTime != null) {
+            for (DoctorScheduleHelper.TimeSession session : config.workingSessions()) {
+                LocalTime sStart = DoctorScheduleHelper.parseTime(session.startTime());
+                LocalTime sEnd = DoctorScheduleHelper.parseTime(session.endTime());
+                if (!effectiveReqTime.isBefore(sStart) && !slotEnd.isAfter(sEnd)) {
+                    inWorkingSession = true;
+                    matchedSession = session.name();
+                    break;
+                }
             }
         }
         checks.add(new DoctorScheduleHelper.EvaluationCheck(
@@ -284,28 +310,16 @@ public class DoctorAvailabilityEngine {
         // Check 7: Doctor has not blocked the requested time
         boolean timeBlocked = false;
         String blockReason = null;
-        if (config.temporaryUnavailablePeriods() != null) {
+        if (reqTime != null && config.temporaryUnavailablePeriods() != null) {
             for (DoctorScheduleHelper.BlockedPeriod bp : config.temporaryUnavailablePeriods()) {
                 if (dateStr.equals(bp.date())) {
                     LocalTime blkStart = DoctorScheduleHelper.parseTime(bp.startTime());
                     LocalTime blkEnd = DoctorScheduleHelper.parseTime(bp.endTime());
-                    if (reqTime.isBefore(blkEnd) && slotEnd.isAfter(blkStart)) {
+                    if (effectiveReqTime.isBefore(blkEnd) && slotEnd.isAfter(blkStart)) {
                         timeBlocked = true;
                         blockReason = bp.reason() != null ? bp.reason() : "Doctor temporary unavailable";
                         break;
                     }
-                }
-            }
-        }
-        // Also verify break timings (already pre-checked above, reuse inBreak & breakName)
-        if (!inBreak && config.breakTimings() != null) {
-            for (DoctorScheduleHelper.TimeBreak b : config.breakTimings()) {
-                LocalTime bStart = DoctorScheduleHelper.parseTime(b.startTime());
-                LocalTime bEnd = DoctorScheduleHelper.parseTime(b.endTime());
-                if (reqTime.isBefore(bEnd) && slotEnd.isAfter(bStart)) {
-                    inBreak = true;
-                    breakName = b.name() != null ? b.name() : "Rest Break";
-                    break;
                 }
             }
         }
@@ -322,15 +336,19 @@ public class DoctorAvailabilityEngine {
             firstFailureReason = blockMessage;
         }
 
-        // Check 8: No overlapping appointment exists
+        // Check 8: No overlapping appointment exists (true interval + buffer overlap)
         boolean hasOverlap = false;
-        if (activeDayAppointments != null) {
+        int dur = Math.max(15, config.consultationDuration());
+        int buf = Math.max(0, config.bufferTime());
+        LocalTime reqEndWithBuffer = effectiveReqTime.plusMinutes(dur + buf);
+        if (reqTime != null && activeDayAppointments != null) {
             for (HospitalAppointment existing : activeDayAppointments) {
                 if (existing.getStatus() != null && ("CANCELLED".equalsIgnoreCase(existing.getStatus()) || "REJECTED".equalsIgnoreCase(existing.getStatus()))) {
                     continue;
                 }
-                LocalTime existingTime = DoctorScheduleHelper.parseTime(existing.getAppointmentTime());
-                if (existingTime.equals(reqTime)) {
+                LocalTime existingStart = DoctorScheduleHelper.parseTime(existing.getAppointmentTime());
+                LocalTime existingEndWithBuffer = existingStart.plusMinutes(dur + buf);
+                if (effectiveReqTime.isBefore(existingEndWithBuffer) && reqEndWithBuffer.isAfter(existingStart)) {
                     hasOverlap = true;
                     break;
                 }
@@ -400,7 +418,7 @@ public class DoctorAvailabilityEngine {
 
         // Check 13: Hospital facility and department active
         boolean facilityActive = facility != null && Boolean.TRUE.equals(facility.getIsActive())
-                && (Boolean.TRUE.equals(facility.getIsVerified()) || "VERIFIED".equalsIgnoreCase(facility.getVerificationStatus()));
+                && facility.isVerificationApproved();
         checks.add(new DoctorScheduleHelper.EvaluationCheck(
                 "CHECK_DEPARTMENT_ACTIVE",
                 "Facility & Department Active",

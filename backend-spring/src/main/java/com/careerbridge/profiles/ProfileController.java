@@ -4,6 +4,8 @@ import com.careerbridge.admin.AuditService;
 import com.careerbridge.common.ResponseMapper;
 import com.careerbridge.config.ApiException;
 import com.careerbridge.dashboard.DashboardConfigurationService;
+import com.careerbridge.healthcare.MaternalPatient;
+import com.careerbridge.healthcare.MaternalPatientRepository;
 import com.careerbridge.security.AuthenticatedUser;
 import com.careerbridge.security.SecurityUtils;
 import com.careerbridge.tickets.SupportTicket;
@@ -30,6 +32,7 @@ public class ProfileController {
     private final PassportRepository passportRepository;
     private final SupportTicketRepository supportTicketRepository;
     private final UserSupportRequirementRepository supportRequirementRepository;
+    private final MaternalPatientRepository maternalPatientRepository;
     private final AuditService auditService;
 
     public ProfileController(
@@ -37,12 +40,14 @@ public class ProfileController {
             PassportRepository passportRepository,
             SupportTicketRepository supportTicketRepository,
             UserSupportRequirementRepository supportRequirementRepository,
+            MaternalPatientRepository maternalPatientRepository,
             AuditService auditService
     ) {
         this.profileRepository = profileRepository;
         this.passportRepository = passportRepository;
         this.supportTicketRepository = supportTicketRepository;
         this.supportRequirementRepository = supportRequirementRepository;
+        this.maternalPatientRepository = maternalPatientRepository;
         this.auditService = auditService;
     }
 
@@ -110,8 +115,29 @@ public class ProfileController {
         if (body.containsKey("leaveStartDate")) existing.setLeaveStartDate(asNullableStr(body.get("leaveStartDate")));
         if (body.containsKey("expectedReturnDate")) existing.setExpectedReturnDate(asNullableStr(body.get("expectedReturnDate")));
         if (body.containsKey("childcarePreference")) existing.setChildcarePreference(asNullableStr(body.get("childcarePreference")));
-        if (body.containsKey("preferredHospitalId")) existing.setPreferredHospitalId(asNullableStr(body.get("preferredHospitalId")));
-        if (body.containsKey("preferredHospitalName")) existing.setPreferredHospitalName(asNullableStr(body.get("preferredHospitalName")));
+        if (body.containsKey("preferredHospitalId")) {
+            String requestedHospId = asNullableStr(body.get("preferredHospitalId"));
+            MaternalPatient mat = maternalPatientRepository.findByUserId(user.getId()).orElse(null);
+            boolean hasActiveApprovedHospital = mat != null
+                    && mat.getAssignedHospitalId() != null
+                    && !mat.getAssignedHospitalId().isBlank()
+                    && "APPROVED".equalsIgnoreCase(mat.getHospitalRegistrationStatus());
+            if (hasActiveApprovedHospital && (requestedHospId == null || !mat.getAssignedHospitalId().equals(requestedHospId))) {
+                throw new ApiException(HttpStatus.CONFLICT,
+                        "Changing your active registered hospital requires submitting a hospital transfer request for approval.");
+            }
+            existing.setPreferredHospitalId(requestedHospId);
+        }
+        if (body.containsKey("preferredHospitalName")) {
+            MaternalPatient mat = maternalPatientRepository.findByUserId(user.getId()).orElse(null);
+            boolean hasActiveApprovedHospital = mat != null
+                    && mat.getAssignedHospitalId() != null
+                    && !mat.getAssignedHospitalId().isBlank()
+                    && "APPROVED".equalsIgnoreCase(mat.getHospitalRegistrationStatus());
+            if (!hasActiveApprovedHospital) {
+                existing.setPreferredHospitalName(asNullableStr(body.get("preferredHospitalName")));
+            }
+        }
         if (body.containsKey("previousRole")) existing.setPreviousRole(asNullableStr(body.get("previousRole")));
         if (body.containsKey("previousCompany")) existing.setPreviousCompany(asNullableStr(body.get("previousCompany")));
         if (body.containsKey("previousCTC")) existing.setPreviousCTC(asNullableStr(body.get("previousCTC")));

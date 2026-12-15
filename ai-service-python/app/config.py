@@ -9,8 +9,15 @@ class Settings(BaseSettings):
     host: str = "0.0.0.0"
     port: int = 8000
     internal_service_key: str = ""
+    require_internal_service_key: bool = False
     gemini_api_key: str = ""
     openai_api_key: str = ""
+    groq_api_key: str = ""
+    groq_model: str = "openai/gpt-oss-120b"
+    ai_career_timeout_seconds: float = 50.0
+    ai_coach_timeout_seconds: float = 25.0
+    easyocr_module_path: str = ""
+    easyocr_max_concurrent: int = 1
     spring_core_url: str = "http://127.0.0.1:8080"
 
 

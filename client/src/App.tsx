@@ -1,4 +1,4 @@
-import React, { useState, useEffect, Suspense, lazy } from 'react';
+import React, { useState, useEffect, useRef, Suspense, lazy } from 'react';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { Navbar } from './components/layout/Navbar';
 import { Sidebar } from './components/layout/Sidebar';
@@ -24,6 +24,7 @@ const PregnancyDashboardPage = lazy(() => import('./pages/PregnancyDashboardPage
 const MaternityLeaveDashboardPage = lazy(() => import('./pages/MaternityLeaveDashboardPage').then((m) => ({ default: m.MaternityLeaveDashboardPage })));
 const PregnancyJourneyTrackerPage = lazy(() => import('./pages/PregnancyJourneyTrackerPage').then((m) => ({ default: m.PregnancyJourneyTrackerPage })));
 const PregnancyHealthcareVisitsPage = lazy(() => import('./pages/PregnancyHealthcareVisitsPage').then((m) => ({ default: m.PregnancyHealthcareVisitsPage })));
+const AppointmentsPage = lazy(() => import('./pages/AppointmentsPage').then((m) => ({ default: m.AppointmentsPage })));
 const PregnancyWellnessPage = lazy(() => import('./pages/PregnancyWellnessPage').then((m) => ({ default: m.PregnancyWellnessPage })));
 const PregnancyFinancialPlanningPage = lazy(() => import('./pages/PregnancyFinancialPlanningPage').then((m) => ({ default: m.PregnancyFinancialPlanningPage })));
 const MaternityFinancialPlanningPage = lazy(() => import('./pages/MaternityFinancialPlanningPage').then((m) => ({ default: m.MaternityFinancialPlanningPage })));
@@ -97,15 +98,31 @@ const MainApp: React.FC = () => {
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isManageNeedsOpen, setIsManageNeedsOpen] = useState(false);
 
-  // Synchronize browser URL history with activeTab
+  const scrollPositionsRef = useRef<Record<string, number>>({});
+  const isPopNavigationRef = useRef<boolean>(false);
+
+  // Synchronize browser URL history with activeTab & global scroll restoration
   useEffect(() => {
+    if (typeof window !== 'undefined' && 'scrollRestoration' in window.history) {
+      window.history.scrollRestoration = 'manual';
+    }
+
+    const handleBeforeNavigate = (e: any) => {
+      if (e?.detail?.fromPath) {
+        scrollPositionsRef.current[e.detail.fromPath] = typeof e.detail.scrollY === 'number' ? e.detail.scrollY : (window.scrollY || 0);
+      }
+      isPopNavigationRef.current = false;
+    };
+
     const handlePopState = () => {
+      isPopNavigationRef.current = true;
       const tab = getTabFromLocation();
       setActiveTab(tab);
       setSelectedSchemeId(getSchemeIdFromLocation());
     };
 
     const handleCustomNavigate = (e: any) => {
+      isPopNavigationRef.current = false;
       if (e.detail?.tab) {
         setActiveTab(e.detail.tab);
         if (e.detail?.schemeId) {
@@ -114,6 +131,10 @@ const MainApp: React.FC = () => {
           setSelectedSchemeId(null);
         }
       }
+    };
+
+    const handleOpenManageNeedsEvent = () => {
+      setIsManageNeedsOpen(true);
     };
 
     const handleRecruiterRejectedEvent = () => {
@@ -126,16 +147,39 @@ const MainApp: React.FC = () => {
       });
     };
 
+    window.addEventListener('careerbridge:before-navigate', handleBeforeNavigate as EventListener);
     window.addEventListener('popstate', handlePopState);
     window.addEventListener('careerbridge:navigate', handleCustomNavigate as EventListener);
+    window.addEventListener('careerbridge:open-manage-needs', handleOpenManageNeedsEvent);
     window.addEventListener('careerbridge:recruiter-rejected', handleRecruiterRejectedEvent);
 
     return () => {
+      window.removeEventListener('careerbridge:before-navigate', handleBeforeNavigate as EventListener);
       window.removeEventListener('popstate', handlePopState);
       window.removeEventListener('careerbridge:navigate', handleCustomNavigate as EventListener);
+      window.removeEventListener('careerbridge:open-manage-needs', handleOpenManageNeedsEvent);
       window.removeEventListener('careerbridge:recruiter-rejected', handleRecruiterRejectedEvent);
     };
   }, []);
+
+  // Open destination pages at the top on normal navigation/login/signup; restore recorded scroll position on browser back/forward
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const rafId = window.requestAnimationFrame(() => {
+      if (isPopNavigationRef.current) {
+        isPopNavigationRef.current = false;
+        const savedY = scrollPositionsRef.current[window.location.pathname] ?? 0;
+        window.scrollTo({ top: savedY, left: 0, behavior: 'auto' });
+        return;
+      }
+      window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+      const mainEl = document.querySelector('main');
+      if (mainEl && typeof (mainEl as HTMLElement).scrollTop === 'number') {
+        (mainEl as HTMLElement).scrollTop = 0;
+      }
+    });
+    return () => window.cancelAnimationFrame(rafId);
+  }, [activeTab, selectedSchemeId, user?.id]);
 
   const handleNavigate = (tab: string) => {
     navigateTo(tab);
@@ -450,9 +494,9 @@ const MainApp: React.FC = () => {
         if (user?.role === 'EMPLOYER') {
           return <EmployerPage initialSection="employer-passport" onNavigate={handleNavigate} />;
         }
-        return <CareerGapPassportPage initialSection="passport" />;
+        return <CareerGapPassportPage initialSection="passport" onNavigate={handleNavigate} />;
       case 'resume-builder':
-        return <CareerGapPassportPage initialSection="resume" />;
+        return <CareerGapPassportPage initialSection="resume" onNavigate={handleNavigate} />;
       case 'ai':
         return <AIAssistantPage initialTab="chat" onNavigateTab={handleNavigate} />;
       case 'skills-assessment':
@@ -480,14 +524,17 @@ const MainApp: React.FC = () => {
         return <LearningPage initialView="saved" />;
       case 'schemes':
         return <GovernmentSchemesPage />;
+      case 'appointments':
+        return <AppointmentsPage onNavigate={handleNavigate} />;
       case 'healthcare-visits':
       case 'pregnancy-visits':
       case 'maternal-visits':
+        return <PregnancyHealthcareVisitsPage onNavigate={handleNavigate} viewMode="healthcare" />;
       case 'hospital-messages':
-        return <PregnancyHealthcareVisitsPage onNavigate={handleNavigate} />;
+        return <PregnancyHealthcareVisitsPage onNavigate={handleNavigate} viewMode="healthcare" defaultSubTab="messages" />;
       case 'resources':
         if (user?.profile?.lifeSituation === 'PREGNANT' || (user?.role as string) === 'RETURNER' || (user?.role as string) === 'USER') {
-          return <PregnancyHealthcareVisitsPage onNavigate={handleNavigate} />;
+          return <PregnancyHealthcareVisitsPage onNavigate={handleNavigate} viewMode="healthcare" />;
         }
         return <ResourcesPage initialSection="MATERNAL" />;
       case 'maternity-breastfeeding':

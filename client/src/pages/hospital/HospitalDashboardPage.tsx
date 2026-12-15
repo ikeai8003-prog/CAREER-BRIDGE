@@ -30,6 +30,8 @@ export const HospitalDashboardPage: React.FC<HospitalDashboardPageProps> = ({
   const [error, setError] = useState<string | null>(null);
   const [transferRequests, setTransferRequests] = useState<any[]>([]);
   const [transferActionLoading, setTransferActionLoading] = useState(false);
+  const [rejectingTransfer, setRejectingTransfer] = useState<{ id: string; patientName: string } | null>(null);
+  const [transferRejectReason, setTransferRejectReason] = useState('Capacity limits reached in obstetric ward');
   const [transferFeedback, setTransferFeedback] = useState<string | null>(null);
 
   const loadDashboard = async () => {
@@ -77,14 +79,22 @@ export const HospitalDashboardPage: React.FC<HospitalDashboardPageProps> = ({
     }
   };
 
-  const handleRejectTransfer = async (id: string, patientName: string) => {
-    const reason = window.prompt(`Please provide a reason for declining transfer for ${patientName}:`, 'Capacity limits reached in obstetric ward');
+  const handleRejectTransfer = (id: string, patientName: string) => {
+    setRejectingTransfer({ id, patientName });
+    setTransferRejectReason('Capacity limits reached in obstetric ward');
+  };
+
+  const submitRejectTransfer = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!rejectingTransfer) return;
+    const reason = transferRejectReason.trim();
     if (!reason) return;
     setTransferActionLoading(true);
     setTransferFeedback(null);
     try {
-      await api.rejectHospitalTransferRequest(id, reason);
-      setTransferFeedback(`Transfer request for ${patientName} declined.`);
+      await api.rejectHospitalTransferRequest(rejectingTransfer.id, reason);
+      setTransferFeedback(`Transfer request for ${rejectingTransfer.patientName} declined.`);
+      setRejectingTransfer(null);
       await loadDashboard();
     } catch (err: any) {
       setTransferFeedback(`Failed to reject transfer: ${err?.message}`);
@@ -383,6 +393,46 @@ export const HospitalDashboardPage: React.FC<HospitalDashboardPageProps> = ({
           Configure Maternity Services
         </button>
       </div>
+
+      {rejectingTransfer && (
+        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+          <form
+            onSubmit={submitRejectTransfer}
+            className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-[#E9E4E5] space-y-4"
+          >
+            <h3 className="font-serif text-lg font-bold text-[#243B5A]">
+              Decline Transfer Request
+            </h3>
+            <p className="text-xs text-[#525666]">
+              Provide a clear reason for declining the incoming transfer request from{' '}
+              <strong>{rejectingTransfer.patientName}</strong>. The patient will remain active at their current hospital and receive your response.
+            </p>
+            <textarea
+              rows={3}
+              required
+              value={transferRejectReason}
+              onChange={(e) => setTransferRejectReason(e.target.value)}
+              className="w-full px-3.5 py-2.5 rounded-xl border border-[#DDD5D7] text-xs text-[#243B5A]"
+            />
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setRejectingTransfer(null)}
+                className="px-4 py-2 rounded-xl border border-[#DDD5D7] text-xs font-bold text-[#525666]"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={transferActionLoading || !transferRejectReason.trim()}
+                className="px-4 py-2 rounded-xl bg-rose-600 text-white text-xs font-bold hover:bg-rose-700 disabled:opacity-50"
+              >
+                {transferActionLoading ? 'Declining...' : 'Confirm Decline'}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
     </div>
   );
 };

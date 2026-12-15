@@ -121,23 +121,37 @@ public class AuthService {
         }
 
         validateRegistrationRequirements(req, role, lifeSituation);
+        ValidationUtils.validateStrongPassword(req.getPassword());
+        if (req.getConfirmPassword() != null && !req.getConfirmPassword().isBlank()
+                && !req.getPassword().equals(req.getConfirmPassword())) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Password and confirm password do not match.");
+        }
 
         if (userRepository.findByEmailIgnoreCase(email).isPresent()) {
             throw new ApiException(HttpStatus.CONFLICT, "An account with this email already exists.");
         }
 
-        String normalizedPhone = OtpAuthService.normalizePhone(req.getPhone());
-        if (!normalizedPhone.isBlank() && !OtpAuthService.isValidPhone(normalizedPhone)) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "Please enter a valid 10-digit or international mobile number.");
-        }
-        if (OtpAuthService.isValidPhone(normalizedPhone) && userRepository.findByPhone(normalizedPhone).isPresent()) {
-            throw new ApiException(HttpStatus.CONFLICT, "An account with this mobile number already exists.");
+        boolean hasPhoneInput = (req.getPhone() != null && !req.getPhone().isBlank())
+                || (req.getPhoneNationalNumber() != null && !req.getPhoneNationalNumber().isBlank());
+        ValidationUtils.ValidatedPhone validatedPhone = null;
+        if (hasPhoneInput) {
+            validatedPhone = ValidationUtils.parseAndValidatePhone(
+                    req.getPhone(),
+                    req.getCountryIso(),
+                    req.getPhoneCountryCode(),
+                    req.getPhoneNationalNumber()
+            );
+            if (userRepository.findByPhone(validatedPhone.e164()).isPresent()) {
+                throw new ApiException(HttpStatus.CONFLICT, "An account with this mobile number already exists.");
+            }
         }
 
         User user = new User();
         user.setEmail(email);
-        if (OtpAuthService.isValidPhone(normalizedPhone)) {
-            user.setPhone(normalizedPhone);
+        if (validatedPhone != null) {
+            user.setPhone(validatedPhone.e164());
+            user.setPhoneCountryCode(validatedPhone.countryCallingCode());
+            user.setPhoneNationalNumber(validatedPhone.nationalNumber());
         }
         user.setPassword(passwordEncoder.encode(req.getPassword()));
         user.setRole(role);
@@ -147,7 +161,18 @@ public class AuthService {
         Profile profile = new Profile();
         profile.setUserId(user.getId());
         profile.setFullName(req.getFullName().trim());
-        profile.setPhone(ResponseMapper.nonBlankOrNull(req.getPhone()));
+        if (validatedPhone != null) {
+            profile.setPhone(validatedPhone.e164());
+            profile.setPhoneCountryCode(validatedPhone.countryCallingCode());
+            profile.setPhoneNationalNumber(validatedPhone.nationalNumber());
+        }
+        profile.setPreferredLocation(ResponseMapper.nonBlankOrNull(req.getPreferredLocation()));
+        profile.setLocationCountry(ResponseMapper.nonBlankOrNull(req.getLocationCountry()));
+        profile.setLocationState(ResponseMapper.nonBlankOrNull(req.getLocationState()));
+        profile.setLocationCity(ResponseMapper.nonBlankOrNull(req.getLocationCity()));
+        if (ResponseMapper.nonBlankOrNull(req.getEducation()) != null) {
+            profile.setEducation(req.getEducation().trim());
+        }
         profile.setLifeSituation(lifeSituation);
         profile.setHeadline(buildInitialHeadline(req, role, lifeSituation));
         profile.setTargetRole(ResponseMapper.nonBlankOrNull(req.getTargetRole()));
@@ -605,6 +630,7 @@ public class AuthService {
         }
         User user = userRepository.findById(claims.getSubject())
                 .orElseThrow(() -> new ApiException(HttpStatus.BAD_REQUEST, "User account not found."));
+        ValidationUtils.validateStrongPassword(req.getNewPassword());
         user.setPassword(passwordEncoder.encode(req.getNewPassword()));
         userRepository.save(user);
         auditService.log(user.getId(), "PASSWORD_RESET_COMPLETED", "Password updated via recovery token.");
@@ -620,9 +646,7 @@ public class AuthService {
         String newPassword = body.get("newPassword");
         String confirmPassword = body.get("confirmPassword");
 
-        if (newPassword == null || newPassword.trim().length() < 6) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "New password must be at least 6 characters.");
-        }
+        ValidationUtils.validateStrongPassword(newPassword);
 
         if (confirmPassword != null && !confirmPassword.isBlank() && !newPassword.trim().equals(confirmPassword.trim())) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "New password and confirmation do not match.");

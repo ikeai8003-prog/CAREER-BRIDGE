@@ -143,6 +143,7 @@ public class MentorshipController {
                 "mentorProfile", mp != null ? toMentorDto(mp, p) : Map.of(),
                 "hasApplication", mp != null,
                 "isVerified", accessAndMediaService.isVerifiedMentor(current.getId()),
+                "assignedCommunityIds", accessAndMediaService.getAssignedCommunityIds(current.getId()),
                 "history", history
         );
     }

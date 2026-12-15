@@ -79,73 +79,33 @@ public class PassportController {
     }
 
     @PostMapping({"", "/entries"})
-    @ResponseStatus(HttpStatus.CREATED)
-    @Transactional
-    public Map<String, Object> createEntry(@RequestBody Map<String, Object> body) {
-        AuthenticatedUser current = SecurityUtils.requireCurrentUser();
-        String category = str(body.get("category"));
-        String title = str(body.get("title"));
-        String description = str(body.get("description"));
-        if (category == null || title == null || description == null) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "Category, title, and description are required.");
-        }
-
-        CareerGapPassportEntry entry = new CareerGapPassportEntry();
-        entry.setUserId(current.getId());
-        entry.setCategory(category);
-        entry.setTitle(title);
-        entry.setOrganization(str(body.get("organization")));
-        entry.setStartDate(str(body.get("startDate")));
-        entry.setEndDate(str(body.get("endDate")));
-        entry.setIsOngoing(Boolean.TRUE.equals(body.get("isOngoing")));
-        entry.setDescription(description);
-        entry.setSkillsDemonstrated(str(body.get("skillsDemonstrated")));
-        entry.setEvidenceUrl(str(body.get("evidenceUrl")));
-        if (body.get("sortOrder") instanceof Number n) {
-            entry.setSortOrder(n.intValue());
-        }
-        passportRepository.save(entry);
-        refreshReadiness(current.getId());
-
-        return Map.of("message", "Passport entry added", "entry", entry);
+    @ResponseStatus(HttpStatus.FORBIDDEN)
+    public Map<String, Object> createEntry(@RequestBody(required = false) Map<String, Object> body) {
+        SecurityUtils.requireCurrentUser();
+        throw new ApiException(
+                HttpStatus.FORBIDDEN,
+                "Manual Career Gap Passport entry creation is disabled. Complete and pass course assignments to earn verified Career Gap Passport credentials."
+        );
     }
 
     @PutMapping({"/{id}", "/entries/{id}"})
-    @Transactional
-    public Map<String, Object> updateEntry(@PathVariable String id, @RequestBody Map<String, Object> body) {
-        AuthenticatedUser current = SecurityUtils.requireCurrentUser();
-        CareerGapPassportEntry existing = passportRepository.findById(id)
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Passport entry not found."));
-        if (!current.getId().equals(existing.getUserId())) {
-            throw new ApiException(HttpStatus.FORBIDDEN, "Not authorized to edit this entry.");
-        }
-
-        if (body.containsKey("category") && str(body.get("category")) != null) existing.setCategory(str(body.get("category")));
-        if (body.containsKey("title") && str(body.get("title")) != null) existing.setTitle(str(body.get("title")));
-        if (body.containsKey("organization")) existing.setOrganization(str(body.get("organization")));
-        if (body.containsKey("startDate")) existing.setStartDate(str(body.get("startDate")));
-        if (body.containsKey("endDate")) existing.setEndDate(str(body.get("endDate")));
-        if (body.containsKey("isOngoing")) existing.setIsOngoing(Boolean.TRUE.equals(body.get("isOngoing")));
-        if (body.containsKey("description") && str(body.get("description")) != null) existing.setDescription(str(body.get("description")));
-        if (body.containsKey("skillsDemonstrated")) existing.setSkillsDemonstrated(str(body.get("skillsDemonstrated")));
-        if (body.containsKey("evidenceUrl")) existing.setEvidenceUrl(str(body.get("evidenceUrl")));
-        passportRepository.save(existing);
-
-        return Map.of("message", "Passport entry updated", "entry", existing);
+    @ResponseStatus(HttpStatus.FORBIDDEN)
+    public Map<String, Object> updateEntry(@PathVariable String id, @RequestBody(required = false) Map<String, Object> body) {
+        SecurityUtils.requireCurrentUser();
+        throw new ApiException(
+                HttpStatus.FORBIDDEN,
+                "Manual Career Gap Passport editing is disabled. Credentials are managed through verified assignment completions."
+        );
     }
 
     @DeleteMapping({"/{id}", "/entries/{id}"})
-    @Transactional
+    @ResponseStatus(HttpStatus.FORBIDDEN)
     public Map<String, Object> deleteEntry(@PathVariable String id) {
-        AuthenticatedUser current = SecurityUtils.requireCurrentUser();
-        CareerGapPassportEntry existing = passportRepository.findById(id)
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Passport entry not found."));
-        if (!current.getId().equals(existing.getUserId())) {
-            throw new ApiException(HttpStatus.FORBIDDEN, "Not authorized.");
-        }
-        passportRepository.delete(existing);
-        refreshReadiness(current.getId());
-        return Map.of("message", "Entry deleted");
+        SecurityUtils.requireCurrentUser();
+        throw new ApiException(
+                HttpStatus.FORBIDDEN,
+                "Manual Career Gap Passport entry deletion is disabled."
+        );
     }
 
     @PostMapping("/generate-summary")

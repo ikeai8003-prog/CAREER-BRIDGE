@@ -404,11 +404,11 @@ public class DashboardConfigurationService {
             case "PREGNANCY_MATERNITY" -> List.of(
                     createSidebarItem("pregnancy-tracker", "Pregnancy & Maternity", "baby", "Care", norm),
                     createSidebarItem("resources", "Healthcare & Wellness", "heart-handshake", "Wellness", norm),
-                    createSidebarItem("healthcare-visits", "My Appointments", "calendar", null, norm)
+                    createSidebarItem("appointments", "Appointments", "calendar", null, norm)
             );
             case "HEALTHCARE_WELLNESS" -> List.of(
                     createSidebarItem("resources", "Healthcare & Wellness", "heart-handshake", "Wellness", norm),
-                    createSidebarItem("healthcare-visits", "My Appointments", "calendar", null, norm),
+                    createSidebarItem("appointments", "Appointments", "calendar", null, norm),
                     createSidebarItem("pregnancy-hospitals", "Partner Hospitals", "building", null, norm)
             );
             case "GOV_SCHEMES_BENEFITS" -> List.of(

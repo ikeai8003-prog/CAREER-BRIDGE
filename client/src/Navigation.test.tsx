@@ -282,7 +282,8 @@ describe('Career Bridge – Centralized Sidebar Navigation & Routing Suite', () 
       // Verify all 12 Pregnancy Portal sidebar items are rendered
       expect(await screen.findByText('Pregnancy Dashboard')).toBeDefined();
       expect(await screen.findByText('Journey Tracker')).toBeDefined();
-      expect(await screen.findByText('Healthcare & Visits')).toBeDefined();
+      expect(await screen.findByText('Healthcare & Wellness')).toBeDefined();
+      expect(await screen.findByText('Appointments')).toBeDefined();
       expect(await screen.findByText('Nutrition & Wellness')).toBeDefined();
       expect(await screen.findByText('Financial Planning')).toBeDefined();
       expect(await screen.findByText('Government Schemes')).toBeDefined();
@@ -298,10 +299,14 @@ describe('Career Bridge – Centralized Sidebar Navigation & Routing Suite', () 
       expect(screen.queryByText('Resume Builder')).toBeNull();
       expect(screen.queryByText('Mock Interviews')).toBeNull();
 
-      // Click Healthcare & Visits
-      const healthcareItem = await screen.findByText('Healthcare & Visits');
+      // Click Healthcare & Wellness and Appointments
+      const healthcareItem = await screen.findByText('Healthcare & Wellness');
       fireEvent.click(healthcareItem);
       expect(mockSetActiveTab).toHaveBeenCalledWith('resources');
+
+      const apptItem = await screen.findByText('Appointments');
+      fireEvent.click(apptItem);
+      expect(mockSetActiveTab).toHaveBeenCalledWith('appointments');
 
       // Click Mental Health Support
       const mentalHealthItem = await screen.findByText('Mental Health Support');

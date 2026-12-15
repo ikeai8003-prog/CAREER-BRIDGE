@@ -43,14 +43,15 @@ export const GovernmentSchemesPage: React.FC = () => {
 
   // Eligibility Wizard
   const [isEligibilityOpen, setIsEligibilityOpen] = useState(false);
-  const [eligibilityForm, setEligibilityForm] = useState({
+  const [eligibilityForm, setEligibilityForm] = useState<Record<string, any>>({
     breakReason: profile?.breakReason || '',
     breakDurationYears: profile?.breakDuration ? (parseInt(profile.breakDuration, 10) || 0) : 0,
     targetGoal: profile?.targetRole ? 'TECH_CAREER' : 'RESTART_WORK',
     hasChildrenUnder6: profile?.lifeSituation === 'PREGNANT' || profile?.lifeSituation === 'MATERNITY_LEAVE',
     qualifications: profile?.skills || '',
   });
-  const [eligibilityResults, setEligibilityResults] = useState<SchemeEligibilityMatch[] | null>(null);
+  const [missingEligibilityFields, setMissingEligibilityFields] = useState<Array<{ key: string; label: string; type: string }>>([]);
+  const [eligibilityResults, setEligibilityResults] = useState<any[] | null>(null);
   const [calculatingEligibility, setCalculatingEligibility] = useState(false);
 
   // Saved Bookmarks
@@ -104,6 +105,7 @@ export const GovernmentSchemesPage: React.FC = () => {
       setCalculatingEligibility(true);
       const res = await api.checkSchemeEligibility(eligibilityForm);
       setEligibilityResults(res.matches || []);
+      setMissingEligibilityFields(res.missingFields || []);
     } catch (err) {
       console.error('Failed to evaluate eligibility:', err);
     } finally {
@@ -622,6 +624,45 @@ export const GovernmentSchemesPage: React.FC = () => {
                 />
               </div>
 
+              {missingEligibilityFields.length > 0 && (
+                <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 space-y-2.5">
+                  <div className="text-[11px] font-bold text-amber-900">
+                    Additional Information Needed (Profile already applied where available):
+                  </div>
+                  {missingEligibilityFields.map((mf) => (
+                    <div key={mf.key}>
+                      <label className="block text-[11px] font-semibold text-[#243B5A] mb-1">{mf.label}</label>
+                      {mf.type === 'boolean' ? (
+                        <select
+                          value={String(eligibilityForm[mf.key] ?? '')}
+                          onChange={(e) =>
+                            setEligibilityForm((prev) => ({ ...prev, [mf.key]: e.target.value === 'true' }))
+                          }
+                          className="w-full p-2 rounded-lg border border-amber-300 bg-white text-xs"
+                        >
+                          <option value="">Select Yes / No</option>
+                          <option value="true">Yes</option>
+                          <option value="false">No</option>
+                        </select>
+                      ) : (
+                        <input
+                          type={mf.type === 'number' ? 'number' : 'text'}
+                          value={eligibilityForm[mf.key] ?? ''}
+                          onChange={(e) =>
+                            setEligibilityForm((prev) => ({
+                              ...prev,
+                              [mf.key]: mf.type === 'number' && e.target.value !== '' ? Number(e.target.value) : e.target.value,
+                            }))
+                          }
+                          placeholder={`Enter ${mf.label}`}
+                          className="w-full p-2 rounded-lg border border-amber-300 bg-white text-xs"
+                        />
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
+
               <button
                 onClick={runEligibilityCheck}
                 disabled={calculatingEligibility}
@@ -634,33 +675,48 @@ export const GovernmentSchemesPage: React.FC = () => {
             {/* Results */}
             {eligibilityResults && (
               <div className="mt-5 pt-4 border-t border-slate-100 space-y-2">
-                <div className="text-[11px] font-bold uppercase text-slate-200">
-                  Recommended Schemes
+                <div className="text-[11px] font-bold uppercase text-[#243B5A]">
+                  Evaluated Schemes ({eligibilityResults.length})
                 </div>
 
-                {eligibilityResults.slice(0, 3).map((match) => (
-                  <div
-                    key={match.scheme.id}
-                    onClick={() => {
-                      setActiveScheme(match.scheme);
-                      setIsEligibilityOpen(false);
-                    }}
-                    className="p-3 rounded-xl border border-slate-200/80 hover:border-emerald-400 bg-slate-50/50 hover:bg-emerald-50/30 transition-all cursor-pointer flex items-center justify-between"
-                  >
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <span className="font-bold text-xs text-slate-900">
-                          {match.scheme.shortName}
-                        </span>
-                        <span className="text-[10px] font-black px-1.5 py-0.2 rounded-full bg-emerald-100 text-emerald-800">
-                          {match.matchPercent}% Match
-                        </span>
+                {eligibilityResults.slice(0, 5).map((match) => {
+                  const targetScheme = match.scheme || match;
+                  const statusLabel = match.eligibilityStatus || (match.matchPercent >= 70 ? 'ELIGIBLE' : 'NOT_ELIGIBLE');
+                  const statusBadgeCls =
+                    statusLabel === 'ELIGIBLE'
+                      ? 'bg-emerald-100 text-emerald-800'
+                      : statusLabel === 'ADDITIONAL_INFORMATION_REQUIRED'
+                      ? 'bg-amber-100 text-amber-800'
+                      : 'bg-rose-100 text-rose-800';
+                  return (
+                    <div
+                      key={targetScheme.id}
+                      onClick={() => {
+                        setActiveScheme(targetScheme);
+                        setIsEligibilityOpen(false);
+                      }}
+                      className="p-3 rounded-xl border border-slate-200/80 hover:border-emerald-400 bg-slate-50/50 hover:bg-emerald-50/30 transition-all cursor-pointer flex items-center justify-between gap-2"
+                    >
+                      <div>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="font-bold text-xs text-slate-900">
+                            {targetScheme.shortName}
+                          </span>
+                          <span className={`text-[10px] font-black px-2 py-0.5 rounded-full ${statusBadgeCls}`}>
+                            {statusLabel.replace(/_/g, ' ')}
+                          </span>
+                          {typeof match.matchPercent === 'number' && (
+                            <span className="text-[10px] font-bold text-[#243B5A]">
+                              {match.matchPercent}%
+                            </span>
+                          )}
+                        </div>
+                        <div className="text-[11px] text-slate-500 mt-0.5">{match.matchReason || targetScheme.benefitAmount}</div>
                       </div>
-                      <div className="text-[11px] text-slate-500 mt-0.5">{match.scheme.benefitAmount}</div>
+                      <ChevronRight className="w-4 h-4 text-[#525666] shrink-0" />
                     </div>
-                    <ChevronRight className="w-4 h-4 text-[#525666]" />
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             )}
           </div>

@@ -186,13 +186,7 @@ export const ManageSupportNeedsModal: React.FC<ManageSupportNeedsModalProps> = (
     setErrorMessage(null);
     try {
       const updated = await api.updateDashboardPreferences({
-        lifeSituation: situation,
         selectedNeeds,
-        location: location.trim(),
-        education,
-        language,
-        workPreference,
-        mainGoal: mainGoal.trim(),
       });
 
       await refreshUser();
@@ -239,32 +233,6 @@ export const ManageSupportNeedsModal: React.FC<ManageSupportNeedsModalProps> = (
               <span>{errorMessage}</span>
             </div>
           )}
-
-          {/* Current Life Situation */}
-          <div>
-            <label className="block text-xs font-bold uppercase tracking-wider text-[#243B5A] mb-2">
-              Current Life Situation (Context)
-            </label>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-              {LIFE_SITUATIONS.map((sit) => {
-                const isSelected = situation === sit.code;
-                return (
-                  <button
-                    key={sit.code}
-                    type="button"
-                    onClick={() => setSituation(sit.code)}
-                    className={`p-2.5 rounded-2xl border text-left text-xs font-semibold transition-all ${
-                      isSelected
-                        ? 'border-[#D58AA0] bg-[#F8E8ED] text-[#A84F70] shadow-xs ring-1 ring-[#D58AA0]'
-                        : 'border-[#E9E4E5] bg-white text-[#243B5A] hover:bg-[#FFFCFA]'
-                    }`}
-                  >
-                    <div className="line-clamp-2">{sit.title}</div>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
 
           {/* Support Requirements Selector */}
           <div>
@@ -319,86 +287,6 @@ export const ManageSupportNeedsModal: React.FC<ManageSupportNeedsModalProps> = (
                   </div>
                 );
               })}
-            </div>
-          </div>
-
-          {/* Personalization Preferences */}
-          <div className="pt-4 border-t border-[#E9E4E5] space-y-3">
-            <label className="block text-xs font-bold uppercase tracking-wider text-[#243B5A]">
-              Location, Education, Language, Work Preference & Goal
-            </label>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label className="block text-[11px] font-semibold text-[#525666] mb-1">
-                  Current City / Location
-                </label>
-                <input
-                  type="text"
-                  value={location}
-                  onChange={(e) => setLocation(e.target.value)}
-                  placeholder="e.g. Bangalore, Hyderabad"
-                  className="w-full px-3 py-2 rounded-xl border border-[#E9E4E5] text-xs bg-white text-[#243B5A]"
-                />
-              </div>
-              <div>
-                <label className="block text-[11px] font-semibold text-[#525666] mb-1">
-                  Work Mode Preference
-                </label>
-                <select
-                  value={workPreference}
-                  onChange={(e) => setWorkPreference(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl border border-[#E9E4E5] text-xs bg-white text-[#243B5A]"
-                >
-                  <option value="HYBRID">Hybrid</option>
-                  <option value="REMOTE">Remote</option>
-                  <option value="ONSITE">Office</option>
-                  <option value="FLEXIBLE">Not Applicable / Flexible</option>
-                </select>
-              </div>
-              <div>
-                <label className="block text-[11px] font-semibold text-[#525666] mb-1">
-                  Highest Education
-                </label>
-                <select
-                  value={education}
-                  onChange={(e) => setEducation(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl border border-[#E9E4E5] text-xs bg-white text-[#243B5A]"
-                >
-                  {EDUCATION_OPTIONS.map((ed) => (
-                    <option key={ed.id} value={ed.id}>
-                      {ed.title}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label className="block text-[11px] font-semibold text-[#525666] mb-1">
-                  Preferred Language
-                </label>
-                <select
-                  value={language}
-                  onChange={(e) => setLanguage(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl border border-[#E9E4E5] text-xs bg-white text-[#243B5A]"
-                >
-                  {LANGUAGE_OPTIONS.map((lang) => (
-                    <option key={lang.id} value={lang.id}>
-                      {lang.name} ({lang.nativeName})
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </div>
-            <div>
-              <label className="block text-[11px] font-semibold text-[#525666] mb-1">
-                Main Goal
-              </label>
-              <input
-                type="text"
-                value={mainGoal}
-                onChange={(e) => setMainGoal(e.target.value)}
-                placeholder="e.g. Return to tech product management with flexible hours"
-                className="w-full px-3 py-2 rounded-xl border border-[#E9E4E5] text-xs bg-white text-[#243B5A]"
-              />
             </div>
           </div>
         </div>

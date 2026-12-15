@@ -34,6 +34,7 @@ public class CommunityAccessAndMediaService {
 
     private final CommunityRepository communityRepository;
     private final CommunityMembershipRepository membershipRepository;
+    private final CommunityMentorAssignmentRepository mentorAssignmentRepository;
     private final ProfileRepository profileRepository;
     private final UserRepository userRepository;
     private final MentorProfileRepository mentorProfileRepository;
@@ -45,6 +46,7 @@ public class CommunityAccessAndMediaService {
     public CommunityAccessAndMediaService(
             CommunityRepository communityRepository,
             CommunityMembershipRepository membershipRepository,
+            CommunityMentorAssignmentRepository mentorAssignmentRepository,
             ProfileRepository profileRepository,
             UserRepository userRepository,
             MentorProfileRepository mentorProfileRepository,
@@ -55,6 +57,7 @@ public class CommunityAccessAndMediaService {
     ) {
         this.communityRepository = communityRepository;
         this.membershipRepository = membershipRepository;
+        this.mentorAssignmentRepository = mentorAssignmentRepository;
         this.profileRepository = profileRepository;
         this.userRepository = userRepository;
         this.mentorProfileRepository = mentorProfileRepository;
@@ -129,6 +132,68 @@ public class CommunityAccessAndMediaService {
         return mentorProfileRepository.findByUserId(userId)
                 .map(mp -> "VERIFIED".equalsIgnoreCase(mp.getVerificationStatus()) && !Boolean.FALSE.equals(mp.getIsActive()))
                 .orElse(false);
+    }
+
+    public boolean isAssignedMentorInCommunity(String communityId, String userId) {
+        if (communityId == null || communityId.isBlank() || userId == null || userId.isBlank()) {
+            return false;
+        }
+        if (!isVerifiedMentor(userId)) {
+            return false;
+        }
+        return mentorAssignmentRepository.existsByCommunityIdAndUserIdAndStatus(communityId, userId, "ACTIVE");
+    }
+
+    public List<String> getAssignedCommunityIds(String userId) {
+        if (userId == null || userId.isBlank()) return List.of();
+        return mentorAssignmentRepository.findByUserIdAndStatusOrderByAssignedAtDesc(userId, "ACTIVE")
+                .stream()
+                .map(CommunityMentorAssignment::getCommunityId)
+                .distinct()
+                .toList();
+    }
+
+    public boolean canPostInCommunity(String communityId, AuthenticatedUser current) {
+        if (current == null || current.getId() == null) return false;
+        if ("ADMIN".equalsIgnoreCase(current.getRole())) return true;
+        return isActiveMember(communityId, current.getId()) && isAssignedMentorInCommunity(communityId, current.getId());
+    }
+
+    public MentorProfile requireCommunityPosterOrAdmin(String communityId, AuthenticatedUser current, String actionContext) {
+        if (current == null || current.getId() == null) {
+            throw new ApiException(HttpStatus.UNAUTHORIZED, "Authentication required.");
+        }
+        User dbUser = userRepository.findById(current.getId()).orElse(null);
+        if (dbUser == null || !"ACTIVE".equalsIgnoreCase(dbUser.getStatus())) {
+            auditService.logNewTx(current.getId(), "COMMUNITY_WRITE_FORBIDDEN",
+                    "Blocked inactive/missing user on " + actionContext);
+            throw new ApiException(HttpStatus.FORBIDDEN, "Your user account is not active.");
+        }
+        if ("ADMIN".equalsIgnoreCase(dbUser.getRole())) {
+            return mentorProfileRepository.findByUserId(dbUser.getId()).orElse(null);
+        }
+        requireActiveMember(communityId, current, false);
+        MentorProfile mp = mentorProfileRepository.findByUserId(dbUser.getId()).orElse(null);
+        if (mp == null || !"VERIFIED".equalsIgnoreCase(mp.getVerificationStatus()) || Boolean.FALSE.equals(mp.getIsActive())) {
+            String statusDetail = mp == null ? "NOT_A_MENTOR"
+                    : mp.getVerificationStatus() + " (isActive=" + mp.getIsActive() + ")";
+            auditService.logNewTx(dbUser.getId(), "COMMUNITY_WRITE_FORBIDDEN",
+                    "Blocked non-verified/inactive mentor attempt (" + statusDetail + ") on " + actionContext
+                            + " [dbRole=" + dbUser.getRole() + "]");
+            throw new ApiException(
+                    HttpStatus.FORBIDDEN,
+                    "Only platform administrators or active mentors assigned to this community can create posts or send messages."
+            );
+        }
+        if (!mentorAssignmentRepository.existsByCommunityIdAndUserIdAndStatus(communityId, dbUser.getId(), "ACTIVE")) {
+            auditService.logNewTx(dbUser.getId(), "COMMUNITY_WRITE_FORBIDDEN",
+                    "Blocked unassigned mentor/member write attempt on community=" + communityId + " action=" + actionContext);
+            throw new ApiException(
+                    HttpStatus.FORBIDDEN,
+                    "You are not assigned as a mentor for this community. Only assigned community mentors or administrators can post or message here."
+            );
+        }
+        return mp;
     }
 
     public MentorProfile requireActiveVerifiedMentor(AuthenticatedUser current) {

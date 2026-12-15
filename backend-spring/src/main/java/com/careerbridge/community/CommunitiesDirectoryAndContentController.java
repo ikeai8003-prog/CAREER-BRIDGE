@@ -58,6 +58,7 @@ public class CommunitiesDirectoryAndContentController {
 
     private final CommunityRepository communityRepository;
     private final CommunityMembershipRepository membershipRepository;
+    private final CommunityMentorAssignmentRepository mentorAssignmentRepository;
     private final CommunityPostRepository postRepository;
     private final PostCommentRepository commentRepository;
     private final CommunityEventRepository eventRepository;
@@ -80,6 +81,7 @@ public class CommunitiesDirectoryAndContentController {
     public CommunitiesDirectoryAndContentController(
             CommunityRepository communityRepository,
             CommunityMembershipRepository membershipRepository,
+            CommunityMentorAssignmentRepository mentorAssignmentRepository,
             CommunityPostRepository postRepository,
             PostCommentRepository commentRepository,
             CommunityEventRepository eventRepository,
@@ -101,6 +103,7 @@ public class CommunitiesDirectoryAndContentController {
     ) {
         this.communityRepository = communityRepository;
         this.membershipRepository = membershipRepository;
+        this.mentorAssignmentRepository = mentorAssignmentRepository;
         this.postRepository = postRepository;
         this.commentRepository = commentRepository;
         this.eventRepository = eventRepository;
@@ -195,9 +198,21 @@ public class CommunitiesDirectoryAndContentController {
 
     @PostMapping("/{communityId}/join")
     @Transactional
-    public Map<String, Object> joinCommunity(@PathVariable String communityId) {
+    public Map<String, Object> joinCommunity(
+            @PathVariable String communityId,
+            @RequestBody(required = false) Map<String, Object> body
+    ) {
         AuthenticatedUser current = SecurityUtils.requireCurrentUser();
         accessAndMediaService.requireModuleOptIn(current);
+        if (body != null) {
+            String requestedRole = str(body.get("role"));
+            if (requestedRole != null && !"MEMBER".equalsIgnoreCase(requestedRole)) {
+                throw new ApiException(HttpStatus.FORBIDDEN, "Members cannot self-assign or request mentor/admin roles when joining a community.");
+            }
+            if (Boolean.TRUE.equals(body.get("asMentor")) || Boolean.TRUE.equals(body.get("requestMentor"))) {
+                throw new ApiException(HttpStatus.FORBIDDEN, "Mentor assignments must be granted per community by an administrator.");
+            }
+        }
         Community c = accessAndMediaService.requireCommunity(communityId, false, current);
 
         CommunityMembership membership = membershipRepository.findByCommunityIdAndUserId(communityId, current.getId())
@@ -214,6 +229,8 @@ public class CommunitiesDirectoryAndContentController {
             throw new ApiException(HttpStatus.FORBIDDEN, "Your access to this community has been suspended by an administrator." + reason);
         }
 
+        // Joining a community strictly assigns MEMBER role and never modifies mentor assignments.
+        membership.setRole("MEMBER");
         membership.setStatus("ACTIVE");
         membership.setJoinedAt(Instant.now());
         membership = membershipRepository.save(membership);
@@ -266,8 +283,8 @@ public class CommunitiesDirectoryAndContentController {
         for (CommunityMembership m : active) {
             Profile p = profiles.get(m.getUserId());
             MentorProfile mp = mentors.get(m.getUserId());
-            boolean isVerifiedMentor = accessAndMediaService.isVerifiedMentor(m.getUserId());
-            if (mentorOnly && !isVerifiedMentor) continue;
+            boolean isAssignedMentor = accessAndMediaService.isAssignedMentorInCommunity(communityId, m.getUserId());
+            if (mentorOnly && !isAssignedMentor) continue;
 
             String fullName = p != null ? p.getFullName() : "Member";
             String headline = p != null && p.getHeadline() != null ? p.getHeadline() : "";
@@ -284,12 +301,14 @@ public class CommunitiesDirectoryAndContentController {
             item.put("fullName", fullName);
             item.put("headline", hideExtraDetails ? "Private member profile" : headline);
             item.put("industry", hideExtraDetails ? null : (mp != null ? mp.getIndustry() : (p != null ? p.getPreviousIndustry() : null)));
-            item.put("role", m.getRole());
+            item.put("role", isAssignedMentor ? "MENTOR" : m.getRole());
+            item.put("communityRole", isAssignedMentor ? "MENTOR" : "MEMBER");
             item.put("status", m.getStatus());
             item.put("joinedAt", m.getJoinedAt());
             item.put("profileVisibility", privacy);
-            item.put("isVerifiedMentor", isVerifiedMentor);
-            item.put("mentorJobRole", isVerifiedMentor ? mp.getCurrentJobRole() : null);
+            item.put("isVerifiedMentor", isAssignedMentor);
+            item.put("isAssignedMentor", isAssignedMentor);
+            item.put("mentorJobRole", isAssignedMentor && mp != null ? mp.getCurrentJobRole() : null);
             result.add(item);
         }
         return Map.of("members", result);
@@ -342,8 +361,7 @@ public class CommunitiesDirectoryAndContentController {
     ) {
         AuthenticatedUser current = SecurityUtils.requireCurrentUser();
         Community community = accessAndMediaService.requireCommunity(communityId, false, current);
-        accessAndMediaService.requireActiveMember(communityId, current, true);
-        accessAndMediaService.requireActiveVerifiedMentor(current, "CREATE_COMMUNITY_POST:" + communityId);
+        accessAndMediaService.requireCommunityPosterOrAdmin(communityId, current, "CREATE_COMMUNITY_POST:" + communityId);
 
         String title = str(body.get("title"));
         String content = str(body.get("content"));
@@ -403,8 +421,7 @@ public class CommunitiesDirectoryAndContentController {
     ) {
         AuthenticatedUser current = SecurityUtils.requireCurrentUser();
         Community community = accessAndMediaService.requireCommunity(communityId, false, current);
-        accessAndMediaService.requireActiveMember(communityId, current, true);
-        accessAndMediaService.requireActiveVerifiedMentor(current, "CREATE_COMMUNITY_COMMENT:" + communityId);
+        accessAndMediaService.requireCommunityPosterOrAdmin(communityId, current, "CREATE_COMMUNITY_COMMENT:" + communityId);
 
         CommunityPost post = postRepository.findById(postId)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Post not found."));
@@ -440,7 +457,7 @@ public class CommunitiesDirectoryAndContentController {
             );
         }
 
-        Map<String, Object> cm = toCommentDto(comment);
+        Map<String, Object> cm = toCommentDto(comment, communityId);
         auditService.log(current.getId(), "COMMUNITY_COMMENT_CREATED",
                 "Verified mentor added comment " + comment.getId() + " on post " + postId + " in community " + communityId);
         return Map.of("message", "Comment added", "comment", cm);
@@ -455,8 +472,7 @@ public class CommunitiesDirectoryAndContentController {
     ) {
         AuthenticatedUser current = SecurityUtils.requireCurrentUser();
         accessAndMediaService.requireCommunity(communityId, false, current);
-        accessAndMediaService.requireActiveMember(communityId, current, true);
-        accessAndMediaService.requireActiveVerifiedMentor(current, "REACT_COMMUNITY_POST:" + communityId);
+        accessAndMediaService.requireCommunityPosterOrAdmin(communityId, current, "REACT_COMMUNITY_POST:" + communityId);
 
         CommunityPost post = postRepository.findById(postId)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Post not found."));
@@ -593,8 +609,7 @@ public class CommunitiesDirectoryAndContentController {
     ) {
         AuthenticatedUser current = SecurityUtils.requireCurrentUser();
         Community community = accessAndMediaService.requireCommunity(communityId, false, current);
-        accessAndMediaService.requireActiveMember(communityId, current, true);
-        accessAndMediaService.requireActiveVerifiedMentor(current, "REACT_GROUP_MESSAGE:" + communityId);
+        accessAndMediaService.requireCommunityPosterOrAdmin(communityId, current, "SEND_GROUP_MESSAGE:" + communityId);
 
         String content = body.get("content") != null ? body.get("content").toString().trim() : "";
         List<String> attachmentIds = extractStringList(body.get("attachmentIds"));
@@ -683,8 +698,7 @@ public class CommunitiesDirectoryAndContentController {
     ) {
         AuthenticatedUser current = SecurityUtils.requireCurrentUser();
         accessAndMediaService.requireCommunity(communityId, false, current);
-        accessAndMediaService.requireActiveMember(communityId, current, false);
-        accessAndMediaService.requireActiveVerifiedMentor(current, "EDIT_GROUP_MESSAGE:" + communityId);
+        accessAndMediaService.requireCommunityPosterOrAdmin(communityId, current, "EDIT_GROUP_MESSAGE:" + communityId);
 
         CommunityMessage msg = messageRepository.findById(messageId)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Message not found."));
@@ -728,7 +742,7 @@ public class CommunitiesDirectoryAndContentController {
         }
         boolean isAdmin = "ADMIN".equalsIgnoreCase(current.getRole());
         if (!isAdmin) {
-            accessAndMediaService.requireActiveVerifiedMentor(current, "DELETE_GROUP_MESSAGE:" + communityId);
+            accessAndMediaService.requireCommunityPosterOrAdmin(communityId, current, "DELETE_GROUP_MESSAGE:" + communityId);
         }
         if (!isAdmin && !current.getId().equals(msg.getSenderId())) {
             throw new ApiException(HttpStatus.FORBIDDEN, "You can only delete your own messages.");
@@ -755,8 +769,7 @@ public class CommunitiesDirectoryAndContentController {
     ) {
         AuthenticatedUser current = SecurityUtils.requireCurrentUser();
         accessAndMediaService.requireCommunity(communityId, false, current);
-        accessAndMediaService.requireActiveMember(communityId, current, true);
-        accessAndMediaService.requireActiveVerifiedMentor(current, "REACT_GROUP_MESSAGE:" + communityId);
+        accessAndMediaService.requireCommunityPosterOrAdmin(communityId, current, "REACT_GROUP_MESSAGE:" + communityId);
 
         CommunityMessage msg = messageRepository.findById(messageId)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Message not found."));
@@ -823,8 +836,7 @@ public class CommunitiesDirectoryAndContentController {
     ) {
         AuthenticatedUser current = SecurityUtils.requireCurrentUser();
         accessAndMediaService.requireCommunity(communityId, false, current);
-        accessAndMediaService.requireActiveMember(communityId, current, true);
-        accessAndMediaService.requireActiveVerifiedMentor(current, "UPLOAD_COMMUNITY_ATTACHMENT:" + communityId);
+        accessAndMediaService.requireCommunityPosterOrAdmin(communityId, current, "UPLOAD_COMMUNITY_ATTACHMENT:" + communityId);
 
         List<MultipartFile> combined = new ArrayList<>();
         if (files != null) combined.addAll(files);
@@ -1162,8 +1174,7 @@ public class CommunitiesDirectoryAndContentController {
     }
 
     private void requireAuthorizedResourceContributor(String communityId, AuthenticatedUser current) {
-        accessAndMediaService.requireActiveMember(communityId, current, true);
-        accessAndMediaService.requireActiveVerifiedMentor(current, "PUBLISH_COMMUNITY_RESOURCE:" + communityId);
+        accessAndMediaService.requireCommunityPosterOrAdmin(communityId, current, "PUBLISH_COMMUNITY_RESOURCE:" + communityId);
     }
 
     private void broadcastCommunityEvent(String communityId, String eventType, Object payload) {
@@ -1285,6 +1296,14 @@ public class CommunitiesDirectoryAndContentController {
             }
         }
 
+        AuthenticatedUser callerAuth = SecurityUtils.getOptionalCurrentUser();
+        boolean isCallerAdmin = callerAuth != null && "ADMIN".equalsIgnoreCase(callerAuth.getRole());
+        boolean isAssignedMentor = accessAndMediaService.isAssignedMentorInCommunity(c.getId(), callerId);
+        String effectiveCommunityRole = isCallerAdmin
+                ? "ADMIN"
+                : (isAssignedMentor ? "MENTOR" : (isMember ? "MEMBER" : "NONE"));
+        long assignedMentorCount = mentorAssignmentRepository.findByCommunityIdAndStatusOrderByAssignedAtDesc(c.getId(), "ACTIVE").size();
+
         Map<String, Object> dto = new LinkedHashMap<>();
         dto.put("id", c.getId());
         dto.put("name", c.getName());
@@ -1297,12 +1316,18 @@ public class CommunitiesDirectoryAndContentController {
         dto.put("guidelines", c.getGuidelines());
         dto.put("status", c.getStatus());
         dto.put("memberCount", memberCount);
+        dto.put("assignedMentorCount", assignedMentorCount);
         dto.put("postCount", postCount);
         dto.put("messageCount", msgCount);
         dto.put("unreadCount", unreadCount);
         dto.put("isMember", isMember);
         dto.put("membershipStatus", membership != null ? membership.getStatus() : "NONE");
         dto.put("membershipRole", membership != null ? membership.getRole() : null);
+        dto.put("currentUserCommunityRole", effectiveCommunityRole);
+        dto.put("isCurrentUserAssignedMentor", isAssignedMentor);
+        dto.put("isCurrentUserVerifiedMentor", isAssignedMentor);
+        dto.put("canPost", isCallerAdmin || (isMember && isAssignedMentor));
+        dto.put("canModerate", isCallerAdmin);
         dto.put("recentActivityAt", c.getUpdatedAt());
         dto.put("createdAt", c.getCreatedAt());
         return dto;
@@ -1315,8 +1340,10 @@ public class CommunitiesDirectoryAndContentController {
 
         List<Map<String, Object>> commentDtos = new ArrayList<>();
         for (PostComment c : allComments) {
-            commentDtos.add(toCommentDto(c));
+            commentDtos.add(toCommentDto(c, post.getCommunityId()));
         }
+
+        boolean authorIsCommunityMentor = accessAndMediaService.isAssignedMentorInCommunity(post.getCommunityId(), post.getUserId());
 
         Map<String, List<String>> reactionsMap = parseReactionsJson(post.getReactionsJson());
 
@@ -1336,15 +1363,17 @@ public class CommunitiesDirectoryAndContentController {
         dto.put("user", Map.of("id", post.getUserId(), "profile", Map.of(
                 "fullName", authorProfile != null ? authorProfile.getFullName() : "Community Member",
                 "headline", authorProfile != null && authorProfile.getHeadline() != null ? authorProfile.getHeadline() : "",
-                "isVerifiedMentor", accessAndMediaService.isVerifiedMentor(post.getUserId())
+                "isVerifiedMentor", authorIsCommunityMentor,
+                "communityRole", authorIsCommunityMentor ? "MENTOR" : "MEMBER"
         )));
         dto.put("comments", commentDtos);
         dto.put("_count", Map.of("comments", commentDtos.size()));
         return dto;
     }
 
-    private Map<String, Object> toCommentDto(PostComment c) {
+    private Map<String, Object> toCommentDto(PostComment c, String communityId) {
         Profile cp = profileRepository.findByUserId(c.getUserId()).orElse(null);
+        boolean commentAuthorIsMentor = accessAndMediaService.isAssignedMentorInCommunity(communityId, c.getUserId());
         Map<String, Object> cm = new LinkedHashMap<>();
         cm.put("id", c.getId());
         cm.put("postId", c.getPostId());
@@ -1355,7 +1384,8 @@ public class CommunitiesDirectoryAndContentController {
         cm.put("user", Map.of("id", c.getUserId(), "profile", Map.of(
                 "fullName", cp != null ? cp.getFullName() : "Member",
                 "headline", cp != null && cp.getHeadline() != null ? cp.getHeadline() : "",
-                "isVerifiedMentor", accessAndMediaService.isVerifiedMentor(c.getUserId())
+                "isVerifiedMentor", commentAuthorIsMentor,
+                "communityRole", commentAuthorIsMentor ? "MENTOR" : "MEMBER"
         )));
         return cm;
     }
@@ -1402,7 +1432,9 @@ public class CommunitiesDirectoryAndContentController {
             dto.put("senderId", m.getSenderId());
             dto.put("senderName", p != null ? p.getFullName() : "Member");
             dto.put("senderHeadline", p != null && p.getHeadline() != null ? p.getHeadline() : "");
-            dto.put("isVerifiedMentor", accessAndMediaService.isVerifiedMentor(m.getSenderId()));
+            boolean senderIsMentor = accessAndMediaService.isAssignedMentorInCommunity(m.getCommunityId(), m.getSenderId());
+            dto.put("isVerifiedMentor", senderIsMentor);
+            dto.put("communityRole", senderIsMentor ? "MENTOR" : "MEMBER");
             dto.put("content", m.getContent());
             dto.put("replyToMessageId", m.getReplyToMessageId());
             dto.put("replyTo", replySnippet);

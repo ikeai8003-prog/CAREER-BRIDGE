@@ -30,7 +30,7 @@ export const HospitalMedicationsPage: React.FC = () => {
     dosage: '',
     frequency: 'Once Daily',
     timingSlot: 'MORNING',
-    startDate: new Date().toISOString().slice(0, 10),
+    startDate: new Date().toLocaleDateString('en-CA'),
     endDate: '',
     instructions: '',
   });
@@ -76,7 +76,7 @@ export const HospitalMedicationsPage: React.FC = () => {
         dosage: '',
         frequency: 'Once Daily',
         timingSlot: 'MORNING',
-        startDate: new Date().toISOString().slice(0, 10),
+        startDate: new Date().toLocaleDateString('en-CA'),
         endDate: '',
         instructions: '',
       });

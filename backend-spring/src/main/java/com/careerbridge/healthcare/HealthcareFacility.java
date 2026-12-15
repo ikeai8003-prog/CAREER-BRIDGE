@@ -99,6 +99,9 @@ public class HealthcareFacility {
     @Column(name = "profileApprovalStatus", length = 64)
     private String profileApprovalStatus = "APPROVED";
 
+    @Column(name = "timezone", length = 64)
+    private String timezone = "Asia/Kolkata";
+
     @Column(name = "createdAt", nullable = false, updatable = false)
     private Instant createdAt;
 
@@ -116,6 +119,7 @@ public class HealthcareFacility {
         if (this.isVerified == null) this.isVerified = true;
         if (this.isActive == null) this.isActive = true;
         if (this.verificationStatus == null) this.verificationStatus = Boolean.TRUE.equals(this.isVerified) ? "VERIFIED" : "PENDING";
+        if (this.timezone == null || this.timezone.isBlank()) this.timezone = "Asia/Kolkata";
         Instant now = Instant.now();
         if (this.createdAt == null) this.createdAt = now;
         this.updatedAt = now;
@@ -180,6 +184,12 @@ public class HealthcareFacility {
     public String getVerificationStatus() { return verificationStatus; }
     public void setVerificationStatus(String verificationStatus) { this.verificationStatus = verificationStatus; }
 
+    public boolean isVerificationApproved() {
+        return Boolean.TRUE.equals(this.isVerified)
+                && ("VERIFIED".equalsIgnoreCase(this.verificationStatus)
+                || "APPROVED".equalsIgnoreCase(this.verificationStatus));
+    }
+
     public String getContactPersonName() { return contactPersonName; }
     public void setContactPersonName(String contactPersonName) { this.contactPersonName = contactPersonName; }
 
@@ -209,6 +219,9 @@ public class HealthcareFacility {
 
     public String getProfileApprovalStatus() { return profileApprovalStatus; }
     public void setProfileApprovalStatus(String profileApprovalStatus) { this.profileApprovalStatus = profileApprovalStatus; }
+
+    public String getTimezone() { return timezone; }
+    public void setTimezone(String timezone) { this.timezone = timezone; }
 
     public Instant getCreatedAt() { return createdAt; }
     public void setCreatedAt(Instant createdAt) { this.createdAt = createdAt; }

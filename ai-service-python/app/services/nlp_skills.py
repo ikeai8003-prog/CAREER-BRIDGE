@@ -26,6 +26,16 @@ SKILL_TAXONOMY: Dict[str, List[str]] = {
         "QA", "Testing", "JUnit", "Pytest", "Selenium", "Cypress",
         "Communication", "Leadership", "Stakeholder Management", "Mentoring",
     ],
+    "HR, Finance & Operations": [
+        "Talent Acquisition", "HR Operations", "Employee Relations", "Payroll", "Compliance",
+        "Performance Management", "Financial Modeling", "Accounting", "Budgeting", "Excel",
+        "Supply Chain", "Vendor Management", "Operations Management", "SOP Design", "Risk Management",
+    ],
+    "Marketing, Teaching & Healthcare": [
+        "Content Strategy", "SEO", "Digital Marketing", "CRM", "Copywriting",
+        "Curriculum Design", "Instructional Design", "Classroom Facilitation", "Assessment Design",
+        "Patient Care", "Clinical Documentation", "Healthcare Compliance", "Telehealth", "Triage",
+    ],
 }
 
 ROLE_BENCHMARKS: Dict[str, List[str]] = {
@@ -35,7 +45,13 @@ ROLE_BENCHMARKS: Dict[str, List[str]] = {
     "data": ["Python", "SQL", "Pandas", "Scikit-Learn", "Data Analysis", "Machine Learning", "Tableau"],
     "product": ["Product Management", "Agile", "Scrum", "Stakeholder Management", "Data Analysis", "JIRA"],
     "qa": ["QA", "Testing", "Selenium", "Cypress", "JUnit", "Pytest", "REST API", "SQL"],
-    "default": ["Communication", "Agile", "SQL", "REST API", "Project Management", "Git"],
+    "hr": ["Talent Acquisition", "HR Operations", "Employee Relations", "Performance Management", "Compliance", "Communication", "Stakeholder Management"],
+    "finance": ["Financial Modeling", "Accounting", "Budgeting", "Excel", "Data Analysis", "Compliance", "Communication"],
+    "marketing": ["Digital Marketing", "SEO", "Content Strategy", "Copywriting", "CRM", "Data Analysis", "Communication"],
+    "teaching": ["Curriculum Design", "Instructional Design", "Assessment Design", "Communication", "Mentoring", "Leadership"],
+    "healthcare": ["Patient Care", "Clinical Documentation", "Healthcare Compliance", "Telehealth", "Communication", "Empathy"],
+    "operations": ["Operations Management", "Project Management", "Vendor Management", "SOP Design", "Risk Management", "Excel", "Stakeholder Management"],
+    "default": ["Communication", "Project Management", "Stakeholder Management", "Problem Solving", "Leadership"],
 }
 
 
@@ -98,16 +114,36 @@ def infer_seniority(years: Optional[int], skill_count: int) -> str:
     return "Associate / Upskilling Returner"
 
 
-def get_benchmark_skills(target_role: str) -> List[str]:
+def infer_role_domain(target_role: str) -> str:
     role_lower = (target_role or "").lower()
-    for key, skills in ROLE_BENCHMARKS.items():
-        if key != "default" and key in role_lower:
-            return skills
-    if "ai" in role_lower or "ml" in role_lower or "machine learning" in role_lower:
-        return ROLE_BENCHMARKS["data"]
-    if "java" in role_lower or "spring" in role_lower:
-        return ROLE_BENCHMARKS["backend"]
-    if "full stack" in role_lower or "software" in role_lower:
-        return ROLE_BENCHMARKS["fullstack"]
-    return ROLE_BENCHMARKS["default"]
+    if any(k in role_lower for k in ("hr", "human resource", "talent", "recruit", "people ops")):
+        return "hr"
+    if any(k in role_lower for k in ("finance", "account", "audit", "tax", "fp&a", "bank")):
+        return "finance"
+    if any(k in role_lower for k in ("market", "brand", "seo", "content", "social", "growth")):
+        return "marketing"
+    if any(k in role_lower for k in ("teach", "educat", "faculty", "trainer", "curriculum", "instructional")):
+        return "teaching"
+    if any(k in role_lower for k in ("nurse", "doctor", "health", "clinical", "medical", "hospital", "pharma")):
+        return "healthcare"
+    if any(k in role_lower for k in ("operat", "supply", "logistics", "admin", "program manager", "project manager")):
+        return "operations"
+    if any(k in role_lower for k in ("frontend", "ui", "ux", "react", "angular")):
+        return "frontend"
+    if any(k in role_lower for k in ("backend", "java", "spring", "api", "python", "node")):
+        return "backend"
+    if any(k in role_lower for k in ("full stack", "fullstack", "software")):
+        return "fullstack"
+    if any(k in role_lower for k in ("data", "analytics", "ai", "ml", "machine learning")):
+        return "data"
+    if "product" in role_lower:
+        return "product"
+    if any(k in role_lower for k in ("qa", "quality", "test", "sdet")):
+        return "qa"
+    return "default"
+
+
+def get_benchmark_skills(target_role: str) -> List[str]:
+    domain = infer_role_domain(target_role)
+    return ROLE_BENCHMARKS.get(domain, ROLE_BENCHMARKS["default"])
 

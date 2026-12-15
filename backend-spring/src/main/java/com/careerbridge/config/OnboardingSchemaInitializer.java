@@ -33,13 +33,20 @@ public class OnboardingSchemaInitializer {
             return;
         }
 
-        // 1. Ensure user table allows nullable email and has phone + phoneVerified
+        // 1. Ensure user table allows nullable email and has phone + phoneVerified + country code split
         safeExecute("ALTER TABLE `user` MODIFY COLUMN `email` VARCHAR(191) NULL");
         safeAddColumn("user", "phone", "VARCHAR(64) NULL");
+        safeAddColumn("user", "phoneCountryCode", "VARCHAR(16) NULL");
+        safeAddColumn("user", "phoneNationalNumber", "VARCHAR(32) NULL");
         safeAddColumn("user", "phoneVerified", "TINYINT(1) NOT NULL DEFAULT 0");
         safeCreateIndex("CREATE UNIQUE INDEX `uq_user_phone` ON `user` (`phone`)");
 
         // 2. Ensure profile table has structured preference & onboarding fields
+        safeAddColumn("profile", "phoneCountryCode", "VARCHAR(16) NULL");
+        safeAddColumn("profile", "phoneNationalNumber", "VARCHAR(32) NULL");
+        safeAddColumn("profile", "locationCountry", "VARCHAR(128) NULL");
+        safeAddColumn("profile", "locationState", "VARCHAR(128) NULL");
+        safeAddColumn("profile", "locationCity", "VARCHAR(128) NULL");
         safeAddColumn("profile", "education", "VARCHAR(128) NULL");
         safeAddColumn("profile", "preferredLanguage", "VARCHAR(64) NULL DEFAULT 'en'");
         safeAddColumn("profile", "privacyAccepted", "TINYINT(1) NOT NULL DEFAULT 0");

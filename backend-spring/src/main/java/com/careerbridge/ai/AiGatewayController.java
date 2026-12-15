@@ -43,6 +43,9 @@ public class AiGatewayController {
     private final JobApplicationRepository jobApplicationRepository;
     private final ResumeDocumentRepository resumeDocumentRepository;
     private final CandidateSkillAnalysisRepository skillAnalysisRepository;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private CareerAiService careerAiService;
     private final JobMatchScoreRepository jobMatchScoreRepository;
     private final CompanyJobConfigurationService companyJobConfigurationService;
     private final AppProperties appProperties;
@@ -274,12 +277,19 @@ public class AiGatewayController {
     }
 
     @PostMapping("/skill-gap")
-    public Map<String, Object> skillGap(@RequestBody Map<String, Object> body) {
+    public Map<String, Object> skillGap(@RequestBody(required = false) Map<String, Object> body) {
         AuthenticatedUser current = SecurityUtils.requireCurrentUser();
         Profile profile = profileRepository.findByUserId(current.getId()).orElse(null);
-        Map<String, Object> payload = new LinkedHashMap<>(body);
+        Map<String, Object> payload = new LinkedHashMap<>(body == null ? Map.of() : body);
         if (profile != null && profile.getSkills() != null) {
             payload.putIfAbsent("currentSkills", profile.getSkills());
+        }
+        String roleUpper = current.getRole() != null ? current.getRole().toUpperCase() : "";
+        if (careerAiService != null && ("USER".equals(roleUpper) || "RETURNER".equals(roleUpper))) {
+            Map<String, Object> dynamic = careerAiService.dynamicSkillGap(current, payload);
+            Map<String, Object> response = new LinkedHashMap<>(dynamic);
+            response.put("analysis", dynamic);
+            return response;
         }
         return aiBridgeService.skillGap(payload);
     }

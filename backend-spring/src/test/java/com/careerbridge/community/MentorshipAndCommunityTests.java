@@ -209,7 +209,12 @@ class MentorshipAndCommunityTests {
                         .header("Authorization", "Bearer " + pregToken))
                 .andExpect(status().isForbidden());
 
-        // Regular members CANNOT create posts (workspace or highlights) and Admin without mentor verification stays separate
+        // Regular members CANNOT self-select mentor role when joining, and CANNOT create posts; Admin is authorized per RBAC matrix
+        mockMvc.perform(post("/api/communities/" + techCommId + "/join")
+                        .header("Authorization", "Bearer " + pregToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"role\":\"MENTOR\"}"))
+                .andExpect(status().isForbidden());
         mockMvc.perform(post("/api/communities/" + pregCommId + "/posts")
                         .header("Authorization", "Bearer " + pregToken)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -223,8 +228,8 @@ class MentorshipAndCommunityTests {
         mockMvc.perform(post("/api/communities/" + pregCommId + "/posts")
                         .header("Authorization", "Bearer " + adminToken)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"title\":\"Admin Without Mentor\",\"content\":\"Admin role stays separate\"}"))
-                .andExpect(status().isForbidden());
+                        .content("{\"title\":\"Admin Community Update\",\"content\":\"Admin is authorized per RBAC matrix\"}"))
+                .andExpect(status().isCreated());
 
         // 4. Method 1 Mentor Onboarding (with Company, Languages & Resume Upload) & Verification
         MockMultipartFile resumePdf = new MockMultipartFile(
@@ -288,6 +293,33 @@ class MentorshipAndCommunityTests {
                         .content("{\"decision\":\"VERIFY\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.mentorProfile.verificationStatus").value("VERIFIED"));
+
+        // Verified mentor STILL CANNOT post in any community until Admin assigns them explicitly to that community
+        mockMvc.perform(post("/api/communities/" + pregCommId + "/messages")
+                        .header("Authorization", "Bearer " + mentorToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"content\":\"Unassigned mentor message should fail\"}"))
+                .andExpect(status().isForbidden());
+
+        // Admin explicitly assigns mentor to pregCommId ONLY (not techCommId)
+        mockMvc.perform(post("/api/admin/communities/" + pregCommId + "/mentors")
+                        .header("Authorization", "Bearer " + adminToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of("userId", placedMentorUser.getId()))))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.assignment.userId").value(placedMentorUser.getId()));
+
+        // Verified mentor remains regular read-only MEMBER in techCommId (unassigned community)
+        mockMvc.perform(post("/api/communities/" + techCommId + "/messages")
+                        .header("Authorization", "Bearer " + mentorToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"content\":\"Cross-community post without assignment must fail\"}"))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(post("/api/communities/" + techCommId + "/posts")
+                        .header("Authorization", "Bearer " + mentorToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"title\":\"Cross-community Post\",\"content\":\"Must fail in techCommId\"}"))
+                .andExpect(status().isForbidden());
 
         // Verified mentor: spoofed image executable payload STILL rejected (400 Bad Request)
         MockMultipartFile spoofedExe = new MockMultipartFile(
@@ -404,7 +436,7 @@ class MentorshipAndCommunityTests {
                         ))))
                 .andExpect(status().isConflict());
 
-        // Users immediately join newly created dynamic community; regular member still read-only, verified mentor can send
+        // Users immediately join newly created dynamic community; joining grants MEMBER only; mentor must be explicitly assigned to post
         mockMvc.perform(post("/api/communities/" + dynamicCommId + "/join")
                         .header("Authorization", "Bearer " + pregToken))
                 .andExpect(status().isOk());
@@ -419,8 +451,27 @@ class MentorshipAndCommunityTests {
         mockMvc.perform(post("/api/communities/" + dynamicCommId + "/messages")
                         .header("Authorization", "Bearer " + mentorToken)
                         .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"content\":\"Unassigned mentor cannot post in dynamic community\"}"))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(post("/api/admin/communities/" + dynamicCommId + "/mentors")
+                        .header("Authorization", "Bearer " + adminToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of("userId", placedMentorUser.getId()))))
+                .andExpect(status().isCreated());
+        mockMvc.perform(post("/api/communities/" + dynamicCommId + "/messages")
+                        .header("Authorization", "Bearer " + mentorToken)
+                        .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"content\":\"Mentor guidance in newly created dynamic community\"}"))
                 .andExpect(status().isCreated());
+        // Admin removes mentor assignment from dynamicCommId -> loses access there, keeps assignment in pregCommId
+        mockMvc.perform(delete("/api/admin/communities/" + dynamicCommId + "/mentors/" + placedMentorUser.getId())
+                        .header("Authorization", "Bearer " + adminToken))
+                .andExpect(status().isOk());
+        mockMvc.perform(post("/api/communities/" + dynamicCommId + "/messages")
+                        .header("Authorization", "Bearer " + mentorToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"content\":\"Removed mentor should fail\"}"))
+                .andExpect(status().isForbidden());
 
         // 6. Mentorship Requests, Mentor-Only Private Conversations & Private Attachments
         mockMvc.perform(get("/api/mentors?skill=Java")
@@ -516,7 +567,17 @@ class MentorshipAndCommunityTests {
                 .andReturn();
         String directMentorId = objectMapper.readTree(directMentorRes.getResponse().getContentAsString()).path("mentor").get("id").asText();
 
-        // Directly-added mentor immediately sends messages in Maternity Leave Community
+        // Directly-added mentor must still be assigned to matCommId by Admin before posting there
+        mockMvc.perform(post("/api/communities/" + matCommId + "/messages")
+                        .header("Authorization", "Bearer " + matToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"content\":\"Unassigned direct mentor greeting\"}"))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(post("/api/admin/communities/" + matCommId + "/mentors")
+                        .header("Authorization", "Bearer " + adminToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of("userId", matUser.getId()))))
+                .andExpect(status().isCreated());
         mockMvc.perform(post("/api/communities/" + matCommId + "/messages")
                         .header("Authorization", "Bearer " + matToken)
                         .contentType(MediaType.APPLICATION_JSON)

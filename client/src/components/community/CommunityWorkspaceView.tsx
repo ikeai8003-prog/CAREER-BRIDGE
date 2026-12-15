@@ -113,24 +113,15 @@ export const CommunityWorkspaceView: React.FC<CommunityWorkspaceViewProps> = ({
 
   const isMember = Boolean(details?.isMember);
   const isAdminOrCreator = user?.role === 'ADMIN' || details?.membershipRole === 'ADMIN' || details?.membershipRole === 'MODERATOR';
-  const [isVerifiedMentor, setIsVerifiedMentor] = useState<boolean>(
-    Boolean((user?.profile as any)?.isVerifiedMentor || community?.isCurrentUserVerifiedMentor)
+  const isVerifiedMentor = Boolean(
+    user?.role === 'ADMIN' ||
+      details?.canPost ||
+      details?.isCurrentUserAssignedMentor
   );
 
   useEffect(() => {
-    if ((user?.profile as any)?.isVerifiedMentor) {
-      setIsVerifiedMentor(true);
-    }
-    api.getMyMentorStatus?.()
-      .then((res) => {
-        if (typeof res?.isVerified === 'boolean') {
-          setIsVerifiedMentor(res.isVerified);
-        }
-      })
-      .catch(() => {
-        // Keep profile fallback in unit test mocks or non-opted users
-      });
-  }, [user?.id, (user?.profile as any)?.isVerifiedMentor]);
+    refreshCommunityMeta();
+  }, [community.id, user?.id]);
 
   const refreshCommunityMeta = async () => {
     try {
@@ -646,7 +637,7 @@ export const CommunityWorkspaceView: React.FC<CommunityWorkspaceViewProps> = ({
             <div className="p-3.5 rounded-2xl bg-[#FFFCFA] border border-[#E9E4E5] flex items-center gap-2.5 text-xs text-[#243B5A]">
               <ShieldCheck className="w-4 h-4 text-[#A84F70] shrink-0" />
               <span>
-                Only verified mentors can create posts, comment, reply, or upload attachments. You have read-only access to all mentor discussions and shared guidance.
+                Only mentors assigned to {details.name} (or administrators) can create posts, comment, reply, or upload attachments. You have read-only member access here.
               </span>
             </div>
           )}
@@ -1184,7 +1175,7 @@ export const CommunityWorkspaceView: React.FC<CommunityWorkspaceViewProps> = ({
                   type="text"
                   value={chatInput}
                   onChange={(e) => setChatInput(e.target.value)}
-                  placeholder={`Message ${details.name} as Verified Mentor...`}
+                  placeholder={`Message ${details.name} as ${user?.role === 'ADMIN' ? 'Administrator' : 'Assigned Mentor'}...`}
                   className="flex-1 px-3.5 py-2.5 rounded-xl border border-[#E9E4E5] bg-[#FFFCFA] text-xs text-[#243B5A]"
                 />
                 <button
@@ -1201,7 +1192,7 @@ export const CommunityWorkspaceView: React.FC<CommunityWorkspaceViewProps> = ({
             <div className="p-4 border-t border-[#E9E4E5] bg-[#FFFCFA] flex items-center gap-2.5 text-xs text-[#243B5A]">
               <ShieldCheck className="w-4 h-4 text-[#A84F70] shrink-0" />
               <span className="font-medium">
-                Only verified mentors can send messages in this community. You can read all updates and guidance shared by mentors.
+                Only mentors assigned to {details.name} (or administrators) can send messages in this community. You can read all updates and guidance shared by assigned mentors.
               </span>
             </div>
           )}

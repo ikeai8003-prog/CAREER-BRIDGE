@@ -102,16 +102,21 @@ export const CommunityPage: React.FC = () => {
       setIsVerifiedMentor(false);
       return;
     }
+    if (user?.role === 'ADMIN') {
+      setIsVerifiedMentor(true);
+      return;
+    }
     api.getMyMentorStatus?.()
       .then((res) => {
+        const assignedCount = Array.isArray(res?.assignedCommunityIds) ? res.assignedCommunityIds.length : 0;
         if (typeof res?.isVerified === 'boolean') {
-          setIsVerifiedMentor(res.isVerified);
+          setIsVerifiedMentor(Boolean(res.isVerified && (assignedCount > 0 || communities.some((c) => c.isCurrentUserAssignedMentor))));
         }
       })
       .catch(() => {
-        setIsVerifiedMentor(Boolean((user?.profile as any)?.isVerifiedMentor));
+        setIsVerifiedMentor(Boolean((user?.profile as any)?.isVerifiedMentor && communities.some((c) => c.isCurrentUserAssignedMentor)));
       });
-  }, [hasModuleAccess, user?.id, (user?.profile as any)?.isVerifiedMentor]);
+  }, [hasModuleAccess, user?.id, user?.role, (user?.profile as any)?.isVerifiedMentor, communities]);
 
   useEffect(() => {
     if (hubTab === 'highlights') {
@@ -368,9 +373,16 @@ export const CommunityPage: React.FC = () => {
                         </span>
                         <h3 className="font-serif text-lg font-bold text-[#243B5A]">{c.name}</h3>
                       </div>
-                      <span className="px-2.5 py-1 rounded-xl bg-[#E8F0F8] text-[#243B5A] text-[11px] font-bold shrink-0">
-                        {c.memberCount ?? 0} Members
-                      </span>
+                      <div className="flex flex-col items-end gap-1 shrink-0">
+                        <span className="px-2.5 py-1 rounded-xl bg-[#E8F0F8] text-[#243B5A] text-[11px] font-bold">
+                          {c.memberCount ?? 0} Members
+                        </span>
+                        {c.isCurrentUserAssignedMentor && (
+                          <span className="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 text-[10px] font-bold">
+                            Assigned Mentor
+                          </span>
+                        )}
+                      </div>
                     </div>
 
                     <p className="text-xs text-[#525666] leading-relaxed">{c.description}</p>

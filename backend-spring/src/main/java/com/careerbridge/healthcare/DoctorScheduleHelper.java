@@ -2,14 +2,28 @@ package com.careerbridge.healthcare;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.time.ZoneId;
+import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.util.*;
 
 public class DoctorScheduleHelper {
 
+    public static final String DEFAULT_HOSPITAL_TIMEZONE = "Asia/Kolkata";
     private static final DateTimeFormatter TIME_12H = DateTimeFormatter.ofPattern("hh:mm a", Locale.ENGLISH);
     private static final DateTimeFormatter TIME_24H = DateTimeFormatter.ofPattern("HH:mm", Locale.ENGLISH);
+
+    public static ZoneId resolveZone(String timezone) {
+        if (timezone != null && !timezone.isBlank()) {
+            try {
+                return ZoneId.of(timezone.trim());
+            } catch (Exception ignored) {
+                // fallback to default hospital timezone
+            }
+        }
+        return ZoneId.of(DEFAULT_HOSPITAL_TIMEZONE);
+    }
 
     public record TimeSession(String name, String startTime, String endTime) {}
     public record TimeBreak(String name, String startTime, String endTime) {}
@@ -79,27 +93,32 @@ public class DoctorScheduleHelper {
         );
     }
 
-    public static LocalTime parseTime(String raw) {
-        if (raw == null || raw.isBlank()) return LocalTime.of(9, 0);
-        String clean = raw.trim().toUpperCase();
+    public static Optional<LocalTime> parseTimeStrict(String raw) {
+        if (raw == null || raw.isBlank()) return Optional.empty();
+        String clean = raw.trim().toUpperCase(Locale.ENGLISH);
         try {
             if (clean.endsWith("AM") || clean.endsWith("PM")) {
                 if (clean.length() == 7) clean = "0" + clean;
-                return LocalTime.parse(clean, TIME_12H);
+                return Optional.of(LocalTime.parse(clean, TIME_12H));
             }
-            return LocalTime.parse(clean, TIME_24H);
+            return Optional.of(LocalTime.parse(clean, TIME_24H));
         } catch (DateTimeParseException e) {
             try {
                 String[] parts = clean.split("[: ]");
+                if (parts.length < 2) return Optional.empty();
                 int hour = Integer.parseInt(parts[0]);
-                int min = parts.length > 1 ? Integer.parseInt(parts[1]) : 0;
+                int min = Integer.parseInt(parts[1]);
                 if (clean.contains("PM") && hour < 12) hour += 12;
                 if (clean.contains("AM") && hour == 12) hour = 0;
-                return LocalTime.of(hour, min);
+                return Optional.of(LocalTime.of(hour, min));
             } catch (Exception ex) {
-                return LocalTime.of(9, 0);
+                return Optional.empty();
             }
         }
+    }
+
+    public static LocalTime parseTime(String raw) {
+        return parseTimeStrict(raw).orElse(LocalTime.of(9, 0));
     }
 
     public static String formatTime12h(LocalTime time) {
@@ -111,6 +130,15 @@ public class DoctorScheduleHelper {
             String dateStr,
             List<HospitalAppointment> existingAppointments
     ) {
+        return generateSlotsForDate(config, dateStr, existingAppointments, ZoneId.of(DEFAULT_HOSPITAL_TIMEZONE));
+    }
+
+    public static List<GeneratedSlot> generateSlotsForDate(
+            DoctorScheduleConfig config,
+            String dateStr,
+            List<HospitalAppointment> existingAppointments,
+            ZoneId hospitalZone
+    ) {
         List<GeneratedSlot> slots = new ArrayList<>();
         LocalDate date;
         try {
@@ -118,6 +146,15 @@ public class DoctorScheduleHelper {
         } catch (Exception e) {
             return slots;
         }
+
+        ZoneId activeZone = hospitalZone != null ? hospitalZone : ZoneId.of(DEFAULT_HOSPITAL_TIMEZONE);
+        ZonedDateTime nowInZone = ZonedDateTime.now(activeZone);
+        LocalDate todayInZone = nowInZone.toLocalDate();
+        LocalTime currentTimeInZone = nowInZone.toLocalTime();
+        if (date.isBefore(todayInZone)) {
+            return slots;
+        }
+        boolean isToday = date.equals(todayInZone);
 
         String dayOfWeek = date.getDayOfWeek().name();
         boolean isWorkingDay = config.workingDays().stream().anyMatch(d -> d.equalsIgnoreCase(dayOfWeek));
@@ -159,6 +196,8 @@ public class DoctorScheduleHelper {
                 LocalTime slotEnd = current.plusMinutes(duration);
                 String slotTimeFormatted = formatTime12h(current);
 
+                boolean isElapsedToday = isToday && !slotTime.isAfter(currentTimeInZone);
+
                 boolean inBreak = false;
                 if (config.breakTimings() != null) {
                     for (TimeBreak b : config.breakTimings()) {
@@ -192,12 +231,15 @@ public class DoctorScheduleHelper {
                         return false;
                     }
                     if (!dateStr.equals(a.getAppointmentDate())) return false;
-                    LocalTime apptTime = parseTime(a.getAppointmentTime());
-                    return apptTime.equals(slotTime);
+                    LocalTime existingStart = parseTime(a.getAppointmentTime());
+                    LocalTime existingEnd = existingStart.plusMinutes(duration);
+                    return slotTime.isBefore(existingEnd) && slotEnd.isAfter(existingStart);
                 });
 
                 if (inBreak) {
                     // Break slots are not available
+                } else if (isElapsedToday) {
+                    slots.add(new GeneratedSlot(slotTimeFormatted, false, "Past time slot"));
                 } else if (isBlocked) {
                     slots.add(new GeneratedSlot(slotTimeFormatted, false, "Unavailable: " + blockReason));
                 } else if (isBooked) {

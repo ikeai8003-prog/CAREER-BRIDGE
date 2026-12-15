@@ -45,8 +45,10 @@ const STATUS_BADGE: Record<string, string> = {
 };
 
 export const HospitalAppointmentsPage: React.FC = () => {
+  const todayLocalDate = () => new Date().toLocaleDateString('en-CA');
   const [appointments, setAppointments] = useState<any[]>([]);
   const [authorizedPatients, setAuthorizedPatients] = useState<any[]>([]);
+  const [doctors, setDoctors] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [statusFilter, setStatusFilter] = useState<string>('ALL');
@@ -79,10 +81,11 @@ export const HospitalAppointmentsPage: React.FC = () => {
 
   const [newAppt, setNewAppt] = useState({
     patientUserId: '',
-    appointmentDate: new Date().toISOString().slice(0, 10),
+    appointmentDate: new Date().toLocaleDateString('en-CA'),
     appointmentTime: '10:30 AM',
     visitType: 'ANTENATAL_CHECKUP',
     purpose: 'Antenatal Routine Checkup',
+    doctorStaffId: '',
     doctorName: '',
     roomNumber: 'OPD Suite #204',
     notes: '',
@@ -92,7 +95,7 @@ export const HospitalAppointmentsPage: React.FC = () => {
     setLoading(true);
     setError(null);
     try {
-      const [apptRes, patRes] = await Promise.all([
+      const [apptRes, patRes, docRes] = await Promise.all([
         statusFilter === 'TODAY'
           ? api.getHospitalTodayAppointments()
           : api.getHospitalAppointments({
@@ -100,9 +103,11 @@ export const HospitalAppointmentsPage: React.FC = () => {
               search: search.trim() || undefined,
             }),
         api.getHospitalPatients(),
+        api.getHospitalStaff('DOCTOR').catch(() => ({ staff: [] })),
       ]);
       setAppointments(apptRes.appointments || []);
       setAuthorizedPatients(patRes.patients || []);
+      setDoctors((docRes?.staff || []).filter((d: any) => d.staffRole === 'DOCTOR' && d.isActive !== false));
     } catch (err: any) {
       setError(err?.message || 'Unable to load hospital appointments.');
     } finally {
@@ -112,6 +117,17 @@ export const HospitalAppointmentsPage: React.FC = () => {
 
   useEffect(() => {
     loadData();
+    const onSync = () => {
+      loadData();
+    };
+    window.addEventListener('careerbridge:sync', onSync);
+    const interval = window.setInterval(() => {
+      loadData();
+    }, 15000);
+    return () => {
+      window.removeEventListener('careerbridge:sync', onSync);
+      window.clearInterval(interval);
+    };
   }, [statusFilter]);
 
   const handleStatusAction = async (id: string, status: string, extra?: Record<string, string>) => {
@@ -120,8 +136,26 @@ export const HospitalAppointmentsPage: React.FC = () => {
     try {
       await api.updateHospitalAppointmentStatus(id, { status, ...extra });
       await loadData();
+      window.dispatchEvent(new CustomEvent('careerbridge:sync', { detail: { scope: 'healthcare' } }));
     } catch (err: any) {
       setError(err?.message || 'Failed to update appointment.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleRescheduleDecision = async (id: string, action: 'APPROVE' | 'REJECT') => {
+    setSaving(true);
+    setError(null);
+    try {
+      await api.reviewHospitalRescheduleDecision(id, {
+        action,
+        rejectionReason: action === 'REJECT' ? 'Requested reschedule slot declined; original confirmed appointment retained.' : undefined,
+      });
+      await loadData();
+      window.dispatchEvent(new CustomEvent('careerbridge:sync', { detail: { scope: 'healthcare' } }));
+    } catch (err: any) {
+      setError(err?.message || 'Failed to review reschedule request.');
     } finally {
       setSaving(false);
     }
@@ -298,6 +332,19 @@ export const HospitalAppointmentsPage: React.FC = () => {
                     <strong>Review Reason:</strong> {appt.failureReason}
                   </p>
                 )}
+                {appt.rescheduleRequestStatus === 'RESCHEDULE_REQUEST_PENDING' && (
+                  <div className="text-[11px] text-sky-900 bg-sky-50 border border-sky-200 px-3 py-2 rounded-xl space-y-1">
+                    <div className="font-bold">
+                      RESCHEDULE_REQUEST_PENDING → Requested: {appt.pendingRescheduleDate} at {appt.pendingRescheduleTime}
+                    </div>
+                    {appt.pendingRescheduleReason && (
+                      <div>Reason: {appt.pendingRescheduleReason}</div>
+                    )}
+                    <div className="text-[10px] text-sky-700">
+                      Original confirmed appointment ({appt.appointmentDate} at {appt.appointmentTime}) remains protected if rejected.
+                    </div>
+                  </div>
+                )}
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[#525666]">
                   <span className="inline-flex items-center gap-1">
                     <Calendar className="w-3.5 h-3.5" /> {appt.appointmentDate}
@@ -328,6 +375,26 @@ export const HospitalAppointmentsPage: React.FC = () => {
                   <Shield className="w-3.5 h-3.5 text-teal-700" />
                   <span>Audit History</span>
                 </button>
+                {appt.rescheduleRequestStatus === 'RESCHEDULE_REQUEST_PENDING' && (
+                  <>
+                    <button
+                      type="button"
+                      disabled={saving}
+                      onClick={() => handleRescheduleDecision(appt.id, 'APPROVE')}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-sky-600 text-white text-xs font-bold hover:bg-sky-700 disabled:opacity-50"
+                    >
+                      <CheckCircle2 className="w-3.5 h-3.5" /> Approve Reschedule
+                    </button>
+                    <button
+                      type="button"
+                      disabled={saving}
+                      onClick={() => handleRescheduleDecision(appt.id, 'REJECT')}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-rose-200 bg-rose-50 text-rose-700 text-xs font-bold hover:bg-rose-100 disabled:opacity-50"
+                    >
+                      <XCircle className="w-3.5 h-3.5" /> Reject Reschedule
+                    </button>
+                  </>
+                )}
                 {(appt.status === 'REQUESTED' || appt.status === 'PENDING' || appt.status === 'RESCHEDULE_REQUESTED') && (
                   <>
                     <button
@@ -428,6 +495,7 @@ export const HospitalAppointmentsPage: React.FC = () => {
                   <input
                     type="date"
                     required
+                    min={todayLocalDate()}
                     value={newAppt.appointmentDate}
                     onChange={(e) => setNewAppt({ ...newAppt, appointmentDate: e.target.value })}
                     className="w-full px-3 py-2 rounded-xl border border-[#E9E4E5] bg-[#FFFCFA]"
@@ -446,14 +514,36 @@ export const HospitalAppointmentsPage: React.FC = () => {
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-bold text-[#243B5A] mb-1">Doctor Name</label>
-                  <input
-                    type="text"
-                    placeholder="e.g. Dr. Kavya Nair"
-                    value={newAppt.doctorName}
-                    onChange={(e) => setNewAppt({ ...newAppt, doctorName: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl border border-[#E9E4E5] bg-[#FFFCFA]"
-                  />
+                  <label className="block text-xs font-bold text-[#243B5A] mb-1">Assigned Doctor</label>
+                  {doctors.length > 0 ? (
+                    <select
+                      value={newAppt.doctorStaffId}
+                      onChange={(e) => {
+                        const doc = doctors.find((d) => d.id === e.target.value);
+                        setNewAppt({
+                          ...newAppt,
+                          doctorStaffId: e.target.value,
+                          doctorName: doc ? doc.fullName : '',
+                        });
+                      }}
+                      className="w-full px-3 py-2 rounded-xl border border-[#E9E4E5] bg-[#FFFCFA]"
+                    >
+                      <option value="">Select hospital doctor...</option>
+                      {doctors.map((d) => (
+                        <option key={d.id} value={d.id}>
+                          {d.fullName} ({d.specialization || 'OB/GYN'})
+                        </option>
+                      ))}
+                    </select>
+                  ) : (
+                    <input
+                      type="text"
+                      placeholder="e.g. Dr. Kavya Nair"
+                      value={newAppt.doctorName}
+                      onChange={(e) => setNewAppt({ ...newAppt, doctorName: e.target.value })}
+                      className="w-full px-3 py-2 rounded-xl border border-[#E9E4E5] bg-[#FFFCFA]"
+                    />
+                  )}
                 </div>
                 <div>
                   <label className="block text-xs font-bold text-[#243B5A] mb-1">Room</label>
@@ -510,6 +600,7 @@ export const HospitalAppointmentsPage: React.FC = () => {
                   <input
                     type="date"
                     required
+                    min={todayLocalDate()}
                     value={rescheduleDate}
                     onChange={(e) => setRescheduleDate(e.target.value)}
                     className="w-full px-3 py-2 rounded-xl border border-[#E9E4E5] bg-[#FFFCFA]"
@@ -528,13 +619,28 @@ export const HospitalAppointmentsPage: React.FC = () => {
               </div>
               <div>
                 <label className="block text-xs font-bold text-[#243B5A] mb-1">Assigned Doctor</label>
-                <input
-                  type="text"
-                  value={rescheduleDoctor}
-                  onChange={(e) => setRescheduleDoctor(e.target.value)}
-                  placeholder="Dr. Kavya Nair"
-                  className="w-full px-3 py-2 rounded-xl border border-[#E9E4E5] bg-[#FFFCFA]"
-                />
+                {doctors.length > 0 ? (
+                  <select
+                    value={rescheduleDoctor}
+                    onChange={(e) => setRescheduleDoctor(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl border border-[#E9E4E5] bg-[#FFFCFA]"
+                  >
+                    <option value="">Keep / select doctor...</option>
+                    {doctors.map((d) => (
+                      <option key={d.id} value={d.fullName}>
+                        {d.fullName} ({d.specialization || 'OB/GYN'})
+                      </option>
+                    ))}
+                  </select>
+                ) : (
+                  <input
+                    type="text"
+                    value={rescheduleDoctor}
+                    onChange={(e) => setRescheduleDoctor(e.target.value)}
+                    placeholder="Dr. Kavya Nair"
+                    className="w-full px-3 py-2 rounded-xl border border-[#E9E4E5] bg-[#FFFCFA]"
+                  />
+                )}
               </div>
               <div>
                 <label className="block text-xs font-bold text-[#243B5A] mb-1">Room / Suite</label>

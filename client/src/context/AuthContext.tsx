@@ -25,6 +25,10 @@ interface AuthContextType {
     otpVerificationToken: string;
     email?: string;
     password?: string;
+    confirmPassword?: string;
+    countryIso?: string;
+    phoneCountryCode?: string;
+    phoneNationalNumber?: string;
   }) => Promise<User>;
   adminLogin: (username: string, password: string) => Promise<User>;
   hospitalLogin: (username: string, password: string) => Promise<{ user: User; hospital: any; mustChangePassword?: boolean }>;

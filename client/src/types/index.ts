@@ -162,6 +162,11 @@ export interface Profile {
   careerGoals?: string | null;
   targetRole?: string | null;
   preferredLocation?: string | null;
+  locationCountry?: string | null;
+  locationState?: string | null;
+  locationCity?: string | null;
+  phoneCountryCode?: string | null;
+  phoneNationalNumber?: string | null;
   workPreference?: 'REMOTE' | 'HYBRID' | 'ONSITE' | 'FLEXIBLE';
   availability?: string | null;
   preferredLearning?: string | null;
@@ -871,4 +876,105 @@ export interface JobReferral {
     };
   };
 }
+
+export interface CareerAiEmploymentItem {
+  company?: string | null;
+  role?: string | null;
+  start_date?: string | null;
+  end_date?: string | null;
+}
+
+export interface CareerAiCandidateData {
+  name?: string | null;
+  email?: string | null;
+  education: string[];
+  total_experience?: string | null;
+  employment_history: CareerAiEmploymentItem[];
+  skills: string[];
+  certifications: string[];
+  projects: string[];
+  career_break_reason?: string | null;
+}
+
+export interface CareerAiHistoricalGap {
+  from?: string | null;
+  to?: string | null;
+  start_date?: string | null;
+  end_date?: string | null;
+  gap_months: number;
+  gap_years: number;
+}
+
+export interface CareerAiCurrentBreak {
+  since_company?: string | null;
+  since_date?: string | null;
+  gap_months: number;
+  gap_years: number;
+}
+
+export interface CareerAiGapAnalysis {
+  number_of_gaps: number;
+  historical_gaps: CareerAiHistoricalGap[];
+  current_break?: CareerAiCurrentBreak | null;
+  total_gap_months?: number;
+  unparsed_periods_count?: number;
+  data_sufficient?: boolean;
+}
+
+export interface CareerAiRecommendedSkill {
+  skill: string;
+  reason: string;
+  priority: 'High' | 'Medium' | 'Low' | string;
+}
+
+export interface CareerAiLearningRoadmapPhase {
+  phase: string;
+  duration: string;
+  topics: string[];
+  practical_projects: string[];
+}
+
+export interface CareerAiGuidance {
+  career_summary: string;
+  identified_experience: string[];
+  existing_skills: string[];
+  missing_skills: string[];
+  recommended_skills: CareerAiRecommendedSkill[];
+  learning_roadmap: CareerAiLearningRoadmapPhase[];
+  recommended_job_roles: string[];
+  resume_improvements: string[];
+  interview_preparation: string[];
+  career_reentry_strategy: string[];
+  final_recommendation: string;
+}
+
+export interface CareerAiReportPayload {
+  schema_version?: string;
+  model?: string;
+  file_type?: string;
+  used_ocr?: boolean;
+  extracted_text_length?: number;
+  candidate_data: CareerAiCandidateData;
+  career_gap_analysis: CareerAiGapAnalysis;
+  skill_gap_benchmark?: Record<string, any>;
+  guidance: CareerAiGuidance;
+  timings_ms?: Record<string, number>;
+  disclaimer?: string;
+}
+
+export interface CareerAiReportRecord {
+  hasReport?: boolean;
+  reportId: string;
+  resumeDocumentId?: string | null;
+  status: string;
+  modelName: string;
+  schemaVersion: string;
+  fileType?: string | null;
+  usedOcr?: boolean;
+  createdAt?: string;
+  updatedAt?: string;
+  report: CareerAiReportPayload | null;
+  document?: any;
+}
+
 

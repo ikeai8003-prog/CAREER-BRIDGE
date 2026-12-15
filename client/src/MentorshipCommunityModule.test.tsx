@@ -16,21 +16,15 @@ describe('CareerBridge – Mentorship & Community Complete Module', () => {
     localStorage.clear();
   });
 
-  it('1. Signup SupportRequirementsStep renders explicit Yes/No Mentorship & Community choice syncing with selectedNeeds', () => {
+  it('1. Signup SupportRequirementsStep renders single Mentorship & Community Support option syncing with selectedNeeds', () => {
     const onToggleNeed = vi.fn();
-    const { rerender } = render(
+    render(
       <SupportRequirementsStep selectedNeeds={[]} onToggleNeed={onToggleNeed} />
     );
 
-    expect(screen.getByText(/Would you like to participate in Mentorship & Community Support\?/i)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: /^Yes$/i }));
-    expect(onToggleNeed).toHaveBeenCalledWith('MENTORSHIP_COMMUNITY');
-
-    onToggleNeed.mockClear();
-    rerender(
-      <SupportRequirementsStep selectedNeeds={['MENTORSHIP_COMMUNITY']} onToggleNeed={onToggleNeed} />
-    );
-    fireEvent.click(screen.getByRole('button', { name: /^No$/i }));
+    const mentorshipButtons = screen.getAllByRole('button', { name: /Mentorship & Community Support/i });
+    expect(mentorshipButtons).toHaveLength(1);
+    fireEvent.click(mentorshipButtons[0]);
     expect(onToggleNeed).toHaveBeenCalledWith('MENTORSHIP_COMMUNITY');
   });
 
@@ -306,13 +300,13 @@ describe('CareerBridge – Mentorship & Community Complete Module', () => {
 
     expect(await screen.findByText(/Weekly interview prep checklist posted./i)).toBeInTheDocument();
     expect(
-      await screen.findByText(/Only verified mentors can send messages in this community\. You can read all updates and guidance shared by mentors\./i)
+      await screen.findByText(/Only mentors assigned to Women in Technology/i)
     ).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /^Send$/i })).not.toBeInTheDocument();
     expect(screen.queryByLabelText(/Attach community chat pictures/i)).not.toBeInTheDocument();
     unmount();
 
-    // Verified Mentor -> Full composer & Send button rendered
+    // Assigned Mentor for THIS community -> Full composer & Send button rendered
     vi.spyOn(api, 'getMe').mockResolvedValue({
       user: { id: 'u-mentor', email: 'priya@corp.com', role: 'RETURNER', profile: { fullName: 'Priya Alumni', isVerifiedMentor: true } },
     } as any);
@@ -321,14 +315,14 @@ describe('CareerBridge – Mentorship & Community Complete Module', () => {
     render(
       <AuthProvider>
         <CommunityWorkspaceView
-          community={{ id: 'c-tech', name: 'Women in Technology', category: 'Tech', isMember: true, memberCount: 10, isCurrentUserVerifiedMentor: true }}
+          community={{ id: 'c-tech', name: 'Women in Technology', category: 'Tech', isMember: true, memberCount: 10, isCurrentUserAssignedMentor: true, canPost: true }}
           onBack={vi.fn()}
           onMembershipChanged={vi.fn()}
         />
       </AuthProvider>
     );
 
-    expect(await screen.findByPlaceholderText(/Message Women in Technology as Verified Mentor/i)).toBeInTheDocument();
+    expect(await screen.findByPlaceholderText(/Message Women in Technology as Assigned Mentor/i)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /^Send$/i })).toBeInTheDocument();
     expect(screen.getByLabelText(/Attach community chat pictures/i)).toBeInTheDocument();
   });
@@ -411,13 +405,13 @@ describe('CareerBridge – Mentorship & Community Complete Module', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /^Discussions$/i }));
     expect(await screen.findByText('Mentor Launch Announcement')).toBeInTheDocument();
-    expect(screen.getByText(/Only verified mentors can create posts, comment, reply, or upload attachments\./i)).toBeInTheDocument();
+    expect(screen.getByText(/Only mentors assigned to Women in Technology/i)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /New Post/i })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /^Reply$/i })).not.toBeInTheDocument();
     expect(screen.queryByPlaceholderText(/Write mentor guidance or reply/i)).not.toBeInTheDocument();
     unmount();
 
-    // Active Verified Mentor -> New Post, Reply & Comment composer displayed
+    // Active Assigned Mentor -> New Post, Reply & Comment composer displayed
     vi.spyOn(api, 'getMe').mockResolvedValue({
       user: { id: 'u-ver', email: 'priya@corp.com', role: 'RETURNER', profile: { fullName: 'Priya Alumni', isVerifiedMentor: true } },
     } as any);
@@ -426,7 +420,7 @@ describe('CareerBridge – Mentorship & Community Complete Module', () => {
     render(
       <AuthProvider>
         <CommunityWorkspaceView
-          community={{ id: 'c-tech', name: 'Women in Technology', category: 'Tech', isMember: true, memberCount: 10, isCurrentUserVerifiedMentor: true }}
+          community={{ id: 'c-tech', name: 'Women in Technology', category: 'Tech', isMember: true, memberCount: 10, isCurrentUserAssignedMentor: true, canPost: true }}
           onBack={vi.fn()}
           onMembershipChanged={vi.fn()}
         />

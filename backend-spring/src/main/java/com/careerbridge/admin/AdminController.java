@@ -1303,39 +1303,131 @@ public class AdminController {
         );
     }
 
-    @PutMapping({"/facilities/{id}/verify", "/healthcare/facilities/{id}/verify"})
+    @GetMapping({"/hospital-registrations", "/healthcare/registrations"})
+    public Map<String, Object> listHospitalRegistrations(
+            @RequestParam(required = false, defaultValue = "ALL") String status,
+            @RequestParam(required = false) String search
+    ) {
+        AuthenticatedUser admin = SecurityUtils.requireCurrentUser();
+        if (!"ADMIN".equalsIgnoreCase(admin.getRole())) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "Only platform administrators can inspect hospital registration requests.");
+        }
+        List<HealthcareFacility> all = facilityRepository.findAllByOrderByCreatedAtDesc();
+        long pendingCount = all.stream().filter(f -> isPendingStatus(f.getVerificationStatus())).count();
+        long approvedCount = all.stream().filter(HealthcareFacility::isVerificationApproved).count();
+        long rejectedCount = all.stream().filter(f -> "REJECTED".equalsIgnoreCase(f.getVerificationStatus())).count();
+
+        String statusFilter = status != null ? status.trim().toUpperCase() : "ALL";
+        String q = search != null ? search.trim().toLowerCase() : "";
+
+        List<Map<String, Object>> registrations = all.stream()
+                .filter(f -> {
+                    if ("ALL".equals(statusFilter)) return true;
+                    if ("PENDING".equals(statusFilter) || "PENDING_APPROVAL".equals(statusFilter)) {
+                        return isPendingStatus(f.getVerificationStatus());
+                    }
+                    if ("APPROVED".equals(statusFilter) || "VERIFIED".equals(statusFilter)) {
+                        return f.isVerificationApproved();
+                    }
+                    return statusFilter.equalsIgnoreCase(f.getVerificationStatus());
+                })
+                .filter(f -> {
+                    if (q.isEmpty()) return true;
+                    return contains(f.getName(), q)
+                            || contains(f.getRegistrationNumber(), q)
+                            || contains(f.getContactPersonName(), q)
+                            || contains(f.getEmail(), q)
+                            || contains(f.getCity(), q);
+                })
+                .map(this::enrichFacility)
+                .toList();
+
+        return Map.of(
+                "registrations", registrations,
+                "summary", Map.of(
+                        "total", all.size(),
+                        "pending", pendingCount,
+                        "approved", approvedCount,
+                        "rejected", rejectedCount
+                )
+        );
+    }
+
+    private boolean isPendingStatus(String s) {
+        return s == null || s.isBlank() || "PENDING".equalsIgnoreCase(s) || "PENDING_APPROVAL".equalsIgnoreCase(s);
+    }
+
+    @RequestMapping(
+            value = {"/facilities/{id}/verify", "/healthcare/facilities/{id}/verify", "/hospital-registrations/{id}/decision"},
+            method = {RequestMethod.PUT, RequestMethod.POST}
+    )
     @Transactional
-    public Map<String, Object> verifyFacility(@PathVariable String id, @RequestBody Map<String, Object> body) {
+    public Map<String, Object> verifyFacility(@PathVariable String id, @RequestBody(required = false) Map<String, Object> body) {
+        AuthenticatedUser admin = SecurityUtils.requireCurrentUser();
+        if (!"ADMIN".equalsIgnoreCase(admin.getRole())) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "Only platform administrators can approve or reject hospital registrations.");
+        }
         HealthcareFacility f = facilityRepository.findById(id)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Facility not found."));
-        String status = str(body.get("verificationStatus"));
-        boolean verified = body.containsKey("isVerified")
+        String status = body != null
+                ? (str(body.get("verificationStatus")) != null ? str(body.get("verificationStatus")) : str(body.get("decision")))
+                : null;
+        boolean verified = body != null && body.containsKey("isVerified")
                 ? Boolean.TRUE.equals(body.get("isVerified"))
-                : !"REJECTED".equalsIgnoreCase(status);
-        String finalStatus = status != null ? status.toUpperCase() : (verified ? "VERIFIED" : "REJECTED");
-        f.setIsVerified("VERIFIED".equalsIgnoreCase(finalStatus));
+                : (status == null || (!"REJECTED".equalsIgnoreCase(status) && !"REJECT".equalsIgnoreCase(status)));
+
+        boolean isApprove = verified || "APPROVED".equalsIgnoreCase(status) || "APPROVE".equalsIgnoreCase(status) || "VERIFIED".equalsIgnoreCase(status);
+        String finalStatus = isApprove ? "APPROVED" : "REJECTED";
+        f.setIsVerified(isApprove);
         f.setVerificationStatus(finalStatus);
-        if ("REJECTED".equalsIgnoreCase(finalStatus)) {
+        if (!isApprove) {
             f.setIsActive(false);
-            f.setRejectionReason(str(body.get("rejectionReason")) != null ? str(body.get("rejectionReason")) : "Verification requirements not met.");
-        } else if ("VERIFIED".equalsIgnoreCase(finalStatus)) {
+            String reason = body != null
+                    ? (str(body.get("rejectionReason")) != null ? str(body.get("rejectionReason")) : str(body.get("reason")))
+                    : null;
+            f.setRejectionReason(reason != null ? reason : "Verification requirements not met.");
+        } else {
             f.setIsActive(true);
             f.setRejectionReason(null);
+            if (f.getOwnerUserId() != null) {
+                userRepository.findById(f.getOwnerUserId()).ifPresent(u -> {
+                    if (!"ACTIVE".equalsIgnoreCase(u.getStatus())) {
+                        u.setStatus("ACTIVE");
+                        userRepository.save(u);
+                    }
+                });
+                staffRepository.findFirstByUserId(f.getOwnerUserId()).ifPresent(s -> {
+                    s.setIsActive(true);
+                    staffRepository.save(s);
+                });
+            }
         }
         facilityRepository.save(f);
 
+        auditService.log(
+                admin.getId(),
+                isApprove ? "HOSPITAL_REGISTRATION_APPROVED" : "HOSPITAL_REGISTRATION_REJECTED",
+                (isApprove ? "Approved hospital registration: " : "Rejected hospital registration: ") + f.getName()
+                        + (!isApprove && f.getRejectionReason() != null ? " — Reason: " + f.getRejectionReason() : "")
+        );
+
         if (f.getOwnerUserId() != null) {
-            notificationService.notifyUser(
+            notificationService.createNotification(
                     f.getOwnerUserId(),
-                    "Hospital Verification: " + finalStatus,
-                    "VERIFIED".equalsIgnoreCase(finalStatus)
-                            ? "Congratulations! Your hospital registration for " + f.getName() + " has been approved by the platform administrator. Full operational access is now enabled."
+                    "HOSPITAL",
+                    "Profile Updates",
+                    isApprove ? "Hospital Registration Approved" : "Hospital Registration Rejected",
+                    isApprove
+                            ? "Congratulations! Your hospital registration for " + f.getName() + " has been approved by the platform administrator. Full operational access and patient hospital association are now enabled."
                             : "Your hospital registration for " + f.getName() + " was reviewed and rejected. Reason: " + (f.getRejectionReason() != null ? f.getRejectionReason() : "Please contact support."),
-                    "HOSPITAL"
+                    isApprove ? "HOSPITAL_REGISTRATION_APPROVED" : "HOSPITAL_REGISTRATION_REJECTED",
+                    f.getId(),
+                    admin.getId(),
+                    "Platform Administrator"
             );
         }
 
-        return Map.of("message", "Hospital verification updated to " + finalStatus, "facility", enrichFacility(f));
+        return Map.of("message", "Hospital registration " + finalStatus.toLowerCase(), "facility", enrichFacility(f));
     }
 
     @DeleteMapping({"/facilities/{id}", "/healthcare/facilities/{id}"})
@@ -1460,9 +1552,19 @@ public class AdminController {
         m.put("isVerified", f.getIsVerified());
         m.put("isActive", f.getIsActive());
         m.put("verificationStatus", f.getVerificationStatus());
+        m.put("isVerificationApproved", f.isVerificationApproved());
+        m.put("profileApprovalStatus", f.getProfileApprovalStatus());
+        m.put("registrationNumber", f.getRegistrationNumber());
+        m.put("contactPersonName", f.getContactPersonName());
+        m.put("state", f.getState());
+        m.put("registrationCertificateUrl", f.getRegistrationCertificateUrl());
+        m.put("verificationDocumentsUrl", f.getVerificationDocumentsUrl());
+        m.put("rejectionReason", f.getRejectionReason());
+        m.put("timezone", f.getTimezone());
         m.put("ownerUserId", f.getOwnerUserId());
         m.put("email", f.getEmail());
         m.put("createdAt", f.getCreatedAt());
+        m.put("updatedAt", f.getUpdatedAt());
 
         User adminUser = null;
         if (f.getOwnerUserId() != null) {
@@ -1498,11 +1600,15 @@ public class AdminController {
     @GetMapping("/profile-revisions")
     public Map<String, Object> listProfileRevisions(
             @RequestParam(required = false, defaultValue = "ALL") String type,
+            @RequestParam(required = false) String organizationType,
             @RequestParam(required = false, defaultValue = "ALL") String status,
             @RequestParam(required = false) String search
     ) {
         SecurityUtils.requireCurrentUser();
-        return profileRevisionService.listRevisionsForAdmin(type, status, search);
+        String effectiveType = (!"ALL".equalsIgnoreCase(type))
+                ? type
+                : (organizationType != null && !organizationType.isBlank() ? organizationType : "ALL");
+        return profileRevisionService.listRevisionsForAdmin(effectiveType, status, search);
     }
 
     @GetMapping("/profile-revisions/{id}")

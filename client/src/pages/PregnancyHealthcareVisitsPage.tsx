@@ -45,6 +45,8 @@ import {
 
 interface PregnancyHealthcareVisitsPageProps {
   onNavigate: (tab: string) => void;
+  viewMode?: 'healthcare' | 'appointments' | 'all';
+  defaultSubTab?: 'appointments' | 'prescriptions' | 'scans' | 'clinical-notes' | 'history' | 'messages' | 'records';
 }
 
 type AppointmentStatusFilter = 'ALL' | 'UPCOMING' | 'PENDING' | 'COMPLETED' | 'CANCELLED';
@@ -106,13 +108,25 @@ const renderWhatsAppTicks = (m: HospitalPatientMessage, isMyMessage: boolean) =>
 
 export const PregnancyHealthcareVisitsPage: React.FC<PregnancyHealthcareVisitsPageProps> = ({
   onNavigate,
+  viewMode = 'all',
+  defaultSubTab,
 }) => {
   const { user } = useAuth();
   const profile = user?.profile;
 
   const [activeSubTab, setActiveSubTab] = useState<
     'appointments' | 'prescriptions' | 'scans' | 'clinical-notes' | 'history' | 'messages' | 'records'
-  >('appointments');
+  >(defaultSubTab || (viewMode === 'healthcare' ? 'prescriptions' : 'appointments'));
+
+  useEffect(() => {
+    if (viewMode === 'appointments') {
+      setActiveSubTab('appointments');
+    } else if (defaultSubTab) {
+      setActiveSubTab(defaultSubTab);
+    } else if (viewMode === 'healthcare' && activeSubTab === 'appointments') {
+      setActiveSubTab('prescriptions');
+    }
+  }, [viewMode, defaultSubTab]);
   const [appointments, setAppointments] = useState<any[]>([]);
   const [medications, setMedications] = useState<any[]>([]);
   const [clinicalNotes, setClinicalNotes] = useState<any[]>([]);
@@ -236,14 +250,9 @@ export const PregnancyHealthcareVisitsPage: React.FC<PregnancyHealthcareVisitsPa
     }
   }, [selectedHospitalForMessages?.id]);
 
-  // Real-time WhatsApp-style polling for delivery and read receipts
+  // Real-time polling for messages without clearing unread badges automatically
   useEffect(() => {
     if (!selectedHospitalForMessages?.id) return;
-
-    if (activeSubTab === 'messages') {
-      // Automatically mark incoming hospital messages as read when viewing conversation
-      api.markAllPatientHospitalMessagesRead(selectedHospitalForMessages.id).catch(() => {});
-    }
 
     const pollInterval = activeSubTab === 'messages' ? 2500 : 8000;
 
@@ -255,14 +264,6 @@ export const PregnancyHealthcareVisitsPage: React.FC<PregnancyHealthcareVisitsPa
         if (refreshed.acknowledgements) {
           setPatientAcknowledgements(refreshed.acknowledgements);
         }
-
-        // Auto-mark incoming hospital messages as read while actively viewing the message window
-        if (activeSubTab === 'messages') {
-          const hasUnreadHospitalMsg = msgs.some((m) => m.senderType === 'HOSPITAL' && !m.isReadByPatient);
-          if (hasUnreadHospitalMsg) {
-            api.markAllPatientHospitalMessagesRead(selectedHospitalForMessages.id).catch(() => {});
-          }
-        }
       } catch (err) {
         // silent fail on background poll
       }
@@ -270,12 +271,6 @@ export const PregnancyHealthcareVisitsPage: React.FC<PregnancyHealthcareVisitsPa
 
     return () => clearInterval(pollTimer);
   }, [activeSubTab, selectedHospitalForMessages?.id]);
-
-  useEffect(() => {
-    if (activeSubTab === 'messages') {
-      messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-    }
-  }, [hospitalMessages, activeSubTab]);
 
   const handleSendMessage = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -436,25 +431,36 @@ export const PregnancyHealthcareVisitsPage: React.FC<PregnancyHealthcareVisitsPa
   const handleExecuteTransfer = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!transferTargetHospitalId || !transferConfirm) {
-      setTransferError('Please select a target hospital and confirm the transfer.');
+      setTransferError('Please select a target hospital and confirm the transfer request.');
+      return;
+    }
+    const reasonText = (transferReason || '').trim();
+    if (reasonText.length < 5) {
+      setTransferError('Transfer reason is required (please enter at least 5 characters explaining why you are switching hospitals).');
       return;
     }
     try {
       setTransferSubmitting(true);
       setTransferError(null);
-      const res = await api.transferHospital({
-        targetHospitalId: transferTargetHospitalId,
-        transferReason: transferReason.trim() || undefined,
-        confirmTransfer: true,
+      await api.createHospitalTransferRequest({
+        toHospitalId: transferTargetHospitalId,
+        transferReason: reasonText,
+        medicalRecordConsent: true,
       });
+      const destHospital = facilities.find((f) => f.id === transferTargetHospitalId)?.name || 'destination hospital';
       setShowTransferModal(false);
       setTransferTargetHospitalId('');
       setTransferReason('');
       setTransferConfirm(false);
-      setActionSuccess(`Hospital care successfully transferred to ${res.patient.assignedHospitalName}!`);
+      setActionSuccess(
+        `Transfer request submitted to ${destHospital} for approval! Your existing care at ${
+          maternalPatient?.assignedHospitalName || 'your current hospital'
+        } remains active until approved.`
+      );
       await loadAllData();
+      window.dispatchEvent(new CustomEvent('careerbridge:sync', { detail: { scope: 'healthcare' } }));
     } catch (err: any) {
-      setTransferError(err?.message || 'Failed to complete hospital transfer.');
+      setTransferError(err?.message || 'Failed to submit hospital transfer request.');
     } finally {
       setTransferSubmitting(false);
     }
@@ -475,6 +481,17 @@ export const PregnancyHealthcareVisitsPage: React.FC<PregnancyHealthcareVisitsPa
 
   useEffect(() => {
     loadAllData();
+    const onSync = () => {
+      loadAllData();
+    };
+    window.addEventListener('careerbridge:sync', onSync);
+    const interval = window.setInterval(() => {
+      loadAllData();
+    }, 15000);
+    return () => {
+      window.removeEventListener('careerbridge:sync', onSync);
+      window.clearInterval(interval);
+    };
   }, []);
 
   const handleRefresh = () => {
@@ -608,10 +625,11 @@ export const PregnancyHealthcareVisitsPage: React.FC<PregnancyHealthcareVisitsPa
 
     // Appointments
     appointments.forEach((appt) => {
+      const fallbackDate = new Date().toLocaleDateString('en-CA');
       list.push({
         id: `appt-${appt.id}`,
         type: 'APPOINTMENT',
-        eventDate: appt.appointmentDate || appt.createdAt?.slice(0, 10) || '2026-01-01',
+        eventDate: appt.appointmentDate || appt.createdAt?.slice(0, 10) || fallbackDate,
         title: appt.purpose || appt.visitType || 'Antenatal Consultation',
         hospitalName: appt.hospitalName || 'Maternity Hospital',
         doctorName: appt.doctorName || 'Consultant Obstetrician',
@@ -634,7 +652,7 @@ export const PregnancyHealthcareVisitsPage: React.FC<PregnancyHealthcareVisitsPa
       list.push({
         id: `med-${med.id}`,
         type: 'PRESCRIPTION',
-        eventDate: med.startDate || med.createdAt?.slice(0, 10) || '2026-01-01',
+        eventDate: med.startDate || med.createdAt?.slice(0, 10) || new Date().toLocaleDateString('en-CA'),
         title: `Prescription: ${med.medicationName || med.medicineName}`,
         hospitalName: med.hospitalName || 'Maternity Hospital',
         doctorName: med.prescribedByName || 'Prescribing Physician',
@@ -653,7 +671,7 @@ export const PregnancyHealthcareVisitsPage: React.FC<PregnancyHealthcareVisitsPa
       list.push({
         id: `scan-${scan.id}`,
         type: 'SCAN',
-        eventDate: scan.scanDate || '2026-01-01',
+        eventDate: scan.scanDate || scan.createdAt?.slice(0, 10) || new Date().toLocaleDateString('en-CA'),
         title: scan.title || 'Diagnostic Ultrasound Scan',
         hospitalName: scan.hospitalName || 'Imaging Center',
         doctorName: scan.radiologistName || 'Attending Radiologist',
@@ -669,7 +687,7 @@ export const PregnancyHealthcareVisitsPage: React.FC<PregnancyHealthcareVisitsPa
       list.push({
         id: `note-${note.id}`,
         type: 'CLINICAL_NOTE',
-        eventDate: note.recordedDate || note.createdAt?.slice(0, 10) || '2026-01-01',
+        eventDate: note.recordedDate || note.createdAt?.slice(0, 10) || new Date().toLocaleDateString('en-CA'),
         title: note.title || 'Clinical Antenatal Note',
         hospitalName: note.hospitalName || 'Maternity Hospital',
         doctorName: note.authorName || 'Attending Obstetrician',
@@ -976,9 +994,10 @@ export const PregnancyHealthcareVisitsPage: React.FC<PregnancyHealthcareVisitsPa
         appointmentTime: rescheduleTime,
         notes: rescheduleNotes.trim() || undefined,
       });
-      setActionSuccess(`Reschedule request submitted for ${rescheduleDate} at ${rescheduleTime}.`);
+      setActionSuccess(`Reschedule request submitted for ${rescheduleDate} at ${rescheduleTime}. Your original appointment remains ${rescheduleTargetAppt.status} until the hospital approves.`);
       setRescheduleTargetAppt(null);
       await loadAllData();
+      window.dispatchEvent(new CustomEvent('careerbridge:sync', { detail: { scope: 'healthcare' } }));
     } catch (err: any) {
       setRescheduleError(err?.message || 'Failed to reschedule appointment.');
     } finally {
@@ -1040,13 +1059,17 @@ export const PregnancyHealthcareVisitsPage: React.FC<PregnancyHealthcareVisitsPa
           <div>
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 text-xs font-semibold backdrop-blur-md mb-3 border border-white/20">
               <HeartHandshake className="w-3.5 h-3.5 text-[#F8E8ED]" />
-              <span>Healthcare Visits & Records Hub</span>
+              <span>{viewMode === 'appointments' ? 'Appointments & Slot Booking' : 'Healthcare & Wellness Hub'}</span>
             </div>
             <h1 className="font-serif text-2xl sm:text-3xl font-bold tracking-tight text-white">
-              Clinical Consultations, Prescriptions & Reports
+              {viewMode === 'appointments'
+                ? 'Doctor Appointments & Consultation Schedule'
+                : 'Healthcare, Hospital Care & Medical Records'}
             </h1>
             <p className="mt-1.5 text-sm text-[#E8F0F8] max-w-2xl">
-              Book consultations, reschedule follow-ups, and review hospital-verified antenatal records in real-time.
+              {viewMode === 'appointments'
+                ? 'View bookable doctor time slots, track appointment confirmations, and request rescheduling safely.'
+                : 'Manage your assigned hospital, prescriptions, diagnostic scans, clinical notes, and hospital messaging.'}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2.5">
@@ -1059,14 +1082,25 @@ export const PregnancyHealthcareVisitsPage: React.FC<PregnancyHealthcareVisitsPa
               <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin' : ''}`} />
               <span>Refresh</span>
             </button>
-            <button
-              type="button"
-              onClick={openBookConsultationModal}
-              className="px-4 py-2.5 rounded-xl bg-white text-[#243B5A] font-bold text-xs hover:bg-[#F8E8ED] transition-all flex items-center gap-1.5 shadow-md"
-            >
-              <Plus className="w-3.5 h-3.5 text-[#A84F70]" />
-              <span>Book Consultation</span>
-            </button>
+            {viewMode === 'healthcare' ? (
+              <button
+                type="button"
+                onClick={() => onNavigate('appointments')}
+                className="px-4 py-2.5 rounded-xl bg-white text-[#243B5A] font-bold text-xs hover:bg-[#F8E8ED] transition-all flex items-center gap-1.5 shadow-md"
+              >
+                <Calendar className="w-3.5 h-3.5 text-[#A84F70]" />
+                <span>Go to Appointments</span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={openBookConsultationModal}
+                className="px-4 py-2.5 rounded-xl bg-white text-[#243B5A] font-bold text-xs hover:bg-[#F8E8ED] transition-all flex items-center gap-1.5 shadow-md"
+              >
+                <Plus className="w-3.5 h-3.5 text-[#A84F70]" />
+                <span>Book Consultation</span>
+              </button>
+            )}
           </div>
         </div>
       </div>
@@ -1252,8 +1286,10 @@ export const PregnancyHealthcareVisitsPage: React.FC<PregnancyHealthcareVisitsPa
         </div>
       )}
 
-      {/* Navigation Sub-Tabs */}
+      {/* Navigation Sub-Tabs (Hidden on dedicated Appointments-only view) */}
+      {viewMode !== 'appointments' && (
       <div className="flex border-b border-[#E9E4E5] gap-2 sm:gap-4 text-xs font-bold text-[#525666] overflow-x-auto pb-0.5">
+        {viewMode === 'all' && (
         <button
           type="button"
           onClick={() => setActiveSubTab('appointments')}
@@ -1266,6 +1302,7 @@ export const PregnancyHealthcareVisitsPage: React.FC<PregnancyHealthcareVisitsPa
           <Calendar className="w-4 h-4" />
           <span>Appointments ({appointments.length})</span>
         </button>
+        )}
 
         <button
           type="button"
@@ -1337,6 +1374,7 @@ export const PregnancyHealthcareVisitsPage: React.FC<PregnancyHealthcareVisitsPa
           )}
         </button>
       </div>
+      )}
 
       {/* Main Tab Content */}
       {loading ? (
@@ -1501,6 +1539,18 @@ export const PregnancyHealthcareVisitsPage: React.FC<PregnancyHealthcareVisitsPa
                         {appt.notes && (
                           <div className="text-[11px] text-[#525666] pt-1 border-t border-[#E9E4E5]/60">
                             <strong>Note:</strong> {appt.notes}
+                          </div>
+                        )}
+                        {appt.rescheduleRequestStatus === 'RESCHEDULE_REQUEST_PENDING' && (
+                          <div className="mt-1.5 p-2 rounded-xl bg-amber-50 border border-amber-200 text-[11px] text-amber-900">
+                            <strong>Reschedule Pending:</strong> Requested{' '}
+                            <strong>{appt.pendingRescheduleDate}</strong> at{' '}
+                            <strong>{appt.pendingRescheduleTime}</strong>. Your original confirmed slot remains active until approved.
+                          </div>
+                        )}
+                        {appt.rescheduleRequestStatus === 'REJECTED' && appt.rescheduleRejectionReason && (
+                          <div className="mt-1.5 p-2 rounded-xl bg-rose-50 border border-rose-200 text-[11px] text-rose-800">
+                            <strong>Previous Reschedule Declined:</strong> {appt.rescheduleRejectionReason}. Original confirmed appointment kept active.
                           </div>
                         )}
                       </div>
@@ -3083,25 +3133,30 @@ export const PregnancyHealthcareVisitsPage: React.FC<PregnancyHealthcareVisitsPa
                       </span>
                     )}
                   </div>
-                  <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
-                    {facilitySlots.map((slot) => (
-                      <button
-                        key={slot.time}
-                        type="button"
-                        disabled={!slot.available}
-                        onClick={() => setBookingTime(slot.time)}
-                        className={`py-2 px-2 rounded-xl text-[11px] font-bold border transition-all ${
-                          !slot.available
-                            ? 'bg-slate-100 text-[#525666] border-slate-200 cursor-not-allowed line-through'
-                            : bookingTime === slot.time
-                            ? 'bg-[#243B5A] text-white border-[#243B5A] shadow-xs'
-                            : 'bg-[#FFFCFA] text-[#243B5A] border-[#E9E4E5] hover:border-[#A84F70]'
-                        }`}
-                      >
-                        {slot.time}
-                      </button>
-                    ))}
-                  </div>
+                  {facilitySlots.filter((s) => s.available).length === 0 ? (
+                    <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900">
+                      No available bookable slots on this date. Please choose another date or doctor.
+                    </div>
+                  ) : (
+                    <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
+                      {facilitySlots
+                        .filter((slot) => slot.available)
+                        .map((slot) => (
+                          <button
+                            key={slot.time}
+                            type="button"
+                            onClick={() => setBookingTime(slot.time)}
+                            className={`py-2 px-2 rounded-xl text-[11px] font-bold border transition-all ${
+                              bookingTime === slot.time
+                                ? 'bg-[#243B5A] text-white border-[#243B5A] shadow-xs'
+                                : 'bg-[#FFFCFA] text-[#243B5A] border-[#E9E4E5] hover:border-[#A84F70]'
+                            }`}
+                          >
+                            {slot.time}
+                          </button>
+                        ))}
+                    </div>
+                  )}
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -3632,25 +3687,30 @@ export const PregnancyHealthcareVisitsPage: React.FC<PregnancyHealthcareVisitsPa
                     </span>
                   )}
                 </div>
-                <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
-                  {rescheduleSlots.map((slot) => (
-                    <button
-                      key={slot.time}
-                      type="button"
-                      disabled={!slot.available}
-                      onClick={() => setRescheduleTime(slot.time)}
-                      className={`py-2 px-2 rounded-xl text-[11px] font-bold border transition-all ${
-                        !slot.available
-                          ? 'bg-slate-100 text-[#525666] border-slate-200 cursor-not-allowed line-through'
-                          : rescheduleTime === slot.time
-                          ? 'bg-[#243B5A] text-white border-[#243B5A] shadow-xs'
-                          : 'bg-[#FFFCFA] text-[#243B5A] border-[#E9E4E5] hover:border-[#A84F70]'
-                      }`}
-                    >
-                      {slot.time}
-                    </button>
-                  ))}
-                </div>
+                {rescheduleSlots.filter((s) => s.available).length === 0 ? (
+                  <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900">
+                    No available time slots remain for this date. Please pick a future date.
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
+                    {rescheduleSlots
+                      .filter((slot) => slot.available)
+                      .map((slot) => (
+                        <button
+                          key={slot.time}
+                          type="button"
+                          onClick={() => setRescheduleTime(slot.time)}
+                          className={`py-2 px-2 rounded-xl text-[11px] font-bold border transition-all ${
+                            rescheduleTime === slot.time
+                              ? 'bg-[#243B5A] text-white border-[#243B5A] shadow-xs'
+                              : 'bg-[#FFFCFA] text-[#243B5A] border-[#E9E4E5] hover:border-[#A84F70]'
+                          }`}
+                        >
+                          {slot.time}
+                        </button>
+                      ))}
+                  </div>
+                )}
               </div>
 
               <div>
@@ -3752,10 +3812,10 @@ export const PregnancyHealthcareVisitsPage: React.FC<PregnancyHealthcareVisitsPa
                     {selectedScanForDetails.scanStatus?.replace(/_/g, ' ') || 'CLEARED NORMAL'}
                   </span>
                   <div className="mt-1.5 font-mono text-xs font-bold text-[#243B5A]">
-                    REPORT REF: #{selectedScanForDetails.id ? selectedScanForDetails.id.slice(0, 8).toUpperCase() : 'SCAN-2026'}
+                    REPORT REF: #{selectedScanForDetails.id ? selectedScanForDetails.id.slice(0, 8).toUpperCase() : 'SCAN-REF'}
                   </div>
                   <div className="text-[10px] text-[#525666]">
-                    Exam Date: {selectedScanForDetails.scanDate || '2026-03-10'}
+                    Exam Date: {selectedScanForDetails.scanDate || 'Not specified'}
                   </div>
                 </div>
               </div>
@@ -4232,7 +4292,7 @@ export const PregnancyHealthcareVisitsPage: React.FC<PregnancyHealthcareVisitsPa
                 <span>Controlled Maternity Care Transfer</span>
               </p>
               <p>
-                You are currently assigned to <strong>{maternalPatient?.assignedHospitalName || 'your current hospital'}</strong>. Reassigning will transfer your active care team, messages, and prescriptions to the new hospital facility and record an audit log in accordance with clinical standards.
+                You are currently assigned to <strong>{maternalPatient?.assignedHospitalName || 'your current hospital'}</strong>. Submitting a transfer request notifies the destination hospital administrator for approval — your existing hospital care remains active until approved.
               </p>
             </div>
 
@@ -4260,15 +4320,23 @@ export const PregnancyHealthcareVisitsPage: React.FC<PregnancyHealthcareVisitsPa
 
               <div>
                 <label className="block text-xs font-bold text-[#243B5A] mb-1">
-                  Reason for Transfer
+                  Reason for Transfer <span className="text-rose-500">*</span>
                 </label>
                 <textarea
                   value={transferReason}
-                  onChange={(e) => setTransferReason(e.target.value)}
-                  placeholder="e.g. Relocation, closer to home, specialist recommendation..."
+                  onChange={(e) => {
+                    setTransferReason(e.target.value);
+                    if (transferError) setTransferError(null);
+                  }}
+                  placeholder="Required: e.g., Relocation to another city, closer to home, specialist recommendation..."
                   rows={2}
+                  required
+                  minLength={5}
                   className="w-full p-3 rounded-2xl border border-[#E9E4E5] bg-[#FFFCFA] text-xs text-[#243B5A] focus:outline-none focus:border-[#A84F70] resize-none"
                 />
+                <p className="text-[11px] text-[#525666] mt-1">
+                  Minimum 5 characters. Shared with the receiving hospital administrator for transfer approval.
+                </p>
               </div>
 
               <label className="flex items-start gap-2.5 p-3 rounded-2xl bg-[#F8E8ED]/40 border border-[#A84F70]/20 cursor-pointer text-xs text-[#243B5A]">
@@ -4280,7 +4348,7 @@ export const PregnancyHealthcareVisitsPage: React.FC<PregnancyHealthcareVisitsPa
                   required
                 />
                 <span>
-                  I confirm that I wish to transfer my maternity care to the selected hospital. I understand all future prescriptions, messages, and appointments will be managed exclusively by the new facility.
+                  I understand this submits a transfer request for approval by the selected hospital, and my care at {maternalPatient?.assignedHospitalName || 'my current hospital'} will remain active until approved.
                 </span>
               </label>
 
@@ -4300,11 +4368,11 @@ export const PregnancyHealthcareVisitsPage: React.FC<PregnancyHealthcareVisitsPa
                 </button>
                 <button
                   type="submit"
-                  disabled={transferSubmitting || !transferTargetHospitalId || !transferConfirm}
+                  disabled={transferSubmitting || !transferTargetHospitalId || !transferConfirm || transferReason.trim().length < 5}
                   className="px-5 py-2.5 rounded-2xl bg-[#0F766E] hover:bg-[#0D625C] text-white text-xs font-bold disabled:opacity-50 flex items-center gap-2 shadow-xs transition-colors"
                 >
                   {transferSubmitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <ArrowRightLeft className="w-4 h-4" />}
-                  <span>Confirm & Transfer Care</span>
+                  <span>Submit Transfer Request</span>
                 </button>
               </div>
             </form>

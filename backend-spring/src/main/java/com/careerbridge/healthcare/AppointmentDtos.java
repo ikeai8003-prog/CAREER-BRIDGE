@@ -31,9 +31,77 @@ public final class AppointmentDtos {
             String notes,
             String approvalType,
             String failureReason,
+            String timezone,
+            Instant scheduledAtUtc,
             Instant createdAt,
-            Instant updatedAt
+            Instant updatedAt,
+            String rescheduleRequestStatus,
+            String pendingRescheduleId,
+            String pendingRescheduleDate,
+            String pendingRescheduleTime,
+            String pendingRescheduleReason,
+            String rescheduleRejectionReason
     ) {
+        public AppointmentDto(
+                String id,
+                String hospitalId,
+                String hospitalName,
+                String hospitalCity,
+                String hospitalAddress,
+                String patientUserId,
+                String patientName,
+                String patientEmail,
+                String patientPhone,
+                Integer gestationalWeeks,
+                String trimester,
+                String doctorStaffId,
+                String doctorName,
+                String appointmentDate,
+                String appointmentTime,
+                String visitType,
+                String purpose,
+                String status,
+                String roomNumber,
+                String notes,
+                String approvalType,
+                String failureReason,
+                String timezone,
+                Instant scheduledAtUtc,
+                Instant createdAt,
+                Instant updatedAt
+        ) {
+            this(id, hospitalId, hospitalName, hospitalCity, hospitalAddress, patientUserId, patientName, patientEmail, patientPhone, gestationalWeeks, trimester, doctorStaffId, doctorName, appointmentDate, appointmentTime, visitType, purpose, status, roomNumber, notes, approvalType, failureReason, timezone, scheduledAtUtc, createdAt, updatedAt, null, null, null, null, null, null);
+        }
+
+        public AppointmentDto(
+                String id,
+                String hospitalId,
+                String hospitalName,
+                String hospitalCity,
+                String hospitalAddress,
+                String patientUserId,
+                String patientName,
+                String patientEmail,
+                String patientPhone,
+                Integer gestationalWeeks,
+                String trimester,
+                String doctorStaffId,
+                String doctorName,
+                String appointmentDate,
+                String appointmentTime,
+                String visitType,
+                String purpose,
+                String status,
+                String roomNumber,
+                String notes,
+                String approvalType,
+                String failureReason,
+                Instant createdAt,
+                Instant updatedAt
+        ) {
+            this(id, hospitalId, hospitalName, hospitalCity, hospitalAddress, patientUserId, patientName, patientEmail, patientPhone, gestationalWeeks, trimester, doctorStaffId, doctorName, appointmentDate, appointmentTime, visitType, purpose, status, roomNumber, notes, approvalType, failureReason, DoctorScheduleHelper.DEFAULT_HOSPITAL_TIMEZONE, null, createdAt, updatedAt);
+        }
+
         public AppointmentDto(
                 String id,
                 String hospitalId,
@@ -57,7 +125,7 @@ public final class AppointmentDtos {
                 Instant createdAt,
                 Instant updatedAt
         ) {
-            this(id, hospitalId, hospitalName, hospitalCity, null, patientUserId, patientName, patientEmail, patientPhone, gestationalWeeks, trimester, doctorStaffId, doctorName, appointmentDate, appointmentTime, visitType, purpose, status, roomNumber, notes, null, null, createdAt, updatedAt);
+            this(id, hospitalId, hospitalName, hospitalCity, null, patientUserId, patientName, patientEmail, patientPhone, gestationalWeeks, trimester, doctorStaffId, doctorName, appointmentDate, appointmentTime, visitType, purpose, status, roomNumber, notes, null, null, DoctorScheduleHelper.DEFAULT_HOSPITAL_TIMEZONE, null, createdAt, updatedAt);
         }
     }
 
@@ -118,8 +186,30 @@ public final class AppointmentDtos {
             String hospitalName,
             String date,
             String doctorStaffId,
-            List<SlotDto> slots
+            String timezone,
+            List<SlotDto> slots,
+            String availabilityMessage
     ) {
+        public SlotAvailabilityResponse(
+                String hospitalId,
+                String hospitalName,
+                String date,
+                String doctorStaffId,
+                String timezone,
+                List<SlotDto> slots
+        ) {
+            this(hospitalId, hospitalName, date, doctorStaffId, timezone, slots, null);
+        }
+
+        public SlotAvailabilityResponse(
+                String hospitalId,
+                String hospitalName,
+                String date,
+                String doctorStaffId,
+                List<SlotDto> slots
+        ) {
+            this(hospitalId, hospitalName, date, doctorStaffId, DoctorScheduleHelper.DEFAULT_HOSPITAL_TIMEZONE, slots, null);
+        }
     }
 
     public record BookAppointmentRequest(

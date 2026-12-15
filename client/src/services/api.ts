@@ -1,4 +1,11 @@
-import { DoctorSummary, HospitalPatientMessage, HospitalMessageAcknowledgement, LearningResource, UserRole } from '../types';
+import {
+  CareerAiReportRecord,
+  DoctorSummary,
+  HospitalPatientMessage,
+  HospitalMessageAcknowledgement,
+  LearningResource,
+  UserRole,
+} from '../types';
 
 const API_BASE = '/api';
 
@@ -85,7 +92,8 @@ class ApiClient {
 
       const err: any = new Error(errorMsg);
       err.status = response.status;
-      err.code = data?.code;
+      err.code = data?.code || data?.errorCode;
+      err.errorCode = data?.errorCode || data?.code;
       err.rejectionReason = data?.rejectionReason;
       err.verificationStatus = data?.verificationStatus;
       throw err;
@@ -134,7 +142,11 @@ class ApiClient {
     return res;
   }
 
-  async sendOtp(phone: string, purpose: 'SIGNUP' | 'LOGIN' = 'SIGNUP') {
+  async sendOtp(
+    phone: string,
+    purpose: 'SIGNUP' | 'LOGIN' = 'SIGNUP',
+    extra?: { countryIso?: string; phoneCountryCode?: string; phoneNationalNumber?: string }
+  ) {
     return this.request<{
       message: string;
       phone: string;
@@ -147,11 +159,16 @@ class ApiClient {
       demoOtp?: string;
     }>('/auth/otp/send', {
       method: 'POST',
-      body: JSON.stringify({ phone, purpose }),
+      body: JSON.stringify({ phone, purpose, ...(extra || {}) }),
     });
   }
 
-  async verifyOtp(phone: string, otp: string, purpose: 'SIGNUP' | 'LOGIN' = 'SIGNUP') {
+  async verifyOtp(
+    phone: string,
+    otp: string,
+    purpose: 'SIGNUP' | 'LOGIN' = 'SIGNUP',
+    extra?: { countryIso?: string; phoneCountryCode?: string; phoneNationalNumber?: string }
+  ) {
     const res = await this.request<{
       message: string;
       verified: boolean;
@@ -161,7 +178,7 @@ class ApiClient {
       user?: any;
     }>('/auth/otp/verify', {
       method: 'POST',
-      body: JSON.stringify({ phone, otp, purpose }),
+      body: JSON.stringify({ phone, otp, purpose, ...(extra || {}) }),
     });
     if (purpose === 'LOGIN' && res.token && res.user) {
       this.persistSession(res.token, res.user);
@@ -175,6 +192,10 @@ class ApiClient {
     otpVerificationToken: string;
     email?: string;
     password?: string;
+    confirmPassword?: string;
+    countryIso?: string;
+    phoneCountryCode?: string;
+    phoneNationalNumber?: string;
   }) {
     const res = await this.request<{ message: string; token: string; user: any }>('/auth/register-mobile', {
       method: 'POST',
@@ -188,8 +209,11 @@ class ApiClient {
     lifeSituation: string;
     selectedNeeds: string[];
     location: string;
+    locationCountry?: string;
+    locationState?: string;
+    locationCity?: string;
     education: string;
-    preferredLanguage: string;
+    preferredLanguage?: string;
     workPreference: string;
     mainGoal?: string;
     privacyAccepted: boolean;
@@ -656,16 +680,226 @@ class ApiClient {
     });
   }
 
-  async getSkillGapAnalysis(targetRole?: string) {
-    return this.request<{ analysis: any }>('/ai/skill-gap', {
+  async getSkillGapAnalysis(targetRole?: string, assessmentResponses?: Array<{ id?: string; skill: string; confidence: string }>) {
+    return this.request<any>('/ai/skill-gap', {
       method: 'POST',
-      body: JSON.stringify({ targetRole }),
+      body: JSON.stringify({ targetRole, assessmentResponses }),
     });
   }
 
   async getInterviewPrep() {
     return this.request<{ questions: any[] }>('/ai/interview-prep', {
       method: 'POST',
+    });
+  }
+
+  // ============================================================================
+  // 8b. LANGGRAPH + GROQ CAREER AI & COACH (SPRING BOOT GATEWAY)
+  // ============================================================================
+
+  async analyzeCareerResume(
+    file: File,
+    options?: { targetRole?: string; lifeSituation?: string; breakReason?: string },
+    onProgress?: (percent: number) => void
+  ): Promise<CareerAiReportRecord> {
+    const formData = new FormData();
+    formData.append('file', file);
+    if (options?.targetRole) formData.append('targetRole', options.targetRole);
+    if (options?.lifeSituation) formData.append('lifeSituation', options.lifeSituation);
+    if (options?.breakReason) formData.append('breakReason', options.breakReason);
+
+    const url =
+      typeof window !== 'undefined' && window.location?.origin && !API_BASE.startsWith('http')
+        ? `${window.location.origin}${API_BASE}/ai/career-analysis`
+        : `${API_BASE}/ai/career-analysis`;
+
+    const isMockedFetch = typeof globalThis !== 'undefined' && Boolean((globalThis.fetch as any)?.mock);
+    const isTestEnv = typeof import.meta !== 'undefined' && (import.meta as any).env?.MODE === 'test';
+    if (onProgress && typeof XMLHttpRequest !== 'undefined' && !isMockedFetch && !isTestEnv) {
+      return new Promise<CareerAiReportRecord>((resolve, reject) => {
+        const xhr = new XMLHttpRequest();
+        xhr.open('POST', url, true);
+        const token = this.getToken();
+        const userEmail = localStorage.getItem('careerbridge_user_email');
+        const userName = localStorage.getItem('careerbridge_user_name');
+        if (token) xhr.setRequestHeader('Authorization', `Bearer ${token}`);
+        if (userEmail) xhr.setRequestHeader('x-user-email', userEmail);
+        if (userName) xhr.setRequestHeader('x-user-name', userName);
+
+        xhr.upload.onprogress = (evt) => {
+          if (evt.lengthComputable) {
+            onProgress(Math.min(90, Math.max(10, Math.round((evt.loaded / evt.total) * 90))));
+          }
+        };
+        xhr.onload = () => {
+          let parsed: any = null;
+          try {
+            parsed = xhr.responseText ? JSON.parse(xhr.responseText) : {};
+          } catch {
+            parsed = null;
+          }
+          if (xhr.status >= 200 && xhr.status < 300) {
+            onProgress(100);
+            resolve((parsed || {}) as CareerAiReportRecord);
+          } else {
+            const msg = parsed?.error || parsed?.message || `HTTP ${xhr.status}: Career AI request failed`;
+            const err: any = new Error(msg);
+            err.status = xhr.status;
+            err.errorCode = parsed?.errorCode || parsed?.code;
+            reject(err);
+          }
+        };
+        xhr.onerror = () => {
+          const err: any = new Error('Network connection interrupted while analyzing resume.');
+          err.status = 503;
+          err.errorCode = 'AI_NETWORK_ERROR';
+          reject(err);
+        };
+        xhr.send(formData);
+      });
+    }
+
+    if (onProgress) onProgress(30);
+    const token = this.getToken();
+    const userEmail = localStorage.getItem('careerbridge_user_email');
+    const userName = localStorage.getItem('careerbridge_user_name');
+    const headers: Record<string, string> = {};
+    if (token) headers['Authorization'] = `Bearer ${token}`;
+    if (userEmail) headers['x-user-email'] = userEmail;
+    if (userName) headers['x-user-name'] = userName;
+
+    let response: Response;
+    try {
+      response = await fetch(url, { method: 'POST', headers, body: formData });
+    } catch (networkErr: any) {
+      const err: any = new Error(networkErr?.message || 'Unable to reach CareerBridge server.');
+      err.status = 503;
+      err.errorCode = 'AI_SERVICE_UNAVAILABLE';
+      throw err;
+    }
+
+    if (onProgress) onProgress(95);
+    const text = await response.text();
+    let data: any = null;
+    if (text && text.trim().length > 0) {
+      try {
+        data = JSON.parse(text);
+      } catch {
+        data = null;
+      }
+    }
+    if (!response.ok) {
+      const msg = data?.error || data?.message || `HTTP ${response.status}: Career AI analysis failed`;
+      const err: any = new Error(msg);
+      err.status = response.status;
+      err.errorCode = data?.errorCode || data?.code;
+      throw err;
+    }
+    if (onProgress) onProgress(100);
+    return (data || {}) as CareerAiReportRecord;
+  }
+
+  async analyzeCareerResumeFromDocument(
+    resumeDocumentId: string,
+    body?: { targetRole?: string; lifeSituation?: string; breakReason?: string }
+  ): Promise<CareerAiReportRecord> {
+    return this.request<CareerAiReportRecord>(
+      `/ai/career-analysis/from-resume/${encodeURIComponent(resumeDocumentId)}`,
+      {
+        method: 'POST',
+        body: JSON.stringify(body || {}),
+      }
+    );
+  }
+
+  async getLatestCareerAiReport(): Promise<CareerAiReportRecord> {
+    return this.request<CareerAiReportRecord>('/ai/career-analysis/latest');
+  }
+
+  async getCareerAiReportById(reportId: string): Promise<CareerAiReportRecord> {
+    return this.request<CareerAiReportRecord>(`/ai/career-analysis/${encodeURIComponent(reportId)}`);
+  }
+
+  async deleteCareerAiReport(reportId: string): Promise<{ message: string; reportId: string }> {
+    return this.request<{ message: string; reportId: string }>(
+      `/ai/career-analysis/${encodeURIComponent(reportId)}`,
+      { method: 'DELETE' }
+    );
+  }
+
+  async applyCareerAiReportSkills(
+    reportId: string,
+    skills: string[]
+  ): Promise<{ message: string; reportId: string; addedSkills: string[]; profile: any }> {
+    return this.request<{ message: string; reportId: string; addedSkills: string[]; profile: any }>(
+      `/ai/career-analysis/${encodeURIComponent(reportId)}/apply-skills`,
+      {
+        method: 'POST',
+        body: JSON.stringify({ skills }),
+      }
+    );
+  }
+
+  async sendGroqCoachAdvice(payload: {
+    message: string;
+    history: Array<{ role: 'user' | 'assistant'; content: string }>;
+  }): Promise<{
+    advice: string;
+    response: string;
+    provider: string;
+    model?: string;
+    suggestions?: string[];
+    focusArea?: string;
+    disclaimer?: string;
+  }> {
+    return this.request('/ai/coach/advice', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  async getGroqInterviewPrep(payload?: {
+    targetRole?: string;
+    breakDuration?: string;
+    breakReason?: string;
+  }): Promise<{
+    targetRole: string;
+    provider: string;
+    model?: string;
+    questions: Array<{ question: string; tip?: string; focusArea?: string; recommendedAnswer?: string; proTips?: string[] }>;
+    disclaimer?: string;
+  }> {
+    return this.request('/ai/coach/interview-prep', {
+      method: 'POST',
+      body: JSON.stringify(payload || {}),
+    });
+  }
+
+  async listMockInterviewSessions() {
+    return this.request<{ sessions: any[] }>('/ai/interview/sessions');
+  }
+
+  async startMockInterviewSession(payload?: { targetRole?: string; maxQuestions?: number }) {
+    return this.request<{ session: any; currentQuestion: any; completed: boolean }>('/ai/interview/sessions/start', {
+      method: 'POST',
+      body: JSON.stringify(payload || {}),
+    });
+  }
+
+  async submitMockInterviewAnswer(sessionId: string, answer: string, finishNow = false) {
+    return this.request<{ session: any; currentQuestion?: any; evaluation?: any; completed: boolean }>(
+      `/ai/interview/sessions/${sessionId}/answer`,
+      {
+        method: 'POST',
+        body: JSON.stringify({ answer, finishNow }),
+      }
+    );
+  }
+
+  async updateMockInterviewConsent(sessionId: string, shareWithHrConsent: boolean) {
+    return this.request<{ message: string; session: any }>(`/ai/interview/sessions/${sessionId}/consent`, {
+      method: 'PUT',
+      body: JSON.stringify({ shareWithHrConsent }),
     });
   }
 
@@ -1028,6 +1262,31 @@ class ApiClient {
     });
   }
 
+  async getAdminHospitalRegistrations(params?: { status?: string; search?: string }) {
+    const query = new URLSearchParams();
+    if (params?.status && params.status !== 'ALL') {
+      query.set('status', params.status);
+    }
+    if (params?.search) {
+      query.set('search', params.search);
+    }
+    const suffix = query.toString() ? `?${query.toString()}` : '';
+    return this.request<{
+      registrations: any[];
+      summary?: { total: number; pending: number; approved: number; rejected: number };
+    }>(`/admin/hospital-registrations${suffix}`);
+  }
+
+  async decideAdminHospitalRegistration(
+    id: string,
+    data: { verificationStatus: 'APPROVED' | 'REJECTED' | 'VERIFIED' | 'PENDING_APPROVAL'; isVerified?: boolean; rejectionReason?: string }
+  ) {
+    return this.request<{ message: string; facility: any }>(`/admin/hospital-registrations/${encodeURIComponent(id)}/decision`, {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    });
+  }
+
   async getAdminMetrics() {
     return this.request<{ metrics: any }>('/admin/metrics');
   }
@@ -1220,21 +1479,67 @@ class ApiClient {
     return this.request<{ categories: string[] }>('/schemes/categories');
   }
 
-  async checkSchemeEligibility(data: {
-    breakReason?: string;
-    breakDurationYears?: number;
-    targetGoal?: string;
-    hasChildrenUnder6?: boolean;
-    qualifications?: string;
-  }) {
+  async checkSchemeEligibility(data: Record<string, any>) {
     return this.request<{
       matches: any[];
-      topRecommendation: any;
-      totalEvaluated: number;
+      allScored?: any[];
+      missingFields?: Array<{ key: string; label: string; type: string; required?: boolean; options?: string[] }>;
+      knownProfileValues?: Record<string, any>;
     }>('/schemes/check-eligibility', {
       method: 'POST',
       body: JSON.stringify(data),
     });
+  }
+
+  async checkSingleSchemeEligibility(schemeId: string, answers: Record<string, any>) {
+    return this.request<{
+      schemeId: string;
+      schemeName: string;
+      eligibilityStatus: 'ELIGIBLE' | 'NOT_ELIGIBLE' | 'ADDITIONAL_INFORMATION_REQUIRED' | 'SCHEME_INACTIVE' | 'SCHEME_EXPIRED';
+      matchPercent: number;
+      missingFields: Array<{ key: string; label: string; type: string; required?: boolean; options?: string[] }>;
+      matchedCriteria: string[];
+      failedCriteria: string[];
+      reason: string;
+    }>(`/schemes/${schemeId}/check-eligibility`, {
+      method: 'POST',
+      body: JSON.stringify(answers),
+    });
+  }
+
+  async getAdminSchemes() {
+    return this.request<{ schemes: any[]; total: number }>('/admin/schemes');
+  }
+
+  async createAdminScheme(payload: any) {
+    return this.request<{ message: string; scheme: any }>('/admin/schemes', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  async updateAdminScheme(id: string, payload: any) {
+    return this.request<{ message: string; scheme: any }>(`/admin/schemes/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  async updateAdminSchemeStatus(id: string, status: 'ACTIVE' | 'INACTIVE' | 'DRAFT') {
+    return this.request<{ message: string; scheme: any }>(`/admin/schemes/${id}/status`, {
+      method: 'PATCH',
+      body: JSON.stringify({ status }),
+    });
+  }
+
+  async deleteAdminScheme(id: string) {
+    return this.request<{ message: string; schemeId: string }>(`/admin/schemes/${id}`, {
+      method: 'DELETE',
+    });
+  }
+
+  async getAdminSchemeAudit(id: string) {
+    return this.request<{ auditLogs: any[] }>(`/admin/schemes/${id}/audit`);
   }
 
   // ============================================================================
@@ -1255,32 +1560,32 @@ class ApiClient {
       dietPlan:
         patient.dietPlan && typeof patient.dietPlan === 'object'
           ? {
-              ...patient.dietPlan,
-              meals: Array.isArray(patient.dietPlan.meals) ? patient.dietPlan.meals : [],
-              restrictedFoods: Array.isArray(patient.dietPlan.restrictedFoods)
-                ? patient.dietPlan.restrictedFoods
-                : [],
-              dietaryTips: Array.isArray(patient.dietPlan.dietaryTips) ? patient.dietPlan.dietaryTips : [],
-              caloricTarget: patient.dietPlan.caloricTarget || 'Pending assessment',
-              proteinTarget: patient.dietPlan.proteinTarget || 'Pending assessment',
-              ironTarget: patient.dietPlan.ironTarget || 'Pending assessment',
-              calciumTarget: patient.dietPlan.calciumTarget || 'Pending assessment',
-              hydrationTarget: patient.dietPlan.hydrationTarget || '3.0 Liters daily',
-              hydrationLogged: patient.dietPlan.hydrationLogged ?? 0,
-              trimesterTarget: patient.dietPlan.trimesterTarget || patient.trimester || 'First Trimester',
-            }
+            ...patient.dietPlan,
+            meals: Array.isArray(patient.dietPlan.meals) ? patient.dietPlan.meals : [],
+            restrictedFoods: Array.isArray(patient.dietPlan.restrictedFoods)
+              ? patient.dietPlan.restrictedFoods
+              : [],
+            dietaryTips: Array.isArray(patient.dietPlan.dietaryTips) ? patient.dietPlan.dietaryTips : [],
+            caloricTarget: patient.dietPlan.caloricTarget || 'Pending assessment',
+            proteinTarget: patient.dietPlan.proteinTarget || 'Pending assessment',
+            ironTarget: patient.dietPlan.ironTarget || 'Pending assessment',
+            calciumTarget: patient.dietPlan.calciumTarget || 'Pending assessment',
+            hydrationTarget: patient.dietPlan.hydrationTarget || '3.0 Liters daily',
+            hydrationLogged: patient.dietPlan.hydrationLogged ?? 0,
+            trimesterTarget: patient.dietPlan.trimesterTarget || patient.trimester || 'First Trimester',
+          }
           : {
-              trimesterTarget: patient.trimester || 'First Trimester',
-              caloricTarget: 'Pending assessment',
-              proteinTarget: 'Pending assessment',
-              ironTarget: 'Pending assessment',
-              calciumTarget: 'Pending assessment',
-              hydrationTarget: '3.0 Liters daily',
-              hydrationLogged: 0,
-              meals: [],
-              restrictedFoods: [],
-              dietaryTips: [],
-            },
+            trimesterTarget: patient.trimester || 'First Trimester',
+            caloricTarget: 'Pending assessment',
+            proteinTarget: 'Pending assessment',
+            ironTarget: 'Pending assessment',
+            calciumTarget: 'Pending assessment',
+            hydrationTarget: '3.0 Liters daily',
+            hydrationLogged: 0,
+            meals: [],
+            restrictedFoods: [],
+            dietaryTips: [],
+          },
       clinicalVitals: patient.clinicalVitals || {
         bloodPressure: '--/--',
         hemoglobin: '--',
@@ -1369,15 +1674,17 @@ class ApiClient {
   }) {
     const res = await this.request<{
       message: string;
-      transferLog: any;
-      patient: any;
+      status?: string;
+      transferRequest?: any;
+      transferLog?: any;
+      patient?: any;
     }>('/healthcare/hospital-transfer', {
       method: 'POST',
       body: JSON.stringify(data),
     });
     return {
       ...res,
-      patient: this.normalizeMaternalPatient(res.patient),
+      patient: res.patient ? this.normalizeMaternalPatient(res.patient) : undefined,
     };
   }
 
@@ -1886,6 +2193,9 @@ class ApiClient {
     contactPersonName?: string;
     email: string;
     phone?: string;
+    countryIso?: string;
+    phoneCountryCode?: string;
+    phoneNationalNumber?: string;
     location?: string;
     city?: string;
     state?: string;
@@ -2103,6 +2413,20 @@ class ApiClient {
     });
   }
 
+  async reviewHospitalRescheduleDecision(
+    id: string,
+    payload: {
+      action: 'APPROVE' | 'REJECT';
+      rejectionReason?: string;
+      notes?: string;
+    }
+  ) {
+    return this.request<{ message: string; appointment: any }>(`/hospital/appointments/${encodeURIComponent(id)}/reschedule-decision`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  }
+
   async getFacilityDoctors(hospitalId: string) {
     return this.request<{ doctors: DoctorSummary[]; total: number }>(`/healthcare/facilities/${encodeURIComponent(hospitalId)}/doctors`);
   }
@@ -2159,7 +2483,7 @@ class ApiClient {
 
   async createHospitalStaff(payload: {
     fullName: string;
-    email: string;
+    email?: string;
     password?: string;
     staffRole: string;
     department?: string;
@@ -2974,7 +3298,7 @@ class ApiClient {
   }
 
   async getMyMentorStatus() {
-    return this.request<{ mentorProfile: any; hasApplication: boolean; isVerified: boolean; history: any[] }>('/mentors/me');
+    return this.request<{ mentorProfile: any; hasApplication: boolean; isVerified: boolean; history: any[]; assignedCommunityIds?: string[] }>('/mentors/me');
   }
 
   async uploadMentorResume(file: File) {
@@ -3222,6 +3546,32 @@ class ApiClient {
     });
   }
 
+  async getAdminCommunityMentors(communityId: string) {
+    return this.request<{ community: any; assignedMentors: any[] }>(
+      `/admin/communities/${encodeURIComponent(communityId)}/mentors`
+    );
+  }
+
+  async assignAdminCommunityMentor(communityId: string, userId: string) {
+    return this.request<{ message: string; mentor: any; assignment: any }>(
+      `/admin/communities/${encodeURIComponent(communityId)}/mentors`,
+      {
+        method: 'POST',
+        body: JSON.stringify({ userId }),
+      }
+    );
+  }
+
+  async removeAdminCommunityMentor(communityId: string, userId: string, reason?: string) {
+    const qs = reason ? `?reason=${encodeURIComponent(reason)}` : '';
+    return this.request<{ message: string; assignment: any }>(
+      `/admin/communities/${encodeURIComponent(communityId)}/mentors/${encodeURIComponent(userId)}${qs}`,
+      {
+        method: 'DELETE',
+      }
+    );
+  }
+
   // =========================================================================
   // SKILL DEVELOPMENT VIDEO MANAGEMENT, HLS STREAMING, YOUTUBE & ANALYTICS
   // =========================================================================
@@ -3284,6 +3634,22 @@ class ApiClient {
 
   async deleteAdminLearningModule(moduleId: string) {
     return this.request<{ message: string }>(`/admin/learning/modules/${moduleId}`, { method: 'DELETE' });
+  }
+
+  async updateAdminModuleAssignment(
+    moduleId: string,
+    payload: {
+      assignmentTitle?: string;
+      assignmentInstructions?: string;
+      assignmentRequired?: boolean;
+      assignmentType?: string;
+      passingQuizScore?: number;
+    }
+  ) {
+    return this.request<{ module: any }>(`/admin/learning/modules/${moduleId}/assignment`, {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    });
   }
 
   async createAdminLearningLesson(moduleId: string, payload: { title: string; description?: string; sortOrder?: number; isRequired?: boolean; lessonType?: string; resourceUrl?: string; supplementaryNotes?: string; durationSeconds?: number }) {
@@ -3446,10 +3812,11 @@ class ApiClient {
   }
 
   // Learner Video Curriculum, Playback, Progress & Engagement
-  async getLearningCurriculum(skillId?: string, search?: string) {
+  async getLearningCurriculum(skillId?: string, search?: string, difficulty?: string) {
     const params = new URLSearchParams();
     if (skillId) params.set('skillId', skillId);
     if (search) params.set('search', search);
+    if (difficulty && difficulty !== 'ALL') params.set('difficulty', difficulty);
     const qs = params.toString() ? `?${params.toString()}` : '';
     return this.request<{ skills: any[]; courses: any[]; dashboard: any }>(`/learning/curriculum${qs}`);
   }
@@ -3542,6 +3909,138 @@ class ApiClient {
       method: 'POST',
       body: JSON.stringify({ selectedOptionIndices }),
     });
+  }
+
+  async markLessonCompleted(lessonId: string, completionType: 'DOCUMENT_READ' | 'ARTICLE_READ' | 'EXTERNAL_COMPLETED' = 'DOCUMENT_READ') {
+    return this.request<{ message: string; lessonCompletion: any; courseProgress: any }>(`/learning/lessons/${lessonId}/complete`, {
+      method: 'POST',
+      body: JSON.stringify({ completionType }),
+    });
+  }
+
+  async submitModuleAssignment(
+    moduleId: string,
+    payload: { selectedOptionIndices?: number[]; submissionText?: string }
+  ) {
+    return this.request<{
+      submission: any;
+      passportGenerated: boolean;
+      passportEntry?: any;
+      courseProgress: any;
+    }>(`/learning/modules/${moduleId}/assignment/submit`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  async getSavedLearningItems() {
+    return this.request<{ savedItems: any[]; courseIds: string[]; resourceIds: number[] }>('/learning/saved');
+  }
+
+  async saveLearningItem(itemType: 'COURSE' | 'RESOURCE', itemId: string | number) {
+    return this.request<{ savedItem: any; savedItems: any[] }>('/learning/saved', {
+      method: 'POST',
+      body: JSON.stringify({ itemType, itemId: String(itemId) }),
+    });
+  }
+
+  async removeSavedLearningItem(itemType: 'COURSE' | 'RESOURCE', itemId: string | number) {
+    return this.request<{ message: string; savedItems: any[] }>(`/learning/saved/${itemType}/${encodeURIComponent(String(itemId))}`, {
+      method: 'DELETE',
+    });
+  }
+}
+
+export interface CareerAiFormattedError {
+  message: string;
+  retryable: boolean;
+  status?: number;
+  errorCode?: string;
+}
+
+export function formatCareerAiError(err: any): CareerAiFormattedError {
+  const status: number | undefined = typeof err?.status === 'number' ? err.status : undefined;
+  const errorCode: string | undefined = err?.errorCode || err?.code;
+  const serverMessage = typeof err?.message === 'string' && err.message.trim() ? err.message.trim() : '';
+
+  switch (status) {
+    case 400:
+      return {
+        message: serverMessage || 'Invalid request or resume file. Please check your file and try again.',
+        retryable: false,
+        status,
+        errorCode,
+      };
+    case 401:
+      return {
+        message: 'Your session has expired. Please sign in again to run AI career analysis.',
+        retryable: false,
+        status,
+        errorCode,
+      };
+    case 403:
+      return {
+        message: 'Only candidate accounts can access private AI career reports and coaching.',
+        retryable: false,
+        status,
+        errorCode,
+      };
+    case 413:
+      return {
+        message: 'The uploaded resume file exceeds the allowed size limit (max 10 MB). Please upload a smaller file.',
+        retryable: false,
+        status,
+        errorCode,
+      };
+    case 415:
+      return {
+        message: 'Unsupported file format. Please upload PDF, DOCX, TXT, PNG, JPG, or JPEG.',
+        retryable: false,
+        status,
+        errorCode,
+      };
+    case 422:
+      return {
+        message: serverMessage || 'No readable text could be extracted from the uploaded file. Try a clearer image or PDF/DOCX.',
+        retryable: true,
+        status,
+        errorCode,
+      };
+    case 429:
+      return {
+        message: 'AI service rate limit reached. Please wait a few seconds and retry.',
+        retryable: true,
+        status,
+        errorCode,
+      };
+    case 502:
+      return {
+        message: serverMessage || 'The AI engine returned an incomplete response and no report was saved. Please retry.',
+        retryable: true,
+        status,
+        errorCode,
+      };
+    case 503:
+      return {
+        message: serverMessage || 'Career AI service is temporarily unavailable. Please retry in a moment.',
+        retryable: true,
+        status,
+        errorCode,
+      };
+    case 504:
+      return {
+        message: 'AI processing timed out before completion. Please retry or use a shorter document.',
+        retryable: true,
+        status,
+        errorCode,
+      };
+    default:
+      return {
+        message: serverMessage || 'Unable to complete AI request right now. Please try again.',
+        retryable: true,
+        status,
+        errorCode,
+      };
   }
 }
 

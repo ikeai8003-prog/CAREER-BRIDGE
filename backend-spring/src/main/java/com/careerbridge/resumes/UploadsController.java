@@ -1,5 +1,6 @@
 package com.careerbridge.resumes;
 
+import com.careerbridge.ai.CareerAiReportRepository;
 import com.careerbridge.config.ApiException;
 import com.careerbridge.infrastructure.DomainEventPublisher;
 import com.careerbridge.infrastructure.ObjectStorageService;
@@ -7,6 +8,8 @@ import com.careerbridge.security.AuthenticatedUser;
 import com.careerbridge.security.SecurityUtils;
 import org.springframework.http.HttpStatus;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -32,15 +35,18 @@ public class UploadsController {
     private final ObjectStorageService objectStorageService;
     private final DomainEventPublisher domainEventPublisher;
     private final ResumeDocumentRepository resumeDocumentRepository;
+    private final CareerAiReportRepository careerAiReportRepository;
 
     public UploadsController(
             ObjectStorageService objectStorageService,
             DomainEventPublisher domainEventPublisher,
-            ResumeDocumentRepository resumeDocumentRepository
+            ResumeDocumentRepository resumeDocumentRepository,
+            CareerAiReportRepository careerAiReportRepository
     ) {
         this.objectStorageService = objectStorageService;
         this.domainEventPublisher = domainEventPublisher;
         this.resumeDocumentRepository = resumeDocumentRepository;
+        this.careerAiReportRepository = careerAiReportRepository;
     }
 
     @PostMapping({"/api/uploads", "/api/uploads/{bucket}"})
@@ -131,8 +137,21 @@ public class UploadsController {
         if (!current.getId().equals(doc.getUserId()) && !"ADMIN".equalsIgnoreCase(current.getRole())) {
             throw new ApiException(HttpStatus.FORBIDDEN, "Not authorized.");
         }
-        objectStorageService.deleteLocalIfExists(doc.getStorageKey());
+        String storageKey = doc.getStorageKey();
+        careerAiReportRepository.deleteByResumeDocumentId(doc.getId());
+        careerAiReportRepository.flush();
         resumeDocumentRepository.delete(doc);
+        resumeDocumentRepository.flush();
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    objectStorageService.deleteLocalIfExists(storageKey);
+                }
+            });
+        } else {
+            objectStorageService.deleteLocalIfExists(storageKey);
+        }
         return Map.of("message", "Resume deleted.");
     }
 

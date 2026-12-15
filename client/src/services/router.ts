@@ -267,6 +267,16 @@ export const getPathForTab = (tab: string): string => {
 export const navigateTo = (tab: string, replace = false): void => {
   if (typeof window === 'undefined') return;
 
+  if ('scrollRestoration' in window.history) {
+    window.history.scrollRestoration = 'manual';
+  }
+
+  window.dispatchEvent(
+    new CustomEvent('careerbridge:before-navigate', {
+      detail: { fromPath: normalizePath(window.location.pathname), scrollY: window.scrollY || 0 },
+    })
+  );
+
   const targetPath = getPathForTab(tab);
   const currentPath = normalizePath(window.location.pathname);
 

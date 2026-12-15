@@ -20,22 +20,19 @@ import {
 import api from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 
-const STAFF_ROLES = ['ALL', 'DOCTOR', 'NURSE', 'NUTRITIONIST', 'RECEPTIONIST', 'HOSPITAL_ADMIN'] as const;
+const STAFF_ROLES = ['DOCTOR'] as const;
 
 const ROLE_BADGE: Record<string, string> = {
-  HOSPITAL_ADMIN: 'bg-[#E8F0F8] text-[#243B5A] border-[#7696B8]/40',
   DOCTOR: 'bg-teal-50 text-teal-800 border-teal-200',
-  NURSE: 'bg-[#F8E8ED] text-[#A84F70] border-[#D58AA0]/40',
-  NUTRITIONIST: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-  RECEPTIONIST: 'bg-amber-50 text-amber-800 border-amber-200',
 };
 
 export const HospitalStaffPage: React.FC = () => {
   const { user } = useAuth();
   const isAdmin = user?.role === 'HOSPITAL_ADMIN' || user?.role === 'ADMIN';
+  const todayLocalDate = () => new Date().toLocaleDateString('en-CA');
 
   const [staff, setStaff] = useState<any[]>([]);
-  const [roleFilter, setRoleFilter] = useState<string>('ALL');
+  const [roleFilter] = useState<string>('DOCTOR');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -195,8 +192,6 @@ export const HospitalStaffPage: React.FC = () => {
 
   const [form, setForm] = useState({
     fullName: '',
-    email: '',
-    password: 'Password123!',
     staffRole: 'DOCTOR',
     department: 'Obstetrics & Gynecology',
     specialization: '',
@@ -241,8 +236,6 @@ export const HospitalStaffPage: React.FC = () => {
       setShowAddModal(false);
       setForm({
         fullName: '',
-        email: '',
-        password: 'Password123!',
         staffRole: 'DOCTOR',
         department: 'Obstetrics & Gynecology',
         specialization: '',
@@ -315,10 +308,10 @@ export const HospitalStaffPage: React.FC = () => {
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
           <div>
             <h1 className="font-playfair text-2xl sm:text-3xl font-bold text-[#243B5A]">
-              Doctors & Staff
+              Doctors &amp; Availability
             </h1>
             <p className="text-sm text-[#525666] mt-1">
-              Manage obstetricians, nurses, nutritionists, and receptionists with role-based access.
+              Add and manage hospital doctor profiles, specializations, qualifications, and consultation availability.
             </p>
           </div>
           {isAdmin && (
@@ -328,26 +321,15 @@ export const HospitalStaffPage: React.FC = () => {
               className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#243B5A] text-white text-xs font-bold hover:bg-[#1B2E46] transition-colors shrink-0"
             >
               <UserPlus className="w-4 h-4" />
-              <span>Add Doctor / Staff</span>
+              <span>Add Doctor</span>
             </button>
           )}
         </div>
 
-        <div className="mt-5 flex flex-wrap gap-2">
-          {STAFF_ROLES.map((role) => (
-            <button
-              key={role}
-              type="button"
-              onClick={() => setRoleFilter(role)}
-              className={`px-3.5 py-1.5 rounded-xl text-xs font-bold border transition-colors ${
-                roleFilter === role
-                  ? 'bg-[#243B5A] text-white border-[#243B5A]'
-                  : 'bg-[#FFFCFA] text-[#525666] border-[#E9E4E5] hover:text-[#243B5A]'
-              }`}
-            >
-              {role.replace('_', ' ')}
-            </button>
-          ))}
+        <div className="mt-4 p-3 rounded-2xl bg-[#FFFCFA] border border-[#E9E4E5] text-xs text-[#525666] flex items-center justify-between">
+          <span>
+            Showing active doctor profiles ({staff.length}). Doctors are managed centrally by Hospital Administration without individual login accounts.
+          </span>
         </div>
       </div>
 
@@ -487,58 +469,21 @@ export const HospitalStaffPage: React.FC = () => {
       {showAddModal && (
         <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
           <div className="bg-white rounded-3xl border border-[#E9E4E5] max-w-lg w-full p-6 space-y-4 shadow-xl">
-            <h2 className="font-playfair text-xl font-bold text-[#243B5A]">Onboard Doctor / Staff</h2>
+            <h2 className="font-playfair text-xl font-bold text-[#243B5A]">Add Doctor Profile</h2>
+            <p className="text-xs text-[#525666]">
+              Doctor profiles do not create individual login credentials; appointments and patient messages are managed by the Hospital Admin.
+            </p>
             <form onSubmit={handleAddSubmit} className="space-y-3 text-sm">
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-bold text-[#243B5A] mb-1">Full Name</label>
-                  <input
-                    type="text"
-                    required
-                    value={form.fullName}
-                    onChange={(e) => setForm({ ...form, fullName: e.target.value })}
-                    placeholder="Dr. Meera Iyer"
-                    className="w-full px-3 py-2 rounded-xl border border-[#E9E4E5] bg-[#FFFCFA]"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-bold text-[#243B5A] mb-1">Role</label>
-                  <select
-                    value={form.staffRole}
-                    onChange={(e) => setForm({ ...form, staffRole: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl border border-[#E9E4E5] bg-[#FFFCFA]"
-                  >
-                    <option value="DOCTOR">Doctor</option>
-                    <option value="NURSE">Nurse</option>
-                    <option value="NUTRITIONIST">Nutritionist</option>
-                    <option value="RECEPTIONIST">Receptionist</option>
-                    <option value="HOSPITAL_ADMIN">Hospital Admin</option>
-                  </select>
-                </div>
-              </div>
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-bold text-[#243B5A] mb-1">Work Email</label>
-                  <input
-                    type="email"
-                    required
-                    value={form.email}
-                    onChange={(e) => setForm({ ...form, email: e.target.value })}
-                    placeholder="meera.iyer@hospital.org"
-                    className="w-full px-3 py-2 rounded-xl border border-[#E9E4E5] bg-[#FFFCFA]"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-bold text-[#243B5A] mb-1">Initial Password</label>
-                  <input
-                    type="password"
-                    required
-                    minLength={6}
-                    value={form.password}
-                    onChange={(e) => setForm({ ...form, password: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl border border-[#E9E4E5] bg-[#FFFCFA]"
-                  />
-                </div>
+              <div>
+                <label className="block text-xs font-bold text-[#243B5A] mb-1">Doctor Full Name</label>
+                <input
+                  type="text"
+                  required
+                  value={form.fullName}
+                  onChange={(e) => setForm({ ...form, fullName: e.target.value })}
+                  placeholder="Dr. Meera Iyer"
+                  className="w-full px-3 py-2 rounded-xl border border-[#E9E4E5] bg-[#FFFCFA]"
+                />
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
@@ -673,7 +618,7 @@ export const HospitalStaffPage: React.FC = () => {
                   disabled={saving}
                   className="px-5 py-2 rounded-xl bg-[#243B5A] text-white text-xs font-bold hover:bg-[#1B2E46] disabled:opacity-50"
                 >
-                  {saving ? 'Onboarding...' : 'Create Staff Account'}
+                  {saving ? 'Saving...' : 'Save Doctor Profile'}
                 </button>
               </div>
             </form>
@@ -685,7 +630,7 @@ export const HospitalStaffPage: React.FC = () => {
       {editTarget && (
         <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
           <div className="bg-white rounded-3xl border border-[#E9E4E5] max-w-lg w-full p-6 space-y-4 shadow-xl max-h-[90vh] overflow-y-auto">
-            <h2 className="font-playfair text-xl font-bold text-[#243B5A]">Edit Staff Member</h2>
+            <h2 className="font-playfair text-xl font-bold text-[#243B5A]">Edit Doctor Profile</h2>
             <form onSubmit={handleEditSubmit} className="space-y-3 text-sm">
               <div>
                 <label className="block text-xs font-bold text-[#243B5A] mb-1">Full Name</label>
@@ -697,30 +642,14 @@ export const HospitalStaffPage: React.FC = () => {
                   className="w-full px-3 py-2 rounded-xl border border-[#E9E4E5] bg-[#FFFCFA]"
                 />
               </div>
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-bold text-[#243B5A] mb-1">Role</label>
-                  <select
-                    value={editTarget.staffRole}
-                    onChange={(e) => setEditTarget({ ...editTarget, staffRole: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl border border-[#E9E4E5] bg-[#FFFCFA]"
-                  >
-                    <option value="DOCTOR">Doctor</option>
-                    <option value="NURSE">Nurse</option>
-                    <option value="NUTRITIONIST">Nutritionist</option>
-                    <option value="RECEPTIONIST">Receptionist</option>
-                    <option value="HOSPITAL_ADMIN">Hospital Admin</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-xs font-bold text-[#243B5A] mb-1">Department</label>
-                  <input
-                    type="text"
-                    value={editTarget.department || ''}
-                    onChange={(e) => setEditTarget({ ...editTarget, department: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl border border-[#E9E4E5] bg-[#FFFCFA]"
-                  />
-                </div>
+              <div>
+                <label className="block text-xs font-bold text-[#243B5A] mb-1">Department</label>
+                <input
+                  type="text"
+                  value={editTarget.department || ''}
+                  onChange={(e) => setEditTarget({ ...editTarget, department: e.target.value })}
+                  className="w-full px-3 py-2 rounded-xl border border-[#E9E4E5] bg-[#FFFCFA]"
+                />
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
@@ -1165,6 +1094,7 @@ export const HospitalStaffPage: React.FC = () => {
                   <div className="pt-2 flex flex-wrap items-center gap-2 border-t border-[#E9E4E5]/70">
                     <input
                       type="date"
+                      min={todayLocalDate()}
                       value={newLeaveDate}
                       onChange={(e) => setNewLeaveDate(e.target.value)}
                       className="px-2.5 py-1.5 rounded-lg border border-[#E9E4E5] bg-white text-xs"
@@ -1223,6 +1153,7 @@ export const HospitalStaffPage: React.FC = () => {
                   <div className="pt-2 flex flex-wrap items-center gap-2 border-t border-[#E9E4E5]/70">
                     <input
                       type="date"
+                      min={todayLocalDate()}
                       value={newBlockDate}
                       onChange={(e) => setNewBlockDate(e.target.value)}
                       className="px-2.5 py-1.5 rounded-lg border border-[#E9E4E5] bg-white text-xs"

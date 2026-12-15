@@ -235,8 +235,17 @@ export const AdminLearningVideoPanel: React.FC = () => {
   // Forms for Skill -> Course -> Module -> Lesson
   const [skillName, setSkillName] = useState('');
   const [courseForm, setCourseForm] = useState({ title: '', skillId: '', description: '', difficulty: 'Beginner', duration: '4 Hours' });
+  const [editingCourse, setEditingCourse] = useState<any | null>(null);
+  const [assignmentModalModule, setAssignmentModalModule] = useState<any | null>(null);
+  const [assignmentForm, setAssignmentForm] = useState({
+    assignmentTitle: '',
+    assignmentInstructions: '',
+    assignmentRequired: true,
+    assignmentType: 'QUIZ',
+    passingQuizScore: 70,
+  });
   const [moduleDrafts, setModuleDrafts] = useState<Record<string, { title: string; passingQuizScore: number }>>({});
-  const [lessonDrafts, setLessonDrafts] = useState<Record<string, { title: string; isRequired: boolean }>>({});
+  const [lessonDrafts, setLessonDrafts] = useState<Record<string, { title: string; isRequired: boolean; lessonType?: string }>>({});
 
   // Video Modal State
   const [activeLessonForVideo, setActiveLessonForVideo] = useState<any | null>(null);
@@ -430,6 +439,55 @@ export const AdminLearningVideoPanel: React.FC = () => {
     }
   };
 
+  const handleSaveCourseEdit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingCourse) return;
+    try {
+      await api.updateAdminLearningCourse(editingCourse.id, {
+        title: editingCourse.title,
+        description: editingCourse.description,
+        difficulty: editingCourse.difficulty,
+        duration: editingCourse.duration,
+        skillId: editingCourse.skillId || '',
+      });
+      setBanner({ type: 'success', text: `Course "${editingCourse.title}" updated (${editingCourse.difficulty}).` });
+      setEditingCourse(null);
+      await loadHierarchy();
+    } catch (err: any) {
+      setBanner({ type: 'error', text: err?.message || 'Failed to update course.' });
+    }
+  };
+
+  const openAssignmentConfig = (mod: any) => {
+    setAssignmentModalModule(mod);
+    setAssignmentForm({
+      assignmentTitle: mod.assignmentTitle || `${mod.title} Verified Assessment`,
+      assignmentInstructions: mod.assignmentInstructions || '',
+      assignmentRequired: mod.assignmentRequired !== false,
+      assignmentType: mod.assignmentType || 'QUIZ',
+      passingQuizScore: mod.passingQuizScore || 70,
+    });
+  };
+
+  const handleSaveAssignmentConfig = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!assignmentModalModule) return;
+    try {
+      await api.updateAdminModuleAssignment(assignmentModalModule.id, {
+        assignmentTitle: assignmentForm.assignmentTitle.trim(),
+        assignmentInstructions: assignmentForm.assignmentInstructions.trim(),
+        assignmentRequired: assignmentForm.assignmentRequired,
+        assignmentType: assignmentForm.assignmentType,
+        passingQuizScore: Number(assignmentForm.passingQuizScore) || 70,
+      });
+      setBanner({ type: 'success', text: `Assignment settings updated for "${assignmentModalModule.title}".` });
+      setAssignmentModalModule(null);
+      await loadHierarchy();
+    } catch (err: any) {
+      setBanner({ type: 'error', text: err?.message || 'Failed to save module assignment settings.' });
+    }
+  };
+
   const handleCreateModule = async (courseId: string) => {
     const draft = moduleDrafts[courseId];
     if (!draft?.title?.trim()) return;
@@ -453,9 +511,9 @@ export const AdminLearningVideoPanel: React.FC = () => {
       await api.createAdminLearningLesson(moduleId, {
         title: draft.title.trim(),
         isRequired: draft.isRequired !== false,
-        lessonType: 'VIDEO',
+        lessonType: draft.lessonType || 'VIDEO',
       });
-      setLessonDrafts((prev) => ({ ...prev, [moduleId]: { title: '', isRequired: true } }));
+      setLessonDrafts((prev) => ({ ...prev, [moduleId]: { title: '', isRequired: true, lessonType: 'VIDEO' } }));
       await loadHierarchy();
     } catch (err: any) {
       setBanner({ type: 'error', text: err?.message || 'Failed to add lesson.' });
@@ -644,7 +702,7 @@ export const AdminLearningVideoPanel: React.FC = () => {
 
             <form onSubmit={handleCreateCourse} className="lg:col-span-8 p-4 rounded-2xl bg-[#FFFCFA] border border-[#E9E4E5] space-y-2.5 text-xs">
               <div className="font-bold text-[#243B5A]">2. Create Structured Video Course</div>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <div className="grid grid-cols-1 sm:grid-cols-4 gap-2">
                 <input
                   type="text"
                   value={courseForm.title}
@@ -663,6 +721,18 @@ export const AdminLearningVideoPanel: React.FC = () => {
                       {s.name}
                     </option>
                   ))}
+                </select>
+                <select
+                  aria-label="Course difficulty"
+                  value={courseForm.difficulty}
+                  onChange={(e) => setCourseForm({ ...courseForm, difficulty: e.target.value })}
+                  className="p-2 rounded-xl border border-[#E9E4E5] bg-white font-semibold"
+                >
+                  <option value="Beginner">Beginner</option>
+                  <option value="Easy">Easy</option>
+                  <option value="Intermediate">Intermediate</option>
+                  <option value="Advanced">Advanced</option>
+                  <option value="Expert">Expert</option>
                 </select>
                 <button type="submit" className="px-4 py-2 rounded-xl bg-[#A84F70] text-white font-bold">
                   Create Course
@@ -690,6 +760,9 @@ export const AdminLearningVideoPanel: React.FC = () => {
                     <div>
                       <div className="flex items-center gap-2">
                         <span className="font-serif font-bold text-[#243B5A] text-base">{c.title}</span>
+                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-50 text-amber-900 border border-amber-200">
+                          {c.difficulty || 'Beginner'}
+                        </span>
                         {c.skillName && (
                           <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#E8F0F8] text-[#243B5A]">
                             {c.skillName}
@@ -714,15 +787,32 @@ export const AdminLearningVideoPanel: React.FC = () => {
                         <Plus className="w-3.5 h-3.5" /> Module
                       </button>
                       {isAdmin && (
-                        <button
-                          type="button"
-                          onClick={() => setConfirmDeleteTarget({ type: 'course', id: c.id, title: c.title })}
-                          aria-label={`Delete course ${c.title}`}
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => setEditingCourse({
+                              id: c.id,
+                              title: c.title,
+                              description: c.description || '',
+                              difficulty: c.difficulty || 'Beginner',
+                              duration: c.duration || '4 Hours',
+                              skillId: c.skillId || '',
+                            })}
+                            aria-label={`Edit course ${c.title}`}
+                            className="px-3 py-2 rounded-xl border border-[#E9E4E5] bg-white text-[#243B5A] hover:bg-slate-50 font-bold inline-flex items-center gap-1"
+                          >
+                            <Edit2 className="w-3.5 h-3.5" /> Edit Course
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setConfirmDeleteTarget({ type: 'course', id: c.id, title: c.title })}
+                            aria-label={`Delete course ${c.title}`}
                           title={`Delete course ${c.title}`}
                           className="px-3 py-2 rounded-xl border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100 font-bold inline-flex items-center gap-1"
                         >
                           <Trash2 className="w-3.5 h-3.5" /> Delete Course
                         </button>
+                        </>
                       )}
                     </div>
                   </div>
@@ -747,6 +837,13 @@ export const AdminLearningVideoPanel: React.FC = () => {
                               <div className="flex flex-wrap items-center gap-2 text-xs">
                                 <button
                                   type="button"
+                                  onClick={() => openAssignmentConfig(mod)}
+                                  className="px-3 py-1.5 rounded-xl border border-[#E9E4E5] text-[#243B5A] font-bold inline-flex items-center gap-1"
+                                >
+                                  Assignment ({mod.assignmentRequired ? `Req • ${mod.passingQuizScore}%` : 'Optional'})
+                                </button>
+                                <button
+                                  type="button"
                                   onClick={() => openPracticeManager(mod)}
                                   className="px-3 py-1.5 rounded-xl border border-[#E9E4E5] text-[#243B5A] font-bold inline-flex items-center gap-1"
                                 >
@@ -760,6 +857,17 @@ export const AdminLearningVideoPanel: React.FC = () => {
                                   placeholder="New lesson title..."
                                   className="p-1.5 rounded-xl border border-[#E9E4E5]"
                                 />
+                                <select
+                                  aria-label="New lesson type"
+                                  value={lDraft.lessonType || 'VIDEO'}
+                                  onChange={(e) => setLessonDrafts((prev) => ({ ...prev, [mod.id]: { ...lDraft, lessonType: e.target.value } }))}
+                                  className="p-1.5 rounded-xl border border-[#E9E4E5] bg-white"
+                                >
+                                  <option value="VIDEO">Video</option>
+                                  <option value="DOCUMENT">Document</option>
+                                  <option value="ARTICLE">Article</option>
+                                  <option value="EXTERNAL_LINK">External Link</option>
+                                </select>
                                 <label className="inline-flex items-center gap-1 text-[11px] font-semibold">
                                   <input
                                     type="checkbox"
@@ -1584,6 +1692,148 @@ export const AdminLearningVideoPanel: React.FC = () => {
               )}
             </div>
           </div>
+        </div>
+      )}
+
+      {editingCourse && (
+        <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+          <form onSubmit={handleSaveCourseEdit} className="bg-white rounded-3xl max-w-lg w-full p-6 space-y-4 border border-[#E9E4E5] shadow-xl text-xs">
+            <div className="flex items-center justify-between border-b border-[#E9E4E5] pb-3">
+              <h4 className="font-serif font-bold text-base text-[#243B5A]">Edit Structured Course</h4>
+              <button type="button" onClick={() => setEditingCourse(null)}>
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div>
+              <label className="block font-bold text-[#243B5A] mb-1">Course Title</label>
+              <input
+                type="text"
+                required
+                value={editingCourse.title}
+                onChange={(e) => setEditingCourse({ ...editingCourse, title: e.target.value })}
+                className="w-full p-2.5 rounded-xl border border-[#E9E4E5]"
+              />
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block font-bold text-[#243B5A] mb-1">Difficulty</label>
+                <select
+                  aria-label="Edit course difficulty"
+                  value={editingCourse.difficulty}
+                  onChange={(e) => setEditingCourse({ ...editingCourse, difficulty: e.target.value })}
+                  className="w-full p-2.5 rounded-xl border border-[#E9E4E5] bg-white font-semibold"
+                >
+                  <option value="Beginner">Beginner</option>
+                  <option value="Easy">Easy</option>
+                  <option value="Intermediate">Intermediate</option>
+                  <option value="Advanced">Advanced</option>
+                  <option value="Expert">Expert</option>
+                </select>
+              </div>
+              <div>
+                <label className="block font-bold text-[#243B5A] mb-1">Duration</label>
+                <input
+                  type="text"
+                  value={editingCourse.duration}
+                  onChange={(e) => setEditingCourse({ ...editingCourse, duration: e.target.value })}
+                  className="w-full p-2.5 rounded-xl border border-[#E9E4E5]"
+                />
+              </div>
+            </div>
+            <div>
+              <label className="block font-bold text-[#243B5A] mb-1">Description</label>
+              <textarea
+                rows={3}
+                value={editingCourse.description}
+                onChange={(e) => setEditingCourse({ ...editingCourse, description: e.target.value })}
+                className="w-full p-2.5 rounded-xl border border-[#E9E4E5]"
+              />
+            </div>
+            <div className="flex justify-end gap-2">
+              <button type="button" onClick={() => setEditingCourse(null)} className="px-4 py-2 rounded-xl border border-[#E9E4E5] font-bold">
+                Cancel
+              </button>
+              <button type="submit" className="px-4 py-2 rounded-xl bg-[#243B5A] text-white font-bold">
+                Save Course Changes
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {assignmentModalModule && (
+        <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+          <form onSubmit={handleSaveAssignmentConfig} className="bg-white rounded-3xl max-w-lg w-full p-6 space-y-4 border border-[#E9E4E5] shadow-xl text-xs">
+            <div className="flex items-center justify-between border-b border-[#E9E4E5] pb-3">
+              <h4 className="font-serif font-bold text-base text-[#243B5A]">
+                Module Assignment & Verified Passport Threshold
+              </h4>
+              <button type="button" onClick={() => setAssignmentModalModule(null)}>
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div>
+              <label className="block font-bold text-[#243B5A] mb-1">Assignment Title</label>
+              <input
+                type="text"
+                required
+                value={assignmentForm.assignmentTitle}
+                onChange={(e) => setAssignmentForm({ ...assignmentForm, assignmentTitle: e.target.value })}
+                className="w-full p-2.5 rounded-xl border border-[#E9E4E5]"
+              />
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block font-bold text-[#243B5A] mb-1">Assessment Type</label>
+                <select
+                  value={assignmentForm.assignmentType}
+                  onChange={(e) => setAssignmentForm({ ...assignmentForm, assignmentType: e.target.value })}
+                  className="w-full p-2.5 rounded-xl border border-[#E9E4E5] bg-white"
+                >
+                  <option value="QUIZ">Multiple-Choice Quiz</option>
+                  <option value="PRACTICAL">Written / Practical Submission</option>
+                  <option value="PROJECT">Capstone Project</option>
+                </select>
+              </div>
+              <div>
+                <label className="block font-bold text-[#243B5A] mb-1">Passing Score (%)</label>
+                <input
+                  type="number"
+                  min={1}
+                  max={100}
+                  value={assignmentForm.passingQuizScore}
+                  onChange={(e) => setAssignmentForm({ ...assignmentForm, passingQuizScore: Number(e.target.value) })}
+                  className="w-full p-2.5 rounded-xl border border-[#E9E4E5]"
+                />
+              </div>
+            </div>
+            <label className="inline-flex items-center gap-2 font-semibold text-[#243B5A]">
+              <input
+                type="checkbox"
+                checked={assignmentForm.assignmentRequired}
+                onChange={(e) => setAssignmentForm({ ...assignmentForm, assignmentRequired: e.target.checked })}
+              />
+              <span>Required for module/course completion & auto Verified Passport generation</span>
+            </label>
+            <div>
+              <label className="block font-bold text-[#243B5A] mb-1">Instructions</label>
+              <textarea
+                rows={3}
+                value={assignmentForm.assignmentInstructions}
+                onChange={(e) => setAssignmentForm({ ...assignmentForm, assignmentInstructions: e.target.value })}
+                placeholder="Instructions or grading criteria..."
+                className="w-full p-2.5 rounded-xl border border-[#E9E4E5]"
+              />
+            </div>
+            <div className="flex justify-end gap-2">
+              <button type="button" onClick={() => setAssignmentModalModule(null)} className="px-4 py-2 rounded-xl border border-[#E9E4E5] font-bold">
+                Cancel
+              </button>
+              <button type="submit" className="px-4 py-2 rounded-xl bg-[#A84F70] text-white font-bold">
+                Save Assignment Config
+              </button>
+            </div>
+          </form>
         </div>
       )}
 

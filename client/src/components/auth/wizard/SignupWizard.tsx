@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { ArrowLeft, ArrowRight, CheckCircle2, AlertCircle } from 'lucide-react';
 import { useAuth } from '../../../context/AuthContext';
 import api from '../../../services/api';
@@ -8,6 +8,7 @@ import { LifeSituationStep } from './LifeSituationStep';
 import { SupportRequirementsStep } from './SupportRequirementsStep';
 import { BasicPreferencesStep } from './BasicPreferencesStep';
 import { SignupReviewStep } from './SignupReviewStep';
+import { StructuredLocationValue } from '../DynamicLocationSelector';
 
 interface SignupWizardProps {
   initialStep?: number;
@@ -36,8 +37,13 @@ export const SignupWizard: React.FC<SignupWizardProps> = ({
 
   const [selectedNeeds, setSelectedNeeds] = useState<string[]>([]);
   const [location, setLocation] = useState(user?.profile?.preferredLocation || '');
-  const [education, setEducation] = useState(user?.profile?.education || 'UNDERGRADUATE');
-  const [preferredLanguage, setPreferredLanguage] = useState(user?.profile?.preferredLanguage || 'en');
+  const [locationMeta, setLocationMeta] = useState<StructuredLocationValue>({
+    formatted: user?.profile?.preferredLocation || '',
+    countryName: user?.profile?.locationCountry || '',
+    stateName: user?.profile?.locationState || '',
+    cityName: user?.profile?.locationCity || '',
+  });
+  const [education, setEducation] = useState(user?.profile?.education || '');
   const [workPreference, setWorkPreference] = useState<string>(user?.profile?.workPreference || 'HYBRID');
   const [mainGoal, setMainGoal] = useState(user?.profile?.careerGoals || '');
   const [privacyAccepted, setPrivacyAccepted] = useState(false);
@@ -45,6 +51,18 @@ export const SignupWizard: React.FC<SignupWizardProps> = ({
 
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const wizardRootRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const scrollParent = wizardRootRef.current?.closest('.overflow-y-auto') as HTMLElement | null;
+    if (scrollParent) {
+      scrollParent.scrollTop = 0;
+    }
+    if (typeof window !== 'undefined') {
+      window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+    }
+  }, [step]);
 
   useEffect(() => {
     if (user) {
@@ -78,8 +96,8 @@ export const SignupWizard: React.FC<SignupWizardProps> = ({
         setError('Please enter or choose your current city / location.');
         return;
       }
-      if (!education) {
-        setError('Please select your highest education level.');
+      if (!education.trim()) {
+        setError('Please enter your highest education / qualification.');
         return;
       }
       if (!workPreference) {
@@ -103,8 +121,10 @@ export const SignupWizard: React.FC<SignupWizardProps> = ({
         lifeSituation,
         selectedNeeds,
         location: location.trim(),
-        education,
-        preferredLanguage,
+        locationCountry: locationMeta.countryName || undefined,
+        locationState: locationMeta.stateName || undefined,
+        locationCity: locationMeta.cityName || undefined,
+        education: education.trim(),
         workPreference,
         mainGoal: mainGoal.trim() || undefined,
         privacyAccepted,
@@ -126,7 +146,7 @@ export const SignupWizard: React.FC<SignupWizardProps> = ({
   };
 
   return (
-    <div className="space-y-5">
+    <div ref={wizardRootRef} className="space-y-5">
       {/* Stepper Indicator */}
       <div className="flex items-center justify-between gap-2 pb-3 border-b border-[#E9E4E5]">
         {[
@@ -198,11 +218,12 @@ export const SignupWizard: React.FC<SignupWizardProps> = ({
       {step === 4 && (
         <BasicPreferencesStep
           location={location}
-          onLocationChange={setLocation}
+          onLocationChange={(val, meta) => {
+            setLocation(val);
+            if (meta) setLocationMeta(meta);
+          }}
           education={education}
           onEducationChange={setEducation}
-          preferredLanguage={preferredLanguage}
-          onPreferredLanguageChange={setPreferredLanguage}
           workPreference={workPreference}
           onWorkPreferenceChange={setWorkPreference}
           mainGoal={mainGoal}
@@ -217,7 +238,6 @@ export const SignupWizard: React.FC<SignupWizardProps> = ({
           selectedNeeds={selectedNeeds}
           location={location}
           education={education}
-          preferredLanguage={preferredLanguage}
           workPreference={workPreference}
           mainGoal={mainGoal}
           privacyAccepted={privacyAccepted}

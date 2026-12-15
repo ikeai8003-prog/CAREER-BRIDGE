@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useAuth } from '../context/AuthContext';
-import api from '../services/api';
+import api, { CareerAiFormattedError, formatCareerAiError } from '../services/api';
+import { CareerAiReportRecord } from '../types';
 import {
   Bot,
   Send,
@@ -14,10 +15,14 @@ import {
   ArrowRight,
   User,
   ShieldAlert,
+  Briefcase,
+  Compass,
+  Layers,
+  Target,
 } from 'lucide-react';
 
 interface AIAssistantPageProps {
-  initialTab?: 'chat' | 'gaps' | 'interview';
+  initialTab?: 'chat' | 'gaps' | 'interview' | 'roadmap';
   onNavigateTab?: (tab: string) => void;
 }
 
@@ -26,7 +31,7 @@ export const AIAssistantPage: React.FC<AIAssistantPageProps> = ({
   onNavigateTab,
 }) => {
   const { user } = useAuth();
-  const [activeTab, setActiveTab] = useState<'chat' | 'gaps' | 'interview'>(initialTab);
+  const [activeTab, setActiveTab] = useState<'chat' | 'gaps' | 'interview' | 'roadmap'>(initialTab);
 
   useEffect(() => {
     if (initialTab) {
@@ -49,76 +54,225 @@ export const AIAssistantPage: React.FC<AIAssistantPageProps> = ({
     'Analyze my skill gaps for returnships',
     'Help me write a compelling summary for my passport',
   ]);
-  const [providerUsed, setProviderUsed] = useState<string>('deterministic-fallback');
+  const [providerUsed, setProviderUsed] = useState<string>('groq-coach-ready');
+  const [chatError, setChatError] = useState<CareerAiFormattedError | null>(null);
+  const [lastFailedPrompt, setLastFailedPrompt] = useState<string | null>(null);
+
+  // Saved Career AI Report (Roadmap, Comeback Strategy, Recommended Roles, Skill Gaps)
+  const [latestReportRecord, setLatestReportRecord] = useState<CareerAiReportRecord | null>(null);
+  const [loadingLatestReport, setLoadingLatestReport] = useState(true);
+  const [latestReportError, setLatestReportError] = useState<CareerAiFormattedError | null>(null);
 
   // Skill gap state
   const [targetRoleInput, setTargetRoleInput] = useState(user?.profile?.targetRole || 'Frontend Developer');
   const [skillGapData, setSkillGapData] = useState<any>(null);
   const [loadingGaps, setLoadingGaps] = useState(false);
+  const [skillGapError, setSkillGapError] = useState<CareerAiFormattedError | null>(null);
+  const [assessmentConfidence, setAssessmentConfidence] = useState<Record<string, string>>({});
+  const [expandedRoadmapSkill, setExpandedRoadmapSkill] = useState<string | null>(null);
 
-  // Interview prep state
+  // Interview prep & Adaptive 1-question Mock Interview Session state
   const [interviewQuestions, setInterviewQuestions] = useState<any[]>([]);
+  const [interviewProvider, setInterviewProvider] = useState<string | null>(null);
   const [loadingInterview, setLoadingInterview] = useState(false);
+  const [interviewError, setInterviewError] = useState<CareerAiFormattedError | null>(null);
+  const [mockSession, setMockSession] = useState<any | null>(null);
+  const [mockTurn, setMockTurn] = useState<any | null>(null);
+  const [mockAnswerText, setMockAnswerText] = useState('');
+  const [startingMock, setStartingMock] = useState(false);
+  const [submittingMockAnswer, setSubmittingMockAnswer] = useState(false);
+  const [mockEvaluation, setMockEvaluation] = useState<any | null>(null);
+  const [pastMockSessions, setPastMockSessions] = useState<any[]>([]);
+  const [updatingConsentId, setUpdatingConsentId] = useState<string | null>(null);
+  const [interviewConsentNotice, setInterviewConsentNotice] = useState<string | null>(null);
 
-  const messagesEndRef = useRef<HTMLDivElement>(null);
+  const chatContainerRef = useRef<HTMLDivElement>(null);
 
   const scrollToBottom = () => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    const el = chatContainerRef.current;
+    if (el) {
+      el.scrollTop = el.scrollHeight;
+    }
   };
 
   useEffect(() => {
-    scrollToBottom();
-  }, [messages]);
+    // Only scroll inside the inner chat panel when new replies arrive, never yank the page viewport on mount
+    if (messages.length > 1) {
+      scrollToBottom();
+    }
+  }, [messages.length]);
+
+  const fetchLatestReport = async () => {
+    setLoadingLatestReport(true);
+    setLatestReportError(null);
+    try {
+      const res = await api.getLatestCareerAiReport();
+      if (res?.hasReport && res?.report && res?.reportId) {
+        setLatestReportRecord(res);
+      } else {
+        setLatestReportRecord(null);
+      }
+    } catch (err: any) {
+      setLatestReportRecord(null);
+      if (err?.status) {
+        setLatestReportError(formatCareerAiError(err));
+      }
+    } finally {
+      setLoadingLatestReport(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchLatestReport();
+  }, []);
 
   const handleSend = async (messageToSend?: string) => {
-    const text = messageToSend || inputMessage;
-    if (!text.trim() || loading) return;
+    const text = (messageToSend ?? inputMessage).trim();
+    if (!text || loading) return;
 
-    const newMessages = [...messages, { role: 'user' as const, content: text }];
-    setMessages(newMessages);
-    setInputMessage('');
+    const historyForApi = messages
+      .filter((m, idx) => !(idx === 0 && m.role === 'assistant'))
+      .map((m) => ({ role: m.role, content: m.content }));
+    const nextMessages = [...messages, { role: 'user' as const, content: text }];
+    setMessages(nextMessages);
+    if (!messageToSend) setInputMessage('');
+    setChatError(null);
+    setLastFailedPrompt(null);
     setLoading(true);
 
     try {
-      const res = await api.sendChatMessage(
-        text,
-        newMessages.map(m => ({ role: m.role, content: m.content }))
-      );
-      setMessages([...newMessages, { role: 'assistant', content: res.response }]);
-      if (res.suggestions) setSuggestions(res.suggestions);
+      const res = await api.sendGroqCoachAdvice({
+        message: text,
+        history: historyForApi,
+      });
+      setMessages([...nextMessages, { role: 'assistant', content: res.response || res.advice }]);
+      if (res.suggestions?.length) setSuggestions(res.suggestions);
       if (res.provider) setProviderUsed(res.provider);
     } catch (err: any) {
-      setMessages([
-        ...newMessages,
-        {
-          role: 'assistant',
-          content: 'I encountered an issue processing that query. Please try again or select one of the suggested prompts below.',
-        },
-      ]);
+      setChatError(formatCareerAiError(err));
+      setLastFailedPrompt(text);
     } finally {
       setLoading(false);
     }
   };
 
-  const handleRunSkillGap = async () => {
+  const handleRunSkillGap = async (withAssessment = false) => {
+    if (loadingGaps) return;
     setLoadingGaps(true);
+    setSkillGapError(null);
     try {
-      const res = await api.getSkillGapAnalysis(targetRoleInput);
-      setSkillGapData(res.analysis);
-    } catch (err) {
-      console.error(err);
+      const responses = withAssessment
+        ? Object.entries(assessmentConfidence).map(([skill, confidence]) => ({ skill, confidence }))
+        : undefined;
+      const res = await api.getSkillGapAnalysis(targetRoleInput, responses);
+      setSkillGapData(res.analysis || res);
+    } catch (err: any) {
+      setSkillGapError(formatCareerAiError(err));
     } finally {
       setLoadingGaps(false);
     }
   };
 
-  const handleLoadInterviewPrep = async () => {
-    setLoadingInterview(true);
+  const handleLearnNowForSkill = (skillName: string) => {
     try {
-      const res = await api.getInterviewPrep();
+      sessionStorage.setItem('careerbridge_learning_skill_focus', skillName);
+    } catch {
+      // ignore storage errors
+    }
+    if (onNavigateTab) {
+      onNavigateTab('learning');
+    }
+  };
+
+  const handleViewSkillRoadmap = (skillName: string) => {
+    setExpandedRoadmapSkill((prev) => (prev === skillName ? null : skillName));
+  };
+
+  const handleLoadInterviewSessions = async () => {
+    try {
+      const res = await api.listMockInterviewSessions();
+      setPastMockSessions(res.sessions || []);
+    } catch {
+      // silent if endpoint not mocked in test
+    }
+  };
+
+  const handleStartAdaptiveMockInterview = async () => {
+    if (startingMock) return;
+    setStartingMock(true);
+    setInterviewError(null);
+    setMockEvaluation(null);
+    setInterviewConsentNotice(null);
+    setMockAnswerText('');
+    try {
+      const res = await api.startMockInterviewSession({
+        targetRole: targetRoleInput || user?.profile?.targetRole || 'Professional Returner',
+        maxQuestions: 5,
+      });
+      setMockSession(res.session);
+      setMockTurn(res.currentQuestion);
+      await handleLoadInterviewSessions();
+    } catch (err: any) {
+      setInterviewError(formatCareerAiError(err));
+    } finally {
+      setStartingMock(false);
+    }
+  };
+
+  const handleSubmitMockAnswer = async (finishNow = false) => {
+    if (!mockSession?.id || submittingMockAnswer) return;
+    if (!mockAnswerText.trim()) return;
+    setSubmittingMockAnswer(true);
+    setInterviewError(null);
+    try {
+      const res = await api.submitMockInterviewAnswer(mockSession.id, mockAnswerText.trim(), finishNow);
+      setMockSession(res.session);
+      setMockAnswerText('');
+      if (res.completed) {
+        setMockTurn(null);
+        setMockEvaluation(res.evaluation || res.session?.evaluation || null);
+      } else {
+        setMockTurn(res.currentQuestion);
+      }
+      await handleLoadInterviewSessions();
+    } catch (err: any) {
+      setInterviewError(formatCareerAiError(err));
+    } finally {
+      setSubmittingMockAnswer(false);
+    }
+  };
+
+  const handleToggleMockHrConsent = async (sessionId: string, nextConsent: boolean) => {
+    setUpdatingConsentId(sessionId);
+    setInterviewConsentNotice(null);
+    try {
+      const res = await api.updateMockInterviewConsent(sessionId, nextConsent);
+      if (mockSession?.id === sessionId) {
+        setMockSession(res.session);
+      }
+      setPastMockSessions((prev) => prev.map((s) => (s.id === sessionId ? res.session : s)));
+      setInterviewConsentNotice(res.message);
+    } catch (err: any) {
+      setInterviewError(formatCareerAiError(err));
+    } finally {
+      setUpdatingConsentId(null);
+    }
+  };
+
+  const handleLoadInterviewPrep = async () => {
+    if (loadingInterview) return;
+    setLoadingInterview(true);
+    setInterviewError(null);
+    try {
+      const res = await api.getGroqInterviewPrep({
+        targetRole: targetRoleInput || user?.profile?.targetRole || undefined,
+        breakDuration: user?.profile?.breakDuration || undefined,
+        breakReason: user?.profile?.breakReason || undefined,
+      });
       setInterviewQuestions(res.questions || []);
-    } catch (err) {
-      console.error(err);
+      if (res.provider) setInterviewProvider(res.provider);
+    } catch (err: any) {
+      setInterviewError(formatCareerAiError(err));
     } finally {
       setLoadingInterview(false);
     }
@@ -128,10 +282,15 @@ export const AIAssistantPage: React.FC<AIAssistantPageProps> = ({
     if (activeTab === 'gaps' && !skillGapData) {
       handleRunSkillGap();
     }
-    if (activeTab === 'interview' && interviewQuestions.length === 0) {
-      handleLoadInterviewPrep();
+    if (activeTab === 'interview') {
+      if (interviewQuestions.length === 0) {
+        handleLoadInterviewPrep();
+      }
+      handleLoadInterviewSessions();
     }
   }, [activeTab]);
+
+  const savedReport = latestReportRecord?.report || null;
 
   return (
     <div className="space-y-6 animate-fade-in pb-16">
@@ -155,7 +314,7 @@ export const AIAssistantPage: React.FC<AIAssistantPageProps> = ({
         </div>
 
         {/* Tab switcher */}
-        <div className="flex bg-[#F8E8ED]/35 border border-[#E9E4E5] p-1.5 rounded-2xl text-xs font-bold">
+        <div className="flex flex-wrap bg-[#F8E8ED]/35 border border-[#E9E4E5] p-1.5 rounded-2xl text-xs font-bold gap-1">
           <button
             onClick={() => setActiveTab('chat')}
             className={`px-3.5 py-2 rounded-xl transition-all ${
@@ -163,6 +322,14 @@ export const AIAssistantPage: React.FC<AIAssistantPageProps> = ({
             }`}
           >
             Conversational Coach
+          </button>
+          <button
+            onClick={() => setActiveTab('roadmap')}
+            className={`px-3.5 py-2 rounded-xl transition-all ${
+              activeTab === 'roadmap' ? 'bg-white text-[#243B5A] shadow-xs font-bold border-b-2 border-[#D58AA0]' : 'text-[#525666] hover:text-[#243B5A]'
+            }`}
+          >
+            Roadmap &amp; Comeback
           </button>
           <button
             onClick={() => setActiveTab('gaps')}
@@ -187,7 +354,7 @@ export const AIAssistantPage: React.FC<AIAssistantPageProps> = ({
       {activeTab === 'chat' && (
         <div className="p-6 rounded-3xl bg-white border border-[#E9E4E5] shadow-card flex flex-col h-[650px]">
           {/* Chat history */}
-          <div className="flex-1 overflow-y-auto space-y-4 pr-2">
+          <div ref={chatContainerRef} className="flex-1 overflow-y-auto space-y-4 pr-2">
             {messages.map((msg, idx) => (
               <div
                 key={idx}
@@ -225,7 +392,6 @@ export const AIAssistantPage: React.FC<AIAssistantPageProps> = ({
                 <span>Coach is formulating comeback recommendation...</span>
               </div>
             )}
-            <div ref={messagesEndRef} />
           </div>
 
           {/* Quick Prompt Suggestions */}
@@ -246,6 +412,30 @@ export const AIAssistantPage: React.FC<AIAssistantPageProps> = ({
               ))}
             </div>
           </div>
+
+          {/* Error Alert (No Fabricated Replies) */}
+          {chatError && (
+            <div
+              role="alert"
+              className="my-2 p-3 rounded-2xl bg-rose-50 border border-rose-200 text-rose-900 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+            >
+              <div className="flex items-start gap-2">
+                <AlertCircle className="w-4 h-4 text-rose-600 flex-shrink-0 mt-0.5" />
+                <span>{chatError.message}</span>
+              </div>
+              {chatError.retryable && lastFailedPrompt && (
+                <button
+                  type="button"
+                  onClick={() => handleSend(lastFailedPrompt)}
+                  disabled={loading}
+                  className="px-3 py-1 rounded-lg bg-white border border-rose-300 text-rose-800 font-bold text-[11px] hover:bg-rose-100 self-start sm:self-center flex items-center gap-1"
+                >
+                  <RefreshCw className="w-3 h-3" />
+                  <span>Retry</span>
+                </button>
+              )}
+            </div>
+          )}
 
           {/* Input field */}
           <form
@@ -281,9 +471,194 @@ export const AIAssistantPage: React.FC<AIAssistantPageProps> = ({
         </div>
       )}
 
-      {/* TAB 2: Skill Gap Analyzer */}
+      {/* TAB 2: Personalized Learning Roadmap, Job Roles & Career Comeback Strategy */}
+      {activeTab === 'roadmap' && (
+        <div className="p-6 sm:p-8 rounded-3xl bg-white border border-[#E9E4E5] shadow-card space-y-6">
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-4 border-b border-slate-100">
+            <div>
+              <h3 className="text-base font-bold text-[#243B5A] flex items-center gap-2">
+                <Compass className="w-4 h-4 text-[#A84F70]" />
+                <span>Personalized Learning Roadmap &amp; Comeback Strategy</span>
+              </h3>
+              <p className="text-xs text-[#525666]">
+                Grounded in your saved LangGraph + Groq career analysis report.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={fetchLatestReport}
+              disabled={loadingLatestReport}
+              className="px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-bold text-[#243B5A] flex items-center gap-1.5"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${loadingLatestReport ? 'animate-spin' : ''}`} />
+              <span>{loadingLatestReport ? 'Refreshing...' : 'Refresh Report'}</span>
+            </button>
+          </div>
+
+          {latestReportError && (
+            <div role="alert" className="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-900 text-xs flex items-center justify-between gap-3">
+              <span>{latestReportError.message}</span>
+              {latestReportError.retryable && (
+                <button
+                  type="button"
+                  onClick={fetchLatestReport}
+                  className="px-3 py-1 rounded-lg bg-white border border-rose-300 text-rose-800 font-bold"
+                >
+                  Retry
+                </button>
+              )}
+            </div>
+          )}
+
+          {loadingLatestReport ? (
+            <div className="p-8 text-center text-xs text-[#525666]">Loading your personalized comeback roadmap...</div>
+          ) : !savedReport ? (
+            <div className="p-8 rounded-2xl bg-slate-50 border border-dashed border-slate-300 text-center space-y-3">
+              <Layers className="w-8 h-8 text-[#525666] mx-auto" />
+              <h4 className="text-sm font-bold text-[#243B5A]">No Career AI Report Available Yet</h4>
+              <p className="text-xs text-[#525666] max-w-md mx-auto">
+                Run a Full AI Career Analysis in Career Gap Passport to unlock your personalized learning roadmap, recommended roles, and comeback strategy.
+              </p>
+              {onNavigateTab && (
+                <button
+                  type="button"
+                  onClick={() => onNavigateTab('passport')}
+                  className="px-4 py-2 rounded-xl bg-[#243B5A] text-white text-xs font-bold hover:bg-[#1B2E46] inline-flex items-center gap-1.5"
+                >
+                  <span>Go to Career Gap Passport</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
+          ) : (
+            <div className="space-y-6">
+              {/* Career Summary & Strategy */}
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                <div className="p-5 rounded-2xl bg-[#F8E8ED]/35 border border-[#D58AA0]/40 space-y-2.5">
+                  <h4 className="text-xs font-bold uppercase tracking-wider text-[#A84F70] flex items-center gap-1.5">
+                    <Sparkles className="w-4 h-4" />
+                    <span>Career Comeback Strategy</span>
+                  </h4>
+                  <p className="text-xs text-slate-800 leading-relaxed">{savedReport.guidance.career_summary}</p>
+                  {savedReport.guidance.career_reentry_strategy?.length > 0 && (
+                    <ul className="list-disc list-inside space-y-1 text-xs text-slate-700 pt-1">
+                      {savedReport.guidance.career_reentry_strategy.map((step, i) => (
+                        <li key={i}>{step}</li>
+                      ))}
+                    </ul>
+                  )}
+                  {savedReport.guidance.final_recommendation && (
+                    <p className="text-xs font-semibold text-[#243B5A] pt-2 border-t border-[#D58AA0]/30">
+                      {savedReport.guidance.final_recommendation}
+                    </p>
+                  )}
+                </div>
+
+                {/* Recommended Job Roles */}
+                <div className="p-5 rounded-2xl bg-[#E8F0F8]/60 border border-[#7696B8]/40 space-y-3">
+                  <h4 className="text-xs font-bold uppercase tracking-wider text-[#243B5A] flex items-center gap-1.5">
+                    <Briefcase className="w-4 h-4" />
+                    <span>Recommended Job Roles</span>
+                  </h4>
+                  {savedReport.guidance.recommended_job_roles?.length ? (
+                    <div className="flex flex-wrap gap-2">
+                      {savedReport.guidance.recommended_job_roles.map((role) => (
+                        <span
+                          key={role}
+                          className="px-3 py-1.5 rounded-xl bg-white border border-[#7696B8]/40 text-xs font-bold text-[#243B5A] shadow-xs"
+                        >
+                          {role}
+                        </span>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="text-xs text-slate-500 italic">No target roles listed.</p>
+                  )}
+                </div>
+              </div>
+
+              {/* Learning Roadmap Phases */}
+              <div className="space-y-3">
+                <h4 className="text-xs font-bold uppercase tracking-wider text-[#243B5A] flex items-center gap-1.5">
+                  <BookOpen className="w-4 h-4 text-[#A84F70]" />
+                  <span>Personalized Learning Roadmap ({savedReport.guidance.learning_roadmap?.length || 0} Phases)</span>
+                </h4>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {(savedReport.guidance.learning_roadmap || []).map((phase, idx) => (
+                    <div key={idx} className="p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
+                      <div className="flex items-start justify-between gap-2">
+                        <h5 className="text-sm font-bold text-[#243B5A]">{phase.phase}</h5>
+                        <span className="px-2.5 py-0.5 rounded-full bg-white border border-slate-200 text-[11px] font-bold text-[#A84F70] whitespace-nowrap">
+                          {phase.duration}
+                        </span>
+                      </div>
+                      {phase.topics?.length > 0 && (
+                        <div>
+                          <span className="text-[10px] font-bold uppercase text-slate-500 block mb-1">Key Topics</span>
+                          <div className="flex flex-wrap gap-1.5">
+                            {phase.topics.map((topic, tIdx) => (
+                              <span
+                                key={tIdx}
+                                className="px-2 py-0.5 rounded-md bg-white border border-slate-200 text-[11px] font-medium text-slate-700"
+                              >
+                                {topic}
+                              </span>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                      {phase.practical_projects?.length > 0 && (
+                        <div>
+                          <span className="text-[10px] font-bold uppercase text-slate-500 block mb-1">Practical Projects</span>
+                          <ul className="list-disc list-inside text-xs text-slate-700 space-y-0.5">
+                            {phase.practical_projects.map((proj, pIdx) => (
+                              <li key={pIdx}>{proj}</li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* TAB 3: Skill Gap Analyzer */}
       {activeTab === 'gaps' && (
         <div className="p-6 sm:p-8 rounded-3xl bg-white/95 border border-slate-200/80 shadow-card space-y-6">
+          {/* Saved LangGraph Skill-Gap Recommendations */}
+          {savedReport && (
+            <div className="p-5 rounded-2xl bg-[#F8E8ED]/35 border border-[#D58AA0]/40 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="text-sm font-bold text-[#243B5A] flex items-center gap-2">
+                  <Target className="w-4 h-4 text-[#A84F70]" />
+                  <span>AI Resume Skill-Gap Recommendations</span>
+                </h3>
+                {latestReportRecord?.modelName && (
+                  <span className="px-2 py-0.5 rounded-full bg-white text-[#A84F70] border border-[#D58AA0]/40 text-[10px] font-bold">
+                    {latestReportRecord.modelName}
+                  </span>
+                )}
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                {(savedReport.guidance?.recommended_skills || []).map((rec, idx) => (
+                  <div key={idx} className="p-3.5 rounded-xl bg-white border border-slate-200 space-y-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-bold text-[#243B5A]">{rec.skill}</span>
+                      <span className="px-2 py-0.5 rounded-full bg-[#E8F0F8] text-[#243B5A] text-[10px] font-bold">
+                        {rec.priority} Priority
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-slate-600">{rec.reason}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-4 border-b border-slate-100">
             <div>
               <h3 className="text-base font-bold text-slate-900">
@@ -299,11 +674,12 @@ export const AIAssistantPage: React.FC<AIAssistantPageProps> = ({
                 type="text"
                 value={targetRoleInput}
                 onChange={(e) => setTargetRoleInput(e.target.value)}
-                placeholder="Target Role (e.g. Frontend Developer)"
-                className="px-3.5 py-2 rounded-xl border border-slate-300 text-xs focus:ring-2 focus:ring-brand-500"
+                placeholder="Any Target Role (e.g. HR Manager, Financial Analyst, Frontend Developer, Nurse)"
+                className="px-3.5 py-2 rounded-xl border border-slate-300 text-xs focus:ring-2 focus:ring-brand-500 min-w-[260px]"
               />
               <button
-                onClick={handleRunSkillGap}
+                type="button"
+                onClick={() => handleRunSkillGap(false)}
                 disabled={loadingGaps}
                 className="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold shadow-sm transition-colors"
               >
@@ -311,6 +687,21 @@ export const AIAssistantPage: React.FC<AIAssistantPageProps> = ({
               </button>
             </div>
           </div>
+
+          {skillGapError && (
+            <div role="alert" className="p-3.5 rounded-2xl bg-rose-50 border border-rose-200 text-rose-900 text-xs flex items-center justify-between gap-2">
+              <span>{skillGapError.message}</span>
+              {skillGapError.retryable && (
+                <button
+                  type="button"
+                  onClick={() => handleRunSkillGap(false)}
+                  className="px-3 py-1 rounded-lg bg-white border border-rose-300 text-rose-800 font-bold"
+                >
+                  Retry
+                </button>
+              )}
+            </div>
+          )}
 
           {skillGapData && (
             <div className="space-y-6">
@@ -371,27 +762,105 @@ export const AIAssistantPage: React.FC<AIAssistantPageProps> = ({
                 </div>
               </div>
 
-              {/* Targeted Course Recommendations to close gap */}
+              {/* Role Self-Assessment Questions (Dynamic Technical & Non-Technical) */}
+              {Array.isArray(skillGapData.assessmentQuestions) && skillGapData.assessmentQuestions.length > 0 && (
+                <div className="p-5 rounded-2xl bg-[#FFFCFA] border border-[#E9E4E5] space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h4 className="text-xs font-bold text-[#243B5A] uppercase tracking-wider">
+                      Role Competency Self-Check ({skillGapData.roleCategory || 'Role Assessment'})
+                    </h4>
+                    <button
+                      type="button"
+                      onClick={() => handleRunSkillGap(true)}
+                      className="px-3 py-1.5 rounded-xl bg-[#243B5A] text-white text-[11px] font-bold"
+                    >
+                      Re-Evaluate With Self-Check
+                    </button>
+                  </div>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+                    {skillGapData.assessmentQuestions.map((aq: any) => (
+                      <div key={aq.id || aq.skill} className="p-3 rounded-xl bg-white border border-[#E9E4E5] space-y-2">
+                        <div className="font-semibold text-[#243B5A]">{aq.question}</div>
+                        <select
+                          aria-label={`Self check for ${aq.skill}`}
+                          value={assessmentConfidence[aq.skill] || 'NEEDS_PRACTICE'}
+                          onChange={(e) =>
+                            setAssessmentConfidence((prev) => ({ ...prev, [aq.skill]: e.target.value }))
+                          }
+                          className="w-full p-1.5 rounded-lg border border-[#E9E4E5] text-[11px] font-semibold"
+                        >
+                          <option value="HIGH">Strong / Recent Experience ({aq.skill})</option>
+                          <option value="MODERATE">Familiar / Needs Refresher</option>
+                          <option value="NEEDS_PRACTICE">New / Priority Learning Gap</option>
+                        </select>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Targeted Course Recommendations to close gap with independent Learn Now & View Roadmap */}
               <div>
                 <h4 className="text-xs font-bold text-slate-700 uppercase tracking-wider mb-3">
                   Fast-Track Modules to Close These Gaps:
                 </h4>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  {(skillGapData.recommendations || []).map((rec: any, idx: number) => (
-                    <div
-                      key={idx}
-                      className="p-4 rounded-xl border border-slate-200 bg-slate-50 flex items-center justify-between"
-                    >
-                      <div>
-                        <span className="text-[10px] font-bold text-brand-600 uppercase">
-                          Target: {rec.skill}
-                        </span>
-                        <h5 className="text-xs font-bold text-slate-800 mt-0.5">{rec.courseSuggestion}</h5>
-                        <span className="text-[11px] text-[#525666]">Est. {rec.estimatedWeeks} weeks micro-study</span>
+                  {(skillGapData.recommendations || []).map((rec: any, idx: number) => {
+                    const isRoadmapOpen = expandedRoadmapSkill === rec.skill;
+                    const roadmapSteps: string[] = Array.isArray(rec.roadmapSteps) && rec.roadmapSteps.length > 0
+                      ? rec.roadmapSteps
+                      : [
+                          `Foundations & core standards for ${rec.skill}`,
+                          `Hands-on practice task aligned to ${skillGapData.targetRole || targetRoleInput}`,
+                          `Verified assignment & Career Gap Passport proof`,
+                        ];
+                    return (
+                      <div
+                        key={idx}
+                        className="p-4 rounded-xl border border-slate-200 bg-slate-50 space-y-3"
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <div>
+                            <span className="text-[10px] font-bold text-brand-600 uppercase">
+                              Target: {rec.skill} {rec.priority ? `• ${rec.priority}` : ''}
+                            </span>
+                            <h5 className="text-xs font-bold text-slate-800 mt-0.5">{rec.courseSuggestion}</h5>
+                            {rec.reason && <p className="text-[11px] text-[#525666] mt-0.5">{rec.reason}</p>}
+                            <span className="text-[11px] text-[#525666]">Est. {rec.estimatedWeeks || 2} weeks micro-study</span>
+                          </div>
+                          <BookOpen className="w-4 h-4 text-[#525666] flex-shrink-0" />
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-2 pt-1">
+                          <button
+                            type="button"
+                            onClick={() => handleLearnNowForSkill(rec.skill)}
+                            className="px-3 py-1.5 rounded-lg bg-[#243B5A] hover:bg-[#1B2E46] text-white text-[11px] font-bold"
+                          >
+                            Learn Now
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleViewSkillRoadmap(rec.skill)}
+                            className="px-3 py-1.5 rounded-lg bg-white border border-[#E9E4E5] hover:border-[#A84F70] text-[#243B5A] text-[11px] font-bold"
+                          >
+                            {isRoadmapOpen ? 'Hide Roadmap' : 'View Roadmap'}
+                          </button>
+                        </div>
+
+                        {isRoadmapOpen && (
+                          <div className="p-3 rounded-xl bg-white border border-[#D58AA0]/40 space-y-1.5 text-[11px]">
+                            <div className="font-bold text-[#A84F70]">Step-by-Step Roadmap: {rec.skill}</div>
+                            <ul className="list-disc list-inside text-[#525666] space-y-1">
+                              {roadmapSteps.map((st, sIdx) => (
+                                <li key={sIdx}>{st}</li>
+                              ))}
+                            </ul>
+                          </div>
+                        )}
                       </div>
-                      <BookOpen className="w-4 h-4 text-[#525666] flex-shrink-0 ml-2" />
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               </div>
             </div>
@@ -399,49 +868,240 @@ export const AIAssistantPage: React.FC<AIAssistantPageProps> = ({
         </div>
       )}
 
-      {/* TAB 3: Interview Gap Simulator */}
+      {/* TAB 4: Interview Gap Simulator */}
       {activeTab === 'interview' && (
         <div className="p-6 sm:p-8 rounded-3xl bg-white/95 border border-slate-200/80 shadow-card space-y-6">
-          <div className="pb-4 border-b border-slate-100">
-            <h3 className="text-base font-bold text-slate-900">
-              Career Gap Interview Simulator
-            </h3>
-            <p className="text-xs text-slate-500">
-              Tackle the toughest resume gap questions with confidence, brevity, and forward momentum.
-            </p>
+          <div className="pb-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
+                <span>Career Gap Interview Simulator</span>
+                {interviewProvider && (
+                  <span className="px-2 py-0.5 rounded-full bg-[#F8E8ED] text-[#A84F70] text-[10px] font-bold">
+                    {interviewProvider}
+                  </span>
+                )}
+              </h3>
+              <p className="text-xs text-slate-500">
+                Tackle the toughest resume gap questions with confidence, brevity, and forward momentum.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={handleLoadInterviewPrep}
+              disabled={loadingInterview}
+              className="px-4 py-2 rounded-xl bg-[#243B5A] hover:bg-[#1B2E46] text-white text-xs font-bold flex items-center gap-1.5 disabled:opacity-50"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${loadingInterview ? 'animate-spin' : ''}`} />
+              <span>{loadingInterview ? 'Generating...' : 'Refresh Questions'}</span>
+            </button>
           </div>
 
-          <div className="space-y-6">
-            {interviewQuestions.map((q, idx) => (
-              <div
-                key={idx}
-                className="p-6 rounded-2xl border border-slate-200/80 bg-slate-50/60 space-y-3"
+          {interviewError && (
+            <div role="alert" className="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-900 text-xs flex items-center justify-between gap-3">
+              <span>{interviewError.message}</span>
+              {interviewError.retryable && (
+                <button
+                  type="button"
+                  onClick={handleLoadInterviewPrep}
+                  className="px-3 py-1 rounded-lg bg-white border border-rose-300 text-rose-800 font-bold"
+                >
+                  Retry
+                </button>
+              )}
+            </div>
+          )}
+
+          {/* Interactive 1-Question-at-a-Time Adaptive Mock Interview Simulator */}
+          <div className="p-5 sm:p-6 rounded-2xl bg-[#FFFCFA] border border-[#E9E4E5] space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h4 className="font-serif text-sm font-bold text-[#243B5A]">
+                  Interactive Adaptive Mock Interview (1 Question at a Time)
+                </h4>
+                <p className="text-[11px] text-[#525666]">
+                  Tailored follow-up questions adapt to your responses. Private by default until you explicitly opt in to share your final evaluation with HR.
+                </p>
+              </div>
+              <button
+                type="button"
+                disabled={startingMock}
+                onClick={handleStartAdaptiveMockInterview}
+                className="px-4 py-2 rounded-xl bg-[#A84F70] hover:bg-[#8E3F5D] text-white text-xs font-bold disabled:opacity-50"
               >
-                <div className="flex items-center gap-2">
-                  <span className="w-6 h-6 rounded-full bg-brand-600 text-white text-xs font-extrabold flex items-center justify-center">
-                    {idx + 1}
-                  </span>
-                  <h4 className="text-sm font-bold text-slate-900">{q.question}</h4>
-                </div>
+                {startingMock ? 'Starting...' : mockTurn ? 'Restart Mock Interview' : 'Start Adaptive Mock Interview'}
+              </button>
+            </div>
 
-                <div className="p-4 rounded-xl bg-white border border-brand-100 text-xs text-slate-700 leading-relaxed italic">
-                  <strong>Recommended Sample Response:</strong>
-                  <p className="mt-1 font-medium not-italic">"{q.recommendedAnswer}"</p>
-                </div>
+            {interviewConsentNotice && (
+              <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs font-semibold">
+                {interviewConsentNotice}
+              </div>
+            )}
 
-                <div className="pt-2">
-                  <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block mb-1">
-                    Coach's Strategic Pro-Tips:
+            {mockTurn && mockSession?.status === 'IN_PROGRESS' && (
+              <div className="p-5 rounded-2xl bg-white border border-[#E9E4E5] space-y-3 text-xs">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="px-2.5 py-0.5 rounded-full bg-[#243B5A] text-white text-[11px] font-bold">
+                    Question {mockTurn.questionNumber} of {mockTurn.maxQuestions} • {mockTurn.questionType}
                   </span>
-                  <ul className="list-disc list-inside text-xs text-slate-600 space-y-0.5">
-                    {(q.proTips || []).map((tip: string, tIdx: number) => (
-                      <li key={tIdx}>{tip}</li>
-                    ))}
-                  </ul>
+                  <span className="text-[11px] font-bold text-[#A84F70]">{mockTurn.focusArea}</span>
+                </div>
+                <div className="text-sm font-bold text-[#243B5A]">{mockTurn.question}</div>
+                {mockTurn.rationale && (
+                  <p className="text-[11px] text-[#525666]">Why this question: {mockTurn.rationale}</p>
+                )}
+                {mockTurn.coachingTip && (
+                  <div className="p-2.5 rounded-xl bg-[#F8E8ED]/50 text-[#243B5A] text-[11px]">
+                    <strong>Tip:</strong> {mockTurn.coachingTip}
+                  </div>
+                )}
+                <textarea
+                  rows={4}
+                  value={mockAnswerText}
+                  onChange={(e) => setMockAnswerText(e.target.value)}
+                  placeholder="Type your interview answer here (use specific actions & outcomes)..."
+                  className="w-full p-3 rounded-xl border border-[#E9E4E5] bg-[#FFFCFA] text-xs"
+                />
+                <div className="flex flex-wrap items-center justify-end gap-2">
+                  {mockTurn.questionNumber > 1 && (
+                    <button
+                      type="button"
+                      disabled={submittingMockAnswer || !mockAnswerText.trim()}
+                      onClick={() => handleSubmitMockAnswer(true)}
+                      className="px-3.5 py-2 rounded-xl border border-[#E9E4E5] text-[#243B5A] font-bold disabled:opacity-50"
+                    >
+                      Finish & Score Now
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    disabled={submittingMockAnswer || !mockAnswerText.trim()}
+                    onClick={() => handleSubmitMockAnswer(false)}
+                    className="px-4 py-2 rounded-xl bg-[#243B5A] hover:bg-[#1B2E46] text-white font-bold disabled:opacity-50"
+                  >
+                    {submittingMockAnswer ? 'Evaluating...' : 'Submit & Next Question'}
+                  </button>
                 </div>
               </div>
-            ))}
+            )}
+
+            {mockEvaluation && mockSession && (
+              <div className="p-5 rounded-2xl bg-white border border-emerald-200 space-y-4 text-xs">
+                <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[#E9E4E5]">
+                  <div>
+                    <div className="text-[11px] font-bold uppercase text-emerald-700">Weighted Interview Evaluation</div>
+                    <h5 className="font-serif text-base font-bold text-[#243B5A]">
+                      {mockSession.targetRole} — Composite Score: {mockEvaluation.overallScore}%
+                    </h5>
+                  </div>
+                  <label className="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-[#FFFCFA] border border-[#E9E4E5] cursor-pointer font-bold text-[#243B5A]">
+                    <input
+                      type="checkbox"
+                      disabled={updatingConsentId === mockSession.id}
+                      checked={Boolean(mockSession.shareWithHrConsent)}
+                      onChange={(e) => handleToggleMockHrConsent(mockSession.id, e.target.checked)}
+                    />
+                    <span>Share evaluation report with HR / Employers</span>
+                  </label>
+                </div>
+
+                {mockEvaluation.weightedBreakdown && (
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                    {[
+                      { label: 'Role Knowledge', val: mockEvaluation.weightedBreakdown.roleKnowledge },
+                      { label: 'Problem Solving', val: mockEvaluation.weightedBreakdown.problemSolving },
+                      { label: 'Communication', val: mockEvaluation.weightedBreakdown.communication },
+                      { label: 'Gap Confidence', val: mockEvaluation.weightedBreakdown.gapConfidence },
+                    ].map((m) => (
+                      <div key={m.label} className="p-2.5 rounded-xl bg-[#FFFCFA] border border-[#E9E4E5] text-center">
+                        <div className="text-[10px] font-bold text-[#525666]">{m.label}</div>
+                        <div className="text-base font-extrabold text-[#243B5A]">{m.val ?? 0}%</div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                <p className="text-[#525666] leading-relaxed">{mockEvaluation.recommendationSummary}</p>
+              </div>
+            )}
+
+            {pastMockSessions.filter((s) => s.status === 'COMPLETED').length > 0 && (
+              <div className="space-y-2 pt-2 border-t border-[#E9E4E5] text-xs">
+                <div className="font-bold text-[#243B5A]">Recent Completed Mock Sessions & HR Consent</div>
+                {pastMockSessions
+                  .filter((s) => s.status === 'COMPLETED')
+                  .slice(0, 3)
+                  .map((s) => (
+                    <div key={s.id} className="p-3 rounded-xl bg-white border border-[#E9E4E5] flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <span className="font-bold text-[#243B5A]">{s.targetRole}</span>
+                        <span className="text-[#525666] ml-2">Score: {s.overallScore ?? 0}%</span>
+                      </div>
+                      <label className="inline-flex items-center gap-1.5 text-[11px] font-bold text-[#243B5A] cursor-pointer">
+                        <input
+                          type="checkbox"
+                          disabled={updatingConsentId === s.id}
+                          checked={Boolean(s.shareWithHrConsent)}
+                          onChange={(e) => handleToggleMockHrConsent(s.id, e.target.checked)}
+                        />
+                        <span>{s.shareWithHrConsent ? 'Shared with HR' : 'Private (Share with HR)'}</span>
+                      </label>
+                    </div>
+                  ))}
+              </div>
+            )}
           </div>
+
+          {loadingInterview && interviewQuestions.length === 0 ? (
+            <div className="p-8 text-center text-xs text-slate-500">Generating tailored interview preparation...</div>
+          ) : interviewQuestions.length === 0 && !interviewError ? (
+            <div className="p-6 text-center text-xs text-slate-500 rounded-2xl bg-slate-50 border border-dashed border-slate-300">
+              Click Refresh Questions to generate interview preparation tailored to your target role and background.
+            </div>
+          ) : (
+            <div className="space-y-6">
+              {interviewQuestions.map((q, idx) => (
+                <div
+                  key={idx}
+                  className="p-6 rounded-2xl border border-slate-200/80 bg-slate-50/60 space-y-3"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <span className="w-6 h-6 rounded-full bg-brand-600 text-white text-xs font-extrabold flex items-center justify-center">
+                        {idx + 1}
+                      </span>
+                      <h4 className="text-sm font-bold text-slate-900">{q.question}</h4>
+                    </div>
+                    {q.focusArea && (
+                      <span className="px-2.5 py-0.5 rounded-full bg-white border border-slate-200 text-[10px] font-bold text-[#243B5A]">
+                        {q.focusArea}
+                      </span>
+                    )}
+                  </div>
+
+                  {(q.recommendedAnswer || q.tip) && (
+                    <div className="p-4 rounded-xl bg-white border border-brand-100 text-xs text-slate-700 leading-relaxed">
+                      <strong>{q.recommendedAnswer ? 'Recommended Sample Response:' : 'Coaching Guidance:'}</strong>
+                      <p className="mt-1 font-medium">{q.recommendedAnswer || q.tip}</p>
+                    </div>
+                  )}
+
+                  {Array.isArray(q.proTips) && q.proTips.length > 0 && (
+                    <div className="pt-2">
+                      <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block mb-1">
+                        Coach's Strategic Pro-Tips:
+                      </span>
+                      <ul className="list-disc list-inside text-xs text-slate-600 space-y-0.5">
+                        {q.proTips.map((tip: string, tIdx: number) => (
+                          <li key={tIdx}>{tip}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       )}
     </div>

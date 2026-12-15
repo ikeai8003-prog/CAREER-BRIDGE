@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import {
   User,
   Mail,
@@ -20,8 +20,6 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { LifeSituation } from '../../types';
-import { ProfilePrivacySection } from './ProfilePrivacySection';
-import { ManageSupportNeedsModal } from '../dashboard/ManageSupportNeedsModal';
 
 interface UserProfileViewProps {
   onOpenRaiseTicket?: () => void;
@@ -34,7 +32,6 @@ export const UserProfileView: React.FC<UserProfileViewProps> = ({
 }) => {
   const { user, dashboardConfig } = useAuth();
   const profile = user?.profile;
-  const [isManageNeedsOpen, setIsManageNeedsOpen] = useState(false);
 
   const selectedNeeds = dashboardConfig?.selectedNeeds || dashboardConfig?.supportRequirements || [];
 
@@ -253,24 +250,15 @@ export const UserProfileView: React.FC<UserProfileViewProps> = ({
 
       {/* 2B. Support Requirements & Dashboard Personalization */}
       <div className="p-6 rounded-3xl bg-white border border-[#E9E4E5] shadow-xs">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
-          <div>
-            <h3 className="text-xs font-bold uppercase tracking-wider text-[#525666] flex items-center gap-2">
-              <SlidersHorizontal className="w-4 h-4 text-[#A84F70]" />
-              <span>Personalized Dashboard & Support Needs</span>
-            </h3>
-            <p className="text-xs text-[#525666] mt-1">
-              Only the dashboard sections matching your selected support requirements are displayed on your CareerBridge home.
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={() => setIsManageNeedsOpen(true)}
-            className="px-4 py-2 rounded-xl bg-[#F8E8ED] hover:bg-[#F8E8ED]/80 border border-[#D58AA0]/40 text-[#A84F70] text-xs font-bold transition-all shadow-xs flex items-center gap-1.5 shrink-0"
-          >
-            <SlidersHorizontal className="w-3.5 h-3.5" />
-            <span>Manage My Support Needs</span>
-          </button>
+        <div className="mb-4">
+          <h3 className="text-xs font-bold uppercase tracking-wider text-[#525666] flex items-center gap-2">
+            <SlidersHorizontal className="w-4 h-4 text-[#A84F70]" />
+            <span>Personalized Dashboard & Support Needs</span>
+          </h3>
+          <p className="text-xs text-[#525666] mt-1">
+            Only the dashboard sections matching your selected support requirements are displayed. Update them anytime via{' '}
+            <strong>Settings → Manage My Support Needs</strong>.
+          </p>
         </div>
 
         {selectedNeeds.length > 0 ? (
@@ -286,18 +274,11 @@ export const UserProfileView: React.FC<UserProfileViewProps> = ({
           </div>
         ) : (
           <div className="p-4 rounded-2xl bg-[#FFFCFA] border border-[#E9E4E5] text-xs text-[#525666]">
-            No support requirements selected yet. Click <strong>Manage My Support Needs</strong> to choose what appears on your dashboard.
+            No support requirements selected yet. Open <strong>Settings → Manage My Support Needs</strong> to choose what appears on your dashboard.
           </div>
         )}
       </div>
 
-      {/* 3. DEDICATED PROFILE PRIVACY & ZERO-KNOWLEDGE DATA PROTECTION SECTION */}
-      <ProfilePrivacySection onOpenRaiseTicket={onOpenRaiseTicket} />
-
-      <ManageSupportNeedsModal
-        isOpen={isManageNeedsOpen}
-        onClose={() => setIsManageNeedsOpen(false)}
-      />
     </div>
   );
 };

@@ -67,6 +67,7 @@ public class HospitalAppointmentService {
     private final JsonUtils jsonUtils;
     private final DoctorAvailabilityEngine doctorAvailabilityEngine;
     private final AppointmentApprovalAuditRepository auditRepository;
+    private final AppointmentRescheduleRequestRepository rescheduleRequestRepository;
 
     public HospitalAppointmentService(
             HospitalAppointmentRepository appointmentRepository,
@@ -81,7 +82,8 @@ public class HospitalAppointmentService {
             AuditService auditService,
             JsonUtils jsonUtils,
             DoctorAvailabilityEngine doctorAvailabilityEngine,
-            AppointmentApprovalAuditRepository auditRepository
+            AppointmentApprovalAuditRepository auditRepository,
+            AppointmentRescheduleRequestRepository rescheduleRequestRepository
     ) {
         this.appointmentRepository = appointmentRepository;
         this.facilityRepository = facilityRepository;
@@ -96,6 +98,7 @@ public class HospitalAppointmentService {
         this.jsonUtils = jsonUtils;
         this.doctorAvailabilityEngine = doctorAvailabilityEngine;
         this.auditRepository = auditRepository;
+        this.rescheduleRequestRepository = rescheduleRequestRepository;
     }
 
     public List<DoctorSummaryDto> listHospitalDoctors(String hospitalId) {
@@ -134,6 +137,20 @@ public class HospitalAppointmentService {
         HealthcareFacility facility = facilityRepository.findById(hospitalId)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Hospital facility not found."));
         String cleanDate = cleanRequired(date, "date");
+        java.time.ZoneId hospitalZone = DoctorScheduleHelper.resolveZone(facility.getTimezone());
+        LocalDate parsedDate = parseIsoDateRequired(cleanDate, "date");
+        java.time.ZonedDateTime nowInZone = java.time.ZonedDateTime.now(hospitalZone);
+        if (parsedDate.isBefore(nowInZone.toLocalDate())) {
+            return new SlotAvailabilityResponse(
+                    facility.getId(),
+                    facility.getName(),
+                    cleanDate,
+                    doctorStaffId,
+                    hospitalZone.getId(),
+                    List.of(),
+                    "Past date — please select today or a future date."
+            );
+        }
 
         if (doctorStaffId != null && !doctorStaffId.isBlank()) {
             HospitalStaff doctor = staffRepository.findByIdAndHospitalId(doctorStaffId.trim(), hospitalId).orElse(null);
@@ -144,55 +161,63 @@ public class HospitalAppointmentService {
                             facility.getName(),
                             cleanDate,
                             doctorStaffId,
-                            List.of(new SlotDto("N/A", false, false, "Doctor is currently inactive"))
+                            hospitalZone.getId(),
+                            List.of(),
+                            "Doctor is currently inactive."
                     );
                 }
                 DoctorScheduleHelper.DoctorScheduleConfig config = doctorAvailabilityEngine.parseConfig(doctor);
                 List<HospitalAppointment> booked = appointmentRepository
                         .findByDoctorStaffIdAndAppointmentDateAndStatusNotIn(doctor.getId(), cleanDate, INACTIVE_SLOT_STATUSES);
 
-                List<DoctorScheduleHelper.GeneratedSlot> generated = DoctorScheduleHelper.generateSlotsForDate(config, cleanDate, booked);
+                List<DoctorScheduleHelper.GeneratedSlot> generated = DoctorScheduleHelper.generateSlotsForDate(config, cleanDate, booked, hospitalZone);
                 List<SlotDto> slots = new ArrayList<>();
+                String availabilityMsg = null;
                 if (generated.isEmpty()) {
-                    LocalDate ld = null;
-                    try { ld = LocalDate.parse(cleanDate); } catch (Exception ignored) {}
-                    String dow = ld != null ? ld.getDayOfWeek().name() : "";
+                    String dow = parsedDate.getDayOfWeek().name();
                     if (config.plannedLeaveDates().contains(cleanDate)) {
-                        slots.add(new SlotDto("N/A", false, false, "Doctor is on planned leave"));
+                        availabilityMsg = "Doctor is on planned leave.";
                     } else if (config.emergencyLeaveDates().contains(cleanDate)) {
-                        slots.add(new SlotDto("N/A", false, false, "Doctor is on emergency leave"));
+                        availabilityMsg = "Doctor is on emergency leave.";
                     } else if (config.weeklyOffDays().stream().anyMatch(d -> d.equalsIgnoreCase(dow))) {
-                        slots.add(new SlotDto("N/A", false, false, "Doctor's weekly off (" + dow + ")"));
+                        availabilityMsg = "Doctor's weekly off (" + dow + ").";
                     } else {
-                        slots.add(new SlotDto("N/A", false, false, "No consultation slots on this date"));
+                        availabilityMsg = "No consultation slots available on this date.";
                     }
                 } else {
                     for (DoctorScheduleHelper.GeneratedSlot gs : generated) {
-                        boolean mine = booked.stream().anyMatch(a ->
-                                cleanDate.equals(a.getAppointmentDate())
-                                        && gs.slotTime().equalsIgnoreCase(a.getAppointmentTime())
-                                        && currentUserId != null
-                                        && currentUserId.equals(a.getPatientUserId())
-                        );
-                        slots.add(new SlotDto(gs.slotTime(), gs.available(), mine, mine ? "Booked by you" : gs.statusNote()));
+                        if (gs.available()) {
+                            slots.add(new SlotDto(gs.slotTime(), true, false, gs.statusNote()));
+                        }
+                    }
+                    if (slots.isEmpty()) {
+                        availabilityMsg = "All consultation slots for this date have passed or are already booked.";
                     }
                 }
-                return new SlotAvailabilityResponse(facility.getId(), facility.getName(), cleanDate, doctorStaffId, slots);
+                return new SlotAvailabilityResponse(facility.getId(), facility.getName(), cleanDate, doctorStaffId, hospitalZone.getId(), slots, availabilityMsg);
             }
         }
 
         List<HospitalAppointment> booked = appointmentRepository
                 .findByHospitalIdAndAppointmentDateAndStatusNotIn(hospitalId, cleanDate, INACTIVE_SLOT_STATUSES);
 
+        boolean isToday = parsedDate.equals(nowInZone.toLocalDate());
+        java.time.LocalTime nowTime = nowInZone.toLocalTime();
         List<SlotDto> slots = new ArrayList<>();
         for (String slotTime : DEFAULT_SLOTS) {
+            boolean isElapsedToday = isToday && DoctorScheduleHelper.parseTimeStrict(slotTime)
+                    .map(st -> !st.isAfter(nowTime))
+                    .orElse(false);
+            if (isElapsedToday) {
+                continue;
+            }
             HospitalAppointment conflict = findMatchingConflict(booked, slotTime, doctorStaffId, null, null);
-            boolean available = conflict == null;
-            boolean mine = conflict != null && currentUserId != null && currentUserId.equals(conflict.getPatientUserId());
-            String note = available ? "Available" : (mine ? "Booked by you" : "Booked");
-            slots.add(new SlotDto(slotTime, available, mine, note));
+            if (conflict == null) {
+                slots.add(new SlotDto(slotTime, true, false, "Available"));
+            }
         }
-        return new SlotAvailabilityResponse(facility.getId(), facility.getName(), cleanDate, doctorStaffId, slots);
+        String msg = slots.isEmpty() ? "No remaining available time slots for this date." : null;
+        return new SlotAvailabilityResponse(facility.getId(), facility.getName(), cleanDate, doctorStaffId, hospitalZone.getId(), slots, msg);
     }
 
     @Transactional
@@ -206,6 +231,13 @@ public class HospitalAppointmentService {
         if (!Boolean.TRUE.equals(facility.getIsActive())) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Selected hospital is not accepting bookings.");
         }
+
+        java.time.ZoneId hospitalZone = DoctorScheduleHelper.resolveZone(facility.getTimezone());
+        LocalDate parsedDate = parseIsoDateRequired(appointmentDate, "appointmentDate");
+        java.time.LocalTime parsedTime = parseStrictTimeRequired(appointmentTime, "appointmentTime");
+        validateFutureSlot(parsedDate, parsedTime, hospitalZone);
+        appointmentDate = parsedDate.toString();
+        appointmentTime = DoctorScheduleHelper.formatTime12h(parsedTime);
 
         MaternalPatient mpCheck = maternalPatientRepository.findByUserId(currentUser.getId()).orElse(null);
         if (mpCheck == null || mpCheck.getAssignedHospitalId() == null) {
@@ -284,16 +316,17 @@ public class HospitalAppointmentService {
                 activeDayAppointments
         );
 
-        // Handle Hard Blockers
-        if (!eval.canAutoApprove()) {
-            if (eval.failureReason() != null) {
-                String fr = eval.failureReason().toLowerCase();
-                if (fr.contains("break")) {
-                    throw new ApiException(HttpStatus.BAD_REQUEST, "Booking blocked: Doctor is on scheduled break during " + appointmentTime + ".");
-                }
-                if (fr.contains("outside") && fr.contains("working")) {
-                    throw new ApiException(HttpStatus.BAD_REQUEST, "Booking blocked: Requested time " + appointmentTime + " is outside doctor's working hours.");
-                }
+        if (!eval.canAutoApprove() && doctor != null) {
+            boolean failedHard = eval.checks().stream()
+                    .anyMatch(c -> !c.passed() && ("CHECK_FUTURE_DATETIME".equals(c.code())
+                            || "CHECK_WORKING_DAY".equals(c.code())
+                            || "CHECK_WORKING_HOURS".equals(c.code())
+                            || "CHECK_NOT_ON_LEAVE".equals(c.code())
+                            || "CHECK_NOT_BLOCKED".equals(c.code())
+                            || "CHECK_NO_OVERLAP".equals(c.code())
+                            || "CHECK_DAILY_CAPACITY".equals(c.code())));
+            if (failedHard) {
+                throw new ApiException(HttpStatus.BAD_REQUEST, "Slot unavailable: " + (eval.failureReason() != null ? eval.failureReason() : "Please choose an available slot."));
             }
         }
 
@@ -309,6 +342,8 @@ public class HospitalAppointmentService {
         appt.setDoctorName(doctorName);
         appt.setAppointmentDate(appointmentDate);
         appt.setAppointmentTime(appointmentTime);
+        appt.setTimezone(hospitalZone.getId());
+        appt.setScheduledAtUtc(java.time.ZonedDateTime.of(parsedDate, parsedTime, hospitalZone).toInstant());
         appt.setVisitType(defaultIfBlank(req.visitType(), "ANTENATAL_CHECKUP"));
         appt.setPurpose(defaultIfBlank(req.purpose(), "Antenatal Consultation"));
         appt.setStatus(status);
@@ -333,15 +368,17 @@ public class HospitalAppointmentService {
 
         final String finalDoctorName = doctorName;
         final String finalStatus = status;
+        final String finalApptDate = appointmentDate;
+        final String finalApptTime = appointmentTime;
         maternalPatientRepository.findByUserId(currentUser.getId()).ifPresent(mp -> {
             try {
                 Map<String, Object> reg = new LinkedHashMap<>(jsonUtils.parseMap(mp.getHospitalRegistrationJson()));
                 reg.put("hospitalId", hospitalId);
                 reg.put("hospitalName", facility.getName());
-                reg.put("registeredDate", appointmentDate);
+                reg.put("registeredDate", finalApptDate);
                 reg.put("status", finalStatus);
-                reg.put("appointmentDate", appointmentDate);
-                reg.put("appointmentTime", appointmentTime);
+                reg.put("appointmentDate", finalApptDate);
+                reg.put("appointmentTime", finalApptTime);
                 reg.put("doctorName", finalDoctorName);
                 mp.setHospitalRegistrationJson(jsonUtils.toJson(reg));
                 maternalPatientRepository.save(mp);
@@ -480,6 +517,29 @@ public class HospitalAppointmentService {
 
         String newDate = defaultIfBlank(req.appointmentDate(), appt.getAppointmentDate());
         String newTime = defaultIfBlank(req.appointmentTime(), appt.getAppointmentTime());
+        HealthcareFacility f = facilityRepository.findById(appt.getHospitalId()).orElse(null);
+        java.time.ZoneId hospitalZone = DoctorScheduleHelper.resolveZone(f != null ? f.getTimezone() : null);
+        LocalDate parsedNewDate = parseIsoDateRequired(newDate, "appointmentDate");
+        java.time.LocalTime parsedNewTime = parseStrictTimeRequired(newTime, "appointmentTime");
+        validateFutureSlot(parsedNewDate, parsedNewTime, hospitalZone);
+        final String normalizedNewDate = parsedNewDate.toString();
+        final String normalizedNewTime = DoctorScheduleHelper.formatTime12h(parsedNewTime);
+        newDate = normalizedNewDate;
+        newTime = normalizedNewTime;
+
+        if (appt.getDoctorStaffId() != null) {
+            HospitalStaff doc = staffRepository.findByIdAndHospitalId(appt.getDoctorStaffId(), appt.getHospitalId()).orElse(null);
+            if (doc != null) {
+                final String currentApptId = appt.getId();
+                List<HospitalAppointment> dayAppts = appointmentRepository
+                        .findByDoctorStaffIdAndAppointmentDateAndStatusNotIn(doc.getId(), normalizedNewDate, INACTIVE_SLOT_STATUSES)
+                        .stream().filter(a -> !a.getId().equals(currentApptId)).toList();
+                var eval = doctorAvailabilityEngine.evaluate(f, doc, normalizedNewDate, normalizedNewTime, appt.getVisitType(), dayAppts);
+                if (!eval.canAutoApprove() && eval.failureReason() != null) {
+                    throw new ApiException(HttpStatus.BAD_REQUEST, "Requested reschedule slot unavailable: " + eval.failureReason());
+                }
+            }
+        }
         assertNoSlotConflict(
                 appt.getHospitalId(),
                 newDate,
@@ -490,20 +550,38 @@ public class HospitalAppointmentService {
                 appt.getId()
         );
 
-        appt.setAppointmentDate(newDate);
-        appt.setAppointmentTime(newTime);
-        appt.setStatus("RESCHEDULE_REQUESTED");
-        if (cleanOptional(req.notes()) != null) {
-            appt.setNotes(cleanOptional(req.notes()));
-        }
-        appt = appointmentRepository.save(appt);
+        // Supersede any existing PENDING reschedule request for this appointment
+        rescheduleRequestRepository
+                .findFirstByAppointmentIdAndStatusOrderByCreatedAtDesc(appt.getId(), "PENDING")
+                .ifPresent(prev -> {
+                    prev.setStatus("CANCELLED");
+                    rescheduleRequestRepository.save(prev);
+                });
 
-        HealthcareFacility f = facilityRepository.findById(appt.getHospitalId()).orElse(null);
+        // Preserve original CONFIRMED date, time, doctor, hospital, and status on the appointment!
+        AppointmentRescheduleRequest reqRecord = new AppointmentRescheduleRequest();
+        reqRecord.setAppointmentId(appt.getId());
+        reqRecord.setHospitalId(appt.getHospitalId());
+        reqRecord.setPatientUserId(currentUser.getId());
+        reqRecord.setRequestedByRole("PATIENT");
+        reqRecord.setOriginalDate(appt.getAppointmentDate());
+        reqRecord.setOriginalTime(appt.getAppointmentTime());
+        reqRecord.setRequestedDate(newDate);
+        reqRecord.setRequestedTime(newTime);
+        reqRecord.setRequestedDoctorStaffId(appt.getDoctorStaffId());
+        reqRecord.setRequestedDoctorName(appt.getDoctorName());
+        reqRecord.setRequestedRoomNumber(appt.getRoomNumber());
+        reqRecord.setReason(cleanOptional(req.notes()));
+        reqRecord.setStatus("PENDING");
+        rescheduleRequestRepository.save(reqRecord);
+
         notifyPatient(
                 currentUser.getId(),
                 currentUser.getEmail(),
                 "Reschedule Requested: " + (f != null ? f.getName() : "Maternity Hospital"),
-                "Reschedule requested for " + newDate + " at " + newTime + ".",
+                "Reschedule request submitted for " + newDate + " at " + newTime + ". Your original appointment ("
+                        + appt.getAppointmentDate() + " at " + appt.getAppointmentTime() + ") remains " + appt.getStatus()
+                        + " until the hospital reviews your request.",
                 newTime
         );
         if (f != null) {
@@ -517,7 +595,8 @@ public class HospitalAppointmentService {
                     appt.getDoctorStaffId(),
                     "Appointments",
                     "Reschedule Requested: " + patientDisplayName,
-                    "Reschedule requested for " + newDate + " at " + newTime + ".",
+                    "Requested change from " + appt.getAppointmentDate() + " " + appt.getAppointmentTime()
+                            + " to " + newDate + " at " + newTime + ".",
                     "APPOINTMENT",
                     appt.getId(),
                     currentUser.getId(),
@@ -525,7 +604,7 @@ public class HospitalAppointmentService {
             );
         }
         auditService.log(currentUser.getId(), "PATIENT_APPOINTMENT_RESCHEDULE_REQUESTED",
-                "Patient requested reschedule for appointment " + appt.getId());
+                "Patient requested reschedule for appointment " + appt.getId() + " to " + newDate + " " + newTime + " (original schedule preserved)");
         return toDto(appt, f);
     }
 
@@ -583,7 +662,7 @@ public class HospitalAppointmentService {
     }
 
     public List<AppointmentDto> listHospitalTodayAppointments(HealthcareFacility facility) {
-        String today = LocalDate.now().toString();
+        String today = LocalDate.now(DoctorScheduleHelper.resolveZone(facility.getTimezone())).toString();
         return appointmentRepository
                 .findByHospitalIdAndAppointmentDateOrderByAppointmentTimeAsc(facility.getId(), today)
                 .stream()
@@ -610,13 +689,29 @@ public class HospitalAppointmentService {
             throw new ApiException(HttpStatus.FORBIDDEN, "Patient is assigned to another hospital (" + maternal.getAssignedHospitalName() + ").");
         }
 
+        java.time.ZoneId hospitalZone = DoctorScheduleHelper.resolveZone(facility.getTimezone());
+        LocalDate parsedDate = parseIsoDateRequired(appointmentDate, "appointmentDate");
+        java.time.LocalTime parsedTime = parseStrictTimeRequired(appointmentTime, "appointmentTime");
+        validateFutureSlot(parsedDate, parsedTime, hospitalZone);
+        appointmentDate = parsedDate.toString();
+        appointmentTime = DoctorScheduleHelper.formatTime12h(parsedTime);
+
         String doctorStaffId = cleanOptional(req.doctorStaffId());
         String doctorName = cleanOptional(req.doctorName());
         if (doctorStaffId != null) {
             HospitalStaff doc = staffRepository.findByIdAndHospitalId(doctorStaffId, facility.getId())
                     .orElseThrow(() -> new ApiException(HttpStatus.BAD_REQUEST, "Doctor not found in this hospital."));
+            if (!Boolean.TRUE.equals(doc.getIsActive())) {
+                throw new ApiException(HttpStatus.BAD_REQUEST, "Doctor " + doc.getFullName() + " is currently inactive.");
+            }
             if (doctorName == null) {
                 doctorName = doc.getFullName();
+            }
+            List<HospitalAppointment> dayAppts = appointmentRepository.findByDoctorStaffIdAndAppointmentDateAndStatusNotIn(
+                    doc.getId(), appointmentDate, INACTIVE_SLOT_STATUSES);
+            var eval = doctorAvailabilityEngine.evaluate(facility, doc, appointmentDate, appointmentTime, req.visitType(), dayAppts);
+            if (!eval.canAutoApprove() && eval.failureReason() != null) {
+                throw new ApiException(HttpStatus.BAD_REQUEST, "Cannot schedule unavailable slot: " + eval.failureReason());
             }
         }
 
@@ -630,6 +725,8 @@ public class HospitalAppointmentService {
         appt.setDoctorName(doctorName);
         appt.setAppointmentDate(appointmentDate);
         appt.setAppointmentTime(appointmentTime);
+        appt.setTimezone(hospitalZone.getId());
+        appt.setScheduledAtUtc(java.time.ZonedDateTime.of(parsedDate, parsedTime, hospitalZone).toInstant());
         appt.setVisitType(defaultIfBlank(req.visitType(), "ANTENATAL_CHECKUP"));
         appt.setPurpose(defaultIfBlank(req.purpose(), "Scheduled Antenatal Visit"));
         appt.setStatus(status);
@@ -638,6 +735,8 @@ public class HospitalAppointmentService {
         appt = appointmentRepository.save(appt);
 
         final HospitalAppointment saved = appt;
+        final String finalCreatedDate = appointmentDate;
+        final String finalCreatedTime = appointmentTime;
         String scheduledPatientName = profileRepository.findByUserId(patientUserId)
                 .map(Profile::getFullName)
                 .orElse("Patient");
@@ -645,8 +744,8 @@ public class HospitalAppointmentService {
                 pu.getId(),
                 pu.getEmail(),
                 "New Appointment Scheduled: " + facility.getName(),
-                saved.getPurpose() + " on " + appointmentDate + " at " + appointmentTime + ".",
-                appointmentTime
+                saved.getPurpose() + " on " + finalCreatedDate + " at " + finalCreatedTime + ".",
+                finalCreatedTime
         ));
         notificationService.notifyHospitalCareTeam(
                 facility.getId(),
@@ -683,6 +782,44 @@ public class HospitalAppointmentService {
 
         String newStatus = cleanOptional(req.status()) != null ? normalizeStatus(req.status()) : appt.getStatus();
         boolean slotChanged = !targetDate.equals(appt.getAppointmentDate()) || !targetTime.equals(appt.getAppointmentTime());
+
+        // Guard critical integrity rule: if a CONFIRMED appointment has an active PENDING patient reschedule request
+        // and the hospital invokes Confirm/Reject on the status endpoint without specifying a slot change,
+        // apply that decision ONLY to the reschedule request without cancelling the CONFIRMED original appointment!
+        if (!slotChanged && "CONFIRMED".equalsIgnoreCase(appt.getStatus())
+                && ("REJECTED".equals(newStatus) || "CONFIRMED".equals(newStatus))) {
+            var pendingReschedOpt = rescheduleRequestRepository
+                    .findFirstByAppointmentIdAndStatusOrderByCreatedAtDesc(appt.getId(), "PENDING");
+            if (pendingReschedOpt.isPresent() && "PATIENT".equalsIgnoreCase(pendingReschedOpt.get().getRequestedByRole())) {
+                String decision = "CONFIRMED".equals(newStatus) ? "APPROVE" : "REJECT";
+                return reviewRescheduleAsHospital(actor, facility, appt.getId(), decision, cleanOptional(req.notes()), cleanOptional(req.notes()));
+            }
+        }
+        java.time.ZoneId hospitalZone = DoctorScheduleHelper.resolveZone(facility.getTimezone());
+        if (slotChanged || ("RESCHEDULE_REQUESTED".equals(newStatus) && !INACTIVE_SLOT_STATUSES.contains(newStatus))) {
+            LocalDate parsedTargetDate = parseIsoDateRequired(targetDate, "appointmentDate");
+            java.time.LocalTime parsedTargetTime = parseStrictTimeRequired(targetTime, "appointmentTime");
+            validateFutureSlot(parsedTargetDate, parsedTargetTime, hospitalZone);
+            final String finalTargetDate = parsedTargetDate.toString();
+            final String finalTargetTime = DoctorScheduleHelper.formatTime12h(parsedTargetTime);
+            targetDate = finalTargetDate;
+            targetTime = finalTargetTime;
+            appt.setTimezone(hospitalZone.getId());
+            appt.setScheduledAtUtc(java.time.ZonedDateTime.of(parsedTargetDate, parsedTargetTime, hospitalZone).toInstant());
+            if (targetDoctorId != null) {
+                HospitalStaff doc = staffRepository.findByIdAndHospitalId(targetDoctorId, facility.getId()).orElse(null);
+                if (doc != null) {
+                    final String currentApptId = appt.getId();
+                    List<HospitalAppointment> dayAppts = appointmentRepository
+                            .findByDoctorStaffIdAndAppointmentDateAndStatusNotIn(doc.getId(), finalTargetDate, INACTIVE_SLOT_STATUSES)
+                            .stream().filter(a -> !a.getId().equals(currentApptId)).toList();
+                    var eval = doctorAvailabilityEngine.evaluate(facility, doc, finalTargetDate, finalTargetTime, appt.getVisitType(), dayAppts);
+                    if (!eval.canAutoApprove() && eval.failureReason() != null) {
+                        throw new ApiException(HttpStatus.BAD_REQUEST, "Selected slot is unavailable: " + eval.failureReason());
+                    }
+                }
+            }
+        }
         if ((slotChanged || "CONFIRMED".equals(newStatus)) && !INACTIVE_SLOT_STATUSES.contains(newStatus)) {
             assertNoSlotConflict(
                     facility.getId(),
@@ -743,6 +880,119 @@ public class HospitalAppointmentService {
                 "Updated appointment " + saved.getId() + " to " + saved.getStatus());
 
         return toDto(saved, facility);
+    }
+
+    @Transactional
+    public AppointmentDto reviewRescheduleAsHospital(
+            AuthenticatedUser actor,
+            HealthcareFacility facility,
+            String appointmentId,
+            String action,
+            String rejectionReason,
+            String notes
+    ) {
+        HospitalAppointment appt = appointmentRepository.findByIdAndHospitalId(appointmentId, facility.getId())
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Appointment not found."));
+        AppointmentRescheduleRequest reqRecord = rescheduleRequestRepository
+                .findFirstByAppointmentIdAndStatusOrderByCreatedAtDesc(appointmentId, "PENDING")
+                .orElseThrow(() -> new ApiException(HttpStatus.BAD_REQUEST, "No pending reschedule request exists for this appointment."));
+
+        String normalizedAction = cleanRequired(action, "action").toUpperCase();
+        if (!"APPROVE".equals(normalizedAction) && !"REJECT".equals(normalizedAction)) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "action must be APPROVE or REJECT.");
+        }
+
+        java.time.ZoneId hospitalZone = DoctorScheduleHelper.resolveZone(facility.getTimezone());
+        if ("APPROVE".equals(normalizedAction)) {
+            LocalDate parsedDate = parseIsoDateRequired(reqRecord.getRequestedDate(), "requestedDate");
+            java.time.LocalTime parsedTime = parseStrictTimeRequired(reqRecord.getRequestedTime(), "requestedTime");
+            validateFutureSlot(parsedDate, parsedTime, hospitalZone);
+            String finalDate = parsedDate.toString();
+            String finalTime = DoctorScheduleHelper.formatTime12h(parsedTime);
+
+            String targetDoctorId = reqRecord.getRequestedDoctorStaffId() != null
+                    ? reqRecord.getRequestedDoctorStaffId()
+                    : appt.getDoctorStaffId();
+            String targetDoctorName = reqRecord.getRequestedDoctorName() != null
+                    ? reqRecord.getRequestedDoctorName()
+                    : appt.getDoctorName();
+
+            if (targetDoctorId != null) {
+                HospitalStaff doc = staffRepository.findByIdAndHospitalId(targetDoctorId, facility.getId()).orElse(null);
+                if (doc != null) {
+                    final String currentApptId = appt.getId();
+                    List<HospitalAppointment> dayAppts = appointmentRepository
+                            .findByDoctorStaffIdAndAppointmentDateAndStatusNotIn(doc.getId(), finalDate, INACTIVE_SLOT_STATUSES)
+                            .stream().filter(a -> !a.getId().equals(currentApptId)).toList();
+                    var eval = doctorAvailabilityEngine.evaluate(facility, doc, finalDate, finalTime, appt.getVisitType(), dayAppts);
+                    if (!eval.canAutoApprove() && eval.failureReason() != null) {
+                        throw new ApiException(HttpStatus.BAD_REQUEST, "Requested reschedule slot is no longer available: " + eval.failureReason());
+                    }
+                }
+            }
+
+            assertNoSlotConflict(
+                    facility.getId(),
+                    finalDate,
+                    finalTime,
+                    targetDoctorId,
+                    targetDoctorName,
+                    appt.getPatientUserId(),
+                    appt.getId()
+            );
+
+            appt.setAppointmentDate(finalDate);
+            appt.setAppointmentTime(finalTime);
+            appt.setTimezone(hospitalZone.getId());
+            appt.setScheduledAtUtc(java.time.ZonedDateTime.of(parsedDate, parsedTime, hospitalZone).toInstant());
+            appt.setStatus("CONFIRMED");
+            if (reqRecord.getRequestedDoctorStaffId() != null) appt.setDoctorStaffId(reqRecord.getRequestedDoctorStaffId());
+            if (reqRecord.getRequestedDoctorName() != null) appt.setDoctorName(reqRecord.getRequestedDoctorName());
+            if (reqRecord.getRequestedRoomNumber() != null) appt.setRoomNumber(reqRecord.getRequestedRoomNumber());
+            if (cleanOptional(notes) != null) appt.setNotes(cleanOptional(notes));
+            appt = appointmentRepository.save(appt);
+
+            reqRecord.setStatus("APPROVED");
+            reqRecord.setReviewedByUserId(actor.getId());
+            reqRecord.setReviewedAt(Instant.now());
+            rescheduleRequestRepository.save(reqRecord);
+
+            userRepository.findById(appt.getPatientUserId()).ifPresent(pu -> notifyPatient(
+                    pu.getId(),
+                    pu.getEmail(),
+                    "Reschedule Approved: " + facility.getName(),
+                    "Your reschedule request has been approved. Your confirmed appointment is now on "
+                            + finalDate + " at " + finalTime + ".",
+                    finalTime
+            ));
+            auditService.log(actor.getId(), "HOSPITAL_RESCHEDULE_APPROVED",
+                    "Approved reschedule for appointment " + appt.getId() + " -> " + finalDate + " " + finalTime);
+        } else {
+            String reasonMsg = cleanOptional(rejectionReason) != null ? cleanOptional(rejectionReason) : cleanOptional(notes);
+            reqRecord.setStatus("REJECTED");
+            reqRecord.setRejectionReason(reasonMsg);
+            reqRecord.setReviewedByUserId(actor.getId());
+            reqRecord.setReviewedAt(Instant.now());
+            rescheduleRequestRepository.save(reqRecord);
+
+            // Critically preserve the original CONFIRMED appointment date, time, doctor, and hospital unchanged!
+            final HospitalAppointment preserved = appt;
+            userRepository.findById(preserved.getPatientUserId()).ifPresent(pu -> notifyPatient(
+                    pu.getId(),
+                    pu.getEmail(),
+                    "Reschedule Rejected — Original Appointment Preserved",
+                    "Your reschedule request for " + reqRecord.getRequestedDate() + " at " + reqRecord.getRequestedTime()
+                            + " was declined" + (reasonMsg != null ? " (" + reasonMsg + ")" : "")
+                            + ". Your original " + preserved.getStatus() + " appointment on " + preserved.getAppointmentDate()
+                            + " at " + preserved.getAppointmentTime() + " remains active.",
+                    preserved.getAppointmentTime()
+            ));
+            auditService.log(actor.getId(), "HOSPITAL_RESCHEDULE_REJECTED",
+                    "Rejected reschedule request for appointment " + preserved.getId() + "; original appointment preserved ("
+                            + preserved.getAppointmentDate() + " " + preserved.getAppointmentTime() + ")");
+        }
+
+        return toDto(appt, facility);
     }
 
     @Transactional
@@ -913,6 +1163,32 @@ public class HospitalAppointmentService {
                 : (prof != null && prof.getFullName() != null ? prof.getFullName()
                         : (pu != null ? (pu.getEmail() != null ? pu.getEmail() : pu.getPhone()) : "Patient"));
 
+        String effectiveTimezone = a.getTimezone() != null && !a.getTimezone().isBlank()
+                ? a.getTimezone()
+                : DoctorScheduleHelper.resolveZone(f != null ? f.getTimezone() : null).getId();
+
+        AppointmentRescheduleRequest latestResched = rescheduleRequestRepository
+                .findFirstByAppointmentIdOrderByCreatedAtDesc(a.getId())
+                .orElse(null);
+        String reschedStatus = null;
+        String pendingId = null;
+        String pendingDate = null;
+        String pendingTime = null;
+        String pendingReason = null;
+        String rejectionReason = null;
+        if (latestResched != null) {
+            if ("PENDING".equalsIgnoreCase(latestResched.getStatus())) {
+                reschedStatus = "RESCHEDULE_REQUEST_PENDING";
+                pendingId = latestResched.getId();
+                pendingDate = latestResched.getRequestedDate();
+                pendingTime = latestResched.getRequestedTime();
+                pendingReason = latestResched.getReason();
+            } else {
+                reschedStatus = latestResched.getStatus();
+                rejectionReason = latestResched.getRejectionReason();
+            }
+        }
+
         return new AppointmentDto(
                 a.getId(),
                 a.getHospitalId(),
@@ -936,8 +1212,16 @@ public class HospitalAppointmentService {
                 a.getNotes(),
                 a.getApprovalType(),
                 a.getFailureReason(),
+                effectiveTimezone,
+                a.getScheduledAtUtc(),
                 a.getCreatedAt(),
-                a.getUpdatedAt()
+                a.getUpdatedAt(),
+                reschedStatus,
+                pendingId,
+                pendingDate,
+                pendingTime,
+                pendingReason,
+                rejectionReason
         );
     }
 
@@ -1010,7 +1294,7 @@ public class HospitalAppointmentService {
         }
         staffRepository.save(staff);
 
-        auditService.log(staff.getUserId(), "DOCTOR_SCHEDULE_UPDATED",
+        auditService.log(resolveActorId(facility, staff), "DOCTOR_SCHEDULE_UPDATED",
                 "Updated availability schedule for Dr. " + staff.getFullName() + " (" + staff.getId() + ")");
 
         Map<String, Object> res = new LinkedHashMap<>(configMap);
@@ -1031,17 +1315,23 @@ public class HospitalAppointmentService {
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Hospital facility not found."));
         HospitalStaff staff = staffRepository.findByIdAndHospitalId(doctorStaffId, hospitalId)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Doctor not found in this hospital."));
+        java.time.ZoneId hospitalZone = DoctorScheduleHelper.resolveZone(facility.getTimezone());
+        LocalDate leaveDate = parseIsoDateRequired(date, "date");
+        if (leaveDate.isBefore(LocalDate.now(hospitalZone))) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Leave dates cannot be scheduled in the past.");
+        }
+        String normalizedDate = leaveDate.toString();
         DoctorScheduleHelper.DoctorScheduleConfig config = doctorAvailabilityEngine.parseConfig(staff);
 
         List<String> plannedLeaves = new ArrayList<>(config.plannedLeaveDates());
         List<String> emergencyLeaves = new ArrayList<>(config.emergencyLeaveDates());
         if (isEmergency) {
-            if (!emergencyLeaves.contains(date)) {
-                emergencyLeaves.add(date);
+            if (!emergencyLeaves.contains(normalizedDate)) {
+                emergencyLeaves.add(normalizedDate);
             }
         } else {
-            if (!plannedLeaves.contains(date)) {
-                plannedLeaves.add(date);
+            if (!plannedLeaves.contains(normalizedDate)) {
+                plannedLeaves.add(normalizedDate);
             }
         }
 
@@ -1066,8 +1356,8 @@ public class HospitalAppointmentService {
         staff.setScheduleJson(jsonUtils.toJson(configMap));
         staffRepository.save(staff);
 
-        auditService.log(staff.getUserId(), "DOCTOR_LEAVE_ADDED",
-                (isEmergency ? "Emergency" : "Planned") + " leave added for Dr. " + staff.getFullName() + " on " + date + (reason != null ? ": " + reason : ""));
+        auditService.log(resolveActorId(facility, staff), "DOCTOR_LEAVE_ADDED",
+                (isEmergency ? "Emergency" : "Planned") + " leave added for Dr. " + staff.getFullName() + " on " + normalizedDate + (reason != null ? ": " + reason : ""));
 
         return getDoctorSchedule(hospitalId, doctorStaffId);
     }
@@ -1078,10 +1368,24 @@ public class HospitalAppointmentService {
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Hospital facility not found."));
         HospitalStaff staff = staffRepository.findByIdAndHospitalId(doctorStaffId, hospitalId)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Doctor not found in this hospital."));
+        java.time.ZoneId hospitalZone = DoctorScheduleHelper.resolveZone(facility.getTimezone());
+        LocalDate blockDate = parseIsoDateRequired(date, "date");
+        if (blockDate.isBefore(LocalDate.now(hospitalZone))) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Blocked periods cannot be added for past dates.");
+        }
+        java.time.LocalTime parsedStart = parseStrictTimeRequired(startTime, "startTime");
+        java.time.LocalTime parsedEnd = parseStrictTimeRequired(endTime, "endTime");
+        if (!parsedStart.isBefore(parsedEnd)) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Block endTime must be after startTime.");
+        }
+        String normalizedDate = blockDate.toString();
+        String fmtStart = DoctorScheduleHelper.formatTime12h(parsedStart);
+        String fmtEnd = DoctorScheduleHelper.formatTime12h(parsedEnd);
+
         DoctorScheduleHelper.DoctorScheduleConfig config = doctorAvailabilityEngine.parseConfig(staff);
 
         List<DoctorScheduleHelper.BlockedPeriod> blocks = new ArrayList<>(config.temporaryUnavailablePeriods());
-        blocks.add(new DoctorScheduleHelper.BlockedPeriod(date, startTime, endTime, reason != null ? reason : "Unavailable"));
+        blocks.add(new DoctorScheduleHelper.BlockedPeriod(normalizedDate, fmtStart, fmtEnd, reason != null ? reason : "Unavailable"));
 
         DoctorScheduleHelper.DoctorScheduleConfig updated = new DoctorScheduleHelper.DoctorScheduleConfig(
                 config.workingDays(),
@@ -1104,8 +1408,8 @@ public class HospitalAppointmentService {
         staff.setScheduleJson(jsonUtils.toJson(configMap));
         staffRepository.save(staff);
 
-        auditService.log(staff.getUserId(), "DOCTOR_SLOT_BLOCKED",
-                "Blocked slot on " + date + " " + startTime + "-" + endTime + " for Dr. " + staff.getFullName() + (reason != null ? ": " + reason : ""));
+        auditService.log(resolveActorId(facility, staff), "DOCTOR_SLOT_BLOCKED",
+                "Blocked slot on " + normalizedDate + " " + fmtStart + "-" + fmtEnd + " for Dr. " + staff.getFullName() + (reason != null ? ": " + reason : ""));
 
         return getDoctorSchedule(hospitalId, doctorStaffId);
     }
@@ -1125,12 +1429,18 @@ public class HospitalAppointmentService {
     public Map<String, Object> getAlternatives(String hospitalId, String doctorStaffId, String date, String visitType) {
         HealthcareFacility facility = facilityRepository.findById(hospitalId)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Hospital facility not found."));
+        java.time.ZoneId hospitalZone = DoctorScheduleHelper.resolveZone(facility.getTimezone());
+        LocalDate todayInZone = LocalDate.now(hospitalZone);
         LocalDate targetDate;
         try {
             targetDate = LocalDate.parse(date);
+            if (targetDate.isBefore(todayInZone)) {
+                targetDate = todayInZone;
+            }
         } catch (Exception ex) {
-            targetDate = LocalDate.now();
+            targetDate = todayInZone;
         }
+        String targetDateStr = targetDate.toString();
 
         List<HospitalStaff> allDoctors = staffRepository.findByHospitalIdAndStaffRoleAndIsActiveTrueOrderByFullNameAsc(hospitalId, "DOCTOR");
 
@@ -1140,10 +1450,10 @@ public class HospitalAppointmentService {
                 continue; // Skip requested doctor for alt doctor list
             }
             List<HospitalAppointment> docBookings = appointmentRepository.findByDoctorStaffIdAndAppointmentDateAndStatusNotIn(
-                    doc.getId(), date, INACTIVE_SLOT_STATUSES);
+                    doc.getId(), targetDateStr, INACTIVE_SLOT_STATUSES);
             DoctorScheduleHelper.DoctorScheduleConfig cfg = doctorAvailabilityEngine.parseConfig(doc);
             List<DoctorScheduleHelper.GeneratedSlot> slots = DoctorScheduleHelper.generateSlotsForDate(
-                    cfg, date, docBookings);
+                    cfg, targetDateStr, docBookings, hospitalZone);
             List<DoctorScheduleHelper.GeneratedSlot> availableSlots = slots.stream().filter(DoctorScheduleHelper.GeneratedSlot::available).toList();
             if (!availableSlots.isEmpty()) {
                 Map<String, Object> docMap = new LinkedHashMap<>();
@@ -1170,7 +1480,7 @@ public class HospitalAppointmentService {
                 List<HospitalAppointment> docBookings = appointmentRepository.findByDoctorStaffIdAndAppointmentDateAndStatusNotIn(
                         requestedDoctor.getId(), checkDateStr, INACTIVE_SLOT_STATUSES);
                 List<DoctorScheduleHelper.GeneratedSlot> slots = DoctorScheduleHelper.generateSlotsForDate(
-                        cfg, checkDateStr, docBookings);
+                        cfg, checkDateStr, docBookings, hospitalZone);
                 List<DoctorScheduleHelper.GeneratedSlot> avail = slots.stream().filter(DoctorScheduleHelper.GeneratedSlot::available).toList();
                 if (!avail.isEmpty()) {
                     Map<String, Object> item = new LinkedHashMap<>();
@@ -1186,11 +1496,42 @@ public class HospitalAppointmentService {
         Map<String, Object> response = new LinkedHashMap<>();
         response.put("hospitalId", hospitalId);
         response.put("hospitalName", facility.getName());
+        response.put("timezone", hospitalZone.getId());
         response.put("requestedDoctorId", doctorStaffId);
-        response.put("requestedDate", date);
+        response.put("requestedDate", targetDateStr);
         response.put("alternativeDoctors", altDoctors);
         response.put("nextAvailableDates", nextDates);
         return response;
+    }
+
+    private LocalDate parseIsoDateRequired(String rawDate, String field) {
+        try {
+            return LocalDate.parse(cleanRequired(rawDate, field));
+        } catch (Exception ex) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, field + " must be a valid YYYY-MM-DD date.");
+        }
+    }
+
+    private java.time.LocalTime parseStrictTimeRequired(String rawTime, String field) {
+        return DoctorScheduleHelper.parseTimeStrict(cleanRequired(rawTime, field))
+                .orElseThrow(() -> new ApiException(HttpStatus.BAD_REQUEST, field + " must be a valid time (e.g. 10:30 AM or 14:30)."));
+    }
+
+    private void validateFutureSlot(LocalDate date, java.time.LocalTime time, java.time.ZoneId hospitalZone) {
+        java.time.ZonedDateTime nowInZone = java.time.ZonedDateTime.now(hospitalZone);
+        if (date.isBefore(nowInZone.toLocalDate())) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Appointments cannot be booked or rescheduled for a past date (" + date + ").");
+        }
+        if (date.equals(nowInZone.toLocalDate()) && !time.isAfter(nowInZone.toLocalTime())) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Selected appointment time (" + DoctorScheduleHelper.formatTime12h(time) + ") has already passed for today (" + hospitalZone.getId() + ").");
+        }
+    }
+
+    private String resolveActorId(HealthcareFacility facility, HospitalStaff staff) {
+        AuthenticatedUser current = com.careerbridge.security.SecurityUtils.getOptionalCurrentUser();
+        if (current != null && current.getId() != null) return current.getId();
+        if (facility != null && facility.getOwnerUserId() != null) return facility.getOwnerUserId();
+        return staff != null && staff.getUserId() != null ? staff.getUserId() : (staff != null ? staff.getId() : null);
     }
 
     private static String safe(String val) {

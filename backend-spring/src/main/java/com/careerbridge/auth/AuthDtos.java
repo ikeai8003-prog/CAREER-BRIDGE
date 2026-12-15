@@ -14,15 +14,24 @@ public final class AuthDtos {
         @Email(message = "Valid email is required.")
         private String email;
 
-        @NotBlank(message = "Password must be at least 6 characters.")
-        @Size(min = 6, message = "Password must be at least 6 characters.")
+        @NotBlank(message = "Password must contain at least 8 characters including uppercase, lowercase, digit, and special character.")
+        @Size(min = 8, message = "Password must contain at least 8 characters.")
         private String password;
+        private String confirmPassword;
 
         @NotBlank(message = "Full name must be at least 2 characters.")
         @Size(min = 2, message = "Full name must be at least 2 characters.")
         private String fullName;
 
         private String phone;
+        private String phoneCountryCode;
+        private String phoneNationalNumber;
+        private String countryIso;
+        private String preferredLocation;
+        private String locationCountry;
+        private String locationState;
+        private String locationCity;
+        private String education;
         private String role = "RETURNER";
         private String lifeSituation = "CAREER_BREAK_RETURN";
         private String targetRole;
@@ -57,10 +66,28 @@ public final class AuthDtos {
         public void setEmail(String email) { this.email = email; }
         public String getPassword() { return password; }
         public void setPassword(String password) { this.password = password; }
+        public String getConfirmPassword() { return confirmPassword; }
+        public void setConfirmPassword(String confirmPassword) { this.confirmPassword = confirmPassword; }
         public String getFullName() { return fullName; }
         public void setFullName(String fullName) { this.fullName = fullName; }
         public String getPhone() { return phone; }
         public void setPhone(String phone) { this.phone = phone; }
+        public String getPhoneCountryCode() { return phoneCountryCode; }
+        public void setPhoneCountryCode(String phoneCountryCode) { this.phoneCountryCode = phoneCountryCode; }
+        public String getPhoneNationalNumber() { return phoneNationalNumber; }
+        public void setPhoneNationalNumber(String phoneNationalNumber) { this.phoneNationalNumber = phoneNationalNumber; }
+        public String getCountryIso() { return countryIso; }
+        public void setCountryIso(String countryIso) { this.countryIso = countryIso; }
+        public String getPreferredLocation() { return preferredLocation; }
+        public void setPreferredLocation(String preferredLocation) { this.preferredLocation = preferredLocation; }
+        public String getLocationCountry() { return locationCountry; }
+        public void setLocationCountry(String locationCountry) { this.locationCountry = locationCountry; }
+        public String getLocationState() { return locationState; }
+        public void setLocationState(String locationState) { this.locationState = locationState; }
+        public String getLocationCity() { return locationCity; }
+        public void setLocationCity(String locationCity) { this.locationCity = locationCity; }
+        public String getEducation() { return education; }
+        public void setEducation(String education) { this.education = education; }
         public String getRole() { return role; }
         public void setRole(String role) { this.role = role; }
         public String getLifeSituation() { return lifeSituation; }
@@ -167,7 +194,7 @@ public final class AuthDtos {
         private String token;
 
         @NotBlank
-        @Size(min = 6, message = "New password must be at least 6 characters.")
+        @Size(min = 8, message = "New password must contain at least 8 characters.")
         private String newPassword;
 
         public String getToken() { return token; }

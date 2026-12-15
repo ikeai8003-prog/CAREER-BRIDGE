@@ -83,6 +83,35 @@ public class GovernmentScheme {
     @Column(name = "application_available")
     private Boolean applicationAvailable = true;
 
+    @Column(name = "status", length = 32, nullable = false)
+    private String status = "ACTIVE";
+
+    @Column(name = "state_name", length = 128)
+    private String stateName = "ALL_INDIA";
+
+    @Column(name = "district_name", length = 128)
+    private String districtName;
+
+    @Column(name = "valid_from", length = 32)
+    private String validFrom;
+
+    @Column(name = "valid_until", length = 32)
+    private String validUntil;
+
+    @jakarta.persistence.Lob
+    @Column(name = "rules_json", columnDefinition = "LONGTEXT")
+    private String rulesJson;
+
+    @jakarta.persistence.Lob
+    @Column(name = "questions_json", columnDefinition = "LONGTEXT")
+    private String questionsJson;
+
+    @Column(name = "config_version", nullable = false)
+    private Integer configVersion = 1;
+
+    @Column(name = "updated_by_admin_id", length = 191)
+    private String updatedByAdminId;
+
     @Column(name = "created_at", insertable = false, updatable = false)
     private Instant createdAt;
 
@@ -163,6 +192,33 @@ public class GovernmentScheme {
 
     public Boolean getApplicationAvailable() { return applicationAvailable; }
     public void setApplicationAvailable(Boolean applicationAvailable) { this.applicationAvailable = applicationAvailable; }
+
+    public String getStatus() { return status; }
+    public void setStatus(String status) { this.status = status; }
+
+    public String getStateName() { return stateName; }
+    public void setStateName(String stateName) { this.stateName = stateName; }
+
+    public String getDistrictName() { return districtName; }
+    public void setDistrictName(String districtName) { this.districtName = districtName; }
+
+    public String getValidFrom() { return validFrom; }
+    public void setValidFrom(String validFrom) { this.validFrom = validFrom; }
+
+    public String getValidUntil() { return validUntil; }
+    public void setValidUntil(String validUntil) { this.validUntil = validUntil; }
+
+    public String getRulesJson() { return rulesJson; }
+    public void setRulesJson(String rulesJson) { this.rulesJson = rulesJson; }
+
+    public String getQuestionsJson() { return questionsJson; }
+    public void setQuestionsJson(String questionsJson) { this.questionsJson = questionsJson; }
+
+    public Integer getConfigVersion() { return configVersion; }
+    public void setConfigVersion(Integer configVersion) { this.configVersion = configVersion; }
+
+    public String getUpdatedByAdminId() { return updatedByAdminId; }
+    public void setUpdatedByAdminId(String updatedByAdminId) { this.updatedByAdminId = updatedByAdminId; }
 
     public Instant getCreatedAt() { return createdAt; }
     public Instant getUpdatedAt() { return updatedAt; }

@@ -52,6 +52,8 @@ describe('Complete 5-Step Women Onboarding SignupWizard', () => {
 
     fireEvent.change(screen.getByPlaceholderText(/Ananya Sharma/i), { target: { value: 'Ananya Sharma' } });
     fireEvent.change(screen.getByPlaceholderText(/9876543210/i), { target: { value: '9876543210' } });
+    fireEvent.change(screen.getByPlaceholderText(/Strong password/i), { target: { value: 'StrongPass@123' } });
+    fireEvent.change(screen.getByPlaceholderText(/Confirm password/i), { target: { value: 'StrongPass@123' } });
     fireEvent.click(screen.getByRole('button', { name: /Send Mobile Verification OTP/i }));
 
     expect(await screen.findByText(/Enter 6-Digit Mobile OTP/i)).toBeInTheDocument();
@@ -84,23 +86,32 @@ describe('Complete 5-Step Women Onboarding SignupWizard', () => {
     fireEvent.click(screen.getByText('Currently Pregnant'));
     fireEvent.click(screen.getByRole('button', { name: /Continue/i }));
 
-    // Step 3: 10 Support Requirements visible with descriptions & selection count
+    // Step 3: Support Requirements - verify only ONE Mentorship & Community option exists
     expect(await screen.findByText(/What kind of support are you looking for/i)).toBeInTheDocument();
+    expect(screen.getAllByText(/Mentorship & Community/i)).toHaveLength(1);
     fireEvent.click(screen.getByText('Pregnancy & Maternity Support'));
     fireEvent.click(screen.getByText('Government Schemes & Benefits'));
     expect(screen.getByText('2 Selected')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /Continue/i }));
 
-    // Step 4: Basic Preferences (Location, Education, Language, Work Preference, Optional Goal)
+    // Step 4: Basic Preferences (Dynamic Location + Manual Entry, Free-text Education, No Preferred Language, Work Preference)
     expect(await screen.findByText(/Current City \/ Location/i)).toBeInTheDocument();
-    fireEvent.click(screen.getByText('Bengaluru, Karnataka'));
-    fireEvent.click(screen.getByText('Postgraduate'));
+    expect(screen.queryByText(/Preferred Language/i)).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /Enter manually/i }));
+    fireEvent.change(screen.getByPlaceholderText(/Enter your city, state, and country/i), {
+      target: { value: 'Bengaluru, Karnataka, India' },
+    });
+    fireEvent.change(screen.getByPlaceholderText(/B\.Tech Computer Science/i), {
+      target: { value: 'M.Tech Computer Science' },
+    });
     fireEvent.click(screen.getByText('Remote'));
     fireEvent.click(screen.getByRole('button', { name: /Continue/i }));
 
     // Step 5: Review & Privacy + Terms acceptance
     expect(await screen.findByText(/Consent & Legal Agreements/i)).toBeInTheDocument();
-    expect(screen.getByText('Bengaluru, Karnataka')).toBeInTheDocument();
+    expect(screen.getByText('Bengaluru, Karnataka, India')).toBeInTheDocument();
+    expect(screen.getByText('M.Tech Computer Science')).toBeInTheDocument();
 
     const checkboxes = screen.getAllByRole('checkbox');
     fireEvent.click(checkboxes[0]);
@@ -112,8 +123,8 @@ describe('Complete 5-Step Women Onboarding SignupWizard', () => {
         expect.objectContaining({
           lifeSituation: 'PREGNANT',
           selectedNeeds: ['PREGNANCY_MATERNITY', 'GOV_SCHEMES_BENEFITS'],
-          location: 'Bengaluru, Karnataka',
-          education: 'POSTGRADUATE',
+          location: 'Bengaluru, Karnataka, India',
+          education: 'M.Tech Computer Science',
           workPreference: 'REMOTE',
           privacyAccepted: true,
           termsAccepted: true,

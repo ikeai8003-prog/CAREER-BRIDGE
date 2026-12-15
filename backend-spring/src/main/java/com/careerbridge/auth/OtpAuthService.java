@@ -81,15 +81,34 @@ public class OtpAuthService {
     }
 
     public static boolean isValidPhone(String normalizedPhone) {
-        return normalizedPhone != null && normalizedPhone.matches("^\\+[1-9][0-9]{9,14}$");
+        if (normalizedPhone == null || normalizedPhone.isBlank()) {
+            return false;
+        }
+        try {
+            ValidationUtils.parseAndValidatePhone(normalizedPhone, null, null, null);
+            return true;
+        } catch (ApiException ex) {
+            return false;
+        }
     }
 
     @Transactional
     public Map<String, Object> sendOtp(String rawPhone, String rawPurpose) {
-        String normalizedPhone = normalizePhone(rawPhone);
-        if (!isValidPhone(normalizedPhone)) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "Please enter a valid 10-digit or international mobile number.");
-        }
+        return sendOtp(rawPhone, rawPurpose, null, null, null);
+    }
+
+    @Transactional
+    public Map<String, Object> sendOtp(
+            String rawPhone,
+            String rawPurpose,
+            String countryIso,
+            String callingCode,
+            String nationalNumber
+    ) {
+        ValidationUtils.ValidatedPhone validated = ValidationUtils.parseAndValidatePhone(
+                rawPhone, countryIso, callingCode, nationalNumber
+        );
+        String normalizedPhone = validated.e164();
 
         String purpose = rawPurpose == null ? "SIGNUP" : rawPurpose.trim().toUpperCase();
         if (!"SIGNUP".equals(purpose) && !"LOGIN".equals(purpose)) {
@@ -179,10 +198,22 @@ public class OtpAuthService {
 
     @Transactional(noRollbackFor = ApiException.class)
     public Map<String, Object> verifyOtp(String rawPhone, String otpCode, String rawPurpose) {
-        String normalizedPhone = normalizePhone(rawPhone);
-        if (!isValidPhone(normalizedPhone)) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "Invalid mobile number format.");
-        }
+        return verifyOtp(rawPhone, otpCode, rawPurpose, null, null, null);
+    }
+
+    @Transactional(noRollbackFor = ApiException.class)
+    public Map<String, Object> verifyOtp(
+            String rawPhone,
+            String otpCode,
+            String rawPurpose,
+            String countryIso,
+            String callingCode,
+            String nationalNumber
+    ) {
+        ValidationUtils.ValidatedPhone validated = ValidationUtils.parseAndValidatePhone(
+                rawPhone, countryIso, callingCode, nationalNumber
+        );
+        String normalizedPhone = validated.e164();
         if (otpCode == null || !otpCode.trim().matches("^[0-9]{6}$")) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Please enter the 6-digit OTP code.");
         }
@@ -252,10 +283,13 @@ public class OtpAuthService {
         }
 
         String rawPhone = body.get("phone") == null ? "" : body.get("phone").toString().trim();
-        String normalizedPhone = normalizePhone(rawPhone);
-        if (!isValidPhone(normalizedPhone)) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "A valid mobile number is required.");
-        }
+        String countryIso = body.get("countryIso") == null ? null : body.get("countryIso").toString().trim();
+        String callingCode = body.get("phoneCountryCode") == null ? null : body.get("phoneCountryCode").toString().trim();
+        String nationalNum = body.get("phoneNationalNumber") == null ? null : body.get("phoneNationalNumber").toString().trim();
+        ValidationUtils.ValidatedPhone validatedPhone = ValidationUtils.parseAndValidatePhone(
+                rawPhone, countryIso, callingCode, nationalNum
+        );
+        String normalizedPhone = validatedPhone.e164();
 
         String verificationToken = body.get("otpVerificationToken") == null ? "" : body.get("otpVerificationToken").toString().trim();
         if (verificationToken.isEmpty()) {
@@ -288,20 +322,24 @@ public class OtpAuthService {
         }
 
         String rawPassword = body.get("password") == null ? null : body.get("password").toString();
+        String confirmPassword = body.get("confirmPassword") == null ? null : body.get("confirmPassword").toString();
         String encodedPassword;
         if (rawPassword != null && !rawPassword.isBlank()) {
-            if (rawPassword.trim().length() < 6) {
-                throw new ApiException(HttpStatus.BAD_REQUEST, "Password must be at least 6 characters.");
+            ValidationUtils.validateStrongPassword(rawPassword);
+            if (confirmPassword != null && !confirmPassword.isBlank() && !rawPassword.equals(confirmPassword)) {
+                throw new ApiException(HttpStatus.BAD_REQUEST, "Password and confirm password do not match.");
             }
-            encodedPassword = passwordEncoder.encode(rawPassword.trim());
+            encodedPassword = passwordEncoder.encode(rawPassword);
         } else {
-            // Passwordless OTP signup: set unguessable random password hash
+            // Passwordless OTP signup (backward compatibility for OTP-only API callers)
             encodedPassword = passwordEncoder.encode(UUID.randomUUID().toString() + UUID.randomUUID());
         }
 
         User user = new User();
         user.setEmail(email);
         user.setPhone(normalizedPhone);
+        user.setPhoneCountryCode(validatedPhone.countryCallingCode());
+        user.setPhoneNationalNumber(validatedPhone.nationalNumber());
         user.setPhoneVerified(true);
         user.setPassword(encodedPassword);
         user.setRole("RETURNER");
@@ -312,6 +350,8 @@ public class OtpAuthService {
         profile.setUserId(user.getId());
         profile.setFullName(fullName);
         profile.setPhone(normalizedPhone);
+        profile.setPhoneCountryCode(validatedPhone.countryCallingCode());
+        profile.setPhoneNationalNumber(validatedPhone.nationalNumber());
         profile.setLifeSituation("CAREER_BREAK_RETURN");
         profile.setOnboardingStatus("INCOMPLETE");
         profile.setOnboardingCompleted(false);

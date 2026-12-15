@@ -6,6 +6,8 @@ import com.careerbridge.community.CommunityContentReport;
 import com.careerbridge.community.CommunityContentReportRepository;
 import com.careerbridge.community.CommunityMembership;
 import com.careerbridge.community.CommunityMembershipRepository;
+import com.careerbridge.community.CommunityMentorAssignment;
+import com.careerbridge.community.CommunityMentorAssignmentRepository;
 import com.careerbridge.community.CommunityMessage;
 import com.careerbridge.community.CommunityMessageAttachment;
 import com.careerbridge.community.CommunityMessageAttachmentRepository;
@@ -60,6 +62,7 @@ public class AdminCommunitiesController {
 
     private final CommunityRepository communityRepository;
     private final CommunityMembershipRepository membershipRepository;
+    private final CommunityMentorAssignmentRepository mentorAssignmentRepository;
     private final CommunityPostRepository postRepository;
     private final PostCommentRepository commentRepository;
     private final CommunityMessageRepository messageRepository;
@@ -77,6 +80,7 @@ public class AdminCommunitiesController {
     public AdminCommunitiesController(
             CommunityRepository communityRepository,
             CommunityMembershipRepository membershipRepository,
+            CommunityMentorAssignmentRepository mentorAssignmentRepository,
             CommunityPostRepository postRepository,
             PostCommentRepository commentRepository,
             CommunityMessageRepository messageRepository,
@@ -93,6 +97,7 @@ public class AdminCommunitiesController {
     ) {
         this.communityRepository = communityRepository;
         this.membershipRepository = membershipRepository;
+        this.mentorAssignmentRepository = mentorAssignmentRepository;
         this.postRepository = postRepository;
         this.commentRepository = commentRepository;
         this.messageRepository = messageRepository;
@@ -137,6 +142,7 @@ public class AdminCommunitiesController {
             row.put("status", c.getStatus());
             row.put("createdByUserId", c.getCreatedByUserId());
             row.put("memberCount", membershipRepository.countByCommunityIdAndStatus(c.getId(), "ACTIVE"));
+            row.put("assignedMentorCount", mentorAssignmentRepository.findByCommunityIdAndStatusOrderByAssignedAtDesc(c.getId(), "ACTIVE").size());
             row.put("postCount", postRepository.countByCommunityIdAndIsModeratedFalse(c.getId()));
             row.put("messageCount", messageRepository.countByCommunityIdAndIsModeratedFalse(c.getId()));
             row.put("createdAt", c.getCreatedAt());
@@ -290,15 +296,166 @@ public class AdminCommunitiesController {
             row.put("userId", m.getUserId());
             row.put("fullName", fullName);
             row.put("email", u != null ? u.getEmail() : null);
-            row.put("role", m.getRole());
+            boolean assignedInCommunity = mentorAssignmentRepository.existsByCommunityIdAndUserIdAndStatus(communityId, m.getUserId(), "ACTIVE")
+                    && mp != null && "VERIFIED".equalsIgnoreCase(mp.getVerificationStatus()) && !Boolean.FALSE.equals(mp.getIsActive());
+            row.put("role", assignedInCommunity ? "MENTOR" : m.getRole());
+            row.put("communityRole", assignedInCommunity ? "MENTOR" : "MEMBER");
             row.put("status", m.getStatus());
             row.put("suspendedReason", m.getSuspendedReason());
             row.put("joinedAt", m.getJoinedAt());
-            row.put("isVerifiedMentor", mp != null && "VERIFIED".equalsIgnoreCase(mp.getVerificationStatus()));
+            row.put("isAssignedMentor", assignedInCommunity);
+            row.put("isVerifiedMentor", mp != null && "VERIFIED".equalsIgnoreCase(mp.getVerificationStatus()) && !Boolean.FALSE.equals(mp.getIsActive()));
             row.put("mentorVerificationStatus", mp != null ? mp.getVerificationStatus() : "NONE");
             result.add(row);
         }
         return Map.of("members", result, "community", c);
+    }
+
+    // =========================================================================
+    // 2B. COMMUNITY-SPECIFIC MENTOR ASSIGNMENTS (ADMIN ONLY)
+    // =========================================================================
+
+    @GetMapping("/communities/{communityId}/mentors")
+    public Map<String, Object> listCommunityMentors(@PathVariable String communityId) {
+        requireAdmin();
+        Community c = communityRepository.findById(communityId)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Community not found."));
+        List<CommunityMentorAssignment> assignments =
+                mentorAssignmentRepository.findByCommunityIdAndStatusOrderByAssignedAtDesc(communityId, "ACTIVE");
+
+        List<Map<String, Object>> assigned = new ArrayList<>();
+        for (CommunityMentorAssignment a : assignments) {
+            Profile p = profileRepository.findByUserId(a.getUserId()).orElse(null);
+            User u = userRepository.findById(a.getUserId()).orElse(null);
+            MentorProfile mp = mentorProfileRepository.findByUserId(a.getUserId()).orElse(null);
+            Map<String, Object> item = new LinkedHashMap<>();
+            item.put("id", a.getId());
+            item.put("communityId", communityId);
+            item.put("communityName", c.getName());
+            item.put("userId", a.getUserId());
+            item.put("fullName", p != null ? p.getFullName() : (u != null ? u.getEmail() : "Mentor"));
+            item.put("email", u != null ? u.getEmail() : null);
+            item.put("currentJobRole", mp != null ? mp.getCurrentJobRole() : null);
+            item.put("industry", mp != null ? mp.getIndustry() : null);
+            item.put("skills", mp != null ? mp.getSkills() : null);
+            item.put("verificationStatus", mp != null ? mp.getVerificationStatus() : "NONE");
+            item.put("isActive", mp != null && !Boolean.FALSE.equals(mp.getIsActive()) && "VERIFIED".equalsIgnoreCase(mp.getVerificationStatus()));
+            item.put("assignedByAdminId", a.getAssignedByAdminId());
+            item.put("assignedAt", a.getAssignedAt());
+            assigned.add(item);
+        }
+        return Map.of("community", c, "mentors", assigned);
+    }
+
+    @PostMapping("/communities/{communityId}/mentors")
+    @ResponseStatus(HttpStatus.CREATED)
+    @Transactional
+    public Map<String, Object> assignMentorToCommunity(
+            @PathVariable String communityId,
+            @RequestBody Map<String, Object> body
+    ) {
+        AuthenticatedUser admin = requireAdmin();
+        Community c = communityRepository.findById(communityId)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Community not found."));
+
+        String userId = str(body.get("userId"));
+        String email = str(body.get("email"));
+        User targetUser = userId != null
+                ? userRepository.findById(userId).orElse(null)
+                : (email != null ? userRepository.findByEmailIgnoreCase(email).orElse(null) : null);
+        if (targetUser == null) {
+            throw new ApiException(HttpStatus.NOT_FOUND, "Target user was not found.");
+        }
+        if (!"ACTIVE".equalsIgnoreCase(targetUser.getStatus())) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Target user account is not active.");
+        }
+
+        MentorProfile mp = mentorProfileRepository.findByUserId(targetUser.getId())
+                .orElseThrow(() -> new ApiException(HttpStatus.BAD_REQUEST, "User must be registered as a Verified Mentor before being assigned to a community."));
+        if (!"VERIFIED".equalsIgnoreCase(mp.getVerificationStatus()) || Boolean.FALSE.equals(mp.getIsActive())) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Only active Verified Mentors can be assigned to a community.");
+        }
+
+        // Ensure active community membership exists as MEMBER without changing membership role semantics
+        CommunityMembership membership = membershipRepository.findByCommunityIdAndUserId(communityId, targetUser.getId())
+                .orElseGet(() -> {
+                    CommunityMembership cm = new CommunityMembership();
+                    cm.setCommunityId(communityId);
+                    cm.setUserId(targetUser.getId());
+                    cm.setRole("MEMBER");
+                    cm.setStatus("ACTIVE");
+                    return cm;
+                });
+        if (!"SUSPENDED".equalsIgnoreCase(membership.getStatus())) {
+            membership.setStatus("ACTIVE");
+            if (membership.getRole() == null || membership.getRole().isBlank()) {
+                membership.setRole("MEMBER");
+            }
+            membershipRepository.save(membership);
+        }
+
+        CommunityMentorAssignment assignment = mentorAssignmentRepository.findByCommunityIdAndUserId(communityId, targetUser.getId())
+                .orElseGet(CommunityMentorAssignment::new);
+        assignment.setCommunityId(communityId);
+        assignment.setUserId(targetUser.getId());
+        assignment.setAssignedByAdminId(admin.getId());
+        assignment.setStatus("ACTIVE");
+        assignment.setAssignedAt(Instant.now());
+        assignment = mentorAssignmentRepository.save(assignment);
+
+        logModeration(communityId, admin.getId(), targetUser.getId(), "COMMUNITY_MENTOR_ASSIGNED", "MENTOR_ASSIGNMENT", assignment.getId(),
+                "Assigned verified mentor to community " + c.getName());
+
+        notificationService.createNotification(
+                targetUser.getId(),
+                null,
+                "Mentor Verification",
+                "Assigned as Community Mentor: " + c.getName(),
+                "An administrator assigned you as a mentor for the " + c.getName() + " community. You can now publish posts and community messages there.",
+                "COMMUNITY_MENTOR_ASSIGNED",
+                communityId,
+                admin.getId(),
+                "Platform Administration"
+        );
+
+        return Map.of(
+                "message", "Mentor assigned to " + c.getName(),
+                "assignment", assignment,
+                "mentor", toAdminMentorDto(mp)
+        );
+    }
+
+    @DeleteMapping("/communities/{communityId}/mentors/{userId}")
+    @Transactional
+    public Map<String, Object> removeMentorFromCommunity(
+            @PathVariable String communityId,
+            @PathVariable String userId
+    ) {
+        AuthenticatedUser admin = requireAdmin();
+        Community c = communityRepository.findById(communityId)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Community not found."));
+        CommunityMentorAssignment assignment = mentorAssignmentRepository.findByCommunityIdAndUserId(communityId, userId)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Mentor assignment not found for this community."));
+
+        assignment.setStatus("REMOVED");
+        mentorAssignmentRepository.save(assignment);
+
+        logModeration(communityId, admin.getId(), userId, "COMMUNITY_MENTOR_REMOVED", "MENTOR_ASSIGNMENT", assignment.getId(),
+                "Removed mentor assignment from community " + c.getName());
+
+        notificationService.createNotification(
+                userId,
+                null,
+                "Mentor Verification",
+                "Community Mentor Assignment Removed: " + c.getName(),
+                "Your mentor assignment for " + c.getName() + " was removed by an administrator. Your membership and assignments in other communities remain unchanged.",
+                "COMMUNITY_MENTOR_REMOVED",
+                communityId,
+                admin.getId(),
+                "Platform Administration"
+        );
+
+        return Map.of("message", "Mentor assignment removed from " + c.getName(), "removed", true);
     }
 
     @DeleteMapping("/communities/{communityId}/members/{userId}")
@@ -833,6 +990,21 @@ public class AdminCommunitiesController {
         item.put("verifiedAt", mp.getVerifiedAt());
         item.put("createdAt", mp.getCreatedAt());
         item.put("history", mentorHistoryRepository.findByUserIdOrderByCreatedAtDesc(mp.getUserId()));
+
+        List<CommunityMentorAssignment> assignments =
+                mentorAssignmentRepository.findByUserIdAndStatusOrderByAssignedAtDesc(mp.getUserId(), "ACTIVE");
+        Map<String, String> communityNames = communityRepository.findAll().stream()
+                .collect(Collectors.toMap(Community::getId, Community::getName, (a, b) -> a));
+        List<Map<String, Object>> assignedCommunities = assignments.stream().map(a -> {
+            Map<String, Object> cm = new LinkedHashMap<>();
+            cm.put("id", a.getId());
+            cm.put("communityId", a.getCommunityId());
+            cm.put("communityName", communityNames.getOrDefault(a.getCommunityId(), a.getCommunityId()));
+            cm.put("assignedAt", a.getAssignedAt());
+            return cm;
+        }).toList();
+        item.put("assignedCommunities", assignedCommunities);
+        item.put("assignedCommunityIds", assignments.stream().map(CommunityMentorAssignment::getCommunityId).toList());
         return item;
     }
 

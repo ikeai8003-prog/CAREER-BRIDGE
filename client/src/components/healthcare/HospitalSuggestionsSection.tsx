@@ -1021,7 +1021,7 @@ export const HospitalSuggestionsSection: React.FC<HospitalSuggestionsSectionProp
                 type="date"
                 required
                 value={rescheduleDate}
-                min={new Date().toISOString().slice(0, 10)}
+                min={new Date().toLocaleDateString('en-CA')}
                 onChange={(e) => setRescheduleDate(e.target.value)}
                 className="w-full px-3 py-2 rounded-xl border border-[#E9E4E5] bg-[#FFFCFA] text-xs text-[#243B5A]"
               />

@@ -20,6 +20,7 @@ export const HospitalSettingsPage: React.FC<{ initialTab?: 'profile' | 'preferen
 
   const [settings, setSettings] = useState({
     workingHours: 'Mon-Sat, 08:30 AM - 08:00 PM',
+    timezone: 'Asia/Kolkata',
     defaultConsultationDurationMins: 20,
     autoConfirmBookings: false,
     notifyOnNewBooking: true,
@@ -137,6 +138,27 @@ export const HospitalSettingsPage: React.FC<{ initialTab?: 'profile' | 'preferen
                 onChange={(e) => setSettings({ ...settings, workingHours: e.target.value })}
                 className="w-full px-4 py-2.5 rounded-xl border border-[#E9E4E5] bg-[#FFFCFA]"
               />
+            </div>
+            <div>
+              <label className="block text-xs font-bold text-[#243B5A] mb-1">Hospital Scheduling Timezone (IANA)</label>
+              <select
+                disabled={!isAdmin}
+                value={settings.timezone}
+                onChange={(e) => setSettings({ ...settings, timezone: e.target.value })}
+                className="w-full px-4 py-2.5 rounded-xl border border-[#E9E4E5] bg-[#FFFCFA]"
+              >
+                <option value="Asia/Kolkata">Asia/Kolkata (IST, UTC+05:30)</option>
+                <option value="UTC">UTC</option>
+                <option value="Asia/Dubai">Asia/Dubai (GST, UTC+04:00)</option>
+                <option value="Asia/Singapore">Asia/Singapore (SGT, UTC+08:00)</option>
+                <option value="Europe/London">Europe/London (GMT/BST)</option>
+                <option value="America/New_York">America/New_York (EST/EDT)</option>
+                <option value="America/Los_Angeles">America/Los_Angeles (PST/PDT)</option>
+                <option value="Australia/Sydney">Australia/Sydney (AEST/AEDT)</option>
+              </select>
+              <p className="text-[11px] text-[#525666] mt-1">
+                Used to compute real-time slot availability, prevent elapsed-slot bookings, and store UTC appointment timestamps.
+              </p>
             </div>
             <div>
               <label className="block text-xs font-bold text-[#243B5A] mb-1">Default Consultation Duration (minutes)</label>

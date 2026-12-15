@@ -50,7 +50,11 @@ public class SchemeController {
     private final UserSchemeApplicationRepository applicationRepository;
     private final JsonUtils jsonUtils;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private SchemeEligibilityService eligibilityService;
+
     private static final List<Map<String, Object>> IN_MEMORY_CATALOG = buildSchemesCatalog();
+    public static final List<Map<String, Object>> DEFAULT_CATALOG_SNAPSHOT = IN_MEMORY_CATALOG;
 
     public SchemeController(
             GovernmentSchemeRepository schemeRepository,
@@ -83,6 +87,10 @@ public class SchemeController {
         List<Map<String, Object>> allSchemes = loadAllSchemesAsMap();
 
         List<Map<String, Object>> filtered = allSchemes.stream().filter(s -> {
+            String schemeStatus = String.valueOf(s.getOrDefault("status", "ACTIVE")).toUpperCase();
+            if (!"ACTIVE".equals(schemeStatus)) {
+                return false;
+            }
             if (category != null && !category.isBlank() && !"ALL".equalsIgnoreCase(category)) {
                 String schemeCat = String.valueOf(s.get("category"));
                 if (!category.equalsIgnoreCase(schemeCat)) {
@@ -262,6 +270,10 @@ public class SchemeController {
     @PostMapping("/check-eligibility")
     public Map<String, Object> checkEligibility(@RequestBody(required = false) Map<String, Object> body) {
         Map<String, Object> req = body == null ? Map.of() : body;
+        AuthenticatedUser currentUser = SecurityUtils.getOptionalCurrentUser();
+        if (eligibilityService != null) {
+            return eligibilityService.evaluateAllForUser(currentUser, req, IN_MEMORY_CATALOG);
+        }
         String situation = str(req.get("situation"));
         String qualification = str(req.get("qualification"));
         int age = req.get("age") instanceof Number n ? n.intValue() : 30;
@@ -316,6 +328,21 @@ public class SchemeController {
         );
     }
 
+    @PostMapping("/{id}/check-eligibility")
+    public Map<String, Object> checkSingleSchemeEligibility(
+            @PathVariable String id,
+            @RequestBody(required = false) Map<String, Object> body
+    ) {
+        AuthenticatedUser currentUser = SecurityUtils.getOptionalCurrentUser();
+        if (eligibilityService != null) {
+            eligibilityService.ensureSeeded(IN_MEMORY_CATALOG);
+            GovernmentScheme scheme = schemeRepository.findById(id)
+                    .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Government scheme not found."));
+            return eligibilityService.evaluateSingleScheme(scheme, currentUser, body == null ? Map.of() : body);
+        }
+        throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "Eligibility service unavailable.");
+    }
+
     private void validateOfficialDestinationUrl(String url) {
         try {
             URI uri = URI.create(url);
@@ -341,6 +368,12 @@ public class SchemeController {
 
     private List<Map<String, Object>> loadAllSchemesAsMap() {
         try {
+            if (eligibilityService != null) {
+                eligibilityService.ensureSeeded(IN_MEMORY_CATALOG);
+                return schemeRepository.findAll().stream()
+                        .map(eligibilityService::toSchemeMap)
+                        .collect(Collectors.toList());
+            }
             List<GovernmentScheme> dbSchemes = schemeRepository.findAll();
             if (!dbSchemes.isEmpty()) {
                 return dbSchemes.stream().map(this::entityToMap).collect(Collectors.toList());
@@ -353,6 +386,13 @@ public class SchemeController {
 
     private Map<String, Object> loadSchemeByIdAsMap(String id) {
         try {
+            if (eligibilityService != null) {
+                eligibilityService.ensureSeeded(IN_MEMORY_CATALOG);
+                Optional<GovernmentScheme> opt = schemeRepository.findById(id);
+                if (opt.isPresent()) {
+                    return eligibilityService.toSchemeMap(opt.get());
+                }
+            }
             Optional<GovernmentScheme> opt = schemeRepository.findById(id);
             if (opt.isPresent()) {
                 return entityToMap(opt.get());

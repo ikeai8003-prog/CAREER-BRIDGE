@@ -1192,6 +1192,10 @@ export const Navbar: React.FC<NavbarProps> = ({
       <SettingsModal
         isOpen={isSettingsOpen}
         onClose={() => setIsSettingsOpen(false)}
+        onOpenManageNeeds={() => {
+          setIsSettingsOpen(false);
+          window.dispatchEvent(new CustomEvent('careerbridge:open-manage-needs'));
+        }}
       />
     </>
   );

@@ -27,6 +27,12 @@ public class Profile {
     @Column(name = "phone", length = 191)
     private String phone;
 
+    @Column(name = "phoneCountryCode", length = 16)
+    private String phoneCountryCode;
+
+    @Column(name = "phoneNationalNumber", length = 32)
+    private String phoneNationalNumber;
+
     @Column(name = "headline", columnDefinition = "TEXT")
     private String headline;
 
@@ -126,6 +132,15 @@ public class Profile {
     @Column(name = "preferredLocation", length = 191)
     private String preferredLocation;
 
+    @Column(name = "locationCountry", length = 128)
+    private String locationCountry;
+
+    @Column(name = "locationState", length = 128)
+    private String locationState;
+
+    @Column(name = "locationCity", length = 128)
+    private String locationCity;
+
     @Column(name = "workPreference", length = 191)
     private String workPreference = "HYBRID";
 
@@ -207,6 +222,10 @@ public class Profile {
     public void setFullName(String fullName) { this.fullName = fullName; }
     public String getPhone() { return phone; }
     public void setPhone(String phone) { this.phone = phone; }
+    public String getPhoneCountryCode() { return phoneCountryCode; }
+    public void setPhoneCountryCode(String phoneCountryCode) { this.phoneCountryCode = phoneCountryCode; }
+    public String getPhoneNationalNumber() { return phoneNationalNumber; }
+    public void setPhoneNationalNumber(String phoneNationalNumber) { this.phoneNationalNumber = phoneNationalNumber; }
     public String getHeadline() { return headline; }
     public void setHeadline(String headline) { this.headline = headline; }
     public String getBio() { return bio; }
@@ -273,6 +292,12 @@ public class Profile {
     public void setTargetRole(String targetRole) { this.targetRole = targetRole; }
     public String getPreferredLocation() { return preferredLocation; }
     public void setPreferredLocation(String preferredLocation) { this.preferredLocation = preferredLocation; }
+    public String getLocationCountry() { return locationCountry; }
+    public void setLocationCountry(String locationCountry) { this.locationCountry = locationCountry; }
+    public String getLocationState() { return locationState; }
+    public void setLocationState(String locationState) { this.locationState = locationState; }
+    public String getLocationCity() { return locationCity; }
+    public void setLocationCity(String locationCity) { this.locationCity = locationCity; }
     public String getWorkPreference() { return workPreference; }
     public void setWorkPreference(String workPreference) { this.workPreference = workPreference; }
     public String getAvailability() { return availability; }

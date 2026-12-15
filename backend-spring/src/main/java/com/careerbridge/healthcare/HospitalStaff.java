@@ -21,7 +21,7 @@ public class HospitalStaff {
     @Column(name = "hospitalId", length = 191, nullable = false)
     private String hospitalId;
 
-    @Column(name = "userId", length = 191, nullable = false)
+    @Column(name = "userId", length = 191, nullable = true)
     private String userId;
 
     @Column(name = "staffRole", length = 64, nullable = false)

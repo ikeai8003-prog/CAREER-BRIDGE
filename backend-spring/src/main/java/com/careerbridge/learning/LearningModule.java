@@ -36,6 +36,18 @@ public class LearningModule {
     @Column(name = "passingQuizScore", nullable = false)
     private Integer passingQuizScore = 70;
 
+    @Column(name = "assignmentTitle", length = 191)
+    private String assignmentTitle;
+
+    @Column(name = "assignmentInstructions", columnDefinition = "TEXT")
+    private String assignmentInstructions;
+
+    @Column(name = "assignmentRequired", nullable = false)
+    private Boolean assignmentRequired = false;
+
+    @Column(name = "assignmentType", length = 32, nullable = false)
+    private String assignmentType = "QUIZ";
+
     @Column(name = "createdAt", nullable = false, updatable = false)
     private Instant createdAt;
 
@@ -48,6 +60,8 @@ public class LearningModule {
         if (this.sortOrder == null) this.sortOrder = 1;
         if (this.isRequired == null) this.isRequired = true;
         if (this.passingQuizScore == null) this.passingQuizScore = 70;
+        if (this.assignmentRequired == null) this.assignmentRequired = false;
+        if (this.assignmentType == null || this.assignmentType.isBlank()) this.assignmentType = "QUIZ";
         Instant now = Instant.now();
         if (this.createdAt == null) this.createdAt = now;
         this.updatedAt = now;
@@ -70,6 +84,14 @@ public class LearningModule {
     public void setIsRequired(Boolean isRequired) { this.isRequired = isRequired; }
     public Integer getPassingQuizScore() { return passingQuizScore; }
     public void setPassingQuizScore(Integer passingQuizScore) { this.passingQuizScore = passingQuizScore; }
+    public String getAssignmentTitle() { return assignmentTitle; }
+    public void setAssignmentTitle(String assignmentTitle) { this.assignmentTitle = assignmentTitle; }
+    public String getAssignmentInstructions() { return assignmentInstructions; }
+    public void setAssignmentInstructions(String assignmentInstructions) { this.assignmentInstructions = assignmentInstructions; }
+    public Boolean getAssignmentRequired() { return assignmentRequired; }
+    public void setAssignmentRequired(Boolean assignmentRequired) { this.assignmentRequired = assignmentRequired; }
+    public String getAssignmentType() { return assignmentType; }
+    public void setAssignmentType(String assignmentType) { this.assignmentType = assignmentType; }
     public Instant getCreatedAt() { return createdAt; }
     public void setCreatedAt(Instant createdAt) { this.createdAt = createdAt; }
     public Instant getUpdatedAt() { return updatedAt; }

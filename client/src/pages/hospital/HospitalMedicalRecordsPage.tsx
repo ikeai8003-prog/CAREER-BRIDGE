@@ -33,7 +33,7 @@ export const HospitalMedicalRecordsPage: React.FC = () => {
     summary: '',
     observations: '',
     recommendations: '',
-    recordedDate: new Date().toISOString().slice(0, 10),
+    recordedDate: new Date().toLocaleDateString('en-CA'),
   });
 
   const loadData = async () => {

@@ -1,8 +1,10 @@
 import React, { useState } from 'react';
-import { User, Phone, Mail, Lock, ArrowRight, CheckCircle2, AlertCircle } from 'lucide-react';
+import { User, Mail, ArrowRight, CheckCircle2, AlertCircle } from 'lucide-react';
 import api from '../../../services/api';
 import { useAuth } from '../../../context/AuthContext';
 import { OtpVerificationPanel } from '../OtpVerificationPanel';
+import { CountryPhoneInput, validateInternationalPhone } from '../CountryPhoneInput';
+import { StrongPasswordFields, validateStrongPasswordPair } from '../StrongPasswordFields';
 
 interface AccountCreationStepProps {
   onAccountCreated: (info: { fullName: string; phone: string; email?: string }) => void;
@@ -11,9 +13,13 @@ interface AccountCreationStepProps {
 export const AccountCreationStep: React.FC<AccountCreationStepProps> = ({ onAccountCreated }) => {
   const { registerWithMobile } = useAuth();
   const [fullName, setFullName] = useState('');
-  const [phone, setPhone] = useState('');
+  const [countryIso, setCountryIso] = useState('IN');
+  const [phoneCallingCode, setPhoneCallingCode] = useState('+91');
+  const [phoneNationalNumber, setPhoneNationalNumber] = useState('');
+  const [phoneE164, setPhoneE164] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
 
   const [otpSent, setOtpSent] = useState(false);
   const [otpCode, setOtpCode] = useState('');
@@ -32,15 +38,16 @@ export const AccountCreationStep: React.FC<AccountCreationStepProps> = ({ onAcco
     if (fullName.trim().length < 2) {
       return 'Full name is required (at least 2 characters).';
     }
-    const digits = phone.replace(/[\s\-()]/g, '').replace(/^\+/, '');
-    if (!/^[0-9]{10,15}$/.test(digits)) {
-      return 'Please enter a valid 10-digit or international mobile number.';
+    const phoneCheck = validateInternationalPhone(phoneNationalNumber, countryIso);
+    if (!phoneCheck.isValid) {
+      return phoneCheck.error || 'Please enter a valid mobile number.';
     }
     if (email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
       return 'Please enter a valid email address or leave email blank.';
     }
-    if (password.trim() && password.trim().length < 6) {
-      return 'Password must be at least 6 characters when provided.';
+    const pwErr = validateStrongPasswordPair(password, confirmPassword);
+    if (pwErr) {
+      return pwErr;
     }
     return null;
   };
@@ -56,12 +63,19 @@ export const AccountCreationStep: React.FC<AccountCreationStepProps> = ({ onAcco
       return;
     }
 
+    const phoneCheck = validateInternationalPhone(phoneNationalNumber, countryIso);
+    const resolvedE164 = phoneCheck.e164 || phoneE164;
+
     setLoading(true);
     try {
-      const res = await api.sendOtp(phone.trim(), 'SIGNUP');
+      const res = await api.sendOtp(resolvedE164, 'SIGNUP', {
+        countryIso,
+        phoneCountryCode: phoneCheck.callingCode,
+        phoneNationalNumber: phoneCheck.nationalDigits,
+      });
       setOtpSent(true);
       setOtpCode('');
-      setMaskedPhone(res.maskedPhone || phone.trim());
+      setMaskedPhone(res.maskedPhone || resolvedE164);
       setOtpMode(res.otpMode);
       setDemoOtp(res.otpMode === 'DEMO' ? res.demoOtp || null : null);
       setExpiresInSeconds(res.expiresInSeconds ?? 300);
@@ -90,24 +104,35 @@ export const AccountCreationStep: React.FC<AccountCreationStepProps> = ({ onAcco
       return;
     }
 
+    const phoneCheck = validateInternationalPhone(phoneNationalNumber, countryIso);
+    const resolvedE164 = phoneCheck.e164 || phoneE164;
+
     setLoading(true);
     try {
-      const verifyRes = await api.verifyOtp(phone.trim(), otpCode.trim(), 'SIGNUP');
+      const verifyRes = await api.verifyOtp(resolvedE164, otpCode.trim(), 'SIGNUP', {
+        countryIso,
+        phoneCountryCode: phoneCheck.callingCode,
+        phoneNationalNumber: phoneCheck.nationalDigits,
+      });
       if (!verifyRes.verified || !verifyRes.otpVerificationToken) {
         throw new Error('OTP verification failed. Please verify the code and try again.');
       }
 
       await registerWithMobile({
         fullName: fullName.trim(),
-        phone: verifyRes.phone || phone.trim(),
+        phone: verifyRes.phone || resolvedE164,
         otpVerificationToken: verifyRes.otpVerificationToken,
         email: email.trim() || undefined,
-        password: password.trim() || undefined,
+        password,
+        confirmPassword,
+        countryIso,
+        phoneCountryCode: phoneCheck.callingCode,
+        phoneNationalNumber: phoneCheck.nationalDigits,
       });
 
       onAccountCreated({
         fullName: fullName.trim(),
-        phone: verifyRes.phone || phone.trim(),
+        phone: verifyRes.phone || resolvedE164,
         email: email.trim() || undefined,
       });
     } catch (err: any) {
@@ -152,59 +177,45 @@ export const AccountCreationStep: React.FC<AccountCreationStepProps> = ({ onAcco
           </div>
         </div>
 
+        <CountryPhoneInput
+          id="signup-wizard-phone"
+          label="Mobile Number"
+          required
+          disabled={otpSent}
+          countryIso={countryIso}
+          nationalNumber={phoneNationalNumber}
+          onChange={(val) => {
+            setCountryIso(val.countryIso);
+            setPhoneCallingCode(val.callingCode);
+            setPhoneNationalNumber(val.nationalNumber);
+            setPhoneE164(val.e164);
+          }}
+        />
+
         <div>
           <label className="block text-xs font-bold text-[#243B5A] mb-1">
-            Mobile Number <span className="text-rose-500">*</span>
+            Email Address <span className="text-[10px] font-medium text-[#525666]">(Optional)</span>
           </label>
           <div className="relative">
             <input
-              type="tel"
-              required
+              type="email"
               disabled={otpSent}
-              value={phone}
-              onChange={(e) => setPhone(e.target.value)}
-              placeholder="e.g. 9876543210 or +91 9876543210"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="you@example.com"
               className="w-full pl-9 pr-3.5 py-2.5 rounded-xl border border-[#E9E4E5] text-xs focus:ring-2 focus:ring-[#243B5A] bg-[#FFFCFA] disabled:opacity-60"
             />
-            <Phone className="w-4 h-4 text-[#525666] absolute left-3 top-2.5" />
+            <Mail className="w-4 h-4 text-[#525666] absolute left-3 top-2.5" />
           </div>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
-            <label className="block text-xs font-bold text-[#243B5A] mb-1">
-              Email Address <span className="text-[10px] font-medium text-[#525666]">(Optional)</span>
-            </label>
-            <div className="relative">
-              <input
-                type="email"
-                disabled={otpSent}
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="you@example.com"
-                className="w-full pl-9 pr-3.5 py-2.5 rounded-xl border border-[#E9E4E5] text-xs focus:ring-2 focus:ring-[#243B5A] bg-[#FFFCFA] disabled:opacity-60"
-              />
-              <Mail className="w-4 h-4 text-[#525666] absolute left-3 top-2.5" />
-            </div>
-          </div>
-
-          <div>
-            <label className="block text-xs font-bold text-[#243B5A] mb-1">
-              Password <span className="text-[10px] font-medium text-[#525666]">(Optional for OTP login)</span>
-            </label>
-            <div className="relative">
-              <input
-                type="password"
-                disabled={otpSent}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="Min. 6 characters"
-                className="w-full pl-9 pr-3.5 py-2.5 rounded-xl border border-[#E9E4E5] text-xs focus:ring-2 focus:ring-[#243B5A] bg-[#FFFCFA] disabled:opacity-60"
-              />
-              <Lock className="w-4 h-4 text-[#525666] absolute left-3 top-2.5" />
-            </div>
-          </div>
-        </div>
+        <StrongPasswordFields
+          password={password}
+          confirmPassword={confirmPassword}
+          onPasswordChange={setPassword}
+          onConfirmPasswordChange={setConfirmPassword}
+          disabled={otpSent}
+        />
 
         {otpSent && (
           <OtpVerificationPanel

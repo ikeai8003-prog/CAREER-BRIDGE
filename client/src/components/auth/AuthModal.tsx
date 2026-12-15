@@ -28,6 +28,8 @@ import {
 } from 'lucide-react';
 import { CareerBridgeLogo } from '../layout/CareerBridgeLogo';
 import { UserRole, LifeSituation, CAREER_BREAK_REASONS } from '../../types';
+import { CountryPhoneInput, validateInternationalPhone } from './CountryPhoneInput';
+import { StrongPasswordFields, evaluatePasswordStrength } from './StrongPasswordFields';
 import api from '../../services/api';
 import { SignupWizard } from './wizard/SignupWizard';
 import { OtpVerificationPanel } from './OtpVerificationPanel';
@@ -82,6 +84,9 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
+  const [empCountryIso, setEmpCountryIso] = useState('IN');
+  const [empCallingCode, setEmpCallingCode] = useState('+91');
+  const [empPhoneE164, setEmpPhoneE164] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
 
@@ -130,6 +135,9 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   const [hospContactPerson, setHospContactPerson] = useState('');
   const [hospEmail, setHospEmail] = useState('');
   const [hospPhone, setHospPhone] = useState('');
+  const [hospCountryIso, setHospCountryIso] = useState('IN');
+  const [hospCallingCode, setHospCallingCode] = useState('+91');
+  const [hospPhoneE164, setHospPhoneE164] = useState('');
   const [hospAddress, setHospAddress] = useState('');
   const [hospCity, setHospCity] = useState('');
   const [hospState, setHospState] = useState('');
@@ -186,9 +194,9 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     if (!hospEmail.trim() || !emailRegex.test(hospEmail.trim())) {
       errors.hospEmail = 'Valid official hospital email address is required.';
     }
-    const cleanPhone = hospPhone.replace(/\D/g, '');
-    if (!cleanPhone || cleanPhone.length < 10) {
-      errors.hospPhone = 'Contact phone number must have at least 10 digits.';
+    const hospPhoneCheck = validateInternationalPhone(hospPhone, hospCountryIso);
+    if (!hospPhoneCheck.isValid) {
+      errors.hospPhone = hospPhoneCheck.error || 'Valid contact phone number is required.';
     }
     if (!hospAddress.trim()) {
       errors.hospAddress = 'Hospital street address is required.';
@@ -202,8 +210,9 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     if (!hospUsername.trim() || hospUsername.trim().length < 3) {
       errors.hospUsername = 'Username is required (minimum 3 characters).';
     }
-    if (!hospPassword || hospPassword.length < 6) {
-      errors.hospPassword = 'Password must be at least 6 characters.';
+    const hospPwEval = evaluatePasswordStrength(hospPassword);
+    if (!hospPwEval.isValid) {
+      errors.hospPassword = hospPwEval.error || 'Password does not meet complexity requirements.';
     }
     if (hospPassword !== hospConfirmPassword) {
       errors.hospConfirmPassword = 'Passwords do not match.';
@@ -228,7 +237,10 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         registrationNumber: hospRegNumber.trim(),
         contactPersonName: hospContactPerson.trim(),
         email: hospEmail.trim(),
-        phone: hospPhone.trim(),
+        phone: hospPhoneE164 || hospPhoneCheck.e164 || hospPhone.trim(),
+        countryIso: hospCountryIso,
+        phoneCountryCode: hospCallingCode,
+        phoneNationalNumber: hospPhoneCheck.nationalDigits,
         location: hospAddress.trim(),
         city: hospCity.trim(),
         state: hospState.trim(),
@@ -290,18 +302,14 @@ export const AuthModal: React.FC<AuthModalProps> = ({
       errors.email = 'Please provide a valid email address (e.g. name@example.com).';
     }
 
-    const trimmedPhone = phone.trim();
-    const digitsOnly = trimmedPhone.replace(/\D/g, '');
-    if (!trimmedPhone) {
-      errors.phone = 'Mobile Number is required.';
-    } else if (digitsOnly.length < 10) {
-      errors.phone = 'Please provide a valid mobile number with at least 10 digits.';
+    const phoneCheck = validateInternationalPhone(phone, empCountryIso);
+    if (!phoneCheck.isValid) {
+      errors.phone = phoneCheck.error || 'Please provide a valid mobile number.';
     }
 
-    if (!password) {
-      errors.password = 'Password is required.';
-    } else if (password.length < 8) {
-      errors.password = 'Password must be at least 8 characters long.';
+    const pwEval = evaluatePasswordStrength(password);
+    if (!pwEval.isValid) {
+      errors.password = pwEval.error || 'Password does not meet complexity requirements.';
     }
 
     if (!confirmPassword) {
@@ -481,11 +489,16 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
     setLoading(true);
     try {
+      const empPhoneCheck = validateInternationalPhone(phone, empCountryIso);
       const payload: any = {
         email: email.trim().toLowerCase(),
         password,
+        confirmPassword,
         fullName: fullName.trim(),
-        phone: phone.trim(),
+        phone: empPhoneE164 || empPhoneCheck.e164 || phone.trim(),
+        countryIso: empCountryIso,
+        phoneCountryCode: empCallingCode,
+        phoneNationalNumber: empPhoneCheck.nationalDigits,
         role,
       };
 
@@ -1415,29 +1428,22 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                           </div>
 
                           <div>
-                            <label className="block text-xs font-bold text-[#243B5A] mb-1">
-                              5. Contact Phone Number <span className="text-rose-500">*</span>
-                            </label>
-                            <div className="relative">
-                              <input
-                                type="tel"
-                                value={hospPhone}
-                                onChange={(e) => {
-                                  setHospPhone(e.target.value);
-                                  clearFieldError('hospPhone');
-                                }}
-                                placeholder="+91 98765 43210 (Min 10 digits)"
-                                className={`w-full pl-9 pr-3.5 py-2 rounded-xl border text-xs focus:ring-2 focus:ring-teal-600 bg-[#FFFCFA] transition-colors ${fieldErrors.hospPhone ? 'border-rose-400 bg-rose-50/20 ring-1 ring-rose-400' : 'border-[#E9E4E5]'
-                                  }`}
-                              />
-                              <Phone className="w-4 h-4 text-[#525666] absolute left-3 top-2.5" />
-                            </div>
-                            {fieldErrors.hospPhone && (
-                              <p className="mt-1 text-xs text-rose-600 flex items-center gap-1 font-medium">
-                                <AlertCircle className="w-3.5 h-3.5 shrink-0" />
-                                {fieldErrors.hospPhone}
-                              </p>
-                            )}
+                            <CountryPhoneInput
+                              id="hosp-signup-phone"
+                              label="5. Contact Phone Number"
+                              required
+                              countryIso={hospCountryIso}
+                              nationalNumber={hospPhone}
+                              externalError={fieldErrors.hospPhone || null}
+                              focusRingClass="focus:ring-teal-600"
+                              onChange={(val) => {
+                                setHospCountryIso(val.countryIso);
+                                setHospCallingCode(val.callingCode);
+                                setHospPhone(val.nationalNumber);
+                                setHospPhoneE164(val.e164);
+                                clearFieldError('hospPhone');
+                              }}
+                            />
                           </div>
                         </div>
 
@@ -1545,59 +1551,23 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                         </div>
 
                         {/* Field 10 & 11: Password & Confirm Password */}
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                          <div>
-                            <label className="block text-xs font-bold text-[#243B5A] mb-1">
-                              10. Password <span className="text-rose-500">*</span>
-                            </label>
-                            <div className="relative">
-                              <input
-                                type="password"
-                                value={hospPassword}
-                                onChange={(e) => {
-                                  setHospPassword(e.target.value);
-                                  clearFieldError('hospPassword');
-                                }}
-                                placeholder="Min 6 characters"
-                                className={`w-full pl-9 pr-3.5 py-2 rounded-xl border text-xs focus:ring-2 focus:ring-teal-600 bg-[#FFFCFA] transition-colors ${fieldErrors.hospPassword ? 'border-rose-400 bg-rose-50/20 ring-1 ring-rose-400' : 'border-[#E9E4E5]'
-                                  }`}
-                              />
-                              <Lock className="w-4 h-4 text-[#525666] absolute left-3 top-2.5" />
-                            </div>
-                            {fieldErrors.hospPassword && (
-                              <p className="mt-1 text-xs text-rose-600 flex items-center gap-1 font-medium">
-                                <AlertCircle className="w-3.5 h-3.5 shrink-0" />
-                                {fieldErrors.hospPassword}
-                              </p>
-                            )}
-                          </div>
-
-                          <div>
-                            <label className="block text-xs font-bold text-[#243B5A] mb-1">
-                              11. Confirm Password <span className="text-rose-500">*</span>
-                            </label>
-                            <div className="relative">
-                              <input
-                                type="password"
-                                value={hospConfirmPassword}
-                                onChange={(e) => {
-                                  setHospConfirmPassword(e.target.value);
-                                  clearFieldError('hospConfirmPassword');
-                                }}
-                                placeholder="Re-enter password"
-                                className={`w-full pl-9 pr-3.5 py-2 rounded-xl border text-xs focus:ring-2 focus:ring-teal-600 bg-[#FFFCFA] transition-colors ${fieldErrors.hospConfirmPassword ? 'border-rose-400 bg-rose-50/20 ring-1 ring-rose-400' : 'border-[#E9E4E5]'
-                                  }`}
-                              />
-                              <Lock className="w-4 h-4 text-[#525666] absolute left-3 top-2.5" />
-                            </div>
-                            {fieldErrors.hospConfirmPassword && (
-                              <p className="mt-1 text-xs text-rose-600 flex items-center gap-1 font-medium">
-                                <AlertCircle className="w-3.5 h-3.5 shrink-0" />
-                                {fieldErrors.hospConfirmPassword}
-                              </p>
-                            )}
-                          </div>
-                        </div>
+                        <StrongPasswordFields
+                          password={hospPassword}
+                          confirmPassword={hospConfirmPassword}
+                          onPasswordChange={(val) => {
+                            setHospPassword(val);
+                            clearFieldError('hospPassword');
+                          }}
+                          onConfirmPasswordChange={(val) => {
+                            setHospConfirmPassword(val);
+                            clearFieldError('hospConfirmPassword');
+                          }}
+                          passwordError={fieldErrors.hospPassword || null}
+                          confirmError={fieldErrors.hospConfirmPassword || null}
+                          passwordLabel="10. Password"
+                          confirmLabel="11. Confirm Password"
+                          focusRingClass="focus:ring-teal-600"
+                        />
 
                         {/* Field 12: Hospital Registration Certificate Upload */}
                         <div className="p-3.5 rounded-xl border border-dashed border-[#D58AA0] bg-[#F8E8ED]/20 space-y-2">
@@ -1776,85 +1746,38 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                         </div>
 
                         <div>
-                          <label className="block text-xs font-bold text-[#243B5A] mb-1">
-                            Mobile Number <span className="text-rose-500">*</span>
-                          </label>
-                          <div className="relative">
-                            <input
-                              type="tel"
-                              value={phone}
-                              onChange={(e) => {
-                                setPhone(e.target.value);
-                                clearFieldError('phone');
-                              }}
-                              placeholder="+91 98765 43210"
-                              className={`w-full pl-9 pr-3.5 py-2 rounded-xl border text-xs focus:ring-2 focus:ring-[#243B5A] bg-[#FFFCFA] transition-colors ${fieldErrors.phone ? 'border-rose-400 bg-rose-50/20 ring-1 ring-rose-400' : 'border-[#E9E4E5]'
-                                }`}
-                            />
-                            <Phone className="w-4 h-4 text-[#525666] absolute left-3 top-2.5" />
-                          </div>
-                          {fieldErrors.phone && (
-                            <p className="mt-1 text-xs text-rose-600 flex items-center gap-1 font-medium animate-fade-in">
-                              <AlertCircle className="w-3.5 h-3.5 shrink-0" />
-                              {fieldErrors.phone}
-                            </p>
-                          )}
+                          <CountryPhoneInput
+                            id="employer-signup-phone"
+                            label="Mobile Number"
+                            required
+                            countryIso={empCountryIso}
+                            nationalNumber={phone}
+                            externalError={fieldErrors.phone || null}
+                            onChange={(val) => {
+                              setEmpCountryIso(val.countryIso);
+                              setEmpCallingCode(val.callingCode);
+                              setPhone(val.nationalNumber);
+                              setEmpPhoneE164(val.e164);
+                              clearFieldError('phone');
+                            }}
+                          />
                         </div>
                       </div>
 
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        <div>
-                          <label className="block text-xs font-bold text-[#243B5A] mb-1">
-                            Password <span className="text-rose-500">*</span>
-                          </label>
-                          <div className="relative">
-                            <input
-                              type="password"
-                              value={password}
-                              onChange={(e) => {
-                                setPassword(e.target.value);
-                                clearFieldError('password');
-                              }}
-                              placeholder="Min 8 characters"
-                              className={`w-full pl-9 pr-3.5 py-2 rounded-xl border text-xs focus:ring-2 focus:ring-[#243B5A] bg-[#FFFCFA] transition-colors ${fieldErrors.password ? 'border-rose-400 bg-rose-50/20 ring-1 ring-rose-400' : 'border-[#E9E4E5]'
-                                }`}
-                            />
-                            <Lock className="w-4 h-4 text-[#525666] absolute left-3 top-2.5" />
-                          </div>
-                          {fieldErrors.password && (
-                            <p className="mt-1 text-xs text-rose-600 flex items-center gap-1 font-medium animate-fade-in">
-                              <AlertCircle className="w-3.5 h-3.5 shrink-0" />
-                              {fieldErrors.password}
-                            </p>
-                          )}
-                        </div>
-
-                        <div>
-                          <label className="block text-xs font-bold text-[#243B5A] mb-1">
-                            Confirm Password <span className="text-rose-500">*</span>
-                          </label>
-                          <div className="relative">
-                            <input
-                              type="password"
-                              value={confirmPassword}
-                              onChange={(e) => {
-                                setConfirmPassword(e.target.value);
-                                clearFieldError('confirmPassword');
-                              }}
-                              placeholder="Re-enter password"
-                              className={`w-full pl-9 pr-3.5 py-2 rounded-xl border text-xs focus:ring-2 focus:ring-[#243B5A] bg-[#FFFCFA] transition-colors ${fieldErrors.confirmPassword ? 'border-rose-400 bg-rose-50/20 ring-1 ring-rose-400' : 'border-[#E9E4E5]'
-                                }`}
-                            />
-                            <Lock className="w-4 h-4 text-[#525666] absolute left-3 top-2.5" />
-                          </div>
-                          {fieldErrors.confirmPassword && (
-                            <p className="mt-1 text-xs text-rose-600 flex items-center gap-1 font-medium animate-fade-in">
-                              <AlertCircle className="w-3.5 h-3.5 shrink-0" />
-                              {fieldErrors.confirmPassword}
-                            </p>
-                          )}
-                        </div>
-                      </div>
+                      <StrongPasswordFields
+                        password={password}
+                        confirmPassword={confirmPassword}
+                        onPasswordChange={(val) => {
+                          setPassword(val);
+                          clearFieldError('password');
+                        }}
+                        onConfirmPasswordChange={(val) => {
+                          setConfirmPassword(val);
+                          clearFieldError('confirmPassword');
+                        }}
+                        passwordError={fieldErrors.password || null}
+                        confirmError={fieldErrors.confirmPassword || null}
+                      />
 
                       <div className="pt-2">
                         <button

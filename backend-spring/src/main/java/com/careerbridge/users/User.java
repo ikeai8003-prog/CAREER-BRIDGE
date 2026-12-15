@@ -25,6 +25,12 @@ public class User {
     @Column(name = "phone", length = 64, nullable = true, unique = true)
     private String phone;
 
+    @Column(name = "phoneCountryCode", length = 16, nullable = true)
+    private String phoneCountryCode;
+
+    @Column(name = "phoneNationalNumber", length = 32, nullable = true)
+    private String phoneNationalNumber;
+
     @Column(name = "phoneVerified", nullable = false)
     private Boolean phoneVerified = false;
 
@@ -92,6 +98,22 @@ public class User {
 
     public void setPhone(String phone) {
         this.phone = phone;
+    }
+
+    public String getPhoneCountryCode() {
+        return phoneCountryCode;
+    }
+
+    public void setPhoneCountryCode(String phoneCountryCode) {
+        this.phoneCountryCode = phoneCountryCode;
+    }
+
+    public String getPhoneNationalNumber() {
+        return phoneNationalNumber;
+    }
+
+    public void setPhoneNationalNumber(String phoneNationalNumber) {
+        this.phoneNationalNumber = phoneNationalNumber;
     }
 
     public Boolean getPhoneVerified() {

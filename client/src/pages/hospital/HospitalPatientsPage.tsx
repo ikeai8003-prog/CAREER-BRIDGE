@@ -68,11 +68,13 @@ interface PatientDetailResponse {
 }
 
 export const HospitalPatientsPage: React.FC = () => {
-  const [activeTab, setActiveTab] = useState<'APPROVED' | 'REQUESTS'>('APPROVED');
+  const [activeTab, setActiveTab] = useState<'APPROVED' | 'REQUESTS' | 'TRANSFERS'>('APPROVED');
   const [patients, setPatients] = useState<AuthorizedPatientSummary[]>([]);
   const [requests, setRequests] = useState<RegistrationRequest[]>([]);
+  const [transferRequests, setTransferRequests] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [requestsLoading, setRequestsLoading] = useState(false);
+  const [transfersLoading, setTransfersLoading] = useState(false);
   const [actionLoadingId, setActionLoadingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
@@ -81,6 +83,10 @@ export const HospitalPatientsPage: React.FC = () => {
   const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
   const [detail, setDetail] = useState<PatientDetailResponse | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
+  const [rejectingRegUserId, setRejectingRegUserId] = useState<string | null>(null);
+  const [regRejectReason, setRegRejectReason] = useState('Verification details incomplete or mismatched.');
+  const [rejectingTransferItem, setRejectingTransferItem] = useState<any | null>(null);
+  const [transferRejectReason, setTransferRejectReason] = useState('Capacity limits reached in obstetric ward.');
 
   const loadPatients = async (searchVal = search, triVal = trimester) => {
     setLoading(true);
@@ -110,15 +116,31 @@ export const HospitalPatientsPage: React.FC = () => {
     }
   };
 
+  const loadTransferRequests = async () => {
+    if (typeof api.getHospitalTransferRequests !== 'function') return;
+    setTransfersLoading(true);
+    try {
+      const res = await api.getHospitalTransferRequests();
+      setTransferRequests(res.transferRequests || []);
+    } catch (err: any) {
+      console.error('Failed to load transfer requests', err);
+    } finally {
+      setTransfersLoading(false);
+    }
+  };
+
   useEffect(() => {
     loadPatients();
     loadRequests();
+    loadTransferRequests();
   }, [trimester]);
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (activeTab === 'APPROVED') {
       loadPatients(search, trimester);
+    } else if (activeTab === 'TRANSFERS') {
+      loadTransferRequests();
     } else {
       loadRequests();
     }
@@ -138,17 +160,54 @@ export const HospitalPatientsPage: React.FC = () => {
     }
   };
 
-  const handleRejectRegistration = async (patientUserId: string) => {
-    const reason = window.prompt('Please enter a reason for rejecting this registration request:', 'Verification details incomplete or mismatched.');
-    if (reason === null) return;
-    setActionLoadingId(patientUserId);
+  const handleRejectRegistration = (patientUserId: string) => {
+    setRejectingRegUserId(patientUserId);
+    setRegRejectReason('Verification details incomplete or mismatched.');
+  };
+
+  const submitRejectRegistration = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!rejectingRegUserId || !regRejectReason.trim()) return;
+    setActionLoadingId(rejectingRegUserId);
     setError(null);
     try {
-      await api.rejectHospitalRegistration(patientUserId, reason);
+      await api.rejectHospitalRegistration(rejectingRegUserId, regRejectReason.trim());
       setSuccessMessage('Registration request rejected.');
+      setRejectingRegUserId(null);
       await loadRequests();
     } catch (err: any) {
       setError(err?.message || 'Failed to reject registration request.');
+    } finally {
+      setActionLoadingId(null);
+    }
+  };
+
+  const handleApproveTransfer = async (reqItem: any) => {
+    setActionLoadingId(reqItem.id);
+    setError(null);
+    try {
+      await api.approveHospitalTransferRequest(reqItem.id);
+      setSuccessMessage(`Approved incoming transfer for ${reqItem.patientName || 'patient'}. Patient added to your approved roster.`);
+      await Promise.all([loadTransferRequests(), loadPatients()]);
+    } catch (err: any) {
+      setError(err?.message || 'Failed to approve transfer request.');
+    } finally {
+      setActionLoadingId(null);
+    }
+  };
+
+  const submitRejectTransfer = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!rejectingTransferItem || !transferRejectReason.trim()) return;
+    setActionLoadingId(rejectingTransferItem.id);
+    setError(null);
+    try {
+      await api.rejectHospitalTransferRequest(rejectingTransferItem.id, transferRejectReason.trim());
+      setSuccessMessage(`Declined transfer request for ${rejectingTransferItem.patientName || 'patient'}.`);
+      setRejectingTransferItem(null);
+      await loadTransferRequests();
+    } catch (err: any) {
+      setError(err?.message || 'Failed to reject transfer request.');
     } finally {
       setActionLoadingId(null);
     }
@@ -223,6 +282,21 @@ export const HospitalPatientsPage: React.FC = () => {
             {requests.length > 0 && (
               <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse" />
             )}
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('TRANSFERS')}
+            className={`pb-3 flex items-center gap-2 transition-colors ${activeTab === 'TRANSFERS'
+                ? 'text-[#A84F70] border-b-2 border-[#A84F70]'
+                : 'text-[#525666] hover:text-[#243B5A]'
+              }`}
+          >
+            <ShieldCheck className="w-4 h-4 text-[#A84F70]" />
+            <span>
+              Transfer Requests (
+              {transferRequests.filter((t) => (t.status === 'PENDING' || t.status === 'PENDING_APPROVAL') && t.direction !== 'OUTGOING').length}
+              )
+            </span>
           </button>
         </div>
 
@@ -399,6 +473,97 @@ export const HospitalPatientsPage: React.FC = () => {
                   </div>
                 </div>
               ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* INCOMING HOSPITAL TRANSFER REQUESTS TAB */}
+      {activeTab === 'TRANSFERS' && (
+        <div className="space-y-4">
+          {transfersLoading ? (
+            <div className="bg-white rounded-3xl border border-[#E9E4E5] p-12 text-center">
+              <Loader2 className="w-7 h-7 animate-spin text-[#A84F70] mx-auto mb-3" />
+              <p className="text-sm text-[#525666]">Loading patient hospital transfer requests...</p>
+            </div>
+          ) : transferRequests.length === 0 ? (
+            <div className="bg-white rounded-3xl border border-[#E9E4E5] p-10 text-center">
+              <ShieldCheck className="w-10 h-10 text-[#A84F70] mx-auto mb-3" />
+              <h3 className="font-playfair text-xl font-bold text-[#243B5A]">No Hospital Transfer Requests</h3>
+              <p className="text-sm text-[#525666] max-w-md mx-auto mt-1.5">
+                When a patient requests to switch care to your hospital, their transfer request appears here for approval or rejection.
+              </p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {transferRequests.map((tr) => {
+                const st = String(tr.status || '').toUpperCase();
+                const isPending = st === 'PENDING' || st === 'PENDING_APPROVAL';
+                const isIncoming = tr.direction !== 'OUTGOING';
+                return (
+                  <div key={tr.id} className="bg-white rounded-3xl border border-[#E9E4E5] p-6 shadow-xs space-y-3">
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <h3 className="font-bold text-base text-[#243B5A]">{tr.patientName || 'Patient'}</h3>
+                        <p className="text-xs text-[#525666]">
+                          From: <strong>{tr.fromHospitalName || 'Current Hospital'}</strong> •{' '}
+                          {tr.createdAt ? new Date(tr.createdAt).toLocaleString() : 'Recent'}
+                        </p>
+                      </div>
+                      <span
+                        className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase ${
+                          isPending
+                            ? 'bg-amber-100 text-amber-800'
+                            : st === 'APPROVED'
+                            ? 'bg-emerald-100 text-emerald-800'
+                            : 'bg-rose-100 text-rose-800'
+                        }`}
+                      >
+                        {st}
+                      </span>
+                    </div>
+                    {tr.transferReason && (
+                      <p className="text-xs text-[#243B5A] p-3 rounded-xl bg-[#FFFCFA] border border-[#E9E4E5]">
+                        <strong>Reason:</strong> {tr.transferReason}
+                      </p>
+                    )}
+                    <div className="text-[11px] text-[#525666]">
+                      Record Sharing Consent:{' '}
+                      <strong className={tr.medicalRecordConsent ? 'text-emerald-700' : 'text-slate-600'}>
+                        {tr.medicalRecordConsent ? 'Granted' : 'Not Granted'}
+                      </strong>
+                    </div>
+                    {tr.rejectionReason && (
+                      <p className="text-xs text-rose-700">
+                        <strong>Rejection Reason:</strong> {tr.rejectionReason}
+                      </p>
+                    )}
+                    {isPending && isIncoming && (
+                      <div className="pt-2 border-t border-[#E9E4E5] flex items-center justify-end gap-2">
+                        <button
+                          type="button"
+                          disabled={actionLoadingId === tr.id}
+                          onClick={() => {
+                            setRejectingTransferItem(tr);
+                            setTransferRejectReason('Capacity limits reached in obstetric ward.');
+                          }}
+                          className="px-3.5 py-2 rounded-xl border border-rose-200 text-rose-700 hover:bg-rose-50 text-xs font-bold"
+                        >
+                          Reject
+                        </button>
+                        <button
+                          type="button"
+                          disabled={actionLoadingId === tr.id}
+                          onClick={() => handleApproveTransfer(tr)}
+                          className="px-4 py-2 rounded-xl bg-[#0F766E] hover:bg-[#0D625C] text-white text-xs font-bold"
+                        >
+                          {actionLoadingId === tr.id ? 'Processing...' : 'Approve Transfer'}
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
             </div>
           )}
         </div>
@@ -629,6 +794,56 @@ export const HospitalPatientsPage: React.FC = () => {
               </div>
             </div>
           )}
+        </div>
+      )}
+
+      {rejectingRegUserId && (
+        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+          <form onSubmit={submitRejectRegistration} className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-[#E9E4E5] space-y-4">
+            <h3 className="font-playfair text-lg font-bold text-[#243B5A]">Reject Registration Request</h3>
+            <p className="text-xs text-[#525666]">Provide a clear reason so the patient understands why the registration was declined.</p>
+            <textarea
+              rows={3}
+              required
+              value={regRejectReason}
+              onChange={(e) => setRegRejectReason(e.target.value)}
+              className="w-full px-3.5 py-2.5 rounded-xl border border-[#DDD5D7] text-xs text-[#243B5A]"
+            />
+            <div className="flex justify-end gap-2">
+              <button type="button" onClick={() => setRejectingRegUserId(null)} className="px-4 py-2 rounded-xl border border-[#DDD5D7] text-xs font-bold text-[#525666]">
+                Cancel
+              </button>
+              <button type="submit" disabled={actionLoadingId === rejectingRegUserId} className="px-4 py-2 rounded-xl bg-rose-600 text-white text-xs font-bold hover:bg-rose-700">
+                Confirm Rejection
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {rejectingTransferItem && (
+        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+          <form onSubmit={submitRejectTransfer} className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-[#E9E4E5] space-y-4">
+            <h3 className="font-playfair text-lg font-bold text-[#243B5A]">Decline Transfer Request</h3>
+            <p className="text-xs text-[#525666]">
+              Provide a reason for declining <strong>{rejectingTransferItem.patientName || 'this patient'}</strong>. Their existing hospital association stays active.
+            </p>
+            <textarea
+              rows={3}
+              required
+              value={transferRejectReason}
+              onChange={(e) => setTransferRejectReason(e.target.value)}
+              className="w-full px-3.5 py-2.5 rounded-xl border border-[#DDD5D7] text-xs text-[#243B5A]"
+            />
+            <div className="flex justify-end gap-2">
+              <button type="button" onClick={() => setRejectingTransferItem(null)} className="px-4 py-2 rounded-xl border border-[#DDD5D7] text-xs font-bold text-[#525666]">
+                Cancel
+              </button>
+              <button type="submit" disabled={actionLoadingId === rejectingTransferItem.id} className="px-4 py-2 rounded-xl bg-rose-600 text-white text-xs font-bold hover:bg-rose-700">
+                Confirm Decline
+              </button>
+            </div>
+          </form>
         </div>
       )}
     </div>

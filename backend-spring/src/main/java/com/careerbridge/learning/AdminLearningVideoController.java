@@ -50,6 +50,8 @@ public class AdminLearningVideoController {
     private final ModulePracticeAttemptRepository practiceAttemptRepository;
     private final LearningProgressRepository learningProgressRepository;
     private final LessonResourceLinkRepository lessonResourceLinkRepository;
+    private final LearningLessonCompletionRepository lessonCompletionRepository;
+    private final LearningAssignmentSubmissionRepository assignmentSubmissionRepository;
     private final VideoProcessingService videoProcessingService;
     private final YouTubeIntegrationService youTubeIntegrationService;
     private final LearningVideoProgressService progressService;
@@ -76,6 +78,8 @@ public class AdminLearningVideoController {
             ModulePracticeAttemptRepository practiceAttemptRepository,
             LearningProgressRepository learningProgressRepository,
             LessonResourceLinkRepository lessonResourceLinkRepository,
+            LearningLessonCompletionRepository lessonCompletionRepository,
+            LearningAssignmentSubmissionRepository assignmentSubmissionRepository,
             VideoProcessingService videoProcessingService,
             YouTubeIntegrationService youTubeIntegrationService,
             LearningVideoProgressService progressService,
@@ -101,6 +105,8 @@ public class AdminLearningVideoController {
         this.practiceAttemptRepository = practiceAttemptRepository;
         this.learningProgressRepository = learningProgressRepository;
         this.lessonResourceLinkRepository = lessonResourceLinkRepository;
+        this.lessonCompletionRepository = lessonCompletionRepository;
+        this.assignmentSubmissionRepository = assignmentSubmissionRepository;
         this.videoProcessingService = videoProcessingService;
         this.youTubeIntegrationService = youTubeIntegrationService;
         this.progressService = progressService;
@@ -241,7 +247,7 @@ public class AdminLearningVideoController {
         c.setTitle(title);
         c.setDescription(str(body.get("description")) != null ? str(body.get("description")) : "");
         c.setCategory(str(body.get("category")) != null ? str(body.get("category")) : "Technology");
-        c.setDifficulty(str(body.get("difficulty")) != null ? str(body.get("difficulty")) : "Beginner");
+        c.setDifficulty(normalizeCourseDifficulty(str(body.get("difficulty"))));
         c.setDuration(str(body.get("duration")) != null ? str(body.get("duration")) : "Self-paced");
         c.setProvider(str(body.get("provider")) != null ? str(body.get("provider")) : "CareerBridge Academy");
         c.setIsFree(body.get("isFree") == null || Boolean.TRUE.equals(body.get("isFree")));
@@ -269,7 +275,7 @@ public class AdminLearningVideoController {
         if (str(body.get("title")) != null) c.setTitle(str(body.get("title")));
         if (body.containsKey("description")) c.setDescription(str(body.get("description")) != null ? str(body.get("description")) : "");
         if (str(body.get("category")) != null) c.setCategory(str(body.get("category")));
-        if (str(body.get("difficulty")) != null) c.setDifficulty(str(body.get("difficulty")));
+        if (str(body.get("difficulty")) != null) c.setDifficulty(normalizeCourseDifficulty(str(body.get("difficulty"))));
         if (str(body.get("duration")) != null) c.setDuration(str(body.get("duration")));
         if (str(body.get("provider")) != null) c.setProvider(str(body.get("provider")));
         if (body.containsKey("url")) c.setUrl(LearningUrlValidator.validateOptionalHttpUrl(str(body.get("url")), "Course URL"));
@@ -294,14 +300,18 @@ public class AdminLearningVideoController {
             videoRepository.findByLessonId(lesson.getId()).ifPresent(this::deleteVideoWithChildren);
             bookmarkRepository.deleteByLessonId(lesson.getId());
             videoProgressRepository.deleteByLessonId(lesson.getId());
+            lessonCompletionRepository.deleteByLessonId(lesson.getId());
             lessonRepository.deleteById(lesson.getId());
         }
         List<LearningModule> modules = moduleRepository.findByCourseIdOrderBySortOrderAsc(courseId);
         for (LearningModule module : modules) {
+            assignmentSubmissionRepository.deleteByModuleId(module.getId());
             practiceAttemptRepository.deleteByModuleId(module.getId());
             practiceQuestionRepository.deleteByModuleId(module.getId());
             lessonRepository.deleteByModuleId(module.getId());
         }
+        assignmentSubmissionRepository.deleteByCourseId(courseId);
+        lessonCompletionRepository.deleteByCourseId(courseId);
         videoProgressRepository.deleteByCourseId(courseId);
         learningProgressRepository.deleteByCourseId(courseId);
         lessonResourceLinkRepository.deleteByCourseId(courseId);
@@ -330,7 +340,11 @@ public class AdminLearningVideoController {
         if (body.get("sortOrder") instanceof Number n) m.setSortOrder(n.intValue());
         else m.setSortOrder(moduleRepository.findByCourseIdOrderBySortOrderAsc(courseId).size() + 1);
         m.setIsRequired(body.get("isRequired") == null || Boolean.TRUE.equals(body.get("isRequired")));
-        if (body.get("passingQuizScore") instanceof Number n) m.setPassingQuizScore(n.intValue());
+        if (body.get("passingQuizScore") instanceof Number n) m.setPassingQuizScore(Math.max(1, Math.min(100, n.intValue())));
+        if (str(body.get("assignmentTitle")) != null) m.setAssignmentTitle(str(body.get("assignmentTitle")));
+        if (body.containsKey("assignmentInstructions")) m.setAssignmentInstructions(str(body.get("assignmentInstructions")));
+        if (body.get("assignmentRequired") instanceof Boolean b) m.setAssignmentRequired(b);
+        if (str(body.get("assignmentType")) != null) m.setAssignmentType(str(body.get("assignmentType")).toUpperCase(Locale.ROOT));
         return Map.of("module", moduleRepository.save(m));
     }
 
@@ -343,8 +357,35 @@ public class AdminLearningVideoController {
         if (body.containsKey("description")) m.setDescription(str(body.get("description")));
         if (body.get("sortOrder") instanceof Number n) m.setSortOrder(n.intValue());
         if (body.containsKey("isRequired")) m.setIsRequired(Boolean.TRUE.equals(body.get("isRequired")));
-        if (body.get("passingQuizScore") instanceof Number n) m.setPassingQuizScore(n.intValue());
+        if (body.get("passingQuizScore") instanceof Number n) m.setPassingQuizScore(Math.max(1, Math.min(100, n.intValue())));
+        if (body.containsKey("assignmentTitle")) m.setAssignmentTitle(str(body.get("assignmentTitle")));
+        if (body.containsKey("assignmentInstructions")) m.setAssignmentInstructions(str(body.get("assignmentInstructions")));
+        if (body.get("assignmentRequired") instanceof Boolean b) m.setAssignmentRequired(b);
+        if (str(body.get("assignmentType")) != null) m.setAssignmentType(str(body.get("assignmentType")).toUpperCase(Locale.ROOT));
         return Map.of("module", moduleRepository.save(m));
+    }
+
+    @PutMapping("/modules/{moduleId}/assignment")
+    @Transactional
+    public Map<String, Object> configureModuleAssignment(@PathVariable String moduleId, @RequestBody Map<String, Object> body) {
+        AuthenticatedUser admin = SecurityUtils.requireCurrentUser();
+        LearningModule m = moduleRepository.findById(moduleId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Module not found."));
+        if (str(body.get("assignmentTitle")) != null) m.setAssignmentTitle(str(body.get("assignmentTitle")));
+        if (body.containsKey("assignmentInstructions")) m.setAssignmentInstructions(str(body.get("assignmentInstructions")));
+        if (body.get("assignmentRequired") instanceof Boolean b) m.setAssignmentRequired(b);
+        else if (m.getAssignmentRequired() == null) m.setAssignmentRequired(true);
+        if (str(body.get("assignmentType")) != null) m.setAssignmentType(str(body.get("assignmentType")).toUpperCase(Locale.ROOT));
+        if (body.get("passingQuizScore") instanceof Number n) {
+            int pct = n.intValue();
+            if (pct < 1 || pct > 100) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Passing score percentage must be between 1 and 100.");
+            }
+            m.setPassingQuizScore(pct);
+        }
+        LearningModule saved = moduleRepository.save(m);
+        auditService.log(admin.getId(), "ADMIN_MODULE_ASSIGNMENT_UPDATED", "Updated assignment config for module " + m.getTitle() + " (passing " + m.getPassingQuizScore() + "%)");
+        return Map.of("module", saved);
     }
 
     @DeleteMapping("/modules/{moduleId}")
@@ -507,6 +548,7 @@ public class AdminLearningVideoController {
         videoRepository.findByLessonId(lessonId).ifPresent(this::deleteVideoWithChildren);
         bookmarkRepository.deleteByLessonId(lessonId);
         videoProgressRepository.deleteByLessonId(lessonId);
+        lessonCompletionRepository.deleteByLessonId(lessonId);
         lessonResourceLinkRepository.deleteByLessonId(lessonId);
         lessonRepository.deleteById(lessonId);
         progressService.recalculateCourseProgressAfterLessonDeletion(lesson.getCourseId(), lessonId);
@@ -834,6 +876,19 @@ public class AdminLearningVideoController {
         )).toList());
         dto.put("jobs", jobs);
         return dto;
+    }
+
+    private String normalizeCourseDifficulty(String raw) {
+        if (raw == null || raw.isBlank()) return "Beginner";
+        String clean = raw.trim().toLowerCase(Locale.ROOT);
+        return switch (clean) {
+            case "beginner" -> "Beginner";
+            case "easy" -> "Easy";
+            case "intermediate" -> "Intermediate";
+            case "advanced" -> "Advanced";
+            case "expert" -> "Expert";
+            default -> Character.toUpperCase(clean.charAt(0)) + clean.substring(1);
+        };
     }
 
     private String str(Object o) {

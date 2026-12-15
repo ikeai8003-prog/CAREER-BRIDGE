@@ -5,7 +5,7 @@ from prometheus_client import CONTENT_TYPE_LATEST, Counter, Histogram, generate_
 import time
 
 from app.config import settings
-from app.routers import assistant, matching, resume
+from app.routers import assistant, career_ai, matching, resume
 
 REQUEST_COUNT = Counter(
     "careerbridge_ai_requests_total",
@@ -67,4 +67,5 @@ async def metrics():
 app.include_router(resume.router)
 app.include_router(matching.router)
 app.include_router(assistant.router)
+app.include_router(career_ai.router)
 

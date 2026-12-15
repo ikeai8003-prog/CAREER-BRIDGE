@@ -111,6 +111,18 @@ public class PersonalizedDashboardController {
             String loc = locObj.toString().trim();
             profile.setPreferredLocation(loc.isEmpty() ? null : loc);
         }
+        if (body.containsKey("locationCountry")) {
+            Object v = body.get("locationCountry");
+            profile.setLocationCountry(v == null || v.toString().trim().isEmpty() ? null : v.toString().trim());
+        }
+        if (body.containsKey("locationState")) {
+            Object v = body.get("locationState");
+            profile.setLocationState(v == null || v.toString().trim().isEmpty() ? null : v.toString().trim());
+        }
+        if (body.containsKey("locationCity")) {
+            Object v = body.get("locationCity");
+            profile.setLocationCity(v == null || v.toString().trim().isEmpty() ? null : v.toString().trim());
+        }
 
         if (body.containsKey("workPreference") && body.get("workPreference") != null) {
             String wp = body.get("workPreference").toString().trim().toUpperCase();

@@ -277,8 +277,9 @@ public final class MaternalDefaults {
         m.put("category", category);
         m.put("instructions", instructions);
         m.put("prescribedBy", doctor);
-        m.put("startDate", "2026-08-01");
-        m.put("endDate", "2026-12-31");
+        java.time.LocalDate todayDate = java.time.LocalDate.now(DoctorScheduleHelper.resolveZone(null));
+        m.put("startDate", todayDate.minusDays(7).toString());
+        m.put("endDate", todayDate.plusDays(90).toString());
         m.put("isTakenToday", taken);
         return m;
     }

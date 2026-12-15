@@ -60,6 +60,12 @@ public class HospitalAppointment {
     @Column(name = "failureReason", columnDefinition = "TEXT")
     private String failureReason;
 
+    @Column(name = "timezone", length = 64)
+    private String timezone;
+
+    @Column(name = "scheduledAtUtc")
+    private Instant scheduledAtUtc;
+
     @Column(name = "createdAt", nullable = false)
     private Instant createdAt;
 
@@ -215,6 +221,22 @@ public class HospitalAppointment {
 
     public void setUpdatedAt(Instant updatedAt) {
         this.updatedAt = updatedAt;
+    }
+
+    public String getTimezone() {
+        return timezone;
+    }
+
+    public void setTimezone(String timezone) {
+        this.timezone = timezone;
+    }
+
+    public Instant getScheduledAtUtc() {
+        return scheduledAtUtc;
+    }
+
+    public void setScheduledAtUtc(Instant scheduledAtUtc) {
+        this.scheduledAtUtc = scheduledAtUtc;
     }
 }
 

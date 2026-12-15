@@ -16,6 +16,8 @@ public final class ResponseMapper {
         map.put("id", user.getId());
         map.put("email", user.getEmail());
         map.put("phone", user.getPhone());
+        map.put("phoneCountryCode", user.getPhoneCountryCode());
+        map.put("phoneNationalNumber", user.getPhoneNationalNumber());
         map.put("phoneVerified", Boolean.TRUE.equals(user.getPhoneVerified()));
         map.put("role", user.getRole());
         map.put("status", user.getStatus());
@@ -33,6 +35,8 @@ public final class ResponseMapper {
         map.put("userId", p.getUserId());
         map.put("fullName", p.getFullName());
         map.put("phone", p.getPhone());
+        map.put("phoneCountryCode", p.getPhoneCountryCode());
+        map.put("phoneNationalNumber", p.getPhoneNationalNumber());
         map.put("headline", p.getHeadline());
         map.put("bio", p.getBio());
         map.put("lifeSituation", p.getLifeSituation());
@@ -66,6 +70,9 @@ public final class ResponseMapper {
         map.put("careerGoals", p.getCareerGoals());
         map.put("targetRole", p.getTargetRole());
         map.put("preferredLocation", p.getPreferredLocation());
+        map.put("locationCountry", p.getLocationCountry());
+        map.put("locationState", p.getLocationState());
+        map.put("locationCity", p.getLocationCity());
         map.put("workPreference", p.getWorkPreference());
         map.put("availability", p.getAvailability());
         map.put("preferredLearning", p.getPreferredLearning());

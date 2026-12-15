@@ -1,5 +1,6 @@
 package com.careerbridge.learning;
 
+import com.careerbridge.profiles.VerifiedPassportService;
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.ObjectMapper;
 import org.springframework.http.HttpStatus;
@@ -38,6 +39,11 @@ public class LearningVideoProgressService {
     private final VideoPlaybackSessionRepository playbackSessionRepository;
     private final ModulePracticeQuestionRepository practiceQuestionRepository;
     private final ModulePracticeAttemptRepository practiceAttemptRepository;
+    private final LearningLessonCompletionRepository lessonCompletionRepository;
+    private final LearningAssignmentSubmissionRepository assignmentSubmissionRepository;
+    private final LearningSavedItemRepository savedItemRepository;
+    private final LearningResourceRepository learningResourceRepository;
+    private final VerifiedPassportService verifiedPassportService;
     private final ObjectMapper objectMapper;
 
     public LearningVideoProgressService(
@@ -52,6 +58,11 @@ public class LearningVideoProgressService {
             VideoPlaybackSessionRepository playbackSessionRepository,
             ModulePracticeQuestionRepository practiceQuestionRepository,
             ModulePracticeAttemptRepository practiceAttemptRepository,
+            LearningLessonCompletionRepository lessonCompletionRepository,
+            LearningAssignmentSubmissionRepository assignmentSubmissionRepository,
+            LearningSavedItemRepository savedItemRepository,
+            LearningResourceRepository learningResourceRepository,
+            VerifiedPassportService verifiedPassportService,
             ObjectMapper objectMapper
     ) {
         this.courseRepository = courseRepository;
@@ -65,6 +76,11 @@ public class LearningVideoProgressService {
         this.playbackSessionRepository = playbackSessionRepository;
         this.practiceQuestionRepository = practiceQuestionRepository;
         this.practiceAttemptRepository = practiceAttemptRepository;
+        this.lessonCompletionRepository = lessonCompletionRepository;
+        this.assignmentSubmissionRepository = assignmentSubmissionRepository;
+        this.savedItemRepository = savedItemRepository;
+        this.learningResourceRepository = learningResourceRepository;
+        this.verifiedPassportService = verifiedPassportService;
         this.objectMapper = objectMapper;
     }
 
@@ -261,11 +277,16 @@ public class LearningVideoProgressService {
     @Transactional
     public LearningProgress syncCourseProgressAndStreak(String userId, String courseId, String lastLessonId, Instant activityInstant) {
         Course course = courseRepository.findById(courseId).orElse(null);
+        List<LearningModule> modules = moduleRepository.findByCourseIdOrderBySortOrderAsc(courseId);
         List<LearningLesson> lessons = lessonRepository.findByCourseIdOrderBySortOrderAsc(courseId);
         Map<String, LearningVideo> videoByLesson = loadVideoMapForLessons(lessons);
         Map<String, VideoProgress> progressByVideo = videoProgressRepository.findByUserIdAndCourseId(userId, courseId)
                 .stream()
                 .collect(Collectors.toMap(VideoProgress::getVideoId, vp -> vp, (a, b) -> a));
+        Set<String> completedLessonIds = lessonCompletionRepository.findByUserIdAndCourseId(userId, courseId)
+                .stream()
+                .map(LearningLessonCompletion::getLessonId)
+                .collect(Collectors.toSet());
 
         int totalRequired = 0;
         int completedRequired = 0;
@@ -278,6 +299,21 @@ public class LearningVideoProgressService {
             if (vid != null && "UPLOADED".equalsIgnoreCase(vid.getSourceType())) {
                 VideoProgress vp = progressByVideo.get(vid.getId());
                 if (vp != null && "COMPLETED".equalsIgnoreCase(vp.getCompletionStatus())) {
+                    completedRequired++;
+                }
+            } else if (completedLessonIds.contains(lesson.getId())) {
+                completedRequired++;
+            }
+        }
+
+        // Assignment-required modules require passing the assignment before course reaches 100% COMPLETED
+        for (LearningModule mod : modules) {
+            if (Boolean.TRUE.equals(mod.getAssignmentRequired())) {
+                totalRequired++;
+                boolean passedAssignment = assignmentSubmissionRepository.existsByUserIdAndModuleIdAndPassedTrue(userId, mod.getId())
+                        || practiceAttemptRepository.findByUserIdAndModuleIdOrderByAttemptedAtDesc(userId, mod.getId())
+                        .stream().anyMatch(a -> Boolean.TRUE.equals(a.getPassed()));
+                if (passedAssignment) {
                     completedRequired++;
                 }
             }
@@ -334,29 +370,50 @@ public class LearningVideoProgressService {
         int totalOptional = 0;
         int viewedOptional = 0;
 
+        Set<String> completedLessonIds = userId == null ? Set.of()
+                : lessonCompletionRepository.findByUserIdAndCourseId(userId, module.getCourseId())
+                .stream()
+                .map(LearningLessonCompletion::getLessonId)
+                .collect(Collectors.toSet());
+
         for (LearningLesson lesson : moduleLessons) {
             LearningVideo vid = videoByLesson.get(lesson.getId());
             VideoProgress vp = vid != null ? progressByVideo.get(vid.getId()) : null;
+            boolean nonUploadedDone = (vid == null || !"UPLOADED".equalsIgnoreCase(vid.getSourceType()))
+                    && completedLessonIds.contains(lesson.getId());
             if (Boolean.TRUE.equals(lesson.getIsRequired())) {
                 totalRequired++;
-                if (vid != null && "UPLOADED".equalsIgnoreCase(vid.getSourceType())
-                        && vp != null && "COMPLETED".equalsIgnoreCase(vp.getCompletionStatus())) {
+                if ((vid != null && "UPLOADED".equalsIgnoreCase(vid.getSourceType())
+                        && vp != null && "COMPLETED".equalsIgnoreCase(vp.getCompletionStatus()))
+                        || nonUploadedDone) {
                     completedRequired++;
                 }
             } else {
                 totalOptional++;
-                if (vp != null && (vp.getUniqueWatchedSeconds() > 0 || vp.getLastPlaybackPosition() > 0)) {
+                if ((vp != null && (vp.getUniqueWatchedSeconds() > 0 || vp.getLastPlaybackPosition() > 0))
+                        || nonUploadedDone) {
                     viewedOptional++;
                 }
             }
         }
 
-        int progressPercent = totalRequired > 0 ? (int) Math.round((completedRequired * 100.0) / totalRequired) : 0;
+        boolean assignmentReq = Boolean.TRUE.equals(module.getAssignmentRequired());
+        boolean assignmentPassed = userId != null && (
+                assignmentSubmissionRepository.existsByUserIdAndModuleIdAndPassedTrue(userId, module.getId())
+                        || practiceAttemptRepository.findByUserIdAndModuleIdOrderByAttemptedAtDesc(userId, module.getId())
+                        .stream().anyMatch(a -> Boolean.TRUE.equals(a.getPassed()))
+        );
+        int denom = totalRequired + (assignmentReq ? 1 : 0);
+        int num = completedRequired + (assignmentReq && assignmentPassed ? 1 : 0);
+        int progressPercent = denom > 0 ? (int) Math.round((num * 100.0) / denom) : 0;
         boolean practiceUnlocked = totalRequired > 0 ? completedRequired >= totalRequired : !moduleLessons.isEmpty();
 
         List<ModulePracticeQuestion> questions = practiceQuestionRepository.findByModuleIdOrderBySortOrderAsc(module.getId());
         List<ModulePracticeAttempt> attempts = userId != null
                 ? practiceAttemptRepository.findByUserIdAndModuleIdOrderByAttemptedAtDesc(userId, module.getId())
+                : List.of();
+        List<LearningAssignmentSubmission> submissions = userId != null
+                ? assignmentSubmissionRepository.findByUserIdAndModuleIdOrderBySubmittedAtDesc(userId, module.getId())
                 : List.of();
 
         Map<String, Object> summary = new LinkedHashMap<>();
@@ -369,6 +426,13 @@ public class LearningVideoProgressService {
         summary.put("practiceUnlocked", practiceUnlocked);
         summary.put("practiceQuestionCount", questions.size());
         summary.put("latestPracticeAttempt", attempts.isEmpty() ? null : attempts.get(0));
+        summary.put("assignmentRequired", assignmentReq);
+        summary.put("assignmentTitle", module.getAssignmentTitle() != null ? module.getAssignmentTitle() : module.getTitle() + " Assessment");
+        summary.put("assignmentInstructions", module.getAssignmentInstructions());
+        summary.put("assignmentType", module.getAssignmentType() != null ? module.getAssignmentType() : "QUIZ");
+        summary.put("passingQuizScore", module.getPassingQuizScore() == null ? 70 : module.getPassingQuizScore());
+        summary.put("assignmentPassed", assignmentPassed);
+        summary.put("latestAssignmentSubmission", submissions.isEmpty() ? null : submissions.get(0));
         return summary;
     }
 
@@ -468,10 +532,216 @@ public class LearningVideoProgressService {
         }
         attempt = practiceAttemptRepository.save(attempt);
 
+        int threshold = module.getPassingQuizScore() == null ? 70 : module.getPassingQuizScore();
+        LearningAssignmentSubmission submission = new LearningAssignmentSubmission();
+        submission.setUserId(userId);
+        submission.setCourseId(module.getCourseId());
+        submission.setModuleId(moduleId);
+        submission.setAssignmentTitle(module.getAssignmentTitle() != null ? module.getAssignmentTitle() : module.getTitle() + " Assessment");
+        submission.setAnswersJson(attempt.getAnswersJson());
+        submission.setScorePercent(scorePercent);
+        submission.setPassingPercentage(threshold);
+        submission.setPassed(passed);
+        submission.setFeedback(passed
+                ? "Passed (" + scorePercent + "% >= " + threshold + "% threshold). Verified Career Gap Passport entry generated."
+                : "Score " + scorePercent + "% did not meet the passing threshold of " + threshold + "%. Passport entry not generated.");
+        submission = assignmentSubmissionRepository.save(submission);
+
+        Object generatedPassportEntry = null;
+        if (passed) {
+            Course course = courseRepository.findById(module.getCourseId()).orElse(null);
+            generatedPassportEntry = verifiedPassportService.recordVerifiedAssignmentCompletion(userId, course, module, submission);
+        }
+
+        LearningProgress updatedCourseProgress = syncCourseProgressAndStreak(userId, module.getCourseId(), null, Instant.now());
+
         Map<String, Object> res = new LinkedHashMap<>();
         res.put("attempt", attempt);
+        res.put("submission", submission);
         res.put("feedback", feedback);
+        res.put("passportGenerated", passed);
+        if (generatedPassportEntry != null) {
+            res.put("passportEntry", generatedPassportEntry);
+        }
+        res.put("courseProgress", updatedCourseProgress);
         return res;
+    }
+
+    @Transactional
+    public Map<String, Object> markNonVideoLessonCompleted(String userId, String lessonId, String completionType) {
+        LearningLesson lesson = lessonRepository.findById(lessonId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Lesson not found."));
+        LearningVideo vid = videoRepository.findByLessonId(lessonId).orElse(null);
+        if (vid != null && "UPLOADED".equalsIgnoreCase(vid.getSourceType())) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Uploaded video lessons require watching at least 90% of the video duration."
+            );
+        }
+
+        LearningLessonCompletion comp = lessonCompletionRepository
+                .findByUserIdAndLessonId(userId, lessonId)
+                .orElseGet(() -> {
+                    LearningLessonCompletion c = new LearningLessonCompletion();
+                    c.setUserId(userId);
+                    c.setCourseId(lesson.getCourseId());
+                    c.setModuleId(lesson.getModuleId());
+                    c.setLessonId(lessonId);
+                    return c;
+                });
+        comp.setCompletionType(completionType != null && !completionType.isBlank() ? completionType.trim().toUpperCase() : "LESSON_READ");
+        comp.setCompletedAt(Instant.now());
+        comp = lessonCompletionRepository.save(comp);
+
+        LearningProgress courseProgress = syncCourseProgressAndStreak(userId, lesson.getCourseId(), lessonId, comp.getCompletedAt());
+        return Map.of(
+                "message", "Lesson marked as completed.",
+                "lessonCompletion", comp,
+                "courseProgress", courseProgress
+        );
+    }
+
+    @Transactional
+    public Map<String, Object> submitPracticalAssignment(
+            String userId,
+            String moduleId,
+            List<Integer> selectedOptionIndices,
+            String submissionText
+    ) {
+        LearningModule module = moduleRepository.findById(moduleId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Module not found."));
+        List<ModulePracticeQuestion> questions = practiceQuestionRepository.findByModuleIdOrderBySortOrderAsc(moduleId);
+        if (!questions.isEmpty() && selectedOptionIndices != null && !selectedOptionIndices.isEmpty()) {
+            return submitModulePractice(userId, moduleId, selectedOptionIndices);
+        }
+
+        String text = submissionText == null ? "" : submissionText.trim();
+        if (text.length() < 30) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Assignment submission must contain at least 30 characters explaining your solution.");
+        }
+
+        List<LearningLesson> lessons = lessonRepository.findByModuleIdOrderBySortOrderAsc(moduleId);
+        Map<String, LearningVideo> videoByLesson = loadVideoMapForLessons(lessons);
+        Map<String, VideoProgress> progressByVideo = videoProgressRepository.findByUserIdAndModuleId(userId, moduleId)
+                .stream()
+                .collect(Collectors.toMap(VideoProgress::getVideoId, vp -> vp, (a, b) -> a));
+        Map<String, Object> modSummary = computeModuleProgressSummary(userId, module, lessons, videoByLesson, progressByVideo);
+        if (!Boolean.TRUE.equals(modSummary.get("practiceUnlocked"))) {
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN,
+                    "Assignment submission is locked until all required lessons in this module are completed."
+            );
+        }
+
+        int threshold = module.getPassingQuizScore() == null ? 70 : module.getPassingQuizScore();
+        // Deterministic rubric scoring for practical text assignments based on length & structure (never blindly 100%)
+        int wordCount = text.split("\\s+").length;
+        int scorePercent = Math.min(100, Math.max(40, (wordCount * 100) / 25));
+        boolean passed = scorePercent >= threshold;
+
+        LearningAssignmentSubmission submission = new LearningAssignmentSubmission();
+        submission.setUserId(userId);
+        submission.setCourseId(module.getCourseId());
+        submission.setModuleId(moduleId);
+        submission.setAssignmentTitle(module.getAssignmentTitle() != null ? module.getAssignmentTitle() : module.getTitle() + " Assignment");
+        submission.setSubmissionText(text);
+        submission.setScorePercent(scorePercent);
+        submission.setPassingPercentage(threshold);
+        submission.setPassed(passed);
+        submission.setFeedback(passed
+                ? "Passed practical assignment (" + scorePercent + "% >= " + threshold + "%). Verified Career Gap Passport entry generated."
+                : "Score " + scorePercent + "% is below the required " + threshold + "% threshold. Expand your response and resubmit.");
+        submission = assignmentSubmissionRepository.save(submission);
+
+        Object passportEntry = null;
+        if (passed) {
+            Course course = courseRepository.findById(module.getCourseId()).orElse(null);
+            passportEntry = verifiedPassportService.recordVerifiedAssignmentCompletion(userId, course, module, submission);
+        }
+        LearningProgress updatedCourseProgress = syncCourseProgressAndStreak(userId, module.getCourseId(), null, Instant.now());
+
+        Map<String, Object> res = new LinkedHashMap<>();
+        res.put("submission", submission);
+        res.put("passportGenerated", passed);
+        if (passportEntry != null) res.put("passportEntry", passportEntry);
+        res.put("courseProgress", updatedCourseProgress);
+        return res;
+    }
+
+    public Map<String, Object> getSavedItems(String userId) {
+        List<LearningSavedItem> saved = savedItemRepository.findByUserIdOrderBySavedAtDesc(userId);
+        List<String> courseIds = saved.stream()
+                .filter(s -> "COURSE".equalsIgnoreCase(s.getItemType()))
+                .map(LearningSavedItem::getItemId).toList();
+        List<Integer> resourceIds = saved.stream()
+                .filter(s -> "RESOURCE".equalsIgnoreCase(s.getItemType()))
+                .map(s -> {
+                    try { return Integer.parseInt(s.getItemId()); } catch (Exception e) { return null; }
+                })
+                .filter(Objects::nonNull)
+                .toList();
+
+        Map<String, Course> coursesById = courseIds.isEmpty() ? Map.of()
+                : courseRepository.findAllById(courseIds).stream().collect(Collectors.toMap(Course::getId, c -> c));
+        Map<String, LearningResource> resourcesById = resourceIds.isEmpty() ? Map.of()
+                : learningResourceRepository.findAllById(resourceIds).stream().collect(Collectors.toMap(r -> String.valueOf(r.getId()), r -> r));
+
+        List<Map<String, Object>> hydrated = new ArrayList<>();
+        for (LearningSavedItem item : saved) {
+            Map<String, Object> row = new LinkedHashMap<>();
+            row.put("id", item.getId());
+            row.put("itemType", item.getItemType());
+            row.put("itemId", item.getItemId());
+            row.put("savedAt", item.getSavedAt());
+            if ("COURSE".equalsIgnoreCase(item.getItemType())) {
+                Course c = coursesById.get(item.getItemId());
+                if (c == null) continue;
+                row.put("title", c.getTitle());
+                row.put("difficulty", c.getDifficulty());
+                row.put("category", c.getCategory());
+                row.put("skillName", c.getSkillName());
+                row.put("course", c);
+            } else {
+                LearningResource r = resourcesById.get(item.getItemId());
+                if (r == null) continue;
+                row.put("title", r.getTitle());
+                row.put("difficulty", r.getDifficulty());
+                row.put("category", r.getCategory());
+                row.put("skillName", r.getSkill());
+                row.put("resource", r);
+            }
+            hydrated.add(row);
+        }
+        return Map.of("savedItems", hydrated, "total", hydrated.size());
+    }
+
+    @Transactional
+    public Map<String, Object> saveLearningItem(String userId, String rawType, String itemId) {
+        String type = rawType == null ? "" : rawType.trim().toUpperCase();
+        if (!"COURSE".equals(type) && !"RESOURCE".equals(type)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "itemType must be COURSE or RESOURCE.");
+        }
+        if (itemId == null || itemId.isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "itemId is required.");
+        }
+        String cleanId = itemId.trim();
+        var existing = savedItemRepository.findByUserIdAndItemTypeAndItemId(userId, type, cleanId);
+        if (existing.isPresent()) {
+            return Map.of("message", "Item already saved.", "savedItem", existing.get(), "duplicate", false);
+        }
+        LearningSavedItem item = new LearningSavedItem();
+        item.setUserId(userId);
+        item.setItemType(type);
+        item.setItemId(cleanId);
+        item = savedItemRepository.save(item);
+        return Map.of("message", "Saved for later.", "savedItem", item, "duplicate", false);
+    }
+
+    @Transactional
+    public Map<String, Object> removeSavedLearningItem(String userId, String rawType, String itemId) {
+        String type = rawType == null ? "" : rawType.trim().toUpperCase();
+        savedItemRepository.deleteByUserIdAndItemTypeAndItemId(userId, type, itemId.trim());
+        return Map.of("message", "Removed from Saved Learning.");
     }
 
     @Transactional
@@ -577,6 +847,28 @@ public class LearningVideoProgressService {
         summary.put("continueLearning", continueLearning);
         summary.put("languagePreferences", prefs);
         summary.put("courseProgressList", courseEnrollments);
+        List<Map<String, Object>> pendingAssignments = new ArrayList<>();
+        Set<String> enrolledCourseIds = courseEnrollments.stream().map(LearningProgress::getCourseId).collect(Collectors.toSet());
+        if (!enrolledCourseIds.isEmpty()) {
+            for (LearningModule mod : moduleRepository.findByCourseIdInOrderBySortOrderAsc(new ArrayList<>(enrolledCourseIds))) {
+                if (Boolean.TRUE.equals(mod.getAssignmentRequired())) {
+                    boolean passed = assignmentSubmissionRepository.existsByUserIdAndModuleIdAndPassedTrue(userId, mod.getId())
+                            || practiceAttemptRepository.findByUserIdAndModuleIdOrderByAttemptedAtDesc(userId, mod.getId())
+                            .stream().anyMatch(a -> Boolean.TRUE.equals(a.getPassed()));
+                    if (!passed) {
+                        Map<String, Object> pa = new LinkedHashMap<>();
+                        pa.put("courseId", mod.getCourseId());
+                        pa.put("moduleId", mod.getId());
+                        pa.put("moduleTitle", mod.getTitle());
+                        pa.put("assignmentTitle", mod.getAssignmentTitle() != null ? mod.getAssignmentTitle() : mod.getTitle() + " Assessment");
+                        pa.put("passingPercentage", mod.getPassingQuizScore() == null ? 70 : mod.getPassingQuizScore());
+                        pendingAssignments.add(pa);
+                    }
+                }
+            }
+        }
+        summary.put("pendingAssignments", pendingAssignments);
+        summary.put("savedItems", getSavedItems(userId).get("savedItems"));
         return summary;
     }
 

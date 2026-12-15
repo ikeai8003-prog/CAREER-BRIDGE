@@ -128,7 +128,6 @@ public class CommunityController {
     public Map<String, Object> createPost(@RequestBody Map<String, Object> body) {
         AuthenticatedUser current = SecurityUtils.requireCurrentUser();
         accessAndMediaService.requireModuleOptIn(current);
-        accessAndMediaService.requireActiveVerifiedMentor(current, "CREATE_HIGHLIGHT_POST");
         String category = str(body.get("category"));
         String title = str(body.get("title"));
         String content = str(body.get("content"));
@@ -138,7 +137,12 @@ public class CommunityController {
         }
         if (communityId != null) {
             accessAndMediaService.requireCommunity(communityId, false, current);
-            accessAndMediaService.requireActiveMember(communityId, current, true);
+            accessAndMediaService.requireCommunityPosterOrAdmin(communityId, current, "CREATE_HIGHLIGHT_POST:" + communityId);
+        } else if (!"ADMIN".equalsIgnoreCase(current.getRole())) {
+            accessAndMediaService.requireActiveVerifiedMentor(current, "CREATE_HIGHLIGHT_POST");
+            if (accessAndMediaService.getAssignedCommunityIds(current.getId()).isEmpty()) {
+                throw new ApiException(HttpStatus.FORBIDDEN, "You must be assigned as a mentor to at least one community to publish community highlights.");
+            }
         }
 
         CommunityPost post = new CommunityPost();
@@ -158,13 +162,17 @@ public class CommunityController {
     public Map<String, Object> likePost(@PathVariable String id) {
         AuthenticatedUser current = SecurityUtils.requireCurrentUser();
         accessAndMediaService.requireModuleOptIn(current);
-        accessAndMediaService.requireActiveVerifiedMentor(current, "REACT_HIGHLIGHT_POST");
         CommunityPost post = communityPostRepository.findById(id)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Post not found."));
+        if (post.getCommunityId() != null && !post.getCommunityId().isBlank()) {
+            accessAndMediaService.requireCommunityPosterOrAdmin(post.getCommunityId(), current, "REACT_HIGHLIGHT_POST:" + post.getCommunityId());
+        } else if (!"ADMIN".equalsIgnoreCase(current.getRole())) {
+            accessAndMediaService.requireActiveVerifiedMentor(current, "REACT_HIGHLIGHT_POST");
+        }
         post.setLikesCount((post.getLikesCount() != null ? post.getLikesCount() : 0) + 1);
         communityPostRepository.save(post);
         auditService.log(current.getId(), "COMMUNITY_POST_REACTION",
-                "Verified mentor reacted to highlight post " + post.getId());
+                "Authorized user reacted to highlight post " + post.getId());
         return Map.of("post", post);
     }
 
@@ -174,7 +182,6 @@ public class CommunityController {
     public Map<String, Object> commentPost(@PathVariable String id, @RequestBody Map<String, Object> body) {
         AuthenticatedUser current = SecurityUtils.requireCurrentUser();
         accessAndMediaService.requireModuleOptIn(current);
-        accessAndMediaService.requireActiveVerifiedMentor(current, "CREATE_HIGHLIGHT_COMMENT");
         String content = str(body.get("content"));
         if (content == null) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Comment content is required.");
@@ -182,7 +189,9 @@ public class CommunityController {
         CommunityPost post = communityPostRepository.findById(id)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Post not found."));
         if (post.getCommunityId() != null && !post.getCommunityId().isBlank()) {
-            accessAndMediaService.requireActiveMember(post.getCommunityId(), current, true);
+            accessAndMediaService.requireCommunityPosterOrAdmin(post.getCommunityId(), current, "CREATE_HIGHLIGHT_COMMENT:" + post.getCommunityId());
+        } else if (!"ADMIN".equalsIgnoreCase(current.getRole())) {
+            accessAndMediaService.requireActiveVerifiedMentor(current, "CREATE_HIGHLIGHT_COMMENT");
         }
         PostComment comment = new PostComment();
         comment.setPostId(id);

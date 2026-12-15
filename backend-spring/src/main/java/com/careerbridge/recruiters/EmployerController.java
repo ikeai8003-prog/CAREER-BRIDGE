@@ -1,7 +1,10 @@
 package com.careerbridge.recruiters;
 
+import com.careerbridge.ai.CareerInterviewSession;
+import com.careerbridge.ai.CareerInterviewSessionRepository;
 import com.careerbridge.applications.JobApplication;
 import com.careerbridge.applications.JobApplicationRepository;
+import com.careerbridge.common.JsonUtils;
 import com.careerbridge.common.ResponseMapper;
 import com.careerbridge.companies.Company;
 import com.careerbridge.companies.CompanyRepository;
@@ -63,6 +66,12 @@ public class EmployerController {
     private final OrganizationProfileRevisionService profileRevisionService;
     private final JobContentAndDocumentService jobContentAndDocumentService;
     private final CompanyJobConfigurationService companyJobConfigService;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private CareerInterviewSessionRepository careerInterviewSessionRepository;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private JsonUtils jsonUtils;
 
     public EmployerController(
             JobRepository jobRepository,
@@ -480,6 +489,7 @@ public class EmployerController {
                 userMap.put("role", applicantUser.getRole());
                 userMap.put("profile", ResponseMapper.profileMap(applicantProfile));
                 userMap.put("passportEntries", passportEntries);
+                userMap.put("sharedInterviewReports", loadConsentedInterviewReports(applicantUser.getId()));
             }
 
             Map<String, Object> appMap = new LinkedHashMap<>();
@@ -643,6 +653,7 @@ public class EmployerController {
         candidate.put("email", user.getEmail());
         candidate.put("profile", ResponseMapper.profileMap(p));
         candidate.put("passportEntries", entries);
+        candidate.put("sharedInterviewReports", loadConsentedInterviewReports(userId));
         return Map.of("candidate", candidate);
     }
 
@@ -678,7 +689,12 @@ public class EmployerController {
 
             List<CareerGapPassportEntry> entries = passportRepository.findByUserIdOrderBySortOrderAscCreatedAtDesc(u.getId());
             Map<String, Object> candidate = new LinkedHashMap<>(ResponseMapper.profileMap(p));
-            candidate.put("user", Map.of("id", u.getId(), "email", u.getEmail(), "passportEntries", entries));
+            Map<String, Object> userInfo = new LinkedHashMap<>();
+            userInfo.put("id", u.getId());
+            userInfo.put("email", u.getEmail());
+            userInfo.put("passportEntries", entries);
+            userInfo.put("sharedInterviewReports", loadConsentedInterviewReports(u.getId()));
+            candidate.put("user", userInfo);
             candidates.add(candidate);
         }
         return Map.of("candidates", candidates);
@@ -768,5 +784,27 @@ public class EmployerController {
         if (o == null) return null;
         String s = o.toString().trim();
         return s.isEmpty() ? null : s;
+    }
+
+    private List<Map<String, Object>> loadConsentedInterviewReports(String userId) {
+        if (careerInterviewSessionRepository == null || userId == null) {
+            return List.of();
+        }
+        return careerInterviewSessionRepository
+                .findByUserIdAndShareWithHrConsentTrueAndStatusOrderByCreatedAtDesc(userId, "COMPLETED")
+                .stream()
+                .map(s -> {
+                    Map<String, Object> row = new LinkedHashMap<>();
+                    row.put("sessionId", s.getId());
+                    row.put("targetRole", s.getTargetRole());
+                    row.put("overallScore", s.getOverallScore());
+                    row.put("consentUpdatedAt", s.getConsentUpdatedAt());
+                    row.put("completedAt", s.getUpdatedAt());
+                    row.put("evaluation", (jsonUtils != null && s.getEvaluationJson() != null)
+                            ? jsonUtils.parseMap(s.getEvaluationJson())
+                            : null);
+                    return row;
+                })
+                .toList();
     }
 }

@@ -43,6 +43,7 @@ public class LearningVideoController {
     private final VideoNoteRepository noteRepository;
     private final LearnerLanguagePreferenceRepository languagePreferenceRepository;
     private final LessonResourceLinkRepository lessonResourceLinkRepository;
+    private final LearningLessonCompletionRepository lessonCompletionRepository;
     private final VideoProcessingService videoProcessingService;
     private final LearningVideoProgressService progressService;
     private final JwtService jwtService;
@@ -62,6 +63,7 @@ public class LearningVideoController {
             VideoNoteRepository noteRepository,
             LearnerLanguagePreferenceRepository languagePreferenceRepository,
             LessonResourceLinkRepository lessonResourceLinkRepository,
+            LearningLessonCompletionRepository lessonCompletionRepository,
             VideoProcessingService videoProcessingService,
             LearningVideoProgressService progressService,
             JwtService jwtService,
@@ -80,6 +82,7 @@ public class LearningVideoController {
         this.noteRepository = noteRepository;
         this.languagePreferenceRepository = languagePreferenceRepository;
         this.lessonResourceLinkRepository = lessonResourceLinkRepository;
+        this.lessonCompletionRepository = lessonCompletionRepository;
         this.videoProcessingService = videoProcessingService;
         this.progressService = progressService;
         this.jwtService = jwtService;
@@ -89,18 +92,24 @@ public class LearningVideoController {
     @GetMapping("/curriculum")
     public Map<String, Object> getCurriculumHierarchy(
             @RequestParam(required = false) String skillId,
+            @RequestParam(required = false) String difficulty,
             @RequestParam(required = false) String search
     ) {
         AuthenticatedUser current = SecurityUtils.requireCurrentUser();
         List<LearningSkill> skills = skillRepository.findByIsActiveTrueOrderByNameAsc();
         List<Course> allCourses = courseRepository.findAllByOrderByCreatedAtDesc();
         String q = search == null ? "" : search.trim().toLowerCase(Locale.ROOT);
+        String diff = difficulty == null ? "" : difficulty.trim();
 
         List<Course> filteredCourses = allCourses.stream().filter(c -> {
             if (c.getPublicationStatus() != null && !"PUBLISHED".equalsIgnoreCase(c.getPublicationStatus())) {
                 return false;
             }
             if (skillId != null && !skillId.isBlank() && !skillId.equals(c.getSkillId())) {
+                return false;
+            }
+            if (!diff.isEmpty() && !"ALL".equalsIgnoreCase(diff)
+                    && (c.getDifficulty() == null || !diff.equalsIgnoreCase(c.getDifficulty()))) {
                 return false;
             }
             if (!q.isEmpty()) {
@@ -524,6 +533,54 @@ public class LearningVideoController {
         return progressService.submitModulePractice(current.getId(), moduleId, answers);
     }
 
+    @PostMapping("/lessons/{lessonId}/complete")
+    public Map<String, Object> markLessonComplete(
+            @PathVariable String lessonId,
+            @RequestBody(required = false) Map<String, Object> body
+    ) {
+        AuthenticatedUser current = SecurityUtils.requireCurrentUser();
+        String type = body != null && body.get("completionType") != null ? body.get("completionType").toString() : "LESSON_READ";
+        return progressService.markNonVideoLessonCompleted(current.getId(), lessonId, type);
+    }
+
+    @PostMapping("/modules/{moduleId}/assignment/submit")
+    public Map<String, Object> submitModuleAssignment(
+            @PathVariable String moduleId,
+            @RequestBody Map<String, Object> body
+    ) {
+        AuthenticatedUser current = SecurityUtils.requireCurrentUser();
+        List<Integer> answers = new ArrayList<>();
+        if (body.get("selectedOptionIndices") instanceof List<?> list) {
+            for (Object o : list) {
+                if (o instanceof Number n) answers.add(n.intValue());
+                else answers.add(-1);
+            }
+        }
+        String text = body.get("submissionText") != null ? body.get("submissionText").toString() : null;
+        return progressService.submitPracticalAssignment(current.getId(), moduleId, answers, text);
+    }
+
+    @GetMapping("/saved")
+    public Map<String, Object> listSavedLearning() {
+        AuthenticatedUser current = SecurityUtils.requireCurrentUser();
+        return progressService.getSavedItems(current.getId());
+    }
+
+    @PostMapping("/saved")
+    @ResponseStatus(HttpStatus.CREATED)
+    public Map<String, Object> saveLearningItem(@RequestBody Map<String, Object> body) {
+        AuthenticatedUser current = SecurityUtils.requireCurrentUser();
+        String itemType = str(body.get("itemType"));
+        String itemId = str(body.get("itemId"));
+        return progressService.saveLearningItem(current.getId(), itemType, itemId);
+    }
+
+    @DeleteMapping("/saved/{itemType}/{itemId}")
+    public Map<String, Object> removeSavedLearningItem(@PathVariable String itemType, @PathVariable String itemId) {
+        AuthenticatedUser current = SecurityUtils.requireCurrentUser();
+        return progressService.removeSavedLearningItem(current.getId(), itemType, itemId);
+    }
+
     private Map<String, Object> buildCourseTreeDto(
             String userId,
             Course course,
@@ -548,6 +605,11 @@ public class LearningVideoController {
                 .stream()
                 .collect(Collectors.groupingBy(LessonResourceLink::getLessonId));
 
+        java.util.Set<String> completedNonVideoIds = userId == null
+                ? java.util.Set.of()
+                : lessonCompletionRepository.findByUserIdAndCourseId(userId, course.getId())
+                        .stream().map(LearningLessonCompletion::getLessonId).collect(Collectors.toSet());
+
         for (LearningModule m : modules) {
             List<LearningLesson> mLessons = lessonsByModule.getOrDefault(m.getId(), List.of());
             Map<String, Object> modSummary = progressService.computeModuleProgressSummary(
@@ -555,9 +617,13 @@ public class LearningVideoController {
             );
             int mTotalReq = ((Number) modSummary.get("totalRequiredLessons")).intValue();
             int mCompReq = ((Number) modSummary.get("completedRequiredLessons")).intValue();
-            courseTotalRequired += mTotalReq;
-            courseCompletedRequired += mCompReq;
-            if (mTotalReq > 0 && mCompReq >= mTotalReq) {
+            boolean modAssignmentReq = Boolean.TRUE.equals(modSummary.get("assignmentRequired"));
+            boolean modAssignmentPassed = Boolean.TRUE.equals(modSummary.get("assignmentPassed"));
+            int mTotalDenom = mTotalReq + (modAssignmentReq ? 1 : 0);
+            int mCompNum = mCompReq + (modAssignmentReq && modAssignmentPassed ? 1 : 0);
+            courseTotalRequired += mTotalDenom;
+            courseCompletedRequired += mCompNum;
+            if (mTotalDenom > 0 && mCompNum >= mTotalDenom) {
                 completedModules++;
             }
 
@@ -568,8 +634,12 @@ public class LearningVideoController {
                     vid = null;
                 }
                 VideoProgress vp = vid != null ? progressByVideo.get(vid.getId()) : null;
+                boolean lessonCompleted = (vid != null && "UPLOADED".equalsIgnoreCase(vid.getSourceType()))
+                        ? (vp != null && "COMPLETED".equalsIgnoreCase(vp.getCompletionStatus()))
+                        : completedNonVideoIds.contains(l.getId());
                 Map<String, Object> lDto = new LinkedHashMap<>();
                 lDto.put("lesson", l);
+                lDto.put("completed", lessonCompleted);
                 lDto.put("resourceLinks", linksByLesson.getOrDefault(l.getId(), List.of()));
                 if (vid != null) {
                     Map<String, Object> vSummary = new LinkedHashMap<>();

@@ -60,6 +60,13 @@ export const AdminProfileApprovalsPanel: React.FC<{
   onStatusChange?: (message: string) => void;
 }> = ({ onStatusChange }) => {
   const [revisions, setRevisions] = useState<ProfileRevisionItem[]>([]);
+  const [hospitalRegistrations, setHospitalRegistrations] = useState<any[]>([]);
+  const [hospitalSummary, setHospitalSummary] = useState<{ total: number; pending: number; approved: number; rejected: number }>({
+    total: 0,
+    pending: 0,
+    approved: 0,
+    rejected: 0,
+  });
   const [counts, setCounts] = useState<any>({ total: 0, pending: 0, approved: 0, rejected: 0 });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -69,12 +76,14 @@ export const AdminProfileApprovalsPanel: React.FC<{
   const [search, setSearch] = useState('');
 
   const [selectedRevision, setSelectedRevision] = useState<any | null>(null);
+  const [selectedHospitalReg, setSelectedHospitalReg] = useState<any | null>(null);
   const [detailComparison, setDetailComparison] = useState<any[] | null>(null);
   const [loadingDetail, setLoadingDetail] = useState(false);
 
   const [actionBusyId, setActionBusyId] = useState<string | null>(null);
   const [adminNotes, setAdminNotes] = useState('');
   const [rejectingRevision, setRejectingRevision] = useState<any | null>(null);
+  const [rejectingHospitalReg, setRejectingHospitalReg] = useState<any | null>(null);
   const [rejectionReason, setRejectionReason] = useState('');
   const [rejectError, setRejectError] = useState('');
 
@@ -82,14 +91,28 @@ export const AdminProfileApprovalsPanel: React.FC<{
     setLoading(true);
     setError('');
     try {
-      const res = await api.getAdminProfileRevisions({
-        organizationType: orgTypeFilter,
-        status: statusFilter,
-        search: search.trim() || undefined,
-      });
-      setRevisions(res.revisions || []);
-      if (res.counts) {
-        setCounts(res.counts);
+      const [revRes, hospRes] = await Promise.all([
+        api.getAdminProfileRevisions({
+          organizationType: orgTypeFilter,
+          status: statusFilter,
+          search: search.trim() || undefined,
+        }),
+        orgTypeFilter !== 'COMPANY' && typeof api.getAdminHospitalRegistrations === 'function'
+          ? api
+              .getAdminHospitalRegistrations({
+                status: statusFilter,
+                search: search.trim() || undefined,
+              })
+              .catch(() => ({ registrations: [], summary: { total: 0, pending: 0, approved: 0, rejected: 0 } }))
+          : Promise.resolve({ registrations: [], summary: { total: 0, pending: 0, approved: 0, rejected: 0 } }),
+      ]);
+      setRevisions(revRes.revisions || []);
+      if (revRes.counts) {
+        setCounts(revRes.counts);
+      }
+      setHospitalRegistrations(hospRes?.registrations || []);
+      if (hospRes?.summary) {
+        setHospitalSummary(hospRes.summary);
       }
     } catch (err: any) {
       setError(err.message || 'Failed to load profile approval requests.');
@@ -165,6 +188,51 @@ export const AdminProfileApprovalsPanel: React.FC<{
     }
   };
 
+  const handleApproveHospitalRegistration = async (hospId: string) => {
+    setActionBusyId(hospId);
+    setError('');
+    try {
+      const res = await api.decideAdminHospitalRegistration(hospId, {
+        verificationStatus: 'APPROVED',
+        isVerified: true,
+      });
+      onStatusChange?.(res.message || 'Hospital registration approved and activated.');
+      setSelectedHospitalReg(null);
+      await fetchRevisions();
+    } catch (err: any) {
+      setError(err.message || 'Failed to approve hospital registration.');
+    } finally {
+      setActionBusyId(null);
+    }
+  };
+
+  const handleConfirmRejectHospitalRegistration = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!rejectingHospitalReg) return;
+    if (!rejectionReason.trim()) {
+      setRejectError('A clear rejection reason is required so the hospital knows what to address.');
+      return;
+    }
+    setActionBusyId(rejectingHospitalReg.id);
+    setRejectError('');
+    try {
+      const res = await api.decideAdminHospitalRegistration(rejectingHospitalReg.id, {
+        verificationStatus: 'REJECTED',
+        isVerified: false,
+        rejectionReason: rejectionReason.trim(),
+      });
+      onStatusChange?.(res.message || 'Hospital registration rejected with feedback.');
+      setRejectingHospitalReg(null);
+      setRejectionReason('');
+      setSelectedHospitalReg(null);
+      await fetchRevisions();
+    } catch (err: any) {
+      setRejectError(err.message || 'Failed to reject hospital registration.');
+    } finally {
+      setActionBusyId(null);
+    }
+  };
+
   const currentSnapshot =
     selectedRevision?.previousData || selectedRevision?.previousSnapshot || {};
   const proposedSnapshot =
@@ -188,13 +256,13 @@ export const AdminProfileApprovalsPanel: React.FC<{
 
           <div className="flex flex-wrap items-center gap-2 text-xs">
             <span className="px-3 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 font-bold">
-              Pending: {counts.pending ?? 0}
+              Pending: {(counts.pending ?? 0) + (hospitalSummary.pending ?? 0)}
             </span>
             <span className="px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 font-bold">
-              Approved: {counts.approved ?? 0}
+              Approved: {(counts.approved ?? 0) + (hospitalSummary.approved ?? 0)}
             </span>
             <span className="px-3 py-1.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 font-bold">
-              Rejected: {counts.rejected ?? 0}
+              Rejected: {(counts.rejected ?? 0) + (hospitalSummary.rejected ?? 0)}
             </span>
           </div>
         </div>
@@ -286,17 +354,130 @@ export const AdminProfileApprovalsPanel: React.FC<{
           <div className="py-12 flex items-center justify-center">
             <Loader2 className="w-6 h-6 animate-spin text-[#A84F70]" />
           </div>
-        ) : revisions.length === 0 ? (
-          <div className="py-12 text-center bg-[#FAF7F8] rounded-2xl border border-[#EFE9EB]">
-            <ShieldCheck className="w-8 h-8 text-[#A84F70] mx-auto mb-2" />
-            <p className="text-sm font-bold text-[#243B5A]">No profile approval requests match these filters</p>
-            <p className="text-xs text-[#525666] mt-1">
-              Switch status filters above to view approved or rejected revision history.
-            </p>
-          </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse text-xs">
+          <div className="space-y-6">
+            {orgTypeFilter !== 'COMPANY' && hospitalRegistrations.length > 0 && (
+              <div className="space-y-3">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-xs font-extrabold uppercase tracking-wider text-[#243B5A] flex items-center gap-1.5">
+                    <Building2 className="w-4 h-4 text-[#A84F70]" />
+                    <span>Hospital Self-Registration Requests ({hospitalRegistrations.length})</span>
+                  </h3>
+                </div>
+                <div className="overflow-x-auto rounded-2xl border border-[#EFE9EB]">
+                  <table className="w-full text-left border-collapse text-xs">
+                    <thead>
+                      <tr className="border-b border-[#E9E4E5] bg-[#FAF7F8] text-[#525666]">
+                        <th className="py-3 px-3 font-bold">Hospital &amp; Reg. No</th>
+                        <th className="py-3 px-3 font-bold">Contact Person</th>
+                        <th className="py-3 px-3 font-bold">Email &amp; Phone</th>
+                        <th className="py-3 px-3 font-bold">Address</th>
+                        <th className="py-3 px-3 font-bold">Submitted</th>
+                        <th className="py-3 px-3 font-bold">Status</th>
+                        <th className="py-3 px-3 font-bold text-right">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[#F1ECEE]">
+                      {hospitalRegistrations.map((h) => {
+                        const normalizedStatus = (h.verificationStatus || (h.isVerified ? 'APPROVED' : 'PENDING_APPROVAL')).toUpperCase();
+                        const isPendingHosp = normalizedStatus === 'PENDING' || normalizedStatus === 'PENDING_APPROVAL';
+                        const busy = actionBusyId === h.id;
+                        return (
+                          <tr key={h.id} className="hover:bg-[#FFFCFA]">
+                            <td className="py-3 px-3">
+                              <div className="font-bold text-[#243B5A]">{h.name}</div>
+                              <div className="text-[11px] text-[#525666]">
+                                Reg: {h.registrationNumber || 'Not Provided'} • {h.facilityType || 'HOSPITAL'}
+                              </div>
+                            </td>
+                            <td className="py-3 px-3 font-semibold text-[#243B5A]">
+                              {h.contactPersonName || 'Hospital Admin'}
+                            </td>
+                            <td className="py-3 px-3 text-[#525666]">
+                              <div>{h.email || '—'}</div>
+                              <div className="text-[11px]">{h.phone || '—'}</div>
+                            </td>
+                            <td className="py-3 px-3 text-[#525666]">
+                              {[h.location, h.city, h.state].filter(Boolean).join(', ') || '—'}
+                            </td>
+                            <td className="py-3 px-3 text-[#525666]">
+                              {h.createdAt ? new Date(h.createdAt).toLocaleDateString() : '—'}
+                            </td>
+                            <td className="py-3 px-3">
+                              <ApprovalStatusBadge
+                                status={
+                                  isPendingHosp
+                                    ? 'PENDING_APPROVAL'
+                                    : normalizedStatus === 'VERIFIED' || normalizedStatus === 'APPROVED'
+                                    ? 'APPROVED'
+                                    : normalizedStatus
+                                }
+                              />
+                            </td>
+                            <td className="py-3 px-3 text-right">
+                              <div className="inline-flex items-center justify-end gap-1.5">
+                                <button
+                                  type="button"
+                                  onClick={() => setSelectedHospitalReg(h)}
+                                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-[#DDD5D7] text-[#243B5A] font-bold hover:bg-[#FAF7F8]"
+                                >
+                                  <Eye className="w-3.5 h-3.5" />
+                                  <span>View</span>
+                                </button>
+                                {isPendingHosp && (
+                                  <>
+                                    <button
+                                      type="button"
+                                      disabled={busy}
+                                      onClick={() => handleApproveHospitalRegistration(h.id)}
+                                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-emerald-600 text-white font-bold hover:bg-emerald-700 disabled:opacity-50"
+                                    >
+                                      <CheckCircle2 className="w-3.5 h-3.5" />
+                                      <span>Approve</span>
+                                    </button>
+                                    <button
+                                      type="button"
+                                      disabled={busy}
+                                      onClick={() => {
+                                        setRejectingHospitalReg(h);
+                                        setRejectionReason('');
+                                        setRejectError('');
+                                      }}
+                                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-rose-600 text-white font-bold hover:bg-rose-700 disabled:opacity-50"
+                                    >
+                                      <XCircle className="w-3.5 h-3.5" />
+                                      <span>Reject</span>
+                                    </button>
+                                  </>
+                                )}
+                              </div>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
+
+            {revisions.length === 0 && (orgTypeFilter === 'COMPANY' || hospitalRegistrations.length === 0) ? (
+              <div className="py-12 text-center bg-[#FAF7F8] rounded-2xl border border-[#EFE9EB]">
+                <ShieldCheck className="w-8 h-8 text-[#A84F70] mx-auto mb-2" />
+                <p className="text-sm font-bold text-[#243B5A]">No profile or hospital approval requests match these filters</p>
+                <p className="text-xs text-[#525666] mt-1">
+                  Switch status filters above to view approved or rejected history.
+                </p>
+              </div>
+            ) : revisions.length > 0 ? (
+              <div className="space-y-2">
+                {hospitalRegistrations.length > 0 && orgTypeFilter !== 'COMPANY' && (
+                  <h3 className="text-xs font-extrabold uppercase tracking-wider text-[#243B5A]">
+                    Submitted Profile Update Revisions ({revisions.length})
+                  </h3>
+                )}
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left border-collapse text-xs">
               <thead>
                 <tr className="border-b border-[#E9E4E5] text-[#525666]">
                   <th className="py-3 px-3 font-bold">Organization</th>
@@ -398,6 +579,9 @@ export const AdminProfileApprovalsPanel: React.FC<{
                 })}
               </tbody>
             </table>
+          </div>
+              </div>
+            ) : null}
           </div>
         )}
       </div>
@@ -595,6 +779,189 @@ export const AdminProfileApprovalsPanel: React.FC<{
                 className="px-4 py-2 rounded-xl bg-rose-600 text-white text-xs font-bold hover:bg-rose-700 disabled:opacity-50"
               >
                 {actionBusyId === rejectingRevision.id ? 'Rejecting...' : 'Confirm Rejection'}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {/* Hospital Self-Registration Inspection Modal */}
+      {selectedHospitalReg && (
+        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-2xl border border-[#E9E4E5] p-6 space-y-4">
+            <div className="flex items-start justify-between gap-4 border-b border-[#E9E4E5] pb-3">
+              <div>
+                <h3 className="font-serif text-lg font-bold text-[#243B5A]">{selectedHospitalReg.name}</h3>
+                <p className="text-xs text-[#525666] mt-0.5">
+                  Reg. No: {selectedHospitalReg.registrationNumber || 'Not Provided'} • Submitted{' '}
+                  {selectedHospitalReg.createdAt ? new Date(selectedHospitalReg.createdAt).toLocaleString() : '—'}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSelectedHospitalReg(null)}
+                className="p-1.5 rounded-xl hover:bg-[#FAF7F8] text-[#525666]"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+              <div className="p-3 rounded-2xl bg-[#FAF7F8] border border-[#EFE9EB]">
+                <div className="text-[11px] font-bold text-[#525666]">Contact Person</div>
+                <div className="font-bold text-[#243B5A] mt-0.5">{selectedHospitalReg.contactPersonName || '—'}</div>
+              </div>
+              <div className="p-3 rounded-2xl bg-[#FAF7F8] border border-[#EFE9EB]">
+                <div className="text-[11px] font-bold text-[#525666]">Email &amp; Phone</div>
+                <div className="font-bold text-[#243B5A] mt-0.5">{selectedHospitalReg.email || '—'}</div>
+                <div className="text-[11px] text-[#525666]">{selectedHospitalReg.phone || '—'}</div>
+              </div>
+              <div className="p-3 rounded-2xl bg-[#FAF7F8] border border-[#EFE9EB] sm:col-span-2">
+                <div className="text-[11px] font-bold text-[#525666]">Full Address</div>
+                <div className="font-semibold text-[#243B5A] mt-0.5">
+                  {[selectedHospitalReg.location, selectedHospitalReg.city, selectedHospitalReg.state].filter(Boolean).join(', ') || '—'}
+                </div>
+              </div>
+              {selectedHospitalReg.specialties && (
+                <div className="p-3 rounded-2xl bg-[#FAF7F8] border border-[#EFE9EB] sm:col-span-2">
+                  <div className="text-[11px] font-bold text-[#525666]">Specialties &amp; Overview</div>
+                  <div className="text-[#243B5A] mt-0.5">{selectedHospitalReg.specialties}</div>
+                  {selectedHospitalReg.description && (
+                    <div className="text-[#525666] mt-1">{selectedHospitalReg.description}</div>
+                  )}
+                </div>
+              )}
+              {(selectedHospitalReg.registrationCertificateUrl || selectedHospitalReg.verificationDocumentsUrl) && (
+                <div className="p-3 rounded-2xl bg-[#E8F0F8]/50 border border-[#7696B8]/30 sm:col-span-2 space-y-1">
+                  <div className="text-[11px] font-bold text-[#243B5A]">Submitted Documents</div>
+                  <div className="flex flex-wrap gap-3">
+                    {selectedHospitalReg.registrationCertificateUrl && (
+                      <a
+                        href={selectedHospitalReg.registrationCertificateUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-xs font-bold text-[#A84F70] underline"
+                      >
+                        Registration Certificate
+                      </a>
+                    )}
+                    {selectedHospitalReg.verificationDocumentsUrl && (
+                      <a
+                        href={selectedHospitalReg.verificationDocumentsUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-xs font-bold text-[#A84F70] underline"
+                      >
+                        Additional Verification Document
+                      </a>
+                    )}
+                  </div>
+                </div>
+              )}
+              {selectedHospitalReg.rejectionReason && (
+                <div className="p-3 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 sm:col-span-2">
+                  <div className="text-[11px] font-bold">Rejection Reason</div>
+                  <div className="mt-0.5">{selectedHospitalReg.rejectionReason}</div>
+                </div>
+              )}
+            </div>
+
+            <div className="flex items-center justify-end gap-2 pt-3 border-t border-[#E9E4E5]">
+              <button
+                type="button"
+                onClick={() => setSelectedHospitalReg(null)}
+                className="px-4 py-2 rounded-xl border border-[#DDD5D7] text-xs font-bold text-[#525666]"
+              >
+                Close
+              </button>
+              {((selectedHospitalReg.verificationStatus || '').toUpperCase() === 'PENDING' ||
+                (selectedHospitalReg.verificationStatus || '').toUpperCase() === 'PENDING_APPROVAL' ||
+                !selectedHospitalReg.verificationStatus) && (
+                <>
+                  <button
+                    type="button"
+                    disabled={actionBusyId === selectedHospitalReg.id}
+                    onClick={() => {
+                      setRejectingHospitalReg(selectedHospitalReg);
+                      setRejectionReason('');
+                      setRejectError('');
+                    }}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-rose-600 text-white text-xs font-bold hover:bg-rose-700 disabled:opacity-50"
+                  >
+                    <XCircle className="w-4 h-4" />
+                    <span>Reject</span>
+                  </button>
+                  <button
+                    type="button"
+                    disabled={actionBusyId === selectedHospitalReg.id}
+                    onClick={() => handleApproveHospitalRegistration(selectedHospitalReg.id)}
+                    className="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700 disabled:opacity-50"
+                  >
+                    <CheckCircle2 className="w-4 h-4" />
+                    <span>Approve Hospital</span>
+                  </button>
+                </>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Hospital Registration Rejection Reason Modal */}
+      {rejectingHospitalReg && (
+        <div className="fixed inset-0 z-[60] bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+          <form
+            onSubmit={handleConfirmRejectHospitalRegistration}
+            className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-[#E9E4E5] space-y-4"
+          >
+            <div className="flex items-center justify-between">
+              <h4 className="font-serif text-lg font-bold text-[#243B5A]">
+                Reject Hospital Registration
+              </h4>
+              <button
+                type="button"
+                onClick={() => setRejectingHospitalReg(null)}
+                className="p-1.5 rounded-lg hover:bg-[#FAF7F8]"
+              >
+                <X className="w-4 h-4 text-[#525666]" />
+              </button>
+            </div>
+            <p className="text-xs text-[#525666]">
+              Provide a clear rejection reason for <strong>{rejectingHospitalReg.name}</strong>. Their submitted
+              information will be preserved and they will be notified.
+            </p>
+            {rejectError && (
+              <div className="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs">
+                {rejectError}
+              </div>
+            )}
+            <div>
+              <label className="block text-xs font-bold text-[#243B5A] mb-1">
+                Rejection Reason *
+              </label>
+              <textarea
+                rows={3}
+                required
+                placeholder="e.g. Registration certificate scan is unreadable or hospital registration number could not be verified."
+                value={rejectionReason}
+                onChange={(e) => setRejectionReason(e.target.value)}
+                className="w-full px-3.5 py-2.5 rounded-xl border border-[#DDD5D7] text-xs text-[#243B5A] focus:outline-none focus:border-rose-500"
+              />
+            </div>
+            <div className="flex items-center justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setRejectingHospitalReg(null)}
+                className="px-4 py-2 rounded-xl border border-[#DDD5D7] text-xs font-bold text-[#525666]"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={actionBusyId === rejectingHospitalReg.id}
+                className="px-4 py-2 rounded-xl bg-rose-600 text-white text-xs font-bold hover:bg-rose-700 disabled:opacity-50"
+              >
+                {actionBusyId === rejectingHospitalReg.id ? 'Rejecting...' : 'Confirm Rejection'}
               </button>
             </div>
           </form>

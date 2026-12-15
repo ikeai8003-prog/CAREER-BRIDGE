@@ -51,6 +51,27 @@ public class CareerGapPassportEntry {
     @Column(name = "sortOrder", nullable = false)
     private Integer sortOrder = 0;
 
+    @Column(name = "verifiedByAssignment", nullable = false)
+    private Boolean verifiedByAssignment = false;
+
+    @Column(name = "courseId", length = 191)
+    private String courseId;
+
+    @Column(name = "moduleId", length = 191)
+    private String moduleId;
+
+    @Column(name = "assignmentSubmissionId", length = 191)
+    private String assignmentSubmissionId;
+
+    @Column(name = "scorePercent")
+    private Integer scorePercent;
+
+    @Column(name = "passingThresholdPercent")
+    private Integer passingThresholdPercent;
+
+    @Column(name = "completedAt")
+    private Instant completedAt;
+
     @Column(name = "createdAt", nullable = false, updatable = false)
     private Instant createdAt;
 
@@ -62,6 +83,7 @@ public class CareerGapPassportEntry {
         if (this.id == null || this.id.isBlank()) this.id = UUID.randomUUID().toString();
         if (this.isOngoing == null) this.isOngoing = false;
         if (this.sortOrder == null) this.sortOrder = 0;
+        if (this.verifiedByAssignment == null) this.verifiedByAssignment = false;
         Instant now = Instant.now();
         if (this.createdAt == null) this.createdAt = now;
         this.updatedAt = now;
@@ -96,6 +118,20 @@ public class CareerGapPassportEntry {
     public void setEvidenceUrl(String evidenceUrl) { this.evidenceUrl = evidenceUrl; }
     public Integer getSortOrder() { return sortOrder; }
     public void setSortOrder(Integer sortOrder) { this.sortOrder = sortOrder; }
+    public Boolean getVerifiedByAssignment() { return verifiedByAssignment; }
+    public void setVerifiedByAssignment(Boolean verifiedByAssignment) { this.verifiedByAssignment = verifiedByAssignment; }
+    public String getCourseId() { return courseId; }
+    public void setCourseId(String courseId) { this.courseId = courseId; }
+    public String getModuleId() { return moduleId; }
+    public void setModuleId(String moduleId) { this.moduleId = moduleId; }
+    public String getAssignmentSubmissionId() { return assignmentSubmissionId; }
+    public void setAssignmentSubmissionId(String assignmentSubmissionId) { this.assignmentSubmissionId = assignmentSubmissionId; }
+    public Integer getScorePercent() { return scorePercent; }
+    public void setScorePercent(Integer scorePercent) { this.scorePercent = scorePercent; }
+    public Integer getPassingThresholdPercent() { return passingThresholdPercent; }
+    public void setPassingThresholdPercent(Integer passingThresholdPercent) { this.passingThresholdPercent = passingThresholdPercent; }
+    public Instant getCompletedAt() { return completedAt; }
+    public void setCompletedAt(Instant completedAt) { this.completedAt = completedAt; }
     public Instant getCreatedAt() { return createdAt; }
     public void setCreatedAt(Instant createdAt) { this.createdAt = createdAt; }
     public Instant getUpdatedAt() { return updatedAt; }

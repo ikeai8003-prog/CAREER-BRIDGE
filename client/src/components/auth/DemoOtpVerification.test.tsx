@@ -33,6 +33,8 @@ describe('Demo OTP Mode UI (Signup & Login)', () => {
 
     fireEvent.change(screen.getByPlaceholderText(/Ananya Sharma/i), { target: { value: 'Ananya Sharma' } });
     fireEvent.change(screen.getByPlaceholderText(/9876543210/i), { target: { value: '9876543210' } });
+    fireEvent.change(screen.getByPlaceholderText(/Strong password/i), { target: { value: 'StrongPass@123' } });
+    fireEvent.change(screen.getByPlaceholderText(/Confirm password/i), { target: { value: 'StrongPass@123' } });
     fireEvent.click(screen.getByRole('button', { name: /Send Mobile Verification OTP/i }));
 
     expect(await screen.findByText('DEMO OTP')).toBeInTheDocument();
@@ -64,6 +66,8 @@ describe('Demo OTP Mode UI (Signup & Login)', () => {
 
     fireEvent.change(screen.getByPlaceholderText(/Ananya Sharma/i), { target: { value: 'Ananya Sharma' } });
     fireEvent.change(screen.getByPlaceholderText(/9876543210/i), { target: { value: '9876543210' } });
+    fireEvent.change(screen.getByPlaceholderText(/Strong password/i), { target: { value: 'StrongPass@123' } });
+    fireEvent.change(screen.getByPlaceholderText(/Confirm password/i), { target: { value: 'StrongPass@123' } });
     fireEvent.click(screen.getByRole('button', { name: /Send Mobile Verification OTP/i }));
 
     expect(await screen.findByText(/Enter 6-Digit Mobile OTP/i)).toBeInTheDocument();

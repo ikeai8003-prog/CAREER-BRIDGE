@@ -35,7 +35,10 @@ public class AuthController {
     public Map<String, Object> sendOtp(@RequestBody Map<String, Object> body) {
         String phone = body.get("phone") != null ? body.get("phone").toString() : "";
         String purpose = body.get("purpose") != null ? body.get("purpose").toString() : "SIGNUP";
-        return otpAuthService.sendOtp(phone, purpose);
+        String countryIso = body.get("countryIso") != null ? body.get("countryIso").toString() : null;
+        String callingCode = body.get("phoneCountryCode") != null ? body.get("phoneCountryCode").toString() : null;
+        String nationalNumber = body.get("phoneNationalNumber") != null ? body.get("phoneNationalNumber").toString() : null;
+        return otpAuthService.sendOtp(phone, purpose, countryIso, callingCode, nationalNumber);
     }
 
     @PostMapping("/otp/verify")
@@ -43,7 +46,10 @@ public class AuthController {
         String phone = body.get("phone") != null ? body.get("phone").toString() : "";
         String otp = body.get("otp") != null ? body.get("otp").toString() : "";
         String purpose = body.get("purpose") != null ? body.get("purpose").toString() : "SIGNUP";
-        return otpAuthService.verifyOtp(phone, otp, purpose);
+        String countryIso = body.get("countryIso") != null ? body.get("countryIso").toString() : null;
+        String callingCode = body.get("phoneCountryCode") != null ? body.get("phoneCountryCode").toString() : null;
+        String nationalNumber = body.get("phoneNationalNumber") != null ? body.get("phoneNationalNumber").toString() : null;
+        return otpAuthService.verifyOtp(phone, otp, purpose, countryIso, callingCode, nationalNumber);
     }
 
     @PostMapping("/register-mobile")

@@ -1,19 +1,13 @@
 import React from 'react';
-import { MapPin, GraduationCap, Globe, Laptop, Target, CheckCircle2 } from 'lucide-react';
-import {
-  EDUCATION_OPTIONS,
-  LANGUAGE_OPTIONS,
-  WORK_PREFERENCE_OPTIONS,
-  INDIAN_CITY_SUGGESTIONS,
-} from '../../../config/onboardingOptions';
+import { MapPin, GraduationCap, Laptop, Target, CheckCircle2 } from 'lucide-react';
+import { WORK_PREFERENCE_OPTIONS } from '../../../config/onboardingOptions';
+import { DynamicLocationSelector, StructuredLocationValue } from '../DynamicLocationSelector';
 
 interface BasicPreferencesStepProps {
   location: string;
-  onLocationChange: (val: string) => void;
+  onLocationChange: (val: string, meta?: StructuredLocationValue) => void;
   education: string;
   onEducationChange: (val: string) => void;
-  preferredLanguage: string;
-  onPreferredLanguageChange: (val: string) => void;
   workPreference: string;
   onWorkPreferenceChange: (val: string) => void;
   mainGoal: string;
@@ -25,8 +19,6 @@ export const BasicPreferencesStep: React.FC<BasicPreferencesStepProps> = ({
   onLocationChange,
   education,
   onEducationChange,
-  preferredLanguage,
-  onPreferredLanguageChange,
   workPreference,
   onWorkPreferenceChange,
   mainGoal,
@@ -34,107 +26,43 @@ export const BasicPreferencesStep: React.FC<BasicPreferencesStepProps> = ({
 }) => {
   return (
     <div className="space-y-6 animate-fade-in">
-      {/* 1. Current City / Location */}
+      {/* 1. Dynamic Country -> State -> City Location */}
       <div className="space-y-2.5">
         <label className="text-xs font-bold uppercase tracking-wider text-[#243B5A] flex items-center gap-1.5">
           <MapPin className="w-4 h-4 text-emerald-600" />
           <span>1. Current City / Location <span className="text-rose-500">*</span></span>
         </label>
+        <DynamicLocationSelector
+          value={location}
+          onChange={(locMeta) => onLocationChange(locMeta.formatted, locMeta)}
+        />
+      </div>
+
+      {/* 2. Highest Education (Free-text qualification input) */}
+      <div className="space-y-2.5 pt-3 border-t border-[#E9E4E5]">
+        <label htmlFor="highest-education-input" className="text-xs font-bold uppercase tracking-wider text-[#243B5A] flex items-center gap-1.5">
+          <GraduationCap className="w-4 h-4 text-[#A84F70]" />
+          <span>2. Highest Education / Qualification <span className="text-rose-500">*</span></span>
+        </label>
         <input
+          id="highest-education-input"
           type="text"
           required
-          value={location}
-          onChange={(e) => onLocationChange(e.target.value)}
-          placeholder="e.g. Bengaluru, Hyderabad, Mumbai, Pune"
+          value={education}
+          onChange={(e) => onEducationChange(e.target.value)}
+          placeholder="e.g. B.Tech Computer Science, MBA Finance, High School Diploma, M.Sc."
           className="w-full px-3.5 py-2.5 rounded-xl border border-[#E9E4E5] text-xs bg-white text-[#243B5A] focus:outline-none focus:ring-2 focus:ring-[#243B5A]"
         />
-        <div className="flex flex-wrap gap-1.5">
-          {INDIAN_CITY_SUGGESTIONS.map((city) => (
-            <button
-              key={city}
-              type="button"
-              onClick={() => onLocationChange(city)}
-              className={`px-2.5 py-1 rounded-full text-[10px] font-semibold border transition-colors ${
-                location === city
-                  ? 'bg-[#243B5A] text-white border-[#243B5A]'
-                  : 'bg-[#FFFCFA] text-[#525666] border-[#E9E4E5] hover:border-[#D58AA0]'
-              }`}
-            >
-              {city}
-            </button>
-          ))}
-        </div>
+        <p className="text-[11px] text-[#525666]">
+          Enter your actual degree, diploma, or academic qualification from any education system.
+        </p>
       </div>
 
-      {/* 2. Highest Education */}
-      <div className="space-y-2.5 pt-3 border-t border-[#E9E4E5]">
-        <label className="text-xs font-bold uppercase tracking-wider text-[#243B5A] flex items-center gap-1.5">
-          <GraduationCap className="w-4 h-4 text-[#A84F70]" />
-          <span>2. Highest Education <span className="text-rose-500">*</span></span>
-        </label>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-          {EDUCATION_OPTIONS.map((opt) => {
-            const selected = education === opt.id;
-            return (
-              <button
-                key={opt.id}
-                type="button"
-                onClick={() => onEducationChange(opt.id)}
-                className={`p-3 rounded-xl border text-left transition-all ${
-                  selected
-                    ? 'border-[#A84F70] bg-[#F8E8ED]/40 ring-1 ring-[#D58AA0]'
-                    : 'border-[#E9E4E5] bg-white hover:bg-[#FFFCFA]'
-                }`}
-              >
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-[#243B5A]">{opt.title}</span>
-                  {selected && <CheckCircle2 className="w-3.5 h-3.5 text-[#A84F70]" />}
-                </div>
-                <p className="text-[11px] text-[#555] mt-0.5 leading-relaxed">{opt.description}</p>
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* 3. Preferred Language */}
-      <div className="space-y-2.5 pt-3 border-t border-[#E9E4E5]">
-        <label className="text-xs font-bold uppercase tracking-wider text-[#243B5A] flex items-center gap-1.5">
-          <Globe className="w-4 h-4 text-[#46617E]" />
-          <span>3. Preferred Language <span className="text-rose-500">*</span></span>
-        </label>
-        <div className="grid grid-cols-1 gap-2.5">
-          {LANGUAGE_OPTIONS.map((lang) => {
-            const selected = preferredLanguage === lang.id;
-            return (
-              <button
-                key={lang.id}
-                type="button"
-                onClick={() => onPreferredLanguageChange(lang.id)}
-                className={`p-3.5 rounded-xl border text-left transition-all ${
-                  selected
-                    ? 'border-[#243B5A] bg-[#E8F0F8]/50 ring-1 ring-[#243B5A]'
-                    : 'border-[#E9E4E5] bg-white'
-                }`}
-              >
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-[#243B5A]">
-                    {lang.name} ({lang.nativeName})
-                  </span>
-                  {selected && <CheckCircle2 className="w-3.5 h-3.5 text-[#243B5A]" />}
-                </div>
-                <p className="text-[11px] text-[#555] mt-0.5 leading-relaxed">{lang.description}</p>
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* 4. Work Preference */}
+      {/* 3. Work Preference */}
       <div className="space-y-2.5 pt-3 border-t border-[#E9E4E5]">
         <label className="text-xs font-bold uppercase tracking-wider text-[#243B5A] flex items-center gap-1.5">
           <Laptop className="w-4 h-4 text-[#243B5A]" />
-          <span>4. Work Preference <span className="text-rose-500">*</span></span>
+          <span>3. Work Preference <span className="text-rose-500">*</span></span>
         </label>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
           {WORK_PREFERENCE_OPTIONS.map((opt) => {

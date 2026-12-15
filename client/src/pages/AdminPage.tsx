@@ -4,6 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { AdminProfileApprovalsPanel } from '../components/admin/AdminProfileApprovalsPanel';
 import { AdminCommunityGovernancePanel } from '../components/admin/AdminCommunityGovernancePanel';
 import { AdminLearningVideoPanel, AdminLearningAnalyticsView } from '../components/learning/AdminLearningVideoPanel';
+import { AdminSchemesManagementPanel } from '../components/admin/AdminSchemesManagementPanel';
 import { LearningResource, SupportTicket, JourneyAuditRecord, HealthcareFacility, LifeSituation, JobReferral } from '../types';
 import { getSafeExternalUrl, normalizeLearningResource, formatLessonResourceTypeLabel } from '../utils/urlSafety';
 import {
@@ -3408,8 +3409,10 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                         className="w-full p-2.5 rounded-xl border border-[#E9E4E5] bg-white font-semibold"
                       >
                         <option value="Beginner">Beginner</option>
+                        <option value="Easy">Easy</option>
                         <option value="Intermediate">Intermediate</option>
                         <option value="Advanced">Advanced</option>
+                        <option value="Expert">Expert</option>
                       </select>
                     </div>
                     <div>
@@ -3475,72 +3478,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
       {/* 6. GOVERNMENT SCHEMES MANAGEMENT */}
       {/* ========================================================================= */}
       {activeSection === 'schemes' && (
-        <div className="p-6 sm:p-8 rounded-3xl bg-white border border-[#E9E4E5] shadow-card space-y-4">
-          <div className="flex justify-between items-center pb-3 border-b border-[#E9E4E5]">
-            <div>
-              <h3 className="font-serif text-lg font-bold text-[#243B5A] flex items-center gap-2">
-                <Landmark className="w-5 h-5 text-emerald-600" />
-                <span>Government Schemes & Aid Grants Oversight</span>
-              </h3>
-              <p className="text-xs text-[#525666]">Manage fellowships, PMMVY maternity aid, and Palna crèche entitlements.</p>
-            </div>
-            <button
-              onClick={() => showNotification('Scheme added to verified catalog')}
-              className="px-3.5 py-1.5 rounded-xl bg-[#243B5A] text-white text-xs font-bold"
-            >
-              + Add Scheme
-            </button>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {[
-              {
-                title: 'WISE-KIRAN (DST Women in Science Fellowship)',
-                ministry: 'Department of Science and Technology',
-                grant: '₹55,000/month + Contingency',
-                eligibility: 'Women scientists/engineers with break in career (up to 5 years)',
-              },
-              {
-                title: 'Pradhan Mantri Matru Vandana Yojana (PMMVY)',
-                ministry: 'Ministry of Women and Child Development',
-                grant: '₹5,000 Direct Benefit Transfer',
-                eligibility: 'Mothers for nutrition & healthcare wage compensation',
-              },
-              {
-                title: 'Palna Scheme (National Crèche Support)',
-                ministry: 'MWCD & Labour Directorate',
-                grant: 'Subsidized community daycares & workplace crèches',
-                eligibility: 'Working mothers & returnship participants',
-              },
-              {
-                title: 'Biocare Fellowship (DBT)',
-                ministry: 'Department of Biotechnology',
-                grant: '₹50,000/mo + research project grant',
-                eligibility: 'Female PhD & M.Tech holders returning to STEM',
-              },
-            ].map((scheme, i) => (
-              <div key={i} className="p-5 rounded-2xl bg-[#FFFCFA] border border-[#E9E4E5] space-y-2">
-                <div className="flex justify-between items-start">
-                  <h4 className="font-bold text-sm text-[#243B5A]">{scheme.title}</h4>
-                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
-                    Active
-                  </span>
-                </div>
-                <p className="text-xs text-[#525666]">{scheme.ministry}</p>
-                <div className="text-xs font-semibold text-emerald-700">{scheme.grant}</div>
-                <p className="text-[11px] text-[#525666]">Eligibility: {scheme.eligibility}</p>
-                <div className="pt-2 flex items-center justify-end gap-2">
-                  <button
-                    onClick={() => showNotification('Scheme updated')}
-                    className="px-3 py-1 rounded-lg border border-[#E9E4E5] text-xs font-semibold text-[#243B5A]"
-                  >
-                    Edit Details
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
+        <AdminSchemesManagementPanel onNotice={showNotification} />
       )}
 
       {/* ========================================================================= */}

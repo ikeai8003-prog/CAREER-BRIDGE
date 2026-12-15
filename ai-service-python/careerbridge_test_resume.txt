@@ -1,0 +1,26 @@
+﻿PRIYA SHARMA
+Email: priya.test@example.com
+Location: Hyderabad, India
+
+PROFESSIONAL SUMMARY
+Software developer with 3 years of experience in Java and Spring Boot.
+
+WORK EXPERIENCE
+Software Developer - ABC Technologies
+2020 - 2023
+
+Responsibilities:
+- Developed REST APIs using Java and Spring Boot.
+- Worked with MySQL databases.
+- Participated in testing and debugging.
+
+CAREER BREAK
+2023 - 2025
+Reason: Personal responsibilities.
+
+SKILLS
+Java, Spring Boot, MySQL, REST APIs, Git, HTML, CSS
+
+EDUCATION
+Bachelor of Technology in Computer Science
+2016 - 2020
