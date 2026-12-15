@@ -192,6 +192,7 @@ export const HospitalDashboardPage: React.FC<HospitalDashboardPageProps> = ({
           <div>
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 text-xs font-semibold backdrop-blur-md mb-3">
               <Building2 className="w-3.5 h-3.5 text-[#F8E8ED]" />
+              <span>Hospital Portal • {String(staff?.staffRole || 'HOSPITAL_ADMIN').replace(/_/g, ' ').toLowerCase().replace(/^\w/, (c) => c.toUpperCase())}</span>
               <span>Hospital Care Operations • {staff?.staffRole || 'HOSPITAL_ADMIN'}</span>
             </div>
             <h1 className="font-serif text-2xl sm:text-3xl font-bold tracking-tight text-white">

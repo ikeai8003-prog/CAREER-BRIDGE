@@ -1,3 +1,4 @@
+import { API_BASE } from '../config/env';
 /**
  * Backend Health, Diagnostics & Local File Upload Service (Express + MySQL + Multer)
  */
@@ -22,13 +23,13 @@ export interface DatabaseTableStats {
 export async function checkBackendHealth(): Promise<BackendHealthResult> {
   const start = performance.now();
   try {
-    const res = await fetch('/api/health');
+    const res = await fetch(`${API_BASE}/health`);
     const latencyMs = Math.round(performance.now() - start);
     if (!res.ok) {
       return {
         connected: false,
         latencyMs,
-        url: '/api/health',
+        url: `${API_BASE}/health`,
         dbConnected: false,
         authReady: false,
         storageReady: false,
@@ -52,7 +53,7 @@ export async function checkBackendHealth(): Promise<BackendHealthResult> {
     return {
       connected: false,
       latencyMs: Math.round(performance.now() - start),
-      url: '/api/health',
+      url: `${API_BASE}/health`,
       dbConnected: false,
       authReady: false,
       storageReady: false,
@@ -64,7 +65,7 @@ export async function checkBackendHealth(): Promise<BackendHealthResult> {
 
 export async function getDatabaseTableDiagnostics(): Promise<DatabaseTableStats[]> {
   try {
-    const res = await fetch('/api/health');
+    const res = await fetch(`${API_BASE}/health`);
     if (!res.ok) return [];
     const data = await res.json();
     const tables: Record<string, number> = data?.database?.tables || {};
@@ -95,7 +96,7 @@ async function uploadFileToBucket(
 
   try {
     if (onProgress) onProgress(45);
-    const res = await fetch(`/api/uploads/${bucket}`, {
+    const res = await fetch(`${API_BASE}/uploads/${bucket}`, {
       method: 'POST',
       headers,
       body: formData,

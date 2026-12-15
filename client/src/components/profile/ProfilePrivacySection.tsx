@@ -46,7 +46,7 @@ export const ProfilePrivacySection: React.FC<ProfilePrivacySectionProps> = ({ on
             <div>
               <h4 className="text-xs font-bold text-[#243B5A]">How Personal Information is Protected</h4>
               <p className="text-[11px] text-[#525666] mt-1 leading-relaxed">
-                All account credentials, mobile numbers, and personal identifiers are safeguarded with industry-standard TLS 1.3 transit encryption, salted bcrypt hashes, and encrypted database stores. Personal records are strictly protected from unauthorized scraping.
+                All account credentials, mobile numbers, and personal identifiers are safeguarded with encryption when sent and when stored. Passwords are never stored in readable form. Personal records are strictly protected from unauthorized scraping.
               </p>
             </div>
           </div>

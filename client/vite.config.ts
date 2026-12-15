@@ -1,8 +1,15 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
+import { rmSync } from 'node:fs';
 
-export default defineConfig({
-  plugins: [react()],
+// Verified exam mode is desktop only, so its large detection files are left out of the Android app
+const dropModelsOnAndroid = (mode: string) => ({
+  name: 'drop-models-on-android',
+  closeBundle() { if (mode === 'android') rmSync('dist/mediapipe', { recursive: true, force: true }); },
+});
+
+export default defineConfig(({ mode }) => ({
+  plugins: [react(), dropModelsOnAndroid(mode)],
   server: {
     host: true,
     port: 5173,
@@ -36,4 +43,4 @@ export default defineConfig({
     environment: 'jsdom',
     setupFiles: './src/setupTests.ts',
   },
-});
+}));

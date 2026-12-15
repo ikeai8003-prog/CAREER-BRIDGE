@@ -22,6 +22,7 @@ export const TAB_TO_PATH: Record<string, string> = {
   'gap-employers': '/gap-employers',
   'applications': '/applications',
   'learning': '/learning',
+  'learning-path': '/learning/path',
   'learning-all': '/learning/all',
   'learning-catalog': '/learning/catalog',
   'learning-enrolled': '/learning/enrolled',
@@ -35,6 +36,12 @@ export const TAB_TO_PATH: Record<string, string> = {
   'tickets': '/tickets',
   'profile': '/profile',
   'settings': '/settings',
+  'my-journey': '/my-journey',
+  'explore': '/explore',
+  'assistant': '/assistant',
+  'assistant-career': '/assistant/career',
+  'assistant-report': '/assistant/reports',
+  'health-records': '/health/reminders',
 
   // Returning Professional - Placed
   'placed-refer-candidate': '/referrals/new',
@@ -97,6 +104,7 @@ export const TAB_TO_PATH: Record<string, string> = {
   'hospital-patients': '/hospital/patients',
   'hospital-appointments': '/hospital/appointments',
   'hospital-staff': '/hospital/staff',
+  'hospital-care': '/hospital/care',
   'hospital-medications': '/hospital/medications',
   'hospital-diet-plans': '/hospital/diet-plans',
   'hospital-communication': '/hospital/messages',
@@ -135,6 +143,7 @@ PATH_TO_TAB['/pregnancy/dashboard'] = 'dashboard';
 PATH_TO_TAB['/pregnancy/journey-tracker'] = 'pregnancy-tracker';
 PATH_TO_TAB['/pregnancy/healthcare'] = 'resources';
 PATH_TO_TAB['/pregnancy/healthcare-visits'] = 'resources';
+PATH_TO_TAB['/assistant/finance'] = 'finance'; // old link to the removed finance assistant
 PATH_TO_TAB['/pregnancy/finance'] = 'finance';
 PATH_TO_TAB['/pregnancy/financial-planning'] = 'finance';
 PATH_TO_TAB['/pregnancy/schemes'] = 'schemes';
@@ -199,6 +208,9 @@ export const getTabFromLocation = (): string => {
   const hash = window.location.hash;
   const path = hash && hash.length > 1 ? normalizePath(hash) : normalizePath(window.location.pathname);
 
+  // Public badge verification: /verify/:badgeId
+  if (/^\/verify\/[A-Za-z0-9_-]+$/.test(path)) return 'verify-badge';
+
   // Check schemes details dynamic subpath: /financial-planning/schemes/:schemeId or /schemes/:schemeId
   if (path.match(/^\/(?:financial-planning\/)?schemes\/([a-zA-Z0-9_-]+)/)) {
     return 'scheme-details';
@@ -246,6 +258,7 @@ export const getTabFromLocation = (): string => {
  * Converts a tab ID to a clean URL path
  */
 export const getPathForTab = (tab: string): string => {
+  if (tab === 'verify-badge' && typeof window !== 'undefined') return normalizePath(window.location.pathname);
   if (TAB_TO_PATH[tab]) {
     return TAB_TO_PATH[tab];
   }
@@ -311,7 +324,7 @@ export const navigateToSchemeDetails = (schemeId: string, replace = false): void
  */
 export const canRoleAccessTab = (role: UserRole | undefined, tab: string): boolean => {
   // Public tabs
-  if (tab === 'landing' || tab === 'admin-login') return true;
+  if (tab === 'landing' || tab === 'admin-login' || tab === 'verify-badge') return true;
 
   // Unauthenticated user cannot access internal tabs
   if (!role) return false;

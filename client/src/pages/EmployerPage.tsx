@@ -568,6 +568,9 @@ export const EmployerPage: React.FC<EmployerPageProps> = ({
   });
 
   // Shortlisted candidates
+  // Overview counts come only from real records (0 is shown as 0).
+  const selectedApps = applications.filter((a) => ['SELECTED', 'OFFERED', 'HIRED'].includes(String(a.status || '').toUpperCase()));
+  const closedJobs = jobs.filter((j: any) => ['CLOSED', 'FILLED'].includes(String(j.status || '').toUpperCase()) || j.isActive === false);
   const shortlistedApps = applications.filter(
     (a) => a.status === 'SHORTLISTED' || a.status === 'INTERVIEW_SCHEDULED' || a.status === 'SELECTED'
   );
@@ -594,10 +597,7 @@ export const EmployerPage: React.FC<EmployerPageProps> = ({
             Recruitment Operations Hub
           </h2>
           <p className="mt-1 text-xs text-[#525666] max-w-2xl leading-relaxed">
-            Manage active job postings, track applicant pipelines, schedule interviews, and review returnship cohorts.
-          </p>
-        </div>
-
+                       Post and manage active job openings, track applicant pipelines, review applicants and their Career Gap Passports, schedule interviews, and manage returnship cohorts.
         <button
           onClick={() => setActiveSection('post-job')}
           className="px-4 py-2.5 rounded-xl bg-[#243B5A] hover:bg-[#1B2E46] text-white text-xs font-bold transition-all shadow-xs flex items-center gap-1.5 shrink-0"
@@ -616,37 +616,37 @@ export const EmployerPage: React.FC<EmployerPageProps> = ({
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
             <div className="p-4 rounded-2xl bg-white border border-[#E9E4E5] shadow-xs">
               <span className="text-[11px] font-bold text-[#525666] uppercase">Active Jobs</span>
-              <h4 className="text-2xl font-black text-[#243B5A] mt-1">{jobs.length || 4}</h4>
+              <h4 className="text-2xl font-black text-[#243B5A] mt-1">{jobs.length - closedJobs.length}</h4>
               <span className="text-[10px] text-emerald-700 font-semibold">Live in marketplace</span>
             </div>
 
             <div className="p-4 rounded-2xl bg-white border border-[#E9E4E5] shadow-xs">
               <span className="text-[11px] font-bold text-[#525666] uppercase">Applications</span>
-              <h4 className="text-2xl font-black text-[#A84F70] mt-1">{applications.length || 12}</h4>
+              <h4 className="text-2xl font-black text-[#A84F70] mt-1">{applications.length}</h4>
               <span className="text-[10px] text-[#525666]">Candidate submissions</span>
             </div>
 
             <div className="p-4 rounded-2xl bg-white border border-[#E9E4E5] shadow-xs">
               <span className="text-[11px] font-bold text-[#525666] uppercase">Shortlisted</span>
-              <h4 className="text-2xl font-black text-[#46617E] mt-1">{shortlistedApps.length || 4}</h4>
+              <h4 className="text-2xl font-black text-[#46617E] mt-1">{shortlistedApps.length}</h4>
               <span className="text-[10px] text-[#243B5A]">Qualified talent</span>
             </div>
 
             <div className="p-4 rounded-2xl bg-white border border-[#E9E4E5] shadow-xs">
               <span className="text-[11px] font-bold text-[#525666] uppercase">Interviews</span>
-              <h4 className="text-2xl font-black text-[#243B5A] mt-1">{scheduledInterviews.length || 2}</h4>
+              <h4 className="text-2xl font-black text-[#243B5A] mt-1">{scheduledInterviews.length}</h4>
               <span className="text-[10px] text-[#A84F70]">Scheduled rounds</span>
             </div>
 
             <div className="p-4 rounded-2xl bg-white border border-[#E9E4E5] shadow-xs">
               <span className="text-[11px] font-bold text-[#525666] uppercase">Selected</span>
-              <h4 className="text-2xl font-black text-emerald-700 mt-1">1</h4>
+              <h4 className="text-2xl font-black text-emerald-700 mt-1">{selectedApps.length}</h4>
               <span className="text-[10px] text-emerald-700">Cohort hire accepted</span>
             </div>
 
             <div className="p-4 rounded-2xl bg-white border border-[#E9E4E5] shadow-xs">
               <span className="text-[11px] font-bold text-[#525666] uppercase">Closed Roles</span>
-              <h4 className="text-2xl font-black text-[#525666] mt-1">1</h4>
+              <h4 className="text-2xl font-black text-[#525666] mt-1">{closedJobs.length}</h4>
               <span className="text-[10px] text-[#525666]">Filled positions</span>
             </div>
           </div>
@@ -800,7 +800,33 @@ export const EmployerPage: React.FC<EmployerPageProps> = ({
                 Open Settings → Job Configuration
               </button>
             </div>
-          )}
+          </div>
+
+          <div className="flex justify-end pt-2">
+            <button
+              onClick={() => showNotification('Company profile updated successfully!')}
+              className="px-5 py-2.5 rounded-xl bg-[#243B5A] hover:bg-[#1B2E46] text-white text-xs font-bold"
+            >
+              Save Company Profile
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* ========================================================================= */}
+      {/* 3. POST A JOB */}
+      {/* ========================================================================= */}
+      {activeSection === 'post-job' && (
+        <div className="p-6 sm:p-8 rounded-3xl bg-white border border-[#E9E4E5] shadow-card space-y-4">
+          <div className="pb-3 border-b border-[#E9E4E5]">
+            <h3 className="font-serif text-lg font-bold text-[#243B5A] flex items-center gap-2">
+              <Plus className="w-5 h-5 text-[#243B5A]" />
+              <span>Post a Returnship or Inclusive Opportunity</span>
+            </h3>
+            <p className="text-xs text-[#525666]">
+              Create an inclusive, career-gap-friendly job posting with structured mentorship and flexible working arrangements. Submissions are reviewed by the platform administrators before marketplace publication.
+            </p>
+          </div>
 
           {postJobError && (
             <div className="p-3.5 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-center gap-2.5 animate-shake">

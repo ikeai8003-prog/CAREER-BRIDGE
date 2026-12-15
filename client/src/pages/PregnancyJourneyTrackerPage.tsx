@@ -48,23 +48,24 @@ export const PregnancyJourneyTrackerPage: React.FC<PregnancyJourneyTrackerPagePr
   const [maternalPatient, setMaternalPatient] = useState<any | null>(null);
   const [loading, setLoading] = useState(true);
 
-  // Dynamic Gestational Week Calculation
-  const today = new Date();
-  let currentGestationalWeek = 20; // Default baseline
-  let estimatedDeliveryDateStr = profile?.expectedDeliveryDate || '';
-
-  if (estimatedDeliveryDateStr) {
-    const eddDate = new Date(estimatedDeliveryDateStr);
-    if (!isNaN(eddDate.getTime())) {
-      const diffTime = eddDate.getTime() - today.getTime();
-      const daysRemaining = Math.max(0, Math.ceil(diffTime / (1000 * 60 * 60 * 24)));
-      const daysElapsed = Math.max(0, 280 - daysRemaining);
-      currentGestationalWeek = Math.min(40, Math.max(1, Math.floor(daysElapsed / 7)));
-    }
-  }
+  // Current week from real data only: due date (profile, then hospital record), then the hospital's week.
+  // 0 means "not set" - we never invent a week.
+  const weekFromDue = (raw?: string | null): number => {
+    if (!raw) return 0;
+    const due = new Date(raw);
+    if (isNaN(due.getTime())) return 0;
+    const daysRemaining = Math.max(0, Math.ceil((due.getTime() - Date.now()) / 86_400_000));
+    return Math.min(40, Math.max(1, Math.floor((280 - daysRemaining) / 7)));
+  };
+  const currentGestationalWeek =
+    weekFromDue(profile?.expectedDeliveryDate)
+    || weekFromDue(maternalPatient?.expectedDueDate)
+    || (Number(maternalPatient?.gestationalWeeks) > 0 ? Math.min(40, Number(maternalPatient.gestationalWeeks)) : 0);
+  const weekKnown = currentGestationalWeek > 0;
+  const dueDateText = profile?.expectedDeliveryDate || maternalPatient?.expectedDueDate || '';
 
   // Selected week for timeline viewer (defaults to current week)
-  const [selectedWeek, setSelectedWeek] = useState<number>(currentGestationalWeek);
+  const [selectedWeek, setSelectedWeek] = useState<number>(currentGestationalWeek || 1);
 
   // Journal State
   const [journalEntries, setJournalEntries] = useState<JournalEntry[]>([]);
@@ -76,7 +77,7 @@ export const PregnancyJourneyTrackerPage: React.FC<PregnancyJourneyTrackerPagePr
   const [journalError, setJournalError] = useState<string | null>(null);
   const [journalSuccess, setJournalSuccess] = useState<string | null>(null);
   const [journalForm, setJournalForm] = useState({
-    pregnancyWeek: currentGestationalWeek,
+    pregnancyWeek: currentGestationalWeek || 1,
     entryDate: new Date().toISOString().slice(0, 10),
     title: '',
     content: '',
@@ -101,12 +102,6 @@ export const PregnancyJourneyTrackerPage: React.FC<PregnancyJourneyTrackerPagePr
       const res = await api.getHealthcareStatus();
       if (res.patient) {
         setMaternalPatient(res.patient);
-        if (res.patient.gestationalWeeks && res.patient.gestationalWeeks > 0) {
-          if (!profile?.expectedDeliveryDate) {
-            currentGestationalWeek = res.patient.gestationalWeeks;
-            setSelectedWeek((prev) => (prev === 20 ? res.patient.gestationalWeeks : prev));
-          }
-        }
       }
     } catch (err) {
       console.error('Failed to load patient health data:', err);
@@ -143,6 +138,7 @@ export const PregnancyJourneyTrackerPage: React.FC<PregnancyJourneyTrackerPagePr
 
   // Sync initial selectedWeek when currentGestationalWeek is determined
   useEffect(() => {
+    if (!weekKnown) return;
     setSelectedWeek(currentGestationalWeek);
     setJournalForm((f) => ({ ...f, pregnancyWeek: currentGestationalWeek }));
   }, [currentGestationalWeek]);
@@ -279,20 +275,17 @@ export const PregnancyJourneyTrackerPage: React.FC<PregnancyJourneyTrackerPagePr
   return (
     <div className="space-y-6 animate-fade-in pb-12">
       {/* 1. HERO HEADER */}
-      <div className="relative overflow-hidden p-6 sm:p-8 rounded-3xl bg-gradient-to-r from-[#243B5A] via-[#1B2E46] to-[#A84F70] text-white shadow-xl">
+      <div className="relative overflow-hidden p-5 sm:p-8 rounded-3xl bg-gradient-to-r from-[#243B5A] via-[#1B2E46] to-[#A84F70] text-white shadow-xl">
         <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 text-xs font-semibold backdrop-blur-md mb-3 border border-white/20">
               <Activity className="w-3.5 h-3.5 text-[#F8E8ED]" />
-              <span>Pregnancy Journey Tracker (Weeks 1–40)</span>
+              <span>{weekKnown ? `Week ${currentGestationalWeek} of 40` : 'Pregnancy week not set yet'}</span>
             </div>
-            <h1 className="font-serif text-2xl sm:text-3xl font-bold tracking-tight text-white">
-              Week-by-Week Antenatal Timeline & Journal
-            </h1>
+            <h1 className="font-serif text-2xl sm:text-3xl font-bold tracking-tight text-white">My Pregnancy</h1>
             <p className="mt-1.5 text-sm text-[#E8F0F8]">
-              Current Week: <strong>Week {currentGestationalWeek}</strong> • Viewing:{' '}
-              <strong>Week {selectedWeek} ({weekData.trimester === 1 ? '1st' : weekData.trimester === 2 ? '2nd' : '3rd'} Trimester)</strong> • Expected Delivery:{' '}
-              <strong>{profile?.expectedDeliveryDate || maternalPatient?.expectedDueDate || 'Calculated on file'}</strong>
+              {dueDateText ? <>Due date: <strong>{dueDateText}</strong></> : 'Add your due date in your profile to follow your weeks.'}
+              {weekKnown && selectedWeek !== currentGestationalWeek && <> • Viewing week {selectedWeek}</>}
             </p>
           </div>
 
@@ -330,10 +323,8 @@ export const PregnancyJourneyTrackerPage: React.FC<PregnancyJourneyTrackerPagePr
       <div className="p-6 rounded-3xl bg-white border border-[#E9E4E5] shadow-xs space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div>
-            <h2 className="text-base font-bold text-[#243B5A]">40-Week Gestational Timeline</h2>
-            <p className="text-xs text-[#525666]">
-              Select any week to review baby development, maternal body changes, and medical milestones.
-            </p>
+            <h2 className="text-base font-bold text-[#243B5A]">Week by week</h2>
+            <p className="text-xs text-[#525666]">Tap a week to see how your baby is growing and what to expect.</p>
           </div>
           <div className="flex items-center gap-2">
             <button
@@ -345,13 +336,13 @@ export const PregnancyJourneyTrackerPage: React.FC<PregnancyJourneyTrackerPagePr
             >
               <ChevronLeft className="w-4 h-4" />
             </button>
-            <button
+            {weekKnown && <button
               type="button"
               onClick={() => setSelectedWeek(currentGestationalWeek)}
               className="px-3 py-1.5 rounded-xl bg-[#F8E8ED] text-[#A84F70] text-xs font-bold hover:bg-[#E9E4E5] transition-colors"
             >
-              Jump to Current (W{currentGestationalWeek})
-            </button>
+              This week (W{currentGestationalWeek})
+            </button>}
             <button
               type="button"
               disabled={selectedWeek >= 40}
@@ -366,8 +357,20 @@ export const PregnancyJourneyTrackerPage: React.FC<PregnancyJourneyTrackerPagePr
 
         {/* Trimester Tabs & Week Pills */}
         <div className="space-y-3 pt-2">
+          <div className="flex sm:hidden gap-2" role="tablist" aria-label="Trimester">
+            {trimesters.map((tri) => {
+              const active = tri.weeks.includes(selectedWeek);
+              return (
+                <button key={tri.id} type="button" role="tab" aria-selected={active}
+                  onClick={() => setSelectedWeek(tri.weeks.includes(currentGestationalWeek) ? currentGestationalWeek : tri.weeks[0])}
+                  className={`flex-1 min-h-[40px] rounded-xl text-xs font-semibold border ${active ? 'bg-[#243B5A] text-white border-[#243B5A]' : 'bg-white text-[#243B5A] border-[#E9E4E5]'}`}>
+                  {tri.name}
+                </button>
+              );
+            })}
+          </div>
           {trimesters.map((tri) => (
-            <div key={tri.id} className="p-3 rounded-2xl bg-[#FFFCFA] border border-[#E9E4E5]/80 space-y-2">
+            <div key={tri.id} className={`${tri.weeks.includes(selectedWeek) ? '' : 'hidden sm:block'} p-3 rounded-2xl bg-[#FFFCFA] border border-[#E9E4E5]/80 space-y-2`}>
               <div className="flex items-center justify-between text-xs font-bold text-[#243B5A]">
                 <span>{tri.name}</span>
                 <span className="text-[11px] text-[#525666] font-normal">{tri.label}</span>
@@ -392,7 +395,7 @@ export const PregnancyJourneyTrackerPage: React.FC<PregnancyJourneyTrackerPagePr
                       key={w}
                       type="button"
                       onClick={() => setSelectedWeek(w)}
-                      className={`relative min-w-8 h-8 px-2 rounded-lg text-xs border flex items-center justify-center transition-all ${btnStyle}`}
+                      className={`relative min-w-10 h-10 sm:min-w-8 sm:h-8 px-2 rounded-lg text-xs border flex items-center justify-center transition-all ${btnStyle}`}
                     >
                       <span>W{w}</span>
                       {isCurrent && !isSelected && (
@@ -413,10 +416,10 @@ export const PregnancyJourneyTrackerPage: React.FC<PregnancyJourneyTrackerPagePr
           <div>
             <div className="inline-flex items-center gap-1.5 text-xs font-bold text-[#A84F70] uppercase tracking-wider mb-1">
               <Baby className="w-3.5 h-3.5" />
-              <span>Week {selectedWeek} Fetal Development</span>
+              <span>Week {selectedWeek}: your baby's growth</span>
             </div>
             <h2 className="text-xl font-bold text-[#243B5A]">
-              Baby is the Size of a {weekData.babySize}
+              Your baby is about the size of {/^[aeiou]/i.test(weekData.babySize) ? 'an' : 'a'} {weekData.babySize.charAt(0).toLowerCase() + weekData.babySize.slice(1)}
             </h2>
           </div>
           {selectedWeek === currentGestationalWeek && (

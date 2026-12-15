@@ -409,3 +409,54 @@
     max-width: 100% !important;
   }
 }
+
+.no-scrollbar::-webkit-scrollbar{display:none}
+.no-scrollbar{-ms-overflow-style:none;scrollbar-width:none}
+
+/* ---- Premium micro-animations (short, transform/opacity only; disabled for reduced motion) ---- */
+@keyframes cbFadeIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes cbSheetUp { from { transform: translateY(100%); } to { transform: none; } }
+@keyframes cbPanelIn { from { transform: translateX(100%); } to { transform: none; } }
+@keyframes cbRise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes cbPop { 0% { opacity: 0; transform: scale(.85); } 100% { opacity: 1; transform: none; } }
+.cb-fade-in { animation: cbFadeIn .2s ease-out both; }
+.cb-sheet-up { animation: cbSheetUp .32s cubic-bezier(.2,.8,.2,1) both; }
+.cb-panel-in { animation: cbPanelIn .3s cubic-bezier(.2,.8,.2,1) both; }
+.cb-rise { animation: cbRise .35s cubic-bezier(.2,.8,.2,1) both; }
+.cb-agent-fab { animation: cbPop .35s cubic-bezier(.34,1.56,.64,1) both; }
+@media (prefers-reduced-motion: reduce) {
+  .cb-fade-in, .cb-sheet-up, .cb-panel-in, .cb-rise, .cb-agent-fab { animation: none !important; }
+}
+
+/* ---- Agent thinking & premium interaction animations ---- */
+@keyframes cbCheckDraw { from { stroke-dashoffset: 16; } to { stroke-dashoffset: 0; } }
+.cb-check-draw { stroke-dasharray: 16; animation: cbCheckDraw .35s ease-out both; }
+@keyframes cbStepIn { from { opacity: 0; transform: translateX(-6px); } to { opacity: 1; transform: none; } }
+.cb-step-in { animation: cbStepIn .28s cubic-bezier(.2,.8,.2,1) both; }
+@keyframes cbOrb { 0%, 100% { transform: scale(.85); box-shadow: 0 0 0 0 rgba(195,49,122,.35); } 50% { transform: scale(1); box-shadow: 0 0 0 6px rgba(195,49,122,0); } }
+.cb-orb { display: inline-block; width: 10px; height: 10px; border-radius: 999px; background: linear-gradient(135deg, #471C6B, #C3317A); animation: cbOrb 1.4s ease-in-out infinite; }
+@keyframes cbShimmerText { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+.cb-shimmer-text { background: linear-gradient(90deg, #471C6B 0%, #471C6B 40%, #E58AB6 50%, #471C6B 60%, #471C6B 100%); background-size: 200% 100%;
+  -webkit-background-clip: text; background-clip: text; color: transparent; animation: cbShimmerText 2.2s linear infinite; }
+.cb-msg-in { animation: cbRise .3s cubic-bezier(.2,.8,.2,1) both; }
+@keyframes cbCardIn { from { opacity: 0; transform: translateY(8px) scale(.98); box-shadow: 0 0 0 0 rgba(195,49,122,.0); }
+  60% { box-shadow: 0 0 0 4px rgba(195,49,122,.12); } to { opacity: 1; transform: none; box-shadow: 0 0 0 0 rgba(195,49,122,0); } }
+.cb-card-in { animation: cbCardIn .5s cubic-bezier(.2,.8,.2,1) both; }
+.cb-pop { animation: cbPop .35s cubic-bezier(.34,1.56,.64,1) both; }
+@keyframes cbScanLine { 0% { top: -10%; } 100% { top: 105%; } }
+.cb-scan-line { position: absolute; left: 0; right: 0; height: 18%; top: -10%;
+  background: linear-gradient(180deg, rgba(195,49,122,0) 0%, rgba(195,49,122,.28) 70%, rgba(255,255,255,.9) 100%);
+  box-shadow: 0 2px 10px rgba(195,49,122,.45); animation: cbScanLine 1.6s ease-in-out infinite alternate; }
+@keyframes cbPulseDot { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: .5; transform: scale(1.4); } }
+.cb-pulse-dot { animation: cbPulseDot 1s ease-in-out infinite; }
+@keyframes cbPageIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.cb-page { animation: cbPageIn .26s cubic-bezier(.2,.8,.2,1) both; }
+@keyframes cbSkeleton { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+.cb-skeleton { border-radius: 10px; background: linear-gradient(90deg, #F3ECF3 25%, #FBF7FB 50%, #F3ECF3 75%); background-size: 200% 100%; animation: cbSkeleton 1.3s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .cb-check-draw, .cb-step-in, .cb-orb, .cb-msg-in, .cb-card-in, .cb-pop, .cb-scan-line, .cb-pulse-dot, .cb-page, .cb-skeleton { animation: none !important; }
+  .cb-shimmer-text { animation: none !important; color: #471C6B; background: none; }
+}
+@keyframes cbRingFill { from { stroke-dashoffset: 131.95; } to { stroke-dashoffset: var(--cb-ring-target); } }
+.cb-ring-fill { stroke-dashoffset: var(--cb-ring-target); animation: cbRingFill .9s cubic-bezier(.2,.8,.2,1) both; }
+@media (prefers-reduced-motion: reduce) { .cb-ring-fill { animation: none !important; } }

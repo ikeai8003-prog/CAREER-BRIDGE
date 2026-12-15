@@ -23,7 +23,7 @@ import {
 } from 'lucide-react';
 import { DynamicSidebarItemConfig } from '../../types';
 
-const ICON_MAP: Record<string, React.ElementType> = {
+export const ICON_MAP: Record<string, React.ElementType> = {
   'layout-dashboard': LayoutDashboard,
   compass: Compass,
   bot: Bot,
@@ -58,29 +58,20 @@ export const DynamicSidebar: React.FC<DynamicSidebarProps> = ({
   isCollapsed,
   isItemActive,
   onSelect,
-  sectionTitle = 'Your Personalized Modules',
 }) => {
   return (
     <div className="space-y-1">
-      {!isCollapsed && (
-        <div className="px-3 pt-1 pb-1 text-[10px] font-black uppercase tracking-wider text-[#525666] flex items-center justify-between">
-          <span className="flex items-center gap-1">
-            <Sparkles className="w-3 h-3 text-[#A84F70]" />
-            <span>{sectionTitle}</span>
-          </span>
-          <span className="text-[9px] font-bold px-1.5 py-0.2 rounded bg-[#F8E8ED] text-[#A84F70] uppercase">
-            MEMBER
-          </span>
-        </div>
-      )}
-
-      {items.map((item) => {
+      {items.map((item, index) => {
         const Icon = ICON_MAP[item.icon] || LayoutDashboard;
         const isActive = isItemActive(item.id);
+        const startsGroup = !isCollapsed && item.group && item.group !== items[index - 1]?.group;
 
         return (
+          <React.Fragment key={item.id}>
+          {startsGroup && (
+            <div className="px-3 pt-3 pb-1 text-[11px] font-bold text-[#525666]">{item.group}</div>
+          )}
           <button
-            key={item.id}
             type="button"
             onClick={() => onSelect(item.id)}
             title={item.label}
@@ -117,6 +108,7 @@ export const DynamicSidebar: React.FC<DynamicSidebarProps> = ({
               </span>
             )}
           </button>
+          </React.Fragment>
         );
       })}
     </div>

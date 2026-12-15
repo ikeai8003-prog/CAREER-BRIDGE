@@ -1,6 +1,34 @@
 import { DoctorSummary, HospitalPatientMessage, HospitalMessageAcknowledgement, LearningResource, UserRole } from '../types';
 
-const API_BASE = '/api';
+import { API_BASE } from '../config/env';
+
+/** User's local calendar date (YYYY-MM-DD), so agents schedule relative to the user's day, not the server's. */
+const localDateString = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
+
+export type ReadinessMode = 'PRACTICE' | 'STANDARD' | 'VERIFIED';
+/** Option index, written text, or null when not answered. */
+export type ReadinessAnswer = number | string | null;
+export interface ReadinessPaper {
+  id: string; targetRole: string; level: string; secondsLeft: number; answers: ReadinessAnswer[];
+  mode: ReadinessMode; violations: number; maxViolations: number;
+  questions: {
+    type: 'single' | 'written' | 'code'; skill: string; question: string; marks: number; options?: string[];
+    language?: string; starterCode?: string; examples?: { input: string; output: string }[];
+  }[];
+}
+export interface ReadinessSummary { id: string; targetRole: string; level: string; score: number; band: string; submittedAt: string; mode: ReadinessMode; integrity: number | null }
+export interface ReadinessResult extends ReadinessSummary {
+  marks: number; maxMarks: number; endReason: string; events: { type: string; label: string; count: number }[];
+  skills: { name: string; objectives: string[]; percent: number; gap: boolean }[];
+  review: {
+    type: 'single' | 'written' | 'code'; language?: string; skill: string; question: string; answer: ReadinessAnswer; marks: number; maxMarks: number;
+    options?: string[]; answerIndex?: number; explanation?: string;
+    modelAnswer?: string; feedback?: string; points?: { criterion: string; level: string }[];
+  }[];
+}
 
 class ApiClient {
   public getToken(): string | null {
@@ -500,6 +528,121 @@ class ApiClient {
     return this.request<{ courses: any[] }>(`/learning/courses${qs}`);
   }
 
+  // ---- LangGraph AI agents (NVIDIA) ----
+  async agentChat(agent: string, message: string) {
+    return this.request<{ reply: string; proposals: any[]; toolsUsed: string[] }>(`/agents/${agent}/chat`, {
+      method: 'POST',
+      body: JSON.stringify({ message, today: localDateString() }),
+    });
+  }
+
+  /**
+   * Streamed agent chat (Server-Sent Events). Calls onStep for each live step, resolves with the final answer.
+   * Throws on HTTP errors so the caller can show the message or fall back to agentChat().
+   */
+  async agentStream(agent: string, message: string, onStep: (ev: { id: string; tool: string; status: string }) => void) {
+    const headers: Record<string, string> = { 'Content-Type': 'application/json', Accept: 'text/event-stream' };
+    const token = this.getToken();
+    if (token) headers['Authorization'] = `Bearer ${token}`;
+    const response = await fetch(`${API_BASE}/agents/${agent}/stream`, {
+      method: 'POST', headers, body: JSON.stringify({ message, today: localDateString() }),
+    });
+    if (!response.ok) {
+      const data = await response.json().catch(() => ({}));
+      const err: any = new Error(data?.error || data?.message || data?.detail || `Request failed (${response.status})`);
+      err.status = response.status;
+      throw err;
+    }
+    if (!response.body) throw Object.assign(new Error('Streaming not supported'), { status: 0 });
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = '';
+    let final: { reply: string; proposals: any[]; toolsUsed: string[] } | null = null;
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      let idx: number;
+      while ((idx = buffer.indexOf('\n')) >= 0) {
+        const line = buffer.slice(0, idx).trim();
+        buffer = buffer.slice(idx + 1);
+        if (!line.startsWith('data:')) continue;
+        let ev: any;
+        try { ev = JSON.parse(line.slice(5).trim()); } catch { continue; }
+        if (ev.type === 'step') onStep(ev);
+        else if (ev.type === 'final') {
+          // Show the answer as soon as it arrives; do not wait for the server to close the connection.
+          reader.cancel().catch(() => undefined);
+          return ev as { reply: string; proposals: any[]; toolsUsed: string[] };
+        }
+        else if (ev.type === 'error') throw Object.assign(new Error(ev.detail || 'The AI assistant had a problem.'), { status: 502 });
+      }
+    }
+    if (!final) throw Object.assign(new Error('The answer was interrupted. Please try again.'), { status: 0 });
+    return final;
+  }
+
+  /** Upload a report (PDF/photo) for AI extraction. Multipart, so it bypasses the JSON request helper. */
+  async analyzeReport(file: File, consent: boolean, path = '/agents/report/analyze') {
+    const form = new FormData();
+    form.append('file', file);
+    form.append('consent', String(consent));
+    form.append('today', localDateString());
+    const headers: Record<string, string> = {};
+    const token = this.getToken();
+    if (token) headers['Authorization'] = `Bearer ${token}`;
+    let response: Response;
+    try {
+      response = await fetch(`${API_BASE}${path}`, { method: 'POST', body: form, headers });
+    } catch {
+      throw new Error('Network error while uploading. Please check your connection.');
+    }
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data?.error || data?.message || data?.detail || `Upload failed (${response.status})`);
+    return data as { report?: any; resume?: any; advice?: any; gaps?: any; profile?: any; reply: string; proposals?: any[]; toolsUsed?: string[] };
+  }
+
+  /** Resume -> career_agent.py pipeline (profile, career gaps, advice). */
+  async analyzeResume(file: File, consent: boolean) {
+    return this.analyzeReport(file, consent, '/agents/career/analyze-resume');
+  }
+
+  async getPartnerPricing(doctorStaffId: string) {
+    return this.request<{ standardFee: number | null; partnerFee: number | null; saving: number | null; discountPct: number; chargedByCareerBridge: number }>(
+      `/healthcare/partner-pricing?doctorStaffId=${encodeURIComponent(doctorStaffId)}`);
+  }
+
+  async gradeCareerQuiz(quizId: string, answers: number[]) {
+    return this.request<{ skill: string; score: number; total: number; level: string;
+      results: { question: string; yourAnswer: number; correctAnswer: number; correct: boolean; explanation: string }[] }>(
+      `/agents/career/quiz/${encodeURIComponent(quizId)}/grade`, { method: 'POST', body: JSON.stringify({ answers }) });
+  }
+
+  async listReminders() { return this.request<{ reminders: any[] }>('/reminders'); }
+  async createReminder(r: any) { return this.request<{ reminder: any }>('/reminders', { method: 'POST', body: JSON.stringify(r) }); }
+  async updateReminder(id: string, r: any) { return this.request<{ reminder: any }>(`/reminders/${id}`, { method: 'PATCH', body: JSON.stringify(r) }); }
+  async deleteReminder(id: string) { return this.request<{ message: string }>(`/reminders/${id}`, { method: 'DELETE' }); }
+  // ---- Medicines (as prescribed), dose log and water ----
+  async listMedications(date: string) { return this.request<{ schedules: any[]; today: any[]; date: string; disclaimer: string }>(`/wellness/medications?date=${encodeURIComponent(date)}`); }
+  async addMedication(m: any) { return this.request<{ schedule: any; disclaimer: string }>('/wellness/medications', { method: 'POST', body: JSON.stringify(m) }); }
+  async updateMedication(id: string, m: any) { return this.request<{ schedule: any }>(`/wellness/medications/${id}`, { method: 'PATCH', body: JSON.stringify(m) }); }
+  async deleteMedication(id: string) { return this.request<{ message: string }>(`/wellness/medications/${id}`, { method: 'DELETE' }); }
+  async logDose(id: string, d: { date: string; time: string; status: 'TAKEN' | 'SKIPPED' | 'DELAYED' }) { return this.request<{ dose: any }>(`/wellness/medications/${id}/doses`, { method: 'POST', body: JSON.stringify(d) }); }
+  async getHydration(date: string) { return this.request<{ totalMl: number; entries: any[]; targetMl: number | null; targetSource: string | null }>(`/wellness/hydration?date=${encodeURIComponent(date)}`); }
+  async addWater(amountMl: number, date: string) { return this.request<{ entry: any }>('/wellness/hydration', { method: 'POST', body: JSON.stringify({ amountMl, date }) }); }
+  async setHydrationTarget(targetMl: number | null, source: 'USER' | 'CLINICIAN') { return this.request<{ goal: any }>('/wellness/hydration/target', { method: 'PUT', body: JSON.stringify({ targetMl, source }) }); }
+  async listHealthReports() { return this.request<{ reports: any[] }>('/health-reports'); }
+  async saveHealthReport(r: any) { return this.request<{ report: any }>('/health-reports', { method: 'POST', body: JSON.stringify(r) }); }
+  async deleteHealthReport(id: string) { return this.request<{ message: string }>(`/health-reports/${id}`, { method: 'DELETE' }); }
+
+  async agentHistory(agent: string) {
+    return this.request<{ messages: { role: 'user' | 'assistant'; content: string }[] }>(`/agents/${agent}/history`);
+  }
+
+  async agentReset(agent: string) {
+    return this.request<{ ok: boolean }>(`/agents/${agent}/reset`, { method: 'POST' });
+  }
+
   async getMyLearningProgress() {
     return this.request<{ enrollments: any[] }>('/learning/my-progress');
   }
@@ -515,6 +658,43 @@ class ApiClient {
       method: 'PUT',
       body: JSON.stringify({ completedLessons, notes }),
     });
+  }
+
+  // ---- Career Gap Passport journey and signed badge ----
+  async getPassportJourney() { return this.request<any>('/passport/journey'); }
+  async issuePassportBadge() { return this.request<{ badge: any }>('/passport/badge', { method: 'POST' }); }
+  async verifyBadge(id: string) { return this.request<{ valid: boolean; revoked: boolean; payload: any; signature: string; algorithm: string }>(`/public/badges/${encodeURIComponent(id)}`); }
+
+  // ---- Training from scratch: learning paths, lessons, quizzes, final exam (graded on the server) ----
+  async getTrainingPaths() { return this.request<{ paths: any[]; passPercent: number }>('/training/paths'); }
+  async createTrainingPath(p: { title: string; targetRole: string; modules: { title: string; objectives: string[] }[] }) {
+    return this.request<{ path: any }>('/training/paths', { method: 'POST', body: JSON.stringify(p) });
+  }
+  async getModuleLesson(moduleId: string) { return this.request<{ moduleId: string; lesson: any }>(`/training/modules/${moduleId}/lesson`, { method: 'POST' }); }
+  async startModuleQuiz(moduleId: string) { return this.request<{ attemptId: string; kind: string; questions: { question: string; options: string[] }[]; passPercent: number }>(`/training/modules/${moduleId}/quiz`, { method: 'POST' }); }
+  async startFinalExam(pathId: string) { return this.request<{ attemptId: string; kind: string; questions: { question: string; options: string[] }[]; passPercent: number }>(`/training/paths/${pathId}/final-exam`, { method: 'POST' }); }
+  async submitAttempt(attemptId: string, answers: number[]) {
+    return this.request<{ score: number; total: number; passed: boolean; passPercent: number; review: { correct: boolean; answerIndex: number; explanation: string }[]; path: any }>(
+      `/training/attempts/${attemptId}/submit`, { method: 'POST', body: JSON.stringify({ answers }) });
+  }
+
+  // ---- AI readiness assessment (timed on the server; answer key stays there until submitted) ----
+  async getReadiness() { return this.request<{ minutes: number; codingMinutes: number; suggestedRole: string; open: ReadinessPaper | null; history: ReadinessSummary[] }>('/readiness'); }
+  async startReadiness(targetRole: string, level: string, mode: ReadinessMode, consent: boolean) { return this.request<ReadinessPaper>('/readiness', { method: 'POST', body: JSON.stringify({ targetRole, level, mode, consent }) }); }
+  async getReadinessResult(id: string) { return this.request<ReadinessResult>(`/readiness/${id}`); }
+  async saveReadinessAnswers(id: string, answers: ReadinessAnswer[]) {
+    return this.request<{ saved: boolean; secondsLeft: number }>(`/readiness/${id}/answers`, { method: 'PUT', body: JSON.stringify({ answers }) });
+  }
+  async reportReadinessEvent(id: string, type: string, durationMs: number, answers: ReadinessAnswer[]) {
+    return this.request<{ counted: boolean; violations: number; maxViolations: number; ended: boolean }>(`/readiness/${id}/events`, { method: 'POST', body: JSON.stringify({ type, durationMs, answers }) });
+  }
+  async getAdminReadiness() { return this.request<{ assessments: any[] }>('/admin/readiness'); }
+  async submitReadiness(id: string, answers: ReadinessAnswer[]) {
+    return this.request<ReadinessResult>(`/readiness/${id}/submit`, { method: 'POST', body: JSON.stringify({ answers }) });
+  }
+
+  async getRecommendedResources() {
+    return this.request<{ resources: any[] }>('/learning/resources/recommended');
   }
 
   async getRecommendedCourses() {

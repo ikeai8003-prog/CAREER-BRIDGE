@@ -122,7 +122,8 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
 
   const isPlacedEmployee = Boolean(profile?.isPlaced);
 
-  const rawNeeds = dashboardConfig?.selectedNeeds || dashboardConfig?.supportRequirements || profile?.additionalSupportRequirements || [];
+  // her selected needs first, then the sections her life situation brings
+  const rawNeeds = dashboardConfig?.effectiveNeeds || dashboardConfig?.selectedNeeds || dashboardConfig?.supportRequirements || profile?.additionalSupportRequirements || [];
   const parseNeedsList = (val: any): string[] => {
     if (!val) return [];
     if (Array.isArray(val)) return val.map((s) => String(s).toUpperCase().replace(/-/g, '_').replace(/ /g, '_'));

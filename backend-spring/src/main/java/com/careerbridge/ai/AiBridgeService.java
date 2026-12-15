@@ -201,19 +201,21 @@ public class AiBridgeService {
                 if (has) matched.add(rs);
                 else missing.add(rs);
             }
-            int pct = reqSkills.isEmpty() ? 65 : (int) Math.min(98, Math.max(30, Math.round((matched.size() * 100.0) / reqSkills.size())));
+            // Honest score: share of the job's listed skills she has (0 when nothing matches; no floor, no default).
+            int pct = reqSkills.isEmpty() ? 0 : (int) Math.round((matched.size() * 100.0) / reqSkills.size());
             Map<String, Object> item = new LinkedHashMap<>();
             item.put("jobId", job.get("id"));
             item.put("title", job.get("title"));
             item.put("companyName", job.get("companyName"));
             item.put("matchScore", pct);
-            item.put("skillOverlapScore", reqSkills.isEmpty() ? 0.5 : (double) matched.size() / reqSkills.size());
+            item.put("skillOverlapScore", reqSkills.isEmpty() ? 0.0 : (double) matched.size() / reqSkills.size());
             item.put("semanticSimilarity", pct / 100.0);
             item.put("matchedSkills", matched);
             item.put("missingSkills", missing);
-            item.put("reasons", List.of(matched.isEmpty()
-                    ? "Adjacent role alignment based on returnship profile"
-                    : "Matched " + matched.size() + " required skills: " + String.join(", ", matched)));
+            item.put("reasons", List.of(reqSkills.isEmpty()
+                    ? "This job does not list required skills"
+                    : matched.isEmpty() ? "None of the job's listed skills are in your profile yet"
+                    : "Matched " + matched.size() + " of " + reqSkills.size() + " listed skills: " + String.join(", ", matched)));
             scored.add(item);
         }
         scored.sort((a, b) -> Integer.compare((int) b.get("matchScore"), (int) a.get("matchScore")));
@@ -236,9 +238,10 @@ public class AiBridgeService {
                 if (has) matched.add(rs);
                 else missing.add(rs);
             }
-            int readiness = c.get("readinessScore") instanceof Number n ? n.intValue() : 65;
-            int overlapPct = reqSkills.isEmpty() ? 70 : (int) Math.round((matched.size() * 100.0) / reqSkills.size());
-            int totalScore = (int) Math.min(99, Math.round(overlapPct * 0.75 + readiness * 0.25));
+            // No invented defaults: unknown readiness counts as 0, a job without listed skills gives 0 overlap.
+            int readiness = c.get("readinessScore") instanceof Number n ? n.intValue() : 0;
+            int overlapPct = reqSkills.isEmpty() ? 0 : (int) Math.round((matched.size() * 100.0) / reqSkills.size());
+            int totalScore = (int) Math.min(100, Math.round(overlapPct * 0.75 + readiness * 0.25));
 
             Map<String, Object> row = new LinkedHashMap<>();
             row.put("userId", c.get("userId"));

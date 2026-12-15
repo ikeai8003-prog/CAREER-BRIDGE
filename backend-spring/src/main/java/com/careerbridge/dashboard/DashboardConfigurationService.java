@@ -15,8 +15,12 @@ public class DashboardConfigurationService {
 
     private final UserSupportRequirementRepository supportRequirementRepository;
 
-    public DashboardConfigurationService(UserSupportRequirementRepository supportRequirementRepository) {
+    private final ModuleAllocationService moduleAllocation;
+
+    public DashboardConfigurationService(UserSupportRequirementRepository supportRequirementRepository,
+                                         ModuleAllocationService moduleAllocation) {
         this.supportRequirementRepository = supportRequirementRepository;
+        this.moduleAllocation = moduleAllocation;
     }
 
     public List<String> resolveUserSupportNeeds(String userId, Profile profile) {
@@ -150,22 +154,18 @@ public class DashboardConfigurationService {
         List<String> supportList = resolveUserSupportNeeds(user.getId(), profile);
 
         Map<String, Object> preferences = extractPreferences(profile);
-        String firstName = extractFirstName(user, profile);
 
         boolean hasExplicitCompletion = profile != null
                 && (Boolean.TRUE.equals(profile.getOnboardingCompleted())
                 || "COMPLETED".equalsIgnoreCase(profile.getOnboardingStatus()));
 
-        boolean isOnboardingCompleted = hasExplicitCompletion
-                || (profile != null
-                && profile.getLifeSituation() != null
-                && !profile.getLifeSituation().isBlank()
-                && !supportList.isEmpty());
+        // Selecting support needs alone is not completion: privacy and terms must be accepted (POST /api/onboarding/complete).
+        boolean isOnboardingCompleted = hasExplicitCompletion;
 
         String dashboardType = mapToDashboardType(normalizedSituation);
         String dashboardTitle = buildDynamicDashboardTitle(normalizedSituation, supportList);
         String dashboardSubtitle = buildDynamicSubtitle(normalizedSituation, supportList, preferences);
-        String welcomeMessage = buildDynamicWelcomeMessage(firstName, normalizedSituation, supportList, preferences);
+        String welcomeMessage = buildJourneyBanner(normalizedSituation);
 
         // Build ordered dashboard sections, widget configs, and deduplicated sidebar items
         List<Map<String, Object>> dashboardSections = new ArrayList<>();
@@ -177,7 +177,10 @@ public class DashboardConfigurationService {
         sidebarMap.put("dashboard", createSidebarItem("dashboard", "My Dashboard", "layout-dashboard", "Home", null));
 
         int order = 1;
-        for (String need : supportList) {
+        // Modules come from database rules: life situation + every selected need (+ eligibility, e.g. verified placement)
+        Set<String> conditions = profile != null && Boolean.TRUE.equals(profile.getIsPlaced()) ? Set.of("PLACED") : Set.of();
+        ModuleAllocationService.Allocation allocation = moduleAllocation.allocate(normalizedSituation, supportList, conditions);
+        for (String need : allocation.effectiveNeeds()) {
             Map<String, Object> section = mapNeedToSection(need, order, normalizedSituation, preferences);
             if (section != null) {
                 dashboardSections.add(section);
@@ -192,13 +195,13 @@ public class DashboardConfigurationService {
                     widgetConfigs.add(w);
                 }
             }
-
-            List<Map<String, Object>> navItems = mapNeedToSidebarItems(need, normalizedSituation);
-            for (Map<String, Object> nav : navItems) {
-                String navId = String.valueOf(nav.get("id"));
-                sidebarMap.putIfAbsent(navId, nav);
-            }
         }
+
+        // One flat menu, grouped by area, one entry per screen
+        allocation.allocated().stream().map(JourneyModule::getModuleGroup).distinct()
+                .forEach(group -> allocation.allocated().stream().filter(m -> m.getModuleGroup().equals(group))
+                        .forEach(m -> sidebarMap.putIfAbsent(m.getRoute(), ModuleAllocationService.toMap(m))));
+        sidebarMap.put("explore", createSidebarItem("explore", "Explore All Services", "compass", null, null));
 
         // Always include My Profile and Settings at the end
         sidebarMap.put("profile", createSidebarItem("profile", "My Profile", "user", null, null));
@@ -229,6 +232,9 @@ public class DashboardConfigurationService {
         response.put("widgetConfigs", widgetConfigs);
         response.put("sidebarItems", sidebarItems);
         response.put("sidebar", sidebarItems);
+        response.put("modules", allocation.allocated().stream().map(ModuleAllocationService::toMap).toList());
+        response.put("allModules", allocation.available().stream().map(ModuleAllocationService::toMap).toList());
+        response.put("effectiveNeeds", allocation.effectiveNeeds());
         response.put("dashboard", Map.of(
                 "title", dashboardTitle,
                 "subtitle", dashboardSubtitle,
@@ -351,25 +357,17 @@ public class DashboardConfigurationService {
         return joinedNeeds + extra + location;
     }
 
-    private String buildDynamicWelcomeMessage(String firstName, String situation, List<String> supportList, Map<String, Object> prefs) {
-        String sitTitle = getSituationTitle(situation);
-        String goal = prefs.get("mainGoal") != null ? String.valueOf(prefs.get("mainGoal")) : null;
-        String location = prefs.get("location") != null ? String.valueOf(prefs.get("location")) : null;
-        if (supportList.isEmpty()) {
-            return "Welcome, " + firstName + "! Complete your support selections to build your personalized workspace.";
-        }
-        StringBuilder sb = new StringBuilder();
-        sb.append("Welcome back, ").append(firstName).append(". Your ").append(sitTitle.toLowerCase())
-                .append(" workspace is curated around ").append(supportList.size())
-                .append(supportList.size() == 1 ? " active support focus" : " active support focuses");
-        if (location != null && !location.isBlank()) {
-            sb.append(" in ").append(location);
-        }
-        sb.append(".");
-        if (goal != null && !goal.isBlank()) {
-            sb.append(" Primary goal: \"").append(goal).append("\".");
-        }
-        return sb.toString();
+    private String buildJourneyBanner(String situation) {
+        return switch (situation) {
+            case "PREGNANT" -> "We are with you through your pregnancy.";
+            case "MATERNITY_LEAVE" -> "Focus on recovery, bonding and your wellbeing.";
+            case "NEW_MOTHER" -> "Support for you and your baby, one day at a time.";
+            case "CAREGIVER_FAMILY" -> "Caring for others, with support for you too.";
+            case "CAREER_BREAK_RETURN" -> "Your career comeback starts here.";
+            case "PLANNING_RETURN" -> "Let's prepare for your next opportunity.";
+            case "CURRENTLY_WORKING" -> "Grow your career with balance.";
+            default -> "Everything you need, in one place.";
+        };
     }
 
     private String mapNeedLabel(String need) {
@@ -396,54 +394,6 @@ public class DashboardConfigurationService {
         if (tag != null) item.put("tag", tag);
         if (needCode != null) item.put("needCode", needCode);
         return item;
-    }
-
-    private List<Map<String, Object>> mapNeedToSidebarItems(String need, String situation) {
-        String norm = normalizeSupportKey(need);
-        return switch (norm) {
-            case "PREGNANCY_MATERNITY" -> List.of(
-                    createSidebarItem("pregnancy-tracker", "Pregnancy & Maternity", "baby", "Care", norm),
-                    createSidebarItem("resources", "Healthcare & Wellness", "heart-handshake", "Wellness", norm),
-                    createSidebarItem("healthcare-visits", "My Appointments", "calendar", null, norm)
-            );
-            case "HEALTHCARE_WELLNESS" -> List.of(
-                    createSidebarItem("resources", "Healthcare & Wellness", "heart-handshake", "Wellness", norm),
-                    createSidebarItem("healthcare-visits", "My Appointments", "calendar", null, norm),
-                    createSidebarItem("pregnancy-hospitals", "Partner Hospitals", "building", null, norm)
-            );
-            case "GOV_SCHEMES_BENEFITS" -> List.of(
-                    createSidebarItem("schemes", "Government Schemes", "landmark", "Schemes", norm),
-                    createSidebarItem("finance", "Benefits & Eligibility", "piggy-bank", null, norm),
-                    createSidebarItem("pregnancy-rights", "Application Guidance", "scale", null, norm)
-            );
-            case "CHILDCARE_SUPPORT" -> List.of(
-                    createSidebarItem("childcare-creche", "Childcare Support", "baby", "Creche", norm),
-                    createSidebarItem("maternity-family", "Family Resources", "users", null, norm)
-            );
-            case "MENTAL_HEALTH" -> List.of(
-                    createSidebarItem("maternity-mental-health", "Mental Wellness", "smile", "Support", norm),
-                    createSidebarItem("resources", "Healthcare & Wellness", "heart-handshake", null, norm)
-            );
-            case "CAREER_GUIDANCE" -> List.of(
-                    createSidebarItem("passport", "Career Roadmap", "compass", "Passport", norm),
-                    createSidebarItem("ai", "AI Career Coach", "bot", null, norm)
-            );
-            case "SKILL_DEVELOPMENT" -> List.of(
-                    createSidebarItem("learning", "Skill Development", "book-open", "Courses", norm),
-                    createSidebarItem("skills-assessment", "Skills Assessment", "activity", null, norm)
-            );
-            case "INTERVIEW_PREP" -> List.of(
-                    createSidebarItem("interview-prep", "Interview Preparation", "video", "Practice", norm)
-            );
-            case "JOBS_RETURNSHIPS" -> List.of(
-                    createSidebarItem("jobs", "Jobs & Returnships", "briefcase", "Hiring", norm),
-                    createSidebarItem("applications", "Application Tracking", "check-circle", null, norm)
-            );
-            case "MENTORSHIP_COMMUNITY" -> List.of(
-                    createSidebarItem("community", "Mentorship & Community", "users", "Network", norm)
-            );
-            default -> Collections.emptyList();
-        };
     }
 
     private List<Map<String, Object>> mapNeedToWidgets(String need, String situation, Map<String, Object> prefs) {

@@ -50,7 +50,7 @@ public final class AuthDtos {
         private String emergencyContactName;
         private String emergencyContactPhone;
         private String emergencyContactRelation;
-        private String skills = "Communication, Problem Solving";
+        private String skills;
         private Boolean consentAccepted = true;
 
         public String getEmail() { return email; }

@@ -45,16 +45,33 @@ describe('ModularDashboardSections – Simplified Progress-Focused Dashboard', (
       />
     );
 
-    expect(screen.getByText('Progress Overview')).toBeInTheDocument();
+    expect(screen.getByText('My Journey')).toBeInTheDocument();
     expect(screen.getByText('Pregnancy Journey')).toBeInTheDocument();
     expect(screen.getByText('50%')).toBeInTheDocument();
     expect(screen.getAllByText('Government Schemes').length).toBeGreaterThan(0);
-    expect(screen.getByText('Priority Actions')).toBeInTheDocument();
+    expect(screen.getByText('What to do next')).toBeInTheDocument();
     expect(screen.getByText('Explore Eligible Schemes')).toBeInTheDocument();
-    expect(screen.getByText('Quick Access')).toBeInTheDocument();
+    expect(screen.queryByText('More for you')).not.toBeInTheDocument(); // each service shown once, as a journey card
 
     expect(screen.queryByText('Learning Progress')).not.toBeInTheDocument();
     expect(screen.queryByText('Saved Jobs')).not.toBeInTheDocument();
+  });
+
+  it('1b. Never shows a past appointment as upcoming, an adherence score, or more than four progress cards', () => {
+    const needs = ['HEALTHCARE_WELLNESS', 'PREGNANCY_MATERNITY', 'GOV_SCHEMES_BENEFITS', 'SKILL_DEVELOPMENT', 'JOBS_RETURNSHIPS'];
+    render(
+      <ModularDashboardSections
+        {...baseProps}
+        activeNeedsList={needs}
+        hasNeed={createHasNeed(needs)}
+        appointments={[{ id: 'old', status: 'CONFIRMED', appointmentDate: '2020-01-01' }]}
+        maternalPatient={{ isEnrolled: true, adherenceScore: 96, gestationalWeeks: 20 } as any}
+      />
+    );
+    expect(screen.getByText('No active care schedule yet')).toBeInTheDocument();
+    expect(screen.queryByText('View Upcoming Appointment')).not.toBeInTheDocument();
+    expect(screen.queryByText(/96%/)).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Progress Overview').querySelectorAll('button')).toHaveLength(4);
   });
 
   it('2. Displays Career Guidance, Skills, and Jobs progress & stats without pregnancy modules', () => {
@@ -73,8 +90,7 @@ describe('ModularDashboardSections – Simplified Progress-Focused Dashboard', (
     expect(screen.getByText('Career Comeback Readiness')).toBeInTheDocument();
     expect(screen.getByText('Learning Progress')).toBeInTheDocument();
     expect(screen.getByText('60%')).toBeInTheDocument();
-    expect(screen.getByText('Active Applications')).toBeInTheDocument();
-    expect(screen.getByText('Saved Jobs')).toBeInTheDocument();
+    expect(screen.getByText('1 applied • 2 saved')).toBeInTheDocument();
     expect(screen.queryByText('Pregnancy Journey')).not.toBeInTheDocument();
     expect(screen.queryByText('Childcare Options')).not.toBeInTheDocument();
   });

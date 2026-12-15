@@ -42,27 +42,14 @@ public class FinanceController {
     public Map<String, Object> summary() {
         AuthenticatedUser current = SecurityUtils.requireCurrentUser();
         List<BudgetPlan> plans = budgetPlanRepository.findByUserIdOrderByMonthYearDesc(current.getId());
+        // No auto-created placeholder budget: return null so the client shows its
+        // "create your budget" empty state instead of fabricated numbers.
         BudgetPlan activePlan = plans.isEmpty() ? null : plans.get(0);
-        if (activePlan == null) {
-            BudgetPlan def = new BudgetPlan();
-            def.setUserId(current.getId());
-            def.setMonthYear(YearMonth.now().toString());
-            def.setExpectedReturnSalary(6800.0);
-            def.setOtherIncome(0.0);
-            def.setChildcareExpense(1450.0);
-            def.setHousingExpense(1900.0);
-            def.setTransportExpense(250.0);
-            def.setHealthcareExpense(320.0);
-            def.setOtherExpenses(680.0);
-            def.setTargetSavings(2200.0);
-            activePlan = budgetPlanRepository.save(def);
-            plans = List.of(activePlan);
-        }
         List<SavingsGoal> goals = savingsGoalRepository.findByUserIdOrderByCreatedAtDesc(current.getId());
 
-        double totalIncome = activePlan.getExpectedReturnSalary() + activePlan.getOtherIncome();
-        double totalExpenses = activePlan.getChildcareExpense() + activePlan.getHousingExpense()
-                + activePlan.getTransportExpense() + activePlan.getHealthcareExpense() + activePlan.getOtherExpenses();
+        double totalIncome = activePlan == null ? 0 : nz(activePlan.getExpectedReturnSalary()) + nz(activePlan.getOtherIncome());
+        double totalExpenses = activePlan == null ? 0 : nz(activePlan.getChildcareExpense()) + nz(activePlan.getHousingExpense())
+                + nz(activePlan.getTransportExpense()) + nz(activePlan.getHealthcareExpense()) + nz(activePlan.getOtherExpenses());
         double monthlySurplus = totalIncome - totalExpenses;
 
         Map<String, Object> metrics = new LinkedHashMap<>();
@@ -75,6 +62,7 @@ public class FinanceController {
         metrics.put("totalGoalTarget", goals.stream().mapToDouble(SavingsGoal::getTargetAmount).sum());
 
         Map<String, Object> resp = new LinkedHashMap<>();
+        resp.put("hasBudget", activePlan != null);
         resp.put("budget", activePlan);
         resp.put("budgetPlan", activePlan);
         resp.put("plans", plans);
@@ -205,5 +193,8 @@ public class FinanceController {
     private double num(Object val, double fallback) {
         return val instanceof Number n ? n.doubleValue() : fallback;
     }
-}
 
+    private static double nz(Double v) {
+        return v == null ? 0.0 : v;
+    }
+}

@@ -93,7 +93,9 @@ describe('Maternity Leave Dashboard Suite', () => {
   it('3. Handles future planned leave start date countdown', async () => {
     const futureDate = new Date();
     futureDate.setDate(futureDate.getDate() + 10);
-    const leaveStartDate = futureDate.toISOString().slice(0, 10);
+    // local calendar date (toISOString is UTC and is a day behind in India before 05:30)
+    const pad = (n: number) => String(n).padStart(2, '0');
+    const leaveStartDate = `${futureDate.getFullYear()}-${pad(futureDate.getMonth() + 1)}-${pad(futureDate.getDate())}`;
 
     const mockUser = {
       id: 'maternity-future',

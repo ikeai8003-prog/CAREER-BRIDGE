@@ -1,4 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { navigateTo } from '../services/router';
+import { PickedForYou } from '../components/learning/PickedForYou';
 import api from '../services/api';
 import { LearningResource, LearningProgress } from '../types';
 import { LearningVideoWorkspace } from '../components/learning/LearningVideoWorkspace';
@@ -307,6 +309,14 @@ export const LearningPage: React.FC<LearningPageProps> = ({ initialView = 'video
 
   return (
     <div className="space-y-6 animate-fade-in pb-16">
+      {/* Personal picks with reasons (weak quiz topics, target role, saved plan, skills) */}
+      <div className="flex flex-wrap items-center justify-between gap-3 p-4 rounded-2xl bg-[#FFFCFA] border border-[#E9E4E5]">
+        <p className="text-sm text-[#243B5A]"><strong>Learn from scratch:</strong> lessons, quizzes and a final exam built for your goal.</p>
+        <button type="button" onClick={() => navigateTo('skills-assessment')} className="min-h-[40px] px-4 rounded-full border border-[#E8DDE2] bg-white text-[#243B5A] text-sm font-semibold">Check my job readiness</button>
+        <button type="button" onClick={() => navigateTo('learning-path')} className="min-h-[40px] px-4 rounded-full bg-[#243B5A] text-white text-sm font-semibold">My learning paths</button>
+      </div>
+      <PickedForYou />
+
       {/* 1. Header Banner */}
       <div className="p-6 sm:p-8 rounded-3xl bg-white border border-[#E9E4E5] shadow-card flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>

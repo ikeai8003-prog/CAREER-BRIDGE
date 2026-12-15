@@ -1,3 +1,4 @@
+import { clearOnboardingDraft, loadOnboardingDraft, saveOnboardingDraft } from './onboardingDraft';
 import React, { useState, useEffect } from 'react';
 import { ArrowLeft, ArrowRight, CheckCircle2, AlertCircle } from 'lucide-react';
 import { useAuth } from '../../../context/AuthContext';
@@ -19,27 +20,30 @@ export const SignupWizard: React.FC<SignupWizardProps> = ({
   onCompleted,
 }) => {
   const { user, refreshUser, refreshDashboard } = useAuth();
-  const [step, setStep] = useState<number>(initialStep);
+  // Answers are only pre-filled from a COMPLETED profile or the user's own unfinished draft; nothing is guessed.
+  const done = !!(user?.profile as any)?.onboardingCompleted;
+  const draft = React.useMemo(() => loadOnboardingDraft(user?.id), []); // eslint-disable-line react-hooks/exhaustive-deps
+  const [step, setStep] = useState<number>(draft && initialStep > 1 ? Math.max(initialStep, draft.step) : initialStep);
   const [accountInfo, setAccountInfo] = useState<{ fullName: string; phone?: string | null; email?: string | null }>({
     fullName: user?.profile?.fullName || '',
     phone: user?.phone || user?.profile?.phone || '',
     email: user?.email || '',
   });
 
-  const [lifeSituation, setLifeSituation] = useState<LifeSituation>(
-    (user?.profile?.lifeSituation as LifeSituation) || 'CAREER_BREAK_RETURN'
+  const [lifeSituation, setLifeSituation] = useState<LifeSituation | ''>(
+    draft?.lifeSituation ?? (done ? (user?.profile?.lifeSituation as LifeSituation) : '') ?? ''
   );
-  const [pregnancyStage, setPregnancyStage] = useState(user?.profile?.pregnancyStage || 'Second Trimester');
-  const [expectedDeliveryDate, setExpectedDeliveryDate] = useState(user?.profile?.expectedDeliveryDate || '');
-  const [leaveStartDate, setLeaveStartDate] = useState(user?.profile?.leaveStartDate || '');
-  const [expectedReturnDate, setExpectedReturnDate] = useState(user?.profile?.expectedReturnDate || '');
+  const [pregnancyStage, setPregnancyStage] = useState(draft?.pregnancyStage ?? user?.profile?.pregnancyStage ?? '');
+  const [expectedDeliveryDate, setExpectedDeliveryDate] = useState(draft?.expectedDeliveryDate ?? user?.profile?.expectedDeliveryDate ?? '');
+  const [leaveStartDate, setLeaveStartDate] = useState(draft?.leaveStartDate ?? user?.profile?.leaveStartDate ?? '');
+  const [expectedReturnDate, setExpectedReturnDate] = useState(draft?.expectedReturnDate ?? user?.profile?.expectedReturnDate ?? '');
 
-  const [selectedNeeds, setSelectedNeeds] = useState<string[]>([]);
-  const [location, setLocation] = useState(user?.profile?.preferredLocation || '');
-  const [education, setEducation] = useState(user?.profile?.education || 'UNDERGRADUATE');
+  const [selectedNeeds, setSelectedNeeds] = useState<string[]>(draft?.selectedNeeds ?? []);
+  const [location, setLocation] = useState(draft?.location ?? user?.profile?.preferredLocation ?? '');
+  const [education, setEducation] = useState(draft?.education ?? user?.profile?.education ?? '');
   const [preferredLanguage, setPreferredLanguage] = useState(user?.profile?.preferredLanguage || 'en');
-  const [workPreference, setWorkPreference] = useState<string>(user?.profile?.workPreference || 'HYBRID');
-  const [mainGoal, setMainGoal] = useState(user?.profile?.careerGoals || '');
+  const [workPreference, setWorkPreference] = useState<string>(draft?.workPreference ?? (done ? user?.profile?.workPreference || '' : ''));
+  const [mainGoal, setMainGoal] = useState(draft?.mainGoal ?? user?.profile?.careerGoals ?? '');
   const [privacyAccepted, setPrivacyAccepted] = useState(false);
   const [termsAccepted, setTermsAccepted] = useState(false);
 
@@ -55,6 +59,16 @@ export const SignupWizard: React.FC<SignupWizardProps> = ({
       });
     }
   }, [user]);
+
+  // Save progress after every change (on this device only; sent to the server after consent in step 5).
+  useEffect(() => {
+    if (!user?.id || step < 2) return;
+    saveOnboardingDraft(user.id, {
+      step, lifeSituation, pregnancyStage, expectedDeliveryDate, leaveStartDate, expectedReturnDate,
+      selectedNeeds, location, education, workPreference, mainGoal,
+    });
+  }, [user?.id, step, lifeSituation, pregnancyStage, expectedDeliveryDate, leaveStartDate, expectedReturnDate,
+    selectedNeeds, location, education, workPreference, mainGoal]);
 
   const handleToggleNeed = (id: string) => {
     setError(null);
@@ -100,7 +114,7 @@ export const SignupWizard: React.FC<SignupWizardProps> = ({
     setSubmitting(true);
     try {
       await api.completeOnboarding({
-        lifeSituation,
+        lifeSituation: lifeSituation as LifeSituation,
         selectedNeeds,
         location: location.trim(),
         education,
@@ -109,12 +123,13 @@ export const SignupWizard: React.FC<SignupWizardProps> = ({
         mainGoal: mainGoal.trim() || undefined,
         privacyAccepted,
         termsAccepted,
-        pregnancyStage: lifeSituation === 'PREGNANT' ? pregnancyStage : undefined,
+        pregnancyStage: lifeSituation === 'PREGNANT' && pregnancyStage ? pregnancyStage : undefined,
         expectedDeliveryDate: lifeSituation === 'PREGNANT' && expectedDeliveryDate ? expectedDeliveryDate : undefined,
         leaveStartDate: lifeSituation === 'MATERNITY_LEAVE' && leaveStartDate ? leaveStartDate : undefined,
         expectedReturnDate: lifeSituation === 'MATERNITY_LEAVE' && expectedReturnDate ? expectedReturnDate : undefined,
       });
 
+      clearOnboardingDraft(user?.id);
       await refreshUser();
       await refreshDashboard();
       onCompleted();
@@ -213,7 +228,7 @@ export const SignupWizard: React.FC<SignupWizardProps> = ({
       {step === 5 && (
         <SignupReviewStep
           accountInfo={accountInfo}
-          lifeSituation={lifeSituation}
+          lifeSituation={lifeSituation as LifeSituation}
           selectedNeeds={selectedNeeds}
           location={location}
           education={education}

@@ -370,34 +370,56 @@ public class JobsController {
         application.setStatus("APPLIED");
         jobApplicationRepository.save(application);
 
-        String displayCompanyName = company != null && company.getName() != null && !company.getName().isBlank()
-                ? company.getName()
-                : job.getCompanyName();
 
+        String displayCompanyName =
+                company != null
+                && company.getName() != null
+                && !company.getName().isBlank()
+                ? company.getName()
+                : (job.getCompanyName() != null
+                    ? job.getCompanyName()
+                    : "the company");
+
+        // Notify employer about the new application
         notificationService.createNotification(
                 job.getEmployerId(),
                 null,
                 "Job Applications",
                 "New Candidate Application: " + job.getTitle(),
-                "A returning candidate (" + current.getEmail() + ") applied for " + job.getTitle() + ".",
+                "A returning candidate (" + current.getEmail()
+                        + ") applied for " + job.getTitle() + ".",
                 "APPLICATION",
                 application.getId(),
                 current.getId(),
-                current.getEmail(),
-                "EMPLOYER"
+                current.getEmail()
         );
+
+        // Notify candidate that the application was submitted
         notificationService.createNotification(
                 current.getId(),
                 null,
                 "Job Opportunities",
                 "Application Submitted: " + job.getTitle(),
-                "Your application for " + job.getTitle() + " at " + displayCompanyName + " was submitted.",
+                "Your application for " + job.getTitle()
+                        + " at " + displayCompanyName + " was submitted.",
                 "APPLICATION",
                 application.getId(),
                 job.getEmployerId(),
-                displayCompanyName,
-                "RETURNER"
+                displayCompanyName
         );
+
+        // Publish application event
+        domainEventPublisher.publish(
+                "careerbridge.application.submitted",
+                current.getId(),
+                "APPLICATION_SUBMITTED",
+                Map.of(
+                        "applicationId", application.getId(),
+                        "jobId", id,
+                        "companyName", displayCompanyName
+                )
+        );
+
         domainEventPublisher.publish(
                 "careerbridge.application.submitted",
                 current.getId(),

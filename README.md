@@ -74,6 +74,31 @@ npm run dev
 
 ---
 
+## ☕ Spring Boot Backend (the API the client actually uses)
+
+The React client proxies `/api` to the Spring Boot backend on port 8080 (`client/vite.config.ts`, `gateway/nginx.conf`).
+The `server/` Node backend is a legacy duplicate.
+
+Requirements: **Java 17+**, **MySQL 8**. Maven is not needed (`backend-spring/mvnw.cmd` is included).
+
+```powershell
+# 1. Create database, app user, full schema, doctor seed and backend-spring/.env (safe to re-run)
+.\scripts\setup_mysql_db.ps1 -MysqlBin "C:\path\to\mysql\bin" -RootPassword "<root password>"
+
+# 2. Build and run
+cd backend-spring
+.\mvnw.cmd -DskipTests package
+java -jar target\careerbridge-core-0.0.1-SNAPSHOT.jar    # http://localhost:8080/api/health
+
+# 3. Client (from repo root)
+npm --prefix client run dev                              # http://localhost:5173
+```
+
+New installs use `backend-spring/src/main/resources/db/baseline/career_bridge_schema.sql`.
+The `V1..V20` scripts are only for upgrading older databases.
+
+---
+
 ## 🔑 Demo Credentials (1-Click Switcher Available!)
 
 For hackathon judges and evaluators, the application includes a **1-Click Persona Switcher** directly in the top navigation bar and login dialog:

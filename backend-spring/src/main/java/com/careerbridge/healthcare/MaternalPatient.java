@@ -100,7 +100,7 @@ public class MaternalPatient {
     private String medicationScheduleJson;
 
     @Column(name = "adherenceScore", nullable = false)
-    private Integer adherenceScore = 100;
+    private Integer adherenceScore = 0;
 
     @Column(name = "createdAt", nullable = false, updatable = false)
     private Instant createdAt;
@@ -116,7 +116,7 @@ public class MaternalPatient {
         if (this.isEnrolled == null) this.isEnrolled = false;
         if (this.gestationalWeeks == null) this.gestationalWeeks = 20;
         if (this.trimester == null) this.trimester = "Second Trimester";
-        if (this.adherenceScore == null) this.adherenceScore = 100;
+        if (this.adherenceScore == null) this.adherenceScore = 0;
         if (this.hospitalRegistrationStatus == null || this.hospitalRegistrationStatus.isBlank()) {
             this.hospitalRegistrationStatus = "UNREGISTERED";
         }

@@ -1,3 +1,6 @@
+import { fileUrl } from '../config/env';
+import { PassportJourney } from '../components/passport/PassportJourney';
+import { navigateTo } from '../services/router';
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
 import api from '../services/api';
@@ -256,6 +259,9 @@ export const CareerGapPassportPage: React.FC<CareerGapPassportPageProps> = ({
 
   return (
     <div className="space-y-8 animate-fade-in pb-16">
+      {/* Journey, job-ready checklist and signed badge (from real records) */}
+      {initialSection === 'passport' && <PassportJourney onNavigate={(tab) => navigateTo(tab)} />}
+
       {/* Hero Header */}
       <div className="p-6 sm:p-8 rounded-3xl bg-white border border-[#E9E4E5] shadow-card flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
         <div>
@@ -455,7 +461,7 @@ export const CareerGapPassportPage: React.FC<CareerGapPassportPageProps> = ({
                 <span>{parsingAiSkills ? 'Analyzing...' : 'AI Extract Skills'}</span>
               </button>
               <a
-                href={resumeUrl}
+                href={fileUrl(resumeUrl)}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="px-3 py-1.5 rounded-xl bg-white border border-emerald-300 text-emerald-800 text-xs font-bold hover:bg-emerald-50 flex items-center gap-1 transition-colors"
@@ -662,7 +668,7 @@ export const CareerGapPassportPage: React.FC<CareerGapPassportPageProps> = ({
                 {entry.evidenceUrl && (
                   <div className="mt-3 pt-3 border-t border-slate-100 flex items-center justify-between">
                     <a
-                      href={entry.evidenceUrl}
+                      href={fileUrl(entry.evidenceUrl)}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="text-xs font-semibold text-brand-600 hover:underline inline-flex items-center gap-1.5"

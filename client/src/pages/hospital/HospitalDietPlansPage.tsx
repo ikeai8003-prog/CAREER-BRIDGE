@@ -35,8 +35,8 @@ export const HospitalDietPlansPage: React.FC = () => {
     patientUserId: '',
     planTitle: '',
     trimesterFocus: 'Second Trimester',
-    dailyCaloriesTarget: 2200,
-    hydrationGoalMl: 2800,
+    dailyCaloriesTarget: '' as number | string,
+    hydrationGoalMl: '' as number | string,
     effectiveDate: new Date().toISOString().split('T')[0],
     recommendations: 'Green leafy vegetables, iron-rich lentils, almonds, coconut water, fresh curd',
     restrictions: 'Avoid raw seafood, unpasteurized milk, excess caffeine, processed sugars',
@@ -96,8 +96,8 @@ export const HospitalDietPlansPage: React.FC = () => {
       patientUserId: plan.patientUserId || '',
       planTitle: plan.planTitle || '',
       trimesterFocus: plan.trimesterFocus || 'Second Trimester',
-      dailyCaloriesTarget: plan.dailyCaloriesTarget || 2200,
-      hydrationGoalMl: plan.hydrationGoalMl || 2800,
+      dailyCaloriesTarget: plan.dailyCaloriesTarget || '',
+      hydrationGoalMl: plan.hydrationGoalMl || '',
       effectiveDate: plan.effectiveDate || new Date().toISOString().split('T')[0],
       recommendations: plan.recommendations || '',
       restrictions: plan.restrictions || '',
@@ -121,6 +121,14 @@ export const HospitalDietPlansPage: React.FC = () => {
     setError(null);
     setSuccessMsg(null);
 
+    // Clinical targets must come from the clinician; never fill them in silently.
+    const calories = Number(form.dailyCaloriesTarget);
+    const hydration = Number(form.hydrationGoalMl);
+    if (!calories || calories < 800 || calories > 5000 || !hydration || hydration < 500 || hydration > 6000) {
+      setError('Please enter the daily calorie target (800–5000 kcal) and water goal (500–6000 ml).');
+      return;
+    }
+
     const mealsPayload = [
       { slot: 'Breakfast', time: '08:30 AM', items: form.breakfast },
       { slot: 'Morning Snacks', time: '11:00 AM', items: form.morningSnack },
@@ -134,8 +142,8 @@ export const HospitalDietPlansPage: React.FC = () => {
         await api.updateHospitalDietPlan(editingPlanId, {
           planTitle: form.planTitle,
           trimesterFocus: form.trimesterFocus,
-          dailyCaloriesTarget: Number(form.dailyCaloriesTarget) || 2200,
-          hydrationGoalMl: Number(form.hydrationGoalMl) || 2500,
+          dailyCaloriesTarget: calories,
+          hydrationGoalMl: hydration,
           effectiveDate: form.effectiveDate,
           recommendations: form.recommendations,
           restrictions: form.restrictions,
@@ -149,8 +157,8 @@ export const HospitalDietPlansPage: React.FC = () => {
           patientUserId: form.patientUserId,
           planTitle: form.planTitle,
           trimesterFocus: form.trimesterFocus,
-          dailyCaloriesTarget: Number(form.dailyCaloriesTarget) || 2200,
-          hydrationGoalMl: Number(form.hydrationGoalMl) || 2500,
+          dailyCaloriesTarget: calories,
+          hydrationGoalMl: hydration,
           effectiveDate: form.effectiveDate,
           recommendations: form.recommendations,
           restrictions: form.restrictions,

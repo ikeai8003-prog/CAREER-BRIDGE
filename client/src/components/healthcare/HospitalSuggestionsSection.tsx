@@ -519,10 +519,7 @@ export const HospitalSuggestionsSection: React.FC<HospitalSuggestionsSectionProp
                           <span>Verified Provider</span>
                         </span>
                       )}
-                      <span className="inline-flex items-center gap-1 text-[10px] font-bold text-amber-800 bg-amber-50 px-2 py-0.5 rounded-full">
-                        <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
-                        <span>{facility.rating.toFixed(1)}</span>
-                      </span>
+                      {/* No rating shown: there is no review system yet, so any number would be invented. */}
                     </div>
                   </div>
 

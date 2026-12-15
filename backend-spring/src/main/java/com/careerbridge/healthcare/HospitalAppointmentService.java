@@ -65,6 +65,7 @@ public class HospitalAppointmentService {
     private final NotificationService notificationService;
     private final AuditService auditService;
     private final JsonUtils jsonUtils;
+    private final com.careerbridge.billing.PartnerBillingService billing;
     private final DoctorAvailabilityEngine doctorAvailabilityEngine;
     private final AppointmentApprovalAuditRepository auditRepository;
 
@@ -80,6 +81,7 @@ public class HospitalAppointmentService {
             NotificationService notificationService,
             AuditService auditService,
             JsonUtils jsonUtils,
+            @org.springframework.context.annotation.Lazy com.careerbridge.billing.PartnerBillingService billing,
             DoctorAvailabilityEngine doctorAvailabilityEngine,
             AppointmentApprovalAuditRepository auditRepository
     ) {
@@ -94,6 +96,7 @@ public class HospitalAppointmentService {
         this.notificationService = notificationService;
         this.auditService = auditService;
         this.jsonUtils = jsonUtils;
+        this.billing = billing;
         this.doctorAvailabilityEngine = doctorAvailabilityEngine;
         this.auditRepository = auditRepository;
     }
@@ -319,6 +322,7 @@ public class HospitalAppointmentService {
         } catch (Exception ignored) {}
         appt.setNotes(cleanOptional(req.notes()));
         appt = appointmentRepository.save(appt);
+        if ("CONFIRMED".equals(appt.getStatus())) billing.recordBookingConfirmed(appt, facility); // auto-approved bookings
 
         // Record Audit History
         doctorAvailabilityEngine.recordAudit(
@@ -636,6 +640,7 @@ public class HospitalAppointmentService {
         appt.setRoomNumber(cleanOptional(req.roomNumber()));
         appt.setNotes(cleanOptional(req.notes()));
         appt = appointmentRepository.save(appt);
+        if ("CONFIRMED".equals(appt.getStatus())) billing.recordBookingConfirmed(appt, facility);
 
         final HospitalAppointment saved = appt;
         String scheduledPatientName = profileRepository.findByUserId(patientUserId)
@@ -703,6 +708,7 @@ public class HospitalAppointmentService {
         if (req.roomNumber() != null) appt.setRoomNumber(cleanOptional(req.roomNumber()));
         if (req.notes() != null) appt.setNotes(cleanOptional(req.notes()));
         appt = appointmentRepository.save(appt);
+        if ("CONFIRMED".equals(appt.getStatus())) billing.recordBookingConfirmed(appt, facility);
 
         final HospitalAppointment saved = appt;
         userRepository.findById(appt.getPatientUserId()).ifPresent(pu -> notifyPatient(
@@ -712,7 +718,8 @@ public class HospitalAppointmentService {
                 "Your visit on " + saved.getAppointmentDate() + " at " + saved.getAppointmentTime()
                         + " is now " + saved.getStatus()
                         + (saved.getDoctorName() != null ? " with " + saved.getDoctorName() : "") + ".",
-                saved.getAppointmentTime()
+                saved.getAppointmentTime(),
+                !java.util.Set.of("CONFIRMED", "REJECTED", "RESCHEDULE_REQUESTED").contains(String.valueOf(saved.getStatus()).toUpperCase())
         ));
         String targetPatientName = profileRepository.findByUserId(saved.getPatientUserId())
                 .map(Profile::getFullName)
@@ -773,6 +780,7 @@ public class HospitalAppointmentService {
         HospitalAppointment saved = appointmentRepository.save(appt);
 
         HealthcareFacility facility = facilityRepository.findById(saved.getHospitalId()).orElse(null);
+        if (facility != null && "CONFIRMED".equals(saved.getStatus())) billing.recordBookingConfirmed(saved, facility);
         String patientName = profileRepository.findByUserId(currentUser.getId())
                 .map(Profile::getFullName)
                 .orElse(currentUser.getEmail());
@@ -878,6 +886,11 @@ public class HospitalAppointmentService {
     }
 
     private void notifyPatient(String userId, String email, String title, String message, String scheduledTime) {
+        notifyPatient(userId, email, title, message, scheduledTime, true);
+    }
+
+    /** central=false: a dedicated message (confirmed / rejected / rescheduled) is sent separately, so avoid a duplicate. */
+    private void notifyPatient(String userId, String email, String title, String message, String scheduledTime, boolean central) {
         String safeEmail = (email != null && !email.isBlank())
                 ? email.trim().toLowerCase()
                 : ("mobile-" + (userId != null ? userId : "user") + "@mobile.local");
@@ -891,7 +904,7 @@ public class HospitalAppointmentService {
         notificationRepository.save(notif);
 
         // Also record in central notification table
-        notificationService.notifyPatient(
+        if (central) notificationService.notifyPatient(
                 userId,
                 safeEmail,
                 "Appointments",

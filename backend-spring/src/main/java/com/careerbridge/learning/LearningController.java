@@ -208,17 +208,25 @@ public class LearningController {
         return upsertProgress(merged);
     }
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private RecommendationService recommendationService;
+
+    /** Personal picks with a reason each (weak quiz topics, target role, saved plan, skills). */
     @GetMapping("/recommendations")
     public Map<String, Object> getRecommendations() {
         AuthenticatedUser current = SecurityUtils.getOptionalCurrentUser();
-        Set<String> enrolledIds = current == null ? Set.of()
-                : learningProgressRepository.findByUserId(current.getId())
-                .stream().map(LearningProgress::getCourseId).collect(Collectors.toSet());
-        List<Course> recs = courseRepository.findAllByOrderByCreatedAtDesc().stream()
-                .filter(c -> !enrolledIds.contains(c.getId()))
-                .limit(4)
-                .toList();
+        if (current == null) {
+            List<Course> recs = courseRepository.findAllByOrderByCreatedAtDesc().stream().limit(4).toList();
+            return Map.of("courses", recs, "recommendations", recs);
+        }
+        List<Map<String, Object>> recs = recommendationService.recommendCourses(current.getId(), 4);
         return Map.of("courses", recs, "recommendations", recs);
+    }
+
+    @GetMapping("/resources/recommended")
+    public Map<String, Object> getRecommendedResources() {
+        AuthenticatedUser current = SecurityUtils.requireCurrentUser();
+        return Map.of("resources", recommendationService.recommendResources(current.getId(), 6));
     }
 
     @PostMapping("/progress")

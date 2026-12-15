@@ -8,6 +8,10 @@ spring:
     username: ${DB_USERNAME:}
     password: ${DB_PASSWORD:}
     driver-class-name: com.mysql.cj.jdbc.Driver
+    hikari:
+      # Each statement sees rows committed by other requests (standard in most databases).
+      # Needed when one request creates a record that a parallel request then reads or updates.
+      transaction-isolation: TRANSACTION_READ_COMMITTED
   jpa:
     open-in-view: false
     hibernate:
@@ -17,6 +21,9 @@ spring:
     properties:
       hibernate:
         dialect: org.hibernate.dialect.MySQLDialect
+  mvc:
+    async:
+      request-timeout: 180s   # streamed agent answers can take longer than the 30 s default
   servlet:
     multipart:
       enabled: true
@@ -41,6 +48,11 @@ management:
       show-details: when-authorized
 
 careerbridge:
+  badge:          # signs Career Gap Passport badges (HMAC-SHA256); falls back to a key derived from JWT_SECRET
+    secret: ${BADGE_SIGNING_SECRET:}
+  dev-accounts:   # development only: one test login per dashboard (see devtools/DevAccountsInitializer)
+    enabled: ${CAREERBRIDGE_DEV_ACCOUNTS_ENABLED:false}
+    password: ${CAREERBRIDGE_DEV_ACCOUNTS_PASSWORD:}
   jwt:
     secret: ${JWT_SECRET:}
     expiration-ms: ${JWT_EXPIRATION_MS:604800000}

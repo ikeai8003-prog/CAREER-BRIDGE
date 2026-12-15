@@ -334,7 +334,7 @@ export const HospitalPatientsPage: React.FC = () => {
                       </div>
                       <div>
                         <p className="text-[10px] uppercase font-bold text-[#525666]">Gestational</p>
-                        <p className="font-semibold text-[#243B5A]">Week {req.gestationalWeeks ?? 20}</p>
+                        <p className="font-semibold text-[#243B5A]">{req.gestationalWeeks ? `Week ${req.gestationalWeeks}` : 'Week not set'}</p>
                       </div>
                       <div>
                         <p className="text-[10px] uppercase font-bold text-[#525666]">Due Date</p>

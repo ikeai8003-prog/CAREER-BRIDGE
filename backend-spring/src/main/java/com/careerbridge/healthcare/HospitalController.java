@@ -71,6 +71,18 @@ public class HospitalController {
     private final HospitalPatientTransferLogRepository transferLogRepository;
     private final OrganizationProfileRevisionService profileRevisionService;
 
+    /** Partner commission ledger (field-injected to keep this large constructor unchanged). */
+    @org.springframework.beans.factory.annotation.Autowired
+    @org.springframework.context.annotation.Lazy
+    private com.careerbridge.billing.PartnerBillingService partnerBilling;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.careerbridge.auth.MobileOtpVerificationRepository otpRepository;
+
+    /** Hospital applications must verify the contact phone by OTP (unless an admin creates the hospital). Off in tests via property. */
+    @org.springframework.beans.factory.annotation.Value("${careerbridge.hospital.require-phone-otp:true}")
+    private boolean requirePhoneOtp;
+
     public HospitalController(
             HealthcareFacilityRepository facilityRepository,
             HospitalStaffRepository staffRepository,
@@ -296,6 +308,17 @@ public class HospitalController {
             throw new ApiException(HttpStatus.CONFLICT, "A hospital with registration number '" + registrationNumber + "' is already registered.");
         }
 
+        // Step 2 of hospital onboarding: the contact phone must be verified by OTP before an application is accepted
+        com.careerbridge.auth.MobileOtpVerification otp = null;
+        if (requirePhoneOtp) {
+            String token = str(body.get("otpVerificationToken"));
+            String normalizedPhone = com.careerbridge.auth.OtpAuthService.normalizePhone(phone);
+            otp = token == null ? null : otpRepository.findByVerificationTokenAndPhoneAndPurpose(token, normalizedPhone, "SIGNUP").orElse(null);
+            if (otp == null || !Boolean.TRUE.equals(otp.getVerified()) || otp.getExpiresAt().isBefore(Instant.now())) {
+                throw new ApiException(HttpStatus.BAD_REQUEST, "Please verify the hospital contact number with the OTP first.");
+            }
+        }
+
         User user = new User();
         user.setEmail(loginUsername);
         user.setPassword(passwordEncoder.encode(password));
@@ -346,6 +369,7 @@ public class HospitalController {
         staff.setIsActive(true);
         staff = staffRepository.save(staff);
 
+        if (otp != null) otpRepository.delete(otp); // one application per verification
         auditService.log(user.getId(), "HOSPITAL_SIGNUP_SUBMITTED", "Hospital registration submitted: " + hospitalName + " (" + registrationNumber + ") - PENDING Admin verification");
 
         String token = jwtService.generateToken(user.getId(), user.getEmail(), user.getRole(), user.getStatus());
@@ -717,7 +741,7 @@ public class HospitalController {
         healthNotificationRepository.save(notif);
 
         // Universal cross-platform notification dispatch
-        notificationService.createNotification(
+        notificationService.sendToUser(
                 patientUserId,
                 null,
                 "Hospital Messages",
@@ -732,6 +756,7 @@ public class HospitalController {
 
         auditService.log(ctx.user().getId(), "HOSPITAL_REGISTRATION_APPROVED",
                 "Approved patient " + patient.getPatientName() + " (" + patientUserId + ") with UHID " + uhid);
+        partnerBilling.recordRegistrationConfirmed(ctx.facility(), patientUserId);
 
         return Map.of(
                 "message", "Hospital registration approved successfully.",

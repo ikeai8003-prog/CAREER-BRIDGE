@@ -523,7 +523,7 @@ public class EmployerController {
         }
         jobApplicationRepository.save(app);
 
-        notificationService.createNotification(
+        notificationService.sendToUser(
                 app.getUserId(),
                 null,
                 "Job Opportunities",
@@ -602,7 +602,7 @@ public class EmployerController {
                 + ". Link: " + meetingLink + ". Notes: " + (notes != null ? notes : ""));
         jobApplicationRepository.save(app);
 
-        notificationService.createNotification(
+        notificationService.sendToUser(
                 app.getUserId(),
                 null,
                 "Interviews",

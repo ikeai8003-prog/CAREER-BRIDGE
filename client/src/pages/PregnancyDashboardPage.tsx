@@ -381,7 +381,7 @@ export const PregnancyDashboardPage: React.FC<PregnancyDashboardPageProps> = ({
                 {maternalPatient?.bloodGroup || 'B+ Positive'}
               </div>
               <p className="text-[11px] text-[#525666] mt-1">
-                Adherence Score: <strong>{maternalPatient?.adherenceScore || 96}%</strong>
+                Adherence Score: <strong>{maternalPatient?.adherenceScore ? `${maternalPatient.adherenceScore}%` : 'No data yet'}</strong>
               </p>
             </div>
           </div>
