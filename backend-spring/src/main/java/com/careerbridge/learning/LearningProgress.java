@@ -42,6 +42,21 @@ public class LearningProgress {
     @Column(name = "notes", columnDefinition = "TEXT")
     private String notes;
 
+    @Column(name = "lastWatchedLessonId", length = 191)
+    private String lastWatchedLessonId;
+
+    @Column(name = "lastWatchedAt")
+    private Instant lastWatchedAt;
+
+    @Column(name = "weeklyGoalMinutes", nullable = false)
+    private Integer weeklyGoalMinutes = 120;
+
+    @Column(name = "streakDays", nullable = false)
+    private Integer streakDays = 0;
+
+    @Column(name = "lastActivityDate", length = 32)
+    private String lastActivityDate;
+
     @Column(name = "createdAt", nullable = false, updatable = false)
     private Instant createdAt;
 
@@ -57,6 +72,8 @@ public class LearningProgress {
         if (this.progressPercent == null) this.progressPercent = 0;
         if (this.completedLessons == null) this.completedLessons = 0;
         if (this.totalLessons == null) this.totalLessons = 8;
+        if (this.weeklyGoalMinutes == null) this.weeklyGoalMinutes = 120;
+        if (this.streakDays == null) this.streakDays = 0;
         Instant now = Instant.now();
         if (this.createdAt == null) this.createdAt = now;
         this.updatedAt = now;
@@ -93,6 +110,21 @@ public class LearningProgress {
 
     public String getNotes() { return notes; }
     public void setNotes(String notes) { this.notes = notes; }
+
+    public String getLastWatchedLessonId() { return lastWatchedLessonId; }
+    public void setLastWatchedLessonId(String lastWatchedLessonId) { this.lastWatchedLessonId = lastWatchedLessonId; }
+
+    public Instant getLastWatchedAt() { return lastWatchedAt; }
+    public void setLastWatchedAt(Instant lastWatchedAt) { this.lastWatchedAt = lastWatchedAt; }
+
+    public Integer getWeeklyGoalMinutes() { return weeklyGoalMinutes; }
+    public void setWeeklyGoalMinutes(Integer weeklyGoalMinutes) { this.weeklyGoalMinutes = weeklyGoalMinutes; }
+
+    public Integer getStreakDays() { return streakDays; }
+    public void setStreakDays(Integer streakDays) { this.streakDays = streakDays; }
+
+    public String getLastActivityDate() { return lastActivityDate; }
+    public void setLastActivityDate(String lastActivityDate) { this.lastActivityDate = lastActivityDate; }
 
     public Instant getCreatedAt() { return createdAt; }
     public void setCreatedAt(Instant createdAt) { this.createdAt = createdAt; }

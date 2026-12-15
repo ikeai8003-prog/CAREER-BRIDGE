@@ -72,5 +72,25 @@ public class JwtService {
                 .parseSignedClaims(token)
                 .getPayload();
     }
+
+    public String generateMediaPlaybackToken(String userId, String videoId, long ttlSeconds) {
+        Date now = new Date();
+        Date expiry = new Date(now.getTime() + Math.max(60L, ttlSeconds) * 1000L);
+        return Jwts.builder()
+                .claims(Map.of("uid", userId, "vid", videoId, "purpose", "video_playback"))
+                .subject(userId)
+                .issuedAt(now)
+                .expiration(expiry)
+                .signWith(signingKey)
+                .compact();
+    }
+
+    public Claims parseMediaPlaybackToken(String token) {
+        Claims claims = parseClaims(token);
+        if (!"video_playback".equals(claims.get("purpose", String.class))) {
+            throw new IllegalArgumentException("Invalid playback token purpose.");
+        }
+        return claims;
+    }
 }
 

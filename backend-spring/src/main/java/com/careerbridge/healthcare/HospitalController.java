@@ -8,6 +8,7 @@ import com.careerbridge.notifications.Notification;
 import com.careerbridge.notifications.NotificationDismissal;
 import com.careerbridge.notifications.NotificationDismissalRepository;
 import com.careerbridge.notifications.NotificationService;
+import com.careerbridge.profiles.OrganizationProfileRevisionService;
 import com.careerbridge.profiles.Profile;
 import com.careerbridge.profiles.ProfileRepository;
 import com.careerbridge.security.AuthenticatedUser;
@@ -68,6 +69,7 @@ public class HospitalController {
     private final NotificationService notificationService;
     private final HospitalTransferRequestRepository transferRequestRepository;
     private final HospitalPatientTransferLogRepository transferLogRepository;
+    private final OrganizationProfileRevisionService profileRevisionService;
 
     /** Partner commission ledger (field-injected to keep this large constructor unchanged). */
     @org.springframework.beans.factory.annotation.Autowired
@@ -104,7 +106,8 @@ public class HospitalController {
             NotificationDismissalRepository dismissalRepository,
             NotificationService notificationService,
             HospitalTransferRequestRepository transferRequestRepository,
-            HospitalPatientTransferLogRepository transferLogRepository
+            HospitalPatientTransferLogRepository transferLogRepository,
+            OrganizationProfileRevisionService profileRevisionService
     ) {
         this.facilityRepository = facilityRepository;
         this.staffRepository = staffRepository;
@@ -129,6 +132,7 @@ public class HospitalController {
         this.notificationService = notificationService;
         this.transferRequestRepository = transferRequestRepository;
         this.transferLogRepository = transferLogRepository;
+        this.profileRevisionService = profileRevisionService;
     }
 
     @PostMapping("/login")
@@ -378,45 +382,24 @@ public class HospitalController {
         );
     }
 
-    @GetMapping({"/profile", "/verification-status"})
+    @GetMapping({"/profile", "/verification-status", "/settings/profile"})
     public Map<String, Object> getHospitalProfile() {
         HospitalContext ctx = requireHospitalContext(false);
-        Map<String, Object> out = new java.util.LinkedHashMap<>();   // Map.of() throws on null (e.g. no staff record)
-        out.put("hospital", ctx.facility());
-        out.put("staff", ctx.staff());
-        return out;
+        return profileRevisionService.getHospitalProfileState(ctx.facility(), ctx.staff());
     }
 
-    @PutMapping("/profile")
+    @RequestMapping(value = {"/profile", "/profile/revisions", "/settings/profile"}, method = {RequestMethod.PUT, RequestMethod.POST})
     @Transactional
     public Map<String, Object> updateHospitalProfile(@RequestBody Map<String, Object> body) {
         HospitalContext ctx = requireHospitalContext();
         String role = ctx.staff() != null ? ctx.staff().getStaffRole() : ctx.user().getRole();
         if (!"HOSPITAL_ADMIN".equalsIgnoreCase(role) && !"ADMIN".equalsIgnoreCase(ctx.user().getRole())) {
-            throw new ApiException(HttpStatus.FORBIDDEN, "Only Hospital Administrators can update hospital profile settings.");
+            throw new ApiException(HttpStatus.FORBIDDEN, "Only Hospital Administrators can submit hospital profile updates.");
         }
-
-        HealthcareFacility facility = ctx.facility();
-        if (str(body.get("name")) != null) facility.setName(str(body.get("name")));
-        if (str(body.get("facilityType")) != null) facility.setFacilityType(str(body.get("facilityType")));
-        if (str(body.get("location")) != null) facility.setLocation(str(body.get("location")));
-        if (str(body.get("city")) != null) facility.setCity(str(body.get("city")));
-        if (str(body.get("specialties")) != null) facility.setSpecialties(str(body.get("specialties")));
-        if (str(body.get("phone")) != null) facility.setPhone(str(body.get("phone")));
-        if (body.containsKey("emergencyPhone")) facility.setEmergencyPhone(str(body.get("emergencyPhone")));
-        if (body.containsKey("email")) facility.setEmail(str(body.get("email")));
-        if (body.containsKey("registrationNumber")) facility.setRegistrationNumber(str(body.get("registrationNumber")));
-        if (body.containsKey("websiteUrl")) facility.setWebsiteUrl(str(body.get("websiteUrl")));
-        if (body.containsKey("maternityServicesJson")) facility.setMaternityServicesJson(str(body.get("maternityServicesJson")));
-        if (body.containsKey("workingHoursJson")) facility.setWorkingHoursJson(str(body.get("workingHoursJson")));
-
-        facility = facilityRepository.save(facility);
-        auditService.log(ctx.user().getId(), "HOSPITAL_PROFILE_UPDATED", "Updated hospital profile for " + facility.getName());
-
-        return Map.of(
-                "message", "Hospital profile updated successfully.",
-                "hospital", facility
-        );
+        String submitterName = ctx.staff() != null && ctx.staff().getFullName() != null
+                ? ctx.staff().getFullName()
+                : ctx.user().getEmail();
+        return profileRevisionService.submitHospitalRevision(ctx.facility(), ctx.user(), submitterName, body);
     }
 
     @GetMapping("/dashboard")
@@ -760,11 +743,12 @@ public class HospitalController {
         // Universal cross-platform notification dispatch
         notificationService.sendToUser(
                 patientUserId,
+                null,
+                "Hospital Messages",
                 "Registration Approved: " + ctx.facility().getName(),
                 "Your hospital registration has been approved. Your official UHID is " + uhid + " under " + doctorName + ".",
                 "HOSPITAL_REGISTRATION",
-                "Hospital Messages",
-                "PREGNANT",
+                ctx.facility().getId(),
                 ctx.user().getId(),
                 ctx.facility().getName(),
                 "RETURNER"
@@ -818,6 +802,19 @@ public class HospitalController {
         notif.setMessage("Your hospital registration request was not approved. Reason: " + reason);
         notif.setScheduledTime("Rejected");
         healthNotificationRepository.save(notif);
+
+        notificationService.createNotification(
+                patientUserId,
+                null,
+                "Hospital Messages",
+                "Registration Update: " + ctx.facility().getName(),
+                "Your hospital registration request was not approved. Reason: " + reason,
+                "HOSPITAL_REGISTRATION",
+                ctx.facility().getId(),
+                ctx.user().getId(),
+                ctx.facility().getName(),
+                "RETURNER"
+        );
 
         auditService.log(ctx.user().getId(), "HOSPITAL_REGISTRATION_REJECTED",
                 "Rejected patient " + patient.getPatientName() + " registration. Reason: " + reason);

@@ -36,6 +36,36 @@ public class Company {
     @Column(name = "description", columnDefinition = "TEXT")
     private String description;
 
+    @Column(name = "registrationNumber", length = 191)
+    private String registrationNumber;
+
+    @Column(name = "companySize", length = 128)
+    private String companySize;
+
+    @Column(name = "address", columnDefinition = "TEXT")
+    private String address;
+
+    @Column(name = "contactPerson", length = 191)
+    private String contactPerson;
+
+    @Column(name = "contactEmail", length = 191)
+    private String contactEmail;
+
+    @Column(name = "contactPhone", length = 64)
+    private String contactPhone;
+
+    @Column(name = "hiringInfo", columnDefinition = "TEXT")
+    private String hiringInfo;
+
+    @Column(name = "logoUrl", columnDefinition = "TEXT")
+    private String logoUrl;
+
+    @Column(name = "verificationDocumentsUrl", columnDefinition = "TEXT")
+    private String verificationDocumentsUrl;
+
+    @Column(name = "profileApprovalStatus", length = 64)
+    private String profileApprovalStatus = "APPROVED";
+
     @Column(name = "verificationStatus", length = 64, nullable = false)
     private String verificationStatus = "PENDING";
 
@@ -94,6 +124,36 @@ public class Company {
 
     public String getDescription() { return description; }
     public void setDescription(String description) { this.description = description; }
+
+    public String getRegistrationNumber() { return registrationNumber; }
+    public void setRegistrationNumber(String registrationNumber) { this.registrationNumber = registrationNumber; }
+
+    public String getCompanySize() { return companySize; }
+    public void setCompanySize(String companySize) { this.companySize = companySize; }
+
+    public String getAddress() { return address; }
+    public void setAddress(String address) { this.address = address; }
+
+    public String getContactPerson() { return contactPerson; }
+    public void setContactPerson(String contactPerson) { this.contactPerson = contactPerson; }
+
+    public String getContactEmail() { return contactEmail; }
+    public void setContactEmail(String contactEmail) { this.contactEmail = contactEmail; }
+
+    public String getContactPhone() { return contactPhone; }
+    public void setContactPhone(String contactPhone) { this.contactPhone = contactPhone; }
+
+    public String getHiringInfo() { return hiringInfo; }
+    public void setHiringInfo(String hiringInfo) { this.hiringInfo = hiringInfo; }
+
+    public String getLogoUrl() { return logoUrl; }
+    public void setLogoUrl(String logoUrl) { this.logoUrl = logoUrl; }
+
+    public String getVerificationDocumentsUrl() { return verificationDocumentsUrl; }
+    public void setVerificationDocumentsUrl(String verificationDocumentsUrl) { this.verificationDocumentsUrl = verificationDocumentsUrl; }
+
+    public String getProfileApprovalStatus() { return profileApprovalStatus; }
+    public void setProfileApprovalStatus(String profileApprovalStatus) { this.profileApprovalStatus = profileApprovalStatus; }
 
     public String getVerificationStatus() { return verificationStatus; }
     public void setVerificationStatus(String verificationStatus) { this.verificationStatus = verificationStatus; }

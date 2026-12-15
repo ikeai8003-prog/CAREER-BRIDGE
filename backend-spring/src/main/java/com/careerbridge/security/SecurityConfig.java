@@ -105,10 +105,12 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/jobs", "/api/jobs/*").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/public/badges/*").permitAll()   // anyone can verify a badge
                         .requestMatchers(HttpMethod.GET, "/api/learning/resources", "/api/learning/courses").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/learning/media/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/resources", "/api/resources/categories").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/schemes", "/api/schemes/**").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/schemes/check-eligibility").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/community/posts").permitAll()
+                        .requestMatchers("/ws", "/ws/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/healthcare/hospitals", "/api/healthcare/hospitals/*", "/api/healthcare/facilities").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/finance/calculate-return").permitAll()
                         .requestMatchers(HttpMethod.GET, "/uploads/**").permitAll()

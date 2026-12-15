@@ -267,6 +267,7 @@ class HospitalNotificationPipelineTests {
                         .header("Authorization", "Bearer " + patientToken))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.platform").value("PREGNANT"))
-                .andExpect(jsonPath("$.notifications[*].platform", everyItem(equalTo("PREGNANT"))));
+                .andExpect(jsonPath("$.notifications[*].platform", everyItem(equalTo("PREGNANT"))))
+                .andExpect(jsonPath("$.notifications[*].title", hasItem(containsString("Registration Approved"))));
     }
 }

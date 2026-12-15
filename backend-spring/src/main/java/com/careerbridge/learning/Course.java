@@ -48,6 +48,21 @@ public class Course {
     @Column(name = "tags", columnDefinition = "TEXT")
     private String tags;
 
+    @Column(name = "skillId", length = 191)
+    private String skillId;
+
+    @Column(name = "skillName", length = 191)
+    private String skillName;
+
+    @Column(name = "thumbnailUrl", length = 512)
+    private String thumbnailUrl;
+
+    @Column(name = "publicationStatus", length = 32, nullable = false)
+    private String publicationStatus = "PUBLISHED";
+
+    @Column(name = "createdByAdminId", length = 191)
+    private String createdByAdminId;
+
     @Column(name = "createdAt", nullable = false, updatable = false)
     private Instant createdAt;
 
@@ -59,6 +74,12 @@ public class Course {
         if (this.id == null || this.id.isBlank()) {
             this.id = UUID.randomUUID().toString();
         }
+        if (this.description == null) this.description = "";
+        if (this.category == null || this.category.isBlank()) this.category = "Technology";
+        if (this.difficulty == null || this.difficulty.isBlank()) this.difficulty = "Beginner";
+        if (this.duration == null || this.duration.isBlank()) this.duration = "Self-paced";
+        if (this.provider == null || this.provider.isBlank()) this.provider = "CareerBridge Academy";
+        if (this.publicationStatus == null || this.publicationStatus.isBlank()) this.publicationStatus = "PUBLISHED";
         if (this.isFree == null) this.isFree = true;
         Instant now = Instant.now();
         if (this.createdAt == null) this.createdAt = now;
@@ -102,6 +123,21 @@ public class Course {
 
     public String getTags() { return tags; }
     public void setTags(String tags) { this.tags = tags; }
+
+    public String getSkillId() { return skillId; }
+    public void setSkillId(String skillId) { this.skillId = skillId; }
+
+    public String getSkillName() { return skillName; }
+    public void setSkillName(String skillName) { this.skillName = skillName; }
+
+    public String getThumbnailUrl() { return thumbnailUrl; }
+    public void setThumbnailUrl(String thumbnailUrl) { this.thumbnailUrl = thumbnailUrl; }
+
+    public String getPublicationStatus() { return publicationStatus; }
+    public void setPublicationStatus(String publicationStatus) { this.publicationStatus = publicationStatus; }
+
+    public String getCreatedByAdminId() { return createdByAdminId; }
+    public void setCreatedByAdminId(String createdByAdminId) { this.createdByAdminId = createdByAdminId; }
 
     public Instant getCreatedAt() { return createdAt; }
     public void setCreatedAt(Instant createdAt) { this.createdAt = createdAt; }

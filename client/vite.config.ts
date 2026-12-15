@@ -22,9 +22,17 @@ export default defineConfig(({ mode }) => ({
         target: process.env.VITE_API_PROXY_TARGET || 'http://127.0.0.1:8080',
         changeOrigin: true,
         secure: false,
+        timeout: 600000,
+        proxyTimeout: 600000,
       },
       '/uploads': {
         target: process.env.VITE_API_PROXY_TARGET || 'http://127.0.0.1:8080',
+        changeOrigin: true,
+        secure: false,
+      },
+      '/ws': {
+        target: process.env.VITE_API_PROXY_TARGET || 'http://127.0.0.1:8080',
+        ws: true,
         changeOrigin: true,
         secure: false,
       },

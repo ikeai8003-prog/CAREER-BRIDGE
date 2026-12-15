@@ -11,6 +11,16 @@ export const SupportRequirementsStep: React.FC<SupportRequirementsStepProps> = (
   selectedNeeds,
   onToggleNeed,
 }) => {
+  const mentorshipEnabled = selectedNeeds.includes('MENTORSHIP_COMMUNITY');
+
+  const setMentorshipChoice = (participate: boolean) => {
+    if (participate && !mentorshipEnabled) {
+      onToggleNeed('MENTORSHIP_COMMUNITY');
+    } else if (!participate && mentorshipEnabled) {
+      onToggleNeed('MENTORSHIP_COMMUNITY');
+    }
+  };
+
   return (
     <div className="space-y-4 animate-fade-in">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
@@ -25,6 +35,44 @@ export const SupportRequirementsStep: React.FC<SupportRequirementsStepProps> = (
         <span className="inline-flex items-center px-3 py-1 rounded-full bg-[#F8E8ED] text-[#A84F70] text-xs font-bold border border-[#D58AA0]/40 shrink-0 self-start">
           {selectedNeeds.length} Selected
         </span>
+      </div>
+
+      {/* Explicit Optional Mentorship & Community Support Participation Choice */}
+      <div className="p-4 rounded-2xl border border-[#D58AA0]/50 bg-[#F8E8ED]/35 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="min-w-0">
+          <div className="text-xs font-bold text-[#243B5A]">
+            Would you like to participate in Mentorship &amp; Community Support?
+          </div>
+          <p className="text-[11px] text-[#525666] mt-0.5">
+            Optional: Enable access to women peer communities, live group chats, picture sharing, mentor requests, and mentorship applications. You can change this anytime in Settings.
+          </p>
+        </div>
+        <div className="inline-flex items-center gap-2 shrink-0" role="group" aria-label="Mentorship and Community participation">
+          <button
+            type="button"
+            onClick={() => setMentorshipChoice(true)}
+            aria-pressed={mentorshipEnabled}
+            className={`px-4 py-1.5 rounded-xl text-xs font-bold border transition-all ${
+              mentorshipEnabled
+                ? 'bg-[#243B5A] text-white border-[#243B5A] shadow-xs'
+                : 'bg-white text-[#243B5A] border-[#DDD5D7] hover:bg-[#FFFCFA]'
+            }`}
+          >
+            Yes
+          </button>
+          <button
+            type="button"
+            onClick={() => setMentorshipChoice(false)}
+            aria-pressed={!mentorshipEnabled}
+            className={`px-4 py-1.5 rounded-xl text-xs font-bold border transition-all ${
+              !mentorshipEnabled
+                ? 'bg-[#A84F70] text-white border-[#A84F70] shadow-xs'
+                : 'bg-white text-[#525666] border-[#DDD5D7] hover:bg-[#FFFCFA]'
+            }`}
+          >
+            No
+          </button>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">

@@ -12,14 +12,36 @@ interface SettingsModalProps {
 }
 
 export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose, onOpenRaiseTicket, onOpenManageNeeds }) => {
-  const { user, logout, updateProfileState, dashboardConfig } = useAuth();
+  const { user, logout, updateProfileState, dashboardConfig, refreshDashboard, refreshUser } = useAuth();
   const [maternalAlerts, setMaternalAlerts] = useState(true);
   const [applicationAlerts, setApplicationAlerts] = useState(true);
+  const [togglingMentorship, setTogglingMentorship] = useState(false);
   const [profileVisibility, setProfileVisibility] = useState<'PUBLIC' | 'EMPLOYERS_ONLY' | 'PRIVATE'>(
     user?.profile?.profileVisibility || 'EMPLOYERS_ONLY'
   );
   const [savedSuccess, setSavedSuccess] = useState(false);
   const [saving, setSaving] = useState(false);
+
+  const selectedNeeds: string[] = dashboardConfig?.selectedNeeds || [];
+  const hasMentorshipOptIn = selectedNeeds.includes('MENTORSHIP_COMMUNITY');
+
+  const handleToggleMentorshipOptIn = async (enable: boolean) => {
+    setTogglingMentorship(true);
+    try {
+      const nextNeeds = enable
+        ? Array.from(new Set([...selectedNeeds, 'MENTORSHIP_COMMUNITY']))
+        : selectedNeeds.filter((n) => n !== 'MENTORSHIP_COMMUNITY');
+      await api.updateDashboardPreferences({ selectedNeeds: nextNeeds });
+      await refreshUser();
+      await refreshDashboard();
+      setSavedSuccess(true);
+      setTimeout(() => setSavedSuccess(false), 1800);
+    } catch {
+      // ignore non-blocking
+    } finally {
+      setTogglingMentorship(false);
+    }
+  };
 
   useEffect(() => {
     if (isOpen && user?.profile?.profileVisibility) {
@@ -199,6 +221,44 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose, o
                   </button>
                 </div>
               )}
+
+              {/* Direct Mentorship & Community Support module opt-in toggle (preserves membership history when disabled) */}
+              <div className="p-3.5 rounded-2xl bg-white border border-[#E9E4E5] flex items-center justify-between gap-3 shadow-2xs">
+                <div>
+                  <div className="text-xs font-bold text-[#243B5A]">
+                    Mentorship &amp; Community Support
+                  </div>
+                  <div className="text-[11px] text-[#525666]">
+                    Show or hide Communities, Group Chat, and Mentorship in your dashboard &amp; navigation (preserves history).
+                  </div>
+                </div>
+                <div className="inline-flex items-center gap-1.5 shrink-0">
+                  <button
+                    type="button"
+                    disabled={togglingMentorship}
+                    onClick={() => handleToggleMentorshipOptIn(true)}
+                    className={`px-3 py-1 rounded-lg text-xs font-bold border transition-colors ${
+                      hasMentorshipOptIn
+                        ? 'bg-[#243B5A] text-white border-[#243B5A]'
+                        : 'bg-white text-[#243B5A] border-[#DDD5D7]'
+                    }`}
+                  >
+                    Enabled
+                  </button>
+                  <button
+                    type="button"
+                    disabled={togglingMentorship}
+                    onClick={() => handleToggleMentorshipOptIn(false)}
+                    className={`px-3 py-1 rounded-lg text-xs font-bold border transition-colors ${
+                      !hasMentorshipOptIn
+                        ? 'bg-[#A84F70] text-white border-[#A84F70]'
+                        : 'bg-white text-[#525666] border-[#DDD5D7]'
+                    }`}
+                  >
+                    Disabled
+                  </button>
+                </div>
+              </div>
             </div>
           )}
 

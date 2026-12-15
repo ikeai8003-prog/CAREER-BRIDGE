@@ -56,7 +56,6 @@ const ProfilePage = lazy(() => import('./pages/ProfilePage').then((m) => ({ defa
 
 // Hospital Portal pages
 const HospitalDashboardPage = lazy(() => import('./pages/hospital/HospitalDashboardPage').then((m) => ({ default: m.HospitalDashboardPage })));
-const HospitalProfilePage = lazy(() => import('./pages/hospital/HospitalProfilePage').then((m) => ({ default: m.HospitalProfilePage })));
 const HospitalPatientsPage = lazy(() => import('./pages/hospital/HospitalPatientsPage').then((m) => ({ default: m.HospitalPatientsPage })));
 const HospitalAppointmentsPage = lazy(() => import('./pages/hospital/HospitalAppointmentsPage').then((m) => ({ default: m.HospitalAppointmentsPage })));
 const HospitalStaffPage = lazy(() => import('./pages/hospital/HospitalStaffPage').then((m) => ({ default: m.HospitalStaffPage })));
@@ -347,7 +346,7 @@ const MainApp: React.FC = () => {
         case 'hospital':
           return <HospitalDashboardPage onNavigate={handleNavigate} />;
         case 'hospital-profile':
-          return <HospitalProfilePage />;
+          return <HospitalSettingsPage initialTab="profile" />;
         case 'hospital-patients':
           return <HospitalPatientsPage />;
         case 'hospital-appointments':
@@ -427,7 +426,10 @@ const MainApp: React.FC = () => {
           return <AdminPage initialSection="admin-profile" onNavigate={handleNavigate} />;
         }
         if (user?.role === 'EMPLOYER') {
-          return <EmployerPage initialSection="employer-company" onNavigate={handleNavigate} />;
+          return <EmployerPage initialSection="employer-settings" onNavigate={handleNavigate} />;
+        }
+        if (isHospitalRole(user?.role)) {
+          return <HospitalSettingsPage initialTab="profile" />;
         }
         return <ProfilePage onNavigate={handleNavigate} />;
       case 'tickets':
